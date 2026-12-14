@@ -23,6 +23,10 @@
 				label: 'Teile',
 				aktiv: p.startsWith(teile) || p.startsWith(mengen)
 			});
+			if (page.data.may?.lagern || page.data.may?.bearbeiten) {
+				const scan = resolve('/(app)/bereich/[slug]/scannen', { slug });
+				liste.push({ href: scan, label: 'Scannen', aktiv: p.startsWith(scan) });
+			}
 			const lager = resolve('/(app)/bereich/[slug]/lager', { slug });
 			liste.push({ href: lager, label: 'Lager', aktiv: p.startsWith(lager) });
 			const ausl = resolve('/(app)/bereich/[slug]/auslastung', { slug });

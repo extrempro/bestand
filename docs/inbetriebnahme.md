@@ -72,8 +72,15 @@ Gesetzt (Stand 14.12.2026):
 ### Handscanner
 
 - Scanner-Software so einstellen, dass Codes **als Tastatureingabe mit Enter am Ende** gesendet werden.
-- In der App unter „Mehr“ den Scanmodus „Handscanner“ wählen (ab Etappe 2).
-- [OFFEN] Modell, Betriebssystem, persönlich oder geteilt.
+- Auf einer Scan-Seite den Modus „Handscanner“ wählen; das Gerät merkt sich die Wahl. Das Eingabefeld behält dann den Fokus, die Bildschirmtastatur bleibt zu.
+- Geteilte Geräte: Jede Person meldet sich zu Schichtbeginn selbst an und am Ende mit „Person wechseln“ ab. Die Sitzung läuft sonst bis zu 12 Stunden weiter.
+- [OFFEN] Modell und Betriebssystem.
+
+### Kamera (Handy, Tablet)
+
+- Der Browser fragt beim ersten Scan nach der Kamera; „Erlauben“ wählen. Abgelehnt: in den Website-Einstellungen des Browsers wieder freigeben.
+- Die Kamera braucht https (über den Reverse-Proxy gegeben).
+- Wo der Browser keine eingebaute Erkennung hat (iOS, Firefox), lädt die App einmalig eine Erkennung von etwa 1 MB vom eigenen Server.
 
 ### Etikettendruck
 
