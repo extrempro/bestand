@@ -9,9 +9,9 @@ import {
 } from './lager.ts';
 
 const reihe: NumberScheme = {
-	rows: 18,
-	levels: 4,
-	places: 8,
+	rows: 12,
+	levels: 3,
+	places: 6,
 	steps: [
 		{ part: 'row', style: 'number', digits: 2 },
 		{ part: 'level', style: 'letter', digits: 1 },
@@ -25,10 +25,10 @@ const reihe: NumberScheme = {
 describe('Nummernschema aus Bausteinen', () => {
 	it('Reihe Ebene Platz mit Leerzeichen, unterste Ebene A', () => {
 		expect(slotLabel(reihe, 7, 2, 3)).toBe('07 B 03');
-		expect(slotLabel(reihe, 18, 4, 8)).toBe('18 D 08');
+		expect(slotLabel(reihe, 12, 3, 6)).toBe('12 C 06');
 	});
 	it('Ebene von oben gezählt', () => {
-		expect(slotLabel({ ...reihe, levelFromBottom: false }, 7, 4, 3)).toBe('07 A 03');
+		expect(slotLabel({ ...reihe, levelFromBottom: false }, 7, 3, 3)).toBe('07 A 03');
 	});
 	it('Zahl und Buchstabe ohne Trennzeichen (z. B. „2B“)', () => {
 		const s: NumberScheme = {
@@ -85,6 +85,13 @@ describe('Suchschlüssel', () => {
 	it('Bezeichnungen ohne unsichtbare Zeichen', () => {
 		expect(cleanLabel('\u202e1-GW')).toBe('1-GW');
 		expect(cleanLabel('Wagen\u200b groß')).toBe('Wagen groß');
+		// Nachprüfung 1b-2 (P2): unsichtbare Zeichen anderer Kategorien
+		for (const z of ['\u034f', '\u3164', '\uffa0', '\u2800', '\u115f']) {
+			expect(cleanLabel(`Tag 1${z}`)).toBe('Tag 1');
+		}
+		expect(cleanLabel('\u0347\u0347Tag')).toBe('Tag');
+		expect(cleanLabel('Café')).toBe('Café');
+		expect(cleanLabel('Bereich\u0000B')).toBe('Bereich B');
 		expect(cleanLabel('  a \u0007 b  ')).toBe('a b');
 	});
 	it('Eingaben werden auf Länge und Zeichen geprüft', () => {

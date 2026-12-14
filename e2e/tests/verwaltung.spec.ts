@@ -7,14 +7,22 @@ test('Bereich anlegen, Rolle zuordnen und mit Rückfrage entfernen', async ({ pa
 	await anmelden(page, 'ada');
 
 	await page.goto('/verwaltung/bereiche');
-	await page.getByLabel('Name', { exact: true }).fill(`Bereich ${n}`);
+	await page.locator('#name').fill(`Bereich ${n}`);
 	await page.getByLabel('Kurzname für Adressen').fill('Ungültig!');
-	await page.getByRole('button', { name: 'Anlegen' }).click();
+	await page.getByRole('button', { name: 'Anlegen', exact: true }).click();
 	await expect(page.getByText('Nur a–z, 0–9 und Bindestrich')).toBeVisible();
 	await page.getByLabel('Kurzname für Adressen').fill(`bereich-${n}`);
 	await page.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(page.getByRole('status')).toContainText(`Bereich „Bereich ${n}“ angelegt.`);
-	await expect(page.getByRole('cell', { name: `bereich-${n}` })).toBeVisible();
+	const eintrag = page.locator('details.eintrag', { hasText: `bereich-${n}` });
+	await expect(eintrag).toContainText('ohne Profil');
+	await eintrag.locator('summary').click();
+	await eintrag.getByRole('checkbox', { name: 'Textil' }).check();
+	await eintrag.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('status')).toContainText('Bereich gespeichert.');
+	await expect(page.locator('details.eintrag', { hasText: `bereich-${n}` })).toContainText(
+		'Textil'
+	);
 
 	await page.goto('/verwaltung/rollen');
 	await page.getByLabel('Bereich', { exact: true }).selectOption({ label: `Bereich ${n}` });

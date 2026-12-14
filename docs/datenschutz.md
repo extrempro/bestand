@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a). Grundlage: [`spec.md`](spec.md), Kapitel 11.
+Stand: Version 0.3.0 · 14.12.2026 (Etappe 1b-2; keine neuen Daten über Personen). Grundlage: [`spec.md`](spec.md), Kapitel 11.
 
 ## Verarbeitung
 

@@ -69,3 +69,17 @@ insert into location (id, area_id, kind, label, search_key) values
 	('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a2', 'surface', 'Fläche B', 'FLÄCHEB');
 insert into location (id, area_id, kind, parent_id, label, search_key, place, capacity_halves, slot_kind) values
 	('00000000-0000-4000-8000-0000000000b4', '00000000-0000-4000-8000-0000000000a2', 'slot', '00000000-0000-4000-8000-0000000000b3', 'Feld B', 'FELDB', 1, 2, 'carrier');
+
+-- Einstellungen in Bereich A (Etappe 1b-2)
+insert into catalog_entry (area_id, catalog, label, sort) values
+	('00000000-0000-4000-8000-0000000000a1', 'place', 'Bereitstellung', 1),
+	('00000000-0000-4000-8000-0000000000a1', 'place', 'Ort 2', 2),
+	('00000000-0000-4000-8000-0000000000a1', 'tag', 'Tag 1', 1),
+	('00000000-0000-4000-8000-0000000000a1', 'check', 'geprüft', 1);
+insert into item_type (area_id, name, size_kind, code_prefix, code_separator, code_digits) values
+	('00000000-0000-4000-8000-0000000000a1', 'Teil', 'none', 'TL', '-', 4);
+insert into attribute_def (area_id, name, type, choices, sort) values
+	('00000000-0000-4000-8000-0000000000a1', 'Material', 'select', '[{"label":"Holz"},{"label":"Metall"}]', 1),
+	('00000000-0000-4000-8000-0000000000a1', 'Farbe', 'color', '[{"label":"Rot","hex":"#cc0000"}]', 2);
+insert into catalog_entry (area_id, catalog, label) values
+	('00000000-0000-4000-8000-0000000000a2', 'place', 'Ort B');

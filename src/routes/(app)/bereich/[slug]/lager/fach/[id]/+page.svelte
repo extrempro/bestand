@@ -75,8 +75,11 @@
 				{#if data.may.lagern}
 					<form method="post" action="?/auslagern" use:enhance class="auslagern">
 						<input type="hidden" name="id" value={c.id} />
-						<label class="unsichtbar" for={`ort-${c.id}`}>Wohin (optional) für {c.code}</label>
-						<input id={`ort-${c.id}`} name="ort" maxlength="60" placeholder="Wohin (optional)" />
+						<label class="unsichtbar" for={`ort-${c.id}`}>Wohin für {c.code}</label>
+						<select id={`ort-${c.id}`} name="ort">
+							<option value="">Ort offen</option>
+							{#each data.orte as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
+						</select>
 						<button class="knopf" type="submit">Auslagern</button>
 					</form>
 				{/if}
@@ -229,7 +232,7 @@
 		min-width: 0;
 		padding-bottom: var(--abstand-2);
 	}
-	.auslagern input {
+	.auslagern select {
 		flex: 1;
 		min-width: 0;
 		min-height: var(--ziel);

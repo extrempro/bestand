@@ -4,6 +4,19 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.3.0] – 2026-12-14
+
+### Neu
+
+- Seite „Einstellungen“ für die Bereichsverwaltung: Arten mit Größenart und Kennung (Vorsilbe + fortlaufende Nummer), Merkmale (Auswahl, Zahl, Text, Farbe, Maß, Ja/Nein) und die Kataloge Tags, Prüfstatus und Orte außerhalb. Einträge werden ausgeblendet statt gelöscht.
+- Verwaltung › Bereiche: Name, Profile (Träger, Textil, Pflege) und aktiv ändern.
+
+### Geändert
+
+- Auslagern: Der Ort wird aus dem Katalog „Orte außerhalb“ gewählt statt frei eingegeben; frühere Angaben bleiben im Verlauf lesbar.
+- Vorsilben von Trägern und Arten dürfen sich nicht überschneiden.
+- Auswahlwerte von Farben: ungültige Farbcodes werden gemeldet statt in den Namen übernommen.
+
 ## [0.2.0] – 2026-12-14
 
 ### Neu

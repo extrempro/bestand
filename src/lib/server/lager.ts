@@ -23,6 +23,8 @@ import {
 	carrierMovements,
 	carriers,
 	carrierTypes,
+	catalogEntries,
+	itemTypes,
 	locationAliases,
 	locations,
 	persons,
@@ -574,7 +576,9 @@ export async function getSlot(personId: string, areaId: string, id: string) {
 				code: carriers.code,
 				fromSlotId: carrierMovements.fromSlotId,
 				toSlotId: carrierMovements.toSlotId,
-				note: carrierMovements.note,
+				note: sql<
+					string | null
+				>`coalesce((select label from catalog_entry c where c.id = ${carrierMovements.toPlaceId}), ${carrierMovements.note})`,
 				personId: carrierMovements.personId
 			})
 			.from(carrierMovements)
@@ -847,6 +851,14 @@ export async function createCarrierType(
 export const CARRIER_PREFIX = /^[A-Z]{1,4}-?$/;
 
 /** Träger als Serie anlegen: Vorsilbe + fortlaufende Nummer, z. B. „WG-0101“ bis „WG-0120“. */
+/**
+ * Sperre für die Vergabe von Vorsilben eines Bereichs: Arten und Trägerserien
+ * prüfen und vergeben nacheinander, sonst könnten beide dieselbe Vorsilbe bekommen.
+ */
+export async function lockPrefixes(tx: ScopedTx, areaId: string): Promise<void> {
+	await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`prefix:${areaId}`}, 11))`);
+}
+
 export async function createCarrierSeries(
 	who: Who,
 	areaId: string,
@@ -874,6 +886,18 @@ export async function createCarrierSeries(
 			.from(carrierTypes)
 			.where(and(eq(carrierTypes.id, input.typeId), eq(carrierTypes.areaId, areaId)));
 		if (!type) return { error: { typeId: 'Bitte einen Typ wählen.' } as Errors };
+		await lockPrefixes(tx, areaId);
+		// Kennungen von Teilen und Trägern dürfen sich beim Scannen nicht überschneiden
+		const letters = searchKey(prefix);
+		const [usedByItems] = await tx
+			.select({ prefix: itemTypes.codePrefix })
+			.from(itemTypes)
+			.where(and(eq(itemTypes.areaId, areaId), eq(itemTypes.codePrefix, letters)));
+		if (usedByItems) {
+			return {
+				error: { prefix: 'Diese Vorsilbe nutzt schon eine Art in den Einstellungen.' } as Errors
+			};
+		}
 		const keys = codes.map(searchKey);
 		const taken = await tx
 			.select({ code: carriers.code })
@@ -929,12 +953,13 @@ export async function listCarriers(
 				type: carrierTypes.name,
 				slotId: carriers.slotId,
 				slot: locations.label,
-				outsideNote: carriers.outsideNote,
+				outsideNote: sql<string | null>`coalesce(${catalogEntries.label}, ${carriers.outsideNote})`,
 				ready: carriers.ready
 			})
 			.from(carriers)
 			.innerJoin(carrierTypes, eq(carrierTypes.id, carriers.carrierTypeId))
 			.leftJoin(locations, eq(locations.id, carriers.slotId))
+			.leftJoin(catalogEntries, eq(catalogEntries.id, carriers.outsidePlaceId))
 			.where(
 				and(
 					eq(carriers.areaId, areaId),
@@ -963,12 +988,13 @@ export async function getCarrier(personId: string, areaId: string, id: string) {
 				outerDims: carrierTypes.outerDims,
 				slotId: carriers.slotId,
 				slot: locations.label,
-				outsideNote: carriers.outsideNote,
+				outsideNote: sql<string | null>`coalesce(${catalogEntries.label}, ${carriers.outsideNote})`,
 				ready: carriers.ready
 			})
 			.from(carriers)
 			.innerJoin(carrierTypes, eq(carrierTypes.id, carriers.carrierTypeId))
 			.leftJoin(locations, eq(locations.id, carriers.slotId))
+			.leftJoin(catalogEntries, eq(catalogEntries.id, carriers.outsidePlaceId))
 			.where(and(eq(carriers.id, id), eq(carriers.areaId, areaId)));
 		if (!c) return null;
 		const moves = await tx
@@ -980,6 +1006,9 @@ export async function getCarrier(personId: string, areaId: string, id: string) {
 				to: sql<
 					string | null
 				>`(select label from location l where l.id = ${carrierMovements.toSlotId})`,
+				place: sql<
+					string | null
+				>`(select label from catalog_entry c where c.id = ${carrierMovements.toPlaceId})`,
 				note: carrierMovements.note,
 				personId: carrierMovements.personId
 			})
@@ -1151,7 +1180,7 @@ export async function storeCarrier(
 			}
 			await tx
 				.update(carriers)
-				.set({ slotId: slot.id, outsideNote: null, ready: false })
+				.set({ slotId: slot.id, outsideNote: null, outsidePlaceId: null, ready: false })
 				.where(eq(carriers.id, c.id));
 			await tx.insert(carrierMovements).values({
 				areaId,
@@ -1179,16 +1208,31 @@ export async function storeCarrier(
 	return ok ? { ok: true, label: (rest as { label: string }).label } : (res as StoreResult);
 }
 
-/** Träger aus dem Fach holen; er steht dann außerhalb (Ort als kurzer Text). */
+/** Träger aus dem Fach holen; er steht dann außerhalb (Ort aus dem Katalog, optional). */
 export async function removeCarrier(
 	who: Who,
 	areaId: string,
 	carrierId: string,
-	note: string
+	placeId: string | null
 ): Promise<Result> {
 	if (!isUuid(carrierId)) return { ok: false, errors: { carrier: 'Träger nicht gefunden.' } };
-	const outside = cleanText(note, 60);
+	if (placeId !== null && !isUuid(placeId))
+		return { ok: false, errors: { place: 'Unbekannter Ort.' } };
 	const res = await scoped(who.personId, async (tx) => {
+		if (placeId) {
+			const [place] = await tx
+				.select({ id: catalogEntries.id })
+				.from(catalogEntries)
+				.where(
+					and(
+						eq(catalogEntries.id, placeId),
+						eq(catalogEntries.areaId, areaId),
+						eq(catalogEntries.catalog, 'place'),
+						eq(catalogEntries.active, true)
+					)
+				);
+			if (!place) return 'Unbekannter Ort.';
+		}
 		const [c] = await tx
 			.select({ id: carriers.id, slotId: carriers.slotId })
 			.from(carriers)
@@ -1200,14 +1244,14 @@ export async function removeCarrier(
 		if (!c.slotId) return 'Der Träger steht nicht im Lager.';
 		await tx
 			.update(carriers)
-			.set({ slotId: null, outsideNote: outside || null })
+			.set({ slotId: null, outsidePlaceId: placeId, outsideNote: null })
 			.where(eq(carriers.id, c.id));
 		await tx.insert(carrierMovements).values({
 			areaId,
 			carrierId: c.id,
 			fromSlotId: c.slotId,
 			toSlotId: null,
-			note: outside || null,
+			toPlaceId: placeId,
 			personId: who.personId
 		});
 		return null;
@@ -1220,6 +1264,7 @@ export async function removeCarrier(
 		areaId,
 		entityType: 'carrier',
 		entityId: carrierId,
+		details: { placeId },
 		ip: who.ip
 	});
 	return { ok: true };

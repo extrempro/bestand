@@ -1,6 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { validLookup } from '#lib/lager.ts';
 import { areaFor, formText } from '#lib/server/bereich.ts';
+import { listPlaces } from '#lib/server/einstellungen.ts';
 import { getCarrier, lookup, removeCarrier, setReady, storeCarrier } from '#lib/server/lager.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -8,7 +9,12 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 	const { area } = await parent();
 	const c = await getCarrier(locals.principal!.personId, area.id, params.id);
 	if (!c) error(404, 'Nicht gefunden.');
-	return { traeger: c.carrier, moves: c.moves.map((m) => ({ ...m, at: m.at.toISOString() })) };
+	const orte = await listPlaces(locals.principal!.personId, area.id);
+	return {
+		orte,
+		traeger: c.carrier,
+		moves: c.moves.map((m) => ({ ...m, at: m.at.toISOString() }))
+	};
 };
 
 export const actions: Actions = {
@@ -41,7 +47,7 @@ export const actions: Actions = {
 		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
 		if (!(await getCarrier(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
 		const form = await request.formData();
-		const r = await removeCarrier(who, area.id, params.id, formText(form, 'ort', 60));
+		const r = await removeCarrier(who, area.id, params.id, formText(form, 'ort', 40) || null);
 		if (!r.ok) return fail(400, { fehler: Object.values(r.errors).join(' ') });
 		return { meldung: 'Ausgelagert.' };
 	},

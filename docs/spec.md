@@ -82,7 +82,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Ohne Rolle in einem Bereich (und ohne System-Admin) keine Anmeldung.
 - **Muss** Wird eine Zuordnung Gruppe → Rolle entfernt, endet die Rolle sofort; neue Zuordnungen gelten ab der nächsten Anmeldung.
 
-#### Rechte-Tabelle der Routen (Stand Etappe 1a)
+#### Rechte-Tabelle der Routen (Stand Etappe 1b-2)
 
 | Route | Ohne Anmeldung | Rolle im Bereich | System-Admin | Sonst |
 |---|---|---|---|---|
@@ -91,9 +91,9 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/abmelden` (POST) | – | jede angemeldete Person | ja | 401 |
 | `/` | → Anmeldung | eigene Bereiche | ja | – |
 | `/bereich/[slug]` | → Anmeldung | jede Rolle in diesem Bereich | nur mit Rolle | 404 |
-| `/verwaltung`, `/verwaltung/bereiche`, `/verwaltung/rollen`, `/verwaltung/protokoll` (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
+| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll` (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
 | `/bereich/[slug]/lager`, `…/lager/[id]`, `…/lager/fach/[id]`, `/bereich/[slug]/auslastung`, `/bereich/[slug]/traeger`, `…/traeger/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
-| `…/lager/einrichten` (Seite und Aktionen), `…/lager/[id]?/aendern`, `…/lager/fach/[id]?/bearbeiten`, `?/umbenennen`, `…/traeger?/typ`, `?/serie` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
+| `…/lager/einrichten` (Seite und Aktionen), `…/lager/[id]?/aendern`, `…/lager/fach/[id]?/bearbeiten`, `?/umbenennen`, `…/traeger?/typ`, `?/serie`, `/bereich/[slug]/einstellungen` (Seite und Aktionen `art_neu`, `art_aendern`, `merkmal_neu`, `merkmal_aendern`, `katalog_neu`, `katalog_aendern`) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/lager/fach/[id]?/einlagern`, `?/auslagern`, `…/traeger/[id]?/einlagern`, `?/auslagern`, `?/bereit` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Transport | nur mit Rolle | 403 (fremder Bereich 404) |
 - **[OFFEN]** Gibt es Bereiche, die einander sehen dürfen (z. B. Lesezugriff auf andere Bereiche)? Annahme: nein.
 
@@ -146,6 +146,8 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Trägertypen je Bereich: Name, Größe in halben Plätzen (ganz = 2, halb = 1), Außen- und Innenmaße, Tragfähigkeit.
 - **Muss** Träger anlegen einzeln oder als Serie (von–bis) mit Typ; vorhandene Nummernschilder übernehmen.
 - **Muss** Halbe Träger dürfen allein in einem Fach stehen; zwei halbe ergeben einen ganzen Platz.
+- **Muss** Beim Auslagern wird der Ort aus dem Katalog „Orte außerhalb“ des Bereichs gewählt (oder „Ort offen“); nur aktive Orte des eigenen Bereichs. Frühere Freitext-Angaben bleiben lesbar.
+- **Muss** Vorsilben von Trägern und Arten überschneiden sich nicht (Scan eindeutig); geprüft beim Anlegen beider Seiten.
 
 #### Auslastung
 
@@ -256,6 +258,11 @@ Benachrichtigungen enthalten keine fachlichen Inhalte und keine Namen anderer, n
 ## 8. Verwaltung
 
 - **Muss** Bereiche, Arten (mit Größenart), Merkmale, Kataloge (Tags, Prüfstatus, Orte außerhalb), Kennungsaufbau je Art.
+  - System-Admin: Bereiche anlegen, Name, Profile und aktiv ändern. Der Kurzname bleibt (Adressen, Etiketten). Inaktive Bereiche sieht niemand.
+  - Bereichsverwaltung (Seite „Einstellungen“): Arten, Merkmale, Kataloge. Nichts wird gelöscht, nur ausgeblendet.
+  - Art: Name, Größenart (keine, Konfektion, Kopfumfang, Schuh), Kennung aus Vorsilbe (1–4 Großbuchstaben, eindeutig im Bereich), Trennzeichen (Bindestrich oder keins) und 3–6 Stellen, fortlaufend, z. B. „AB-0001“. Die Vorsilbe ist danach nicht änderbar; Trennzeichen und Stellen in der Oberfläche vorerst auch nicht (kommt mit der Kennungsvergabe in Etappe 2, nur solange keine Kennung vergeben ist). Der Typ eines Merkmals bleibt ebenfalls fest.
+  - Merkmal: Name, Typ (Auswahl, Zahl, Text, Farbe, Maß, Ja/Nein), Auswahlwerte (einer je Zeile, bei Farbe optional mit `#rrggbb`), Pflicht.
+  - Kataloge: Einträge einer je Zeile, höchstens 100 auf einmal, Groß-/Kleinschreibung zählt nicht als Unterschied.
 - **Muss** Adressbuch externer Empfänger (Name, Ansprechperson, Funktionsadresse), nur Bereichsverwaltung.
 - **Muss** Zuständige Werkstatt bzw. Postfach je Bereich für Änderungsscheine.
 - **Muss** „Ansicht als …“ nach Baukasten.
@@ -273,16 +280,17 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | `person_area_role` | Rollen je Person und Bereich mit Herkunftsgruppe (Grundlage der RLS) |
 | `audit_log` | Protokoll sicherheitsrelevanter Ereignisse |
 | `area` | Kurzname, Name, Profil(e), Einstellungen, aktiv |
-| `item_type` | Bereich, Name, Größenart, Kennungsaufbau |
-| `attribute_def` | Bereich, Name, Typ, Auswahlwerte, Pflicht |
+| `item_type` | Bereich, Name, Größenart, Kennungsaufbau (Vorsilbe, Trennzeichen, Stellen, nächste Nummer), aktiv |
+| `attribute_def` | Bereich, Name, Typ, Auswahlwerte (JSONB), Pflicht, Reihenfolge, aktiv |
+| `catalog_entry` | Bereich, Katalog (Tags, Prüfstatus, Orte außerhalb), Bezeichnung, Reihenfolge, aktiv |
 | `item` | Bereich, Art, Kennung, Bezeichnung, Merkmale (JSONB, gegen `attribute_def` geprüft), Größe, Zustand, Status, Wert, Ursprungsland, Gewicht, Träger oder Lagerort, Pflegezähler, Hygiene |
 | `stock_item` | Mengenartikel: Bestand, Mindestbestand, je Größe optional, Fach |
 | `group` | Zusammenstellung: Projekt, Verwendung, Teile |
 | `location` | Ortsbaum: Ort, Lagerblock (Reihen, Ebenen, Plätze, Nummernschema als Bausteine), Fläche, Fach bzw. Feld (Bezeichnung, Suchschlüssel ohne Trennzeichen, Fassung, Art, zulässige Trägertypen, aktiv) |
 | `location_alias` | frühere Bezeichnungen umbenannter Felder (90 Tage) |
 | `carrier_type` | Trägertyp je Bereich: Name, Größe in halben Plätzen, Maße, Tragfähigkeit |
-| `carrier` | Träger: Kennung, Trägertyp, Fach oder Ort außerhalb (Text bis zum Katalog der Orte), bereit |
-| `carrier_movement` | Verlauf der Träger: von, nach, Hinweis, Person, Zeit (nur anfügen) |
+| `carrier` | Träger: Kennung, Trägertyp, Fach oder Ort außerhalb (Katalogeintrag; ältere Freitext-Angabe nur noch zur Anzeige), bereit |
+| `carrier_movement` | Verlauf der Träger: von, nach (Fach oder Ort außerhalb), Hinweis, Person, Zeit (nur anfügen) |
 | `slot_carrier_type` | zulässige Trägertypen je Fach (kein Eintrag = alle) |
 | `movement` | Verlauf: was, wer, wann, von, nach |
 | `project` | aus Terminplan, nur lesen |
@@ -336,7 +344,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | Etappe | Inhalt | Abnahmekriterien | Status |
 |---|---|---|---|
 | 0 | Mengen erheben, Etikett und Drucker testen, Handscanner und Scanner mit Reichweite am echten Regal testen, klickbarer Entwurf abstimmen | Etikett hält, Scanner gewählt, Entwurf abgestimmt | Entwurf liegt vor |
-| 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale und 1c offen |
+| 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale, Kataloge umgesetzt (Profile schalten noch keine Funktionen); 1c offen |
 | 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | offen |
 | 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | offen |
 | 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | offen |

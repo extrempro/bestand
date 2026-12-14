@@ -25,6 +25,7 @@ import {
 	uuid
 } from 'drizzle-orm/pg-core';
 import type { NumberScheme } from '../../lager.ts';
+import { ATTRIBUTE_TYPES, CATALOGS, SIZE_KINDS, type Choice } from '../../bereich.ts';
 import { AREA_ROLES } from '../../roles.ts';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
@@ -35,6 +36,9 @@ export const areaRoleEnum = pgEnum('area_role', AREA_ROLES);
 export const auditCategoryEnum = pgEnum('audit_category', ['security', 'admin']);
 export const locationKindEnum = pgEnum('location_kind', ['block', 'surface', 'slot']);
 export const slotKindEnum = pgEnum('slot_kind', ['carrier', 'parts', 'mixed', 'stock', 'locked']);
+export const sizeKindEnum = pgEnum('size_kind', SIZE_KINDS);
+export const attributeTypeEnum = pgEnum('attribute_type', ATTRIBUTE_TYPES);
+export const catalogEnum = pgEnum('catalog', CATALOGS);
 
 /**
  * Personen, die sich anmelden. Nur, was für Anmeldung und Nachvollziehbarkeit
@@ -305,7 +309,9 @@ export const carriers = pgTable(
 		searchKey: text('search_key').notNull(),
 		carrierTypeId: uuid('carrier_type_id').notNull(),
 		slotId: uuid('slot_id'),
-		/** Außerhalb des Lagers: frei beschriebener Ort, bis Etappe 3 Orte als Katalog kommen */
+		/** Außerhalb des Lagers: Ort aus dem Katalog „Orte außerhalb“ */
+		outsidePlaceId: uuid('outside_place_id'),
+		/** Früher frei beschriebener Ort (bis 0.2.0); wird nur noch angezeigt */
 		outsideNote: text('outside_note'),
 		ready: boolean('ready').notNull().default(false),
 		active: boolean('active').notNull().default(true),
@@ -324,6 +330,11 @@ export const carriers = pgTable(
 			name: 'carrier_slot_fk',
 			columns: [t.slotId, t.areaId],
 			foreignColumns: [locations.id, locations.areaId]
+		}),
+		foreignKey({
+			name: 'carrier_place_fk',
+			columns: [t.outsidePlaceId, t.areaId],
+			foreignColumns: [catalogEntries.id, catalogEntries.areaId]
 		})
 	]
 );
@@ -337,6 +348,8 @@ export const carrierMovements = pgTable(
 		carrierId: uuid('carrier_id').notNull(),
 		fromSlotId: uuid('from_slot_id'),
 		toSlotId: uuid('to_slot_id'),
+		/** Ort außerhalb beim Auslagern (Katalog) */
+		toPlaceId: uuid('to_place_id'),
 		note: text('note'),
 		personId: uuid('person_id').references(() => persons.id, { onDelete: 'set null' }),
 		at: timestamp('at', { withTimezone: true }).notNull().defaultNow()
@@ -358,6 +371,94 @@ export const carrierMovements = pgTable(
 			columns: [t.toSlotId, t.areaId],
 			foreignColumns: [locations.id, locations.areaId]
 		}),
+		foreignKey({
+			name: 'carrier_movement_place_fk',
+			columns: [t.toPlaceId, t.areaId],
+			foreignColumns: [catalogEntries.id, catalogEntries.areaId]
+		}),
 		index('carrier_movement_carrier_idx').on(t.carrierId, t.at)
+	]
+);
+
+/**
+ * Kataloge je Bereich (Spec Kap. 8): Tags, Prüfstatus, Orte außerhalb.
+ * Einträge werden nicht gelöscht, nur ausgeblendet (Verlauf bleibt lesbar).
+ */
+export const catalogEntries = pgTable(
+	'catalog_entry',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		catalog: catalogEnum('catalog').notNull(),
+		label: text('label').notNull(),
+		sort: integer('sort').notNull().default(0),
+		active: boolean('active').notNull().default(true),
+		createdAt: createdAt()
+	},
+	(t) => [
+		unique('catalog_entry_id_area_key').on(t.id, t.areaId),
+		uniqueIndex('catalog_entry_label_key').on(t.areaId, t.catalog, sql`lower(${t.label})`),
+		check('catalog_entry_label_len', sql`char_length(${t.label}) between 1 and 40`)
+	]
+);
+
+/**
+ * Arten je Bereich (Spec Kap. 1.2, 8): Größenart und Kennungsaufbau
+ * (Vorsilbe + fortlaufende Nummer, z. B. „PD-0001“).
+ */
+export const itemTypes = pgTable(
+	'item_type',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		sizeKind: sizeKindEnum('size_kind').notNull().default('none'),
+		codePrefix: text('code_prefix').notNull(),
+		codeSeparator: text('code_separator').notNull().default('-'),
+		codeDigits: integer('code_digits').notNull().default(4),
+		/** Nächste freie Nummer (ab Etappe 2 beim Erfassen hochgezählt) */
+		nextNumber: integer('next_number').notNull().default(1),
+		active: boolean('active').notNull().default(true),
+		createdAt: createdAt()
+	},
+	(t) => [
+		unique('item_type_id_area_key').on(t.id, t.areaId),
+		uniqueIndex('item_type_name_key').on(t.areaId, sql`lower(${t.name})`),
+		uniqueIndex('item_type_prefix_key').on(t.areaId, t.codePrefix),
+		check('item_type_prefix', sql`${t.codePrefix} ~ '^[A-Z]{1,4}$'`),
+		check('item_type_separator', sql`${t.codeSeparator} in ('', '-')`),
+		check('item_type_digits', sql`${t.codeDigits} between 3 and 6`),
+		check('item_type_next', sql`${t.nextNumber} >= 1`),
+		check('item_type_name_len', sql`char_length(${t.name}) between 2 and 40`)
+	]
+);
+
+/** Merkmale je Bereich (Spec Kap. 1.2, 9): Typ, Auswahlwerte, Pflicht. */
+export const attributeDefs = pgTable(
+	'attribute_def',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		type: attributeTypeEnum('type').notNull(),
+		choices: jsonb('choices').$type<Choice[]>().notNull().default([]),
+		required: boolean('required').notNull().default(false),
+		sort: integer('sort').notNull().default(0),
+		active: boolean('active').notNull().default(true),
+		createdAt: createdAt()
+	},
+	(t) => [
+		uniqueIndex('attribute_def_name_key').on(t.areaId, sql`lower(${t.name})`),
+		check('attribute_def_name_len', sql`char_length(${t.name}) between 2 and 40`),
+		check(
+			'attribute_def_choices',
+			sql`jsonb_typeof(${t.choices}) = 'array' and jsonb_array_length(${t.choices}) <= 200 and octet_length(${t.choices}::text) <= 32000`
+		)
 	]
 );
