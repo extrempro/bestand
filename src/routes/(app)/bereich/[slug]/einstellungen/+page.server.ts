@@ -10,6 +10,7 @@ import {
 	updateItemType
 } from '#lib/server/einstellungen.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 /** Nur die Bereichsverwaltung pflegt Arten, Merkmale und Kataloge. */
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -49,7 +50,7 @@ const fehler = (bereich: string, errors: Record<string, string>) =>
 export const actions: Actions = {
 	art_neu: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
-		const f = await request.formData();
+		const f = await readForm(request);
 		const r = await createItemType(who, area.id, {
 			name: formText(f, 'name', 60),
 			sizeKind: formText(f, 'groesse', 20),
@@ -62,7 +63,7 @@ export const actions: Actions = {
 	},
 	art_aendern: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
-		const f = await request.formData();
+		const f = await readForm(request);
 		const r = await updateItemType(who, area.id, formText(f, 'id', 40), {
 			name: formText(f, 'name', 60),
 			sizeKind: formText(f, 'groesse', 20),
@@ -73,7 +74,7 @@ export const actions: Actions = {
 	},
 	merkmal_neu: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
-		const f = await request.formData();
+		const f = await readForm(request);
 		const r = await createAttribute(who, area.id, {
 			name: formText(f, 'name', 60),
 			type: formText(f, 'typ', 20),
@@ -85,7 +86,7 @@ export const actions: Actions = {
 	},
 	merkmal_aendern: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
-		const f = await request.formData();
+		const f = await readForm(request);
 		const r = await updateAttribute(who, area.id, formText(f, 'id', 40), {
 			name: formText(f, 'name', 60),
 			choices: formText(f, 'werte', 12000),
@@ -97,7 +98,7 @@ export const actions: Actions = {
 	},
 	katalog_neu: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
-		const f = await request.formData();
+		const f = await readForm(request);
 		const katalog = formText(f, 'katalog', 10);
 		const r = await addCatalogEntries(who, area.id, katalog, formText(f, 'eintraege', 6000));
 		if (!r.ok) return fehler(katalog, r.errors);
@@ -108,7 +109,7 @@ export const actions: Actions = {
 	},
 	katalog_aendern: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
-		const f = await request.formData();
+		const f = await readForm(request);
 		const katalog = formText(f, 'katalog', 10);
 		const r = await updateCatalogEntry(who, area.id, formText(f, 'id', 40), {
 			label: formText(f, 'name', 60),

@@ -4,6 +4,7 @@ import { areaFor, formText } from '#lib/server/bereich.ts';
 import { listPlaces } from '#lib/server/einstellungen.ts';
 import { getCarrier, lookup, removeCarrier, setReady, storeCarrier } from '#lib/server/lager.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ parent, locals, params }) => {
 	const { area } = await parent();
@@ -21,7 +22,7 @@ export const actions: Actions = {
 	einlagern: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
 		if (!(await getCarrier(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
-		const form = await request.formData();
+		const form = await readForm(request);
 		const platz = formText(form, 'fach', 40).trim();
 		const bestaetigt = formText(form, 'bestaetigt', 1) === '1';
 		if (!validLookup(platz))
@@ -46,7 +47,7 @@ export const actions: Actions = {
 	auslagern: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
 		if (!(await getCarrier(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
-		const form = await request.formData();
+		const form = await readForm(request);
 		const r = await removeCarrier(who, area.id, params.id, formText(form, 'ort', 40) || null);
 		if (!r.ok) return fail(400, { fehler: Object.values(r.errors).join(' ') });
 		return { meldung: 'Ausgelagert.' };
@@ -54,7 +55,7 @@ export const actions: Actions = {
 	bereit: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
 		if (!(await getCarrier(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
-		const form = await request.formData();
+		const form = await readForm(request);
 		const ok = await setReady(who, area.id, params.id, formText(form, 'wert', 1) === '1');
 		if (!ok)
 			return fail(400, {

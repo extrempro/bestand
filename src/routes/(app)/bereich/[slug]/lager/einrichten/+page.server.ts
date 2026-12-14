@@ -10,6 +10,7 @@ import {
 import { areaFor, formInt, formText } from '#lib/server/bereich.ts';
 import { createBlock, createSurface, previewLabels } from '#lib/server/lager.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	await areaFor(locals, params.slug, 'einrichten');
@@ -55,7 +56,7 @@ function blockValues(form: FormData) {
 export const actions: Actions = {
 	vorschau: async ({ request, locals, params }) => {
 		await areaFor(locals, params.slug, 'einrichten');
-		const form = await request.formData();
+		const form = await readForm(request);
 		const scheme = schemeFromForm(form);
 		const problems = checkScheme(scheme);
 		if (problems.length)
@@ -68,7 +69,7 @@ export const actions: Actions = {
 	},
 	block: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
-		const form = await request.formData();
+		const form = await readForm(request);
 		const art = formText(form, 'art', 20) as SlotKind;
 		const unten = formText(form, 'art_unten', 20);
 		const r = await createBlock(who, area.id, {
@@ -84,7 +85,7 @@ export const actions: Actions = {
 	},
 	flaeche: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
-		const form = await request.formData();
+		const form = await readForm(request);
 		const felder = formText(form, 'felder', 6000).split(/\r?\n/);
 		const r = await createSurface(who, area.id, {
 			label: formText(form, 'name', 40),

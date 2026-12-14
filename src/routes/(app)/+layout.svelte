@@ -16,6 +16,13 @@
 			const slug = aktuell.slug;
 			const basis = resolve('/(app)/bereich/[slug]', { slug });
 			liste.push({ href: basis, label: 'Übersicht', aktiv: p === basis });
+			const teile = resolve('/(app)/bereich/[slug]/teile', { slug });
+			const mengen = resolve('/(app)/bereich/[slug]/mengen', { slug });
+			liste.push({
+				href: teile,
+				label: 'Teile',
+				aktiv: p.startsWith(teile) || p.startsWith(mengen)
+			});
 			const lager = resolve('/(app)/bereich/[slug]/lager', { slug });
 			liste.push({ href: lager, label: 'Lager', aktiv: p.startsWith(lager) });
 			const ausl = resolve('/(app)/bereich/[slug]/auslastung', { slug });

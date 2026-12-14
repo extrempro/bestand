@@ -51,6 +51,8 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 
 ## Sicherung
 
+**Fotos:** Das Volume `files` (Dateiablage) gehört mit in die Sicherung, zusammen mit `db-data` (die Datenbank verweist auf die Dateien). Das Volume liegt auf einem verschlüsselten Datenträger des Hosts (z. B. LUKS); die App verschlüsselt die Dateien nicht selbst.
+
 [OFFEN, Etappe 2] Funktionspostfach für den Mailversand (Senderecht nur für dieses Postfach) folgt mit Etappe 4. Tägliche Sicherung der Datenbank mit Wiederherstellungstest; Notfall-Export getrennt von der Sicherung. Bis dahin das Volume `db-data` mit den Mitteln des Servers sichern.
 
 ## GitHub-Einstellungen

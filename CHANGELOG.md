@@ -4,6 +4,19 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.6.0] – 2026-12-14
+
+### Neu
+
+- Teile: erfassen mit fortlaufender Kennung oder vorhandenem Etikett, Merkmale der Art, Größe, Zustand, Status, Wert, Ursprungsland, Gewicht, Tags, Prüfstatus und Ort (Träger oder Fach für lose Teile). Liste mit Suche und Filtern, Detailseite mit Verlauf, Etikett je Teil.
+- Fotos zu Teilen: werden neu kodiert, Metadaten (EXIF, GPS) entfernt; nur angemeldet sichtbar.
+- Mengenartikel: Bestand je Fach, Zu- und Abgang mit Verlauf, Mindestbestand.
+- Navigation im Bereich: „Teile“.
+
+### Geändert
+
+- Anfragen bis 16 MB (für Fotos); neues Volume `files` für die Dateiablage.
+
 ## [0.5.0] – 2026-12-14
 
 ### Neu

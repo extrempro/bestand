@@ -8,6 +8,7 @@ import {
 	updateManualProject
 } from '#lib/server/terminplan/projekte.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const p = requireAnyRole(locals);
@@ -27,7 +28,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 export const actions: Actions = {
 	aendern: async ({ request, locals, params, getClientAddress }) => {
 		const p = requireAnyRole(locals, 'verwaltung');
-		const f = await request.formData();
+		const f = await readForm(request);
 		const r = await updateManualProject(
 			{ personId: p.personId, ip: getClientAddress() },
 			params.id,
@@ -43,7 +44,7 @@ export const actions: Actions = {
 	},
 	zusammenfuehren: async ({ request, locals, params, getClientAddress }) => {
 		const p = requireAnyRole(locals, 'verwaltung');
-		const f = await request.formData();
+		const f = await readForm(request);
 		const r = await mergeProject(
 			{ personId: p.personId, ip: getClientAddress() },
 			params.id,

@@ -593,7 +593,7 @@ export async function getSlot(personId: string, areaId: string, id: string) {
 }
 
 /** Namen der handelnden Personen (Besitzer-Verbindung: die App-Rolle liest keine Personen). */
-async function withNames<T extends { personId: string | null }>(rows: T[]) {
+export async function withNames<T extends { personId: string | null }>(rows: T[]) {
 	const ids = [...new Set(rows.map((r) => r.personId).filter((x): x is string => !!x))];
 	const names = ids.length
 		? await db

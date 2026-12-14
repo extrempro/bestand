@@ -11,6 +11,7 @@ import {
 } from '#lib/server/terminplan/index.ts';
 import { checkMapping, MAPPING_FIELDS } from '#lib/terminplan.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 /** Terminplan-Schnittstelle (Spec Kap. 8, 10): Feldzuordnung und Abrufe, nur System-Admin. */
 export const load: PageServerLoad = async ({ locals }) => {
@@ -22,7 +23,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 export const actions: Actions = {
 	zuordnung: async ({ request, locals, getClientAddress }) => {
 		const p = requireSystemAdmin(locals);
-		const f = await request.formData();
+		const f = await readForm(request);
 		const input: Record<string, string> = { dateFormat: formText(f, 'dateFormat', 10) };
 		for (const m of MAPPING_FIELDS) input[m.key] = formText(f, m.key, 220);
 		const { mapping, errors } = checkMapping(input);

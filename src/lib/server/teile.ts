@@ -1,0 +1,726 @@
+/**
+ * Teile (Spec Kap. 6.1): erfassen, ändern, umlagern, Status, Verlauf, Fotos.
+ * Alles über scoped() (RLS). Lesen jede Rolle im Bereich; erfassen und ändern
+ * Bearbeiten und Bereichsverwaltung.
+ */
+import { randomUUID } from 'node:crypto';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { itemCode, type SizeKind } from '../bereich.ts';
+import { cleanLabel, searchKey, validLookup } from '../lager.ts';
+import {
+	checkAttributes,
+	checkSize,
+	CONDITIONS,
+	ITEM_STATUSES,
+	MAX_PHOTOS,
+	MAX_UPLOAD_BYTES,
+	PAGE_SIZE,
+	parseCountry,
+	parseEuro,
+	parseKg,
+	sniffImage,
+	type AttributeDef,
+	type AttributeValue,
+	type Condition,
+	type ItemStatus
+} from '../teile.ts';
+import { audit } from './audit.ts';
+import { AttemptLimiter } from './rate-limit.ts';
+import { scoped, type ScopedTx } from './db/index.ts';
+import {
+	attributeDefs,
+	carriers,
+	catalogEntries,
+	files,
+	itemEvents,
+	itemPhotos,
+	items,
+	itemTypes,
+	locations
+} from './db/schema.ts';
+import { isUuid, withNames, type Errors, type Result, type Who } from './lager.ts';
+
+/** Ablage der Dateien (Volume, Spec Kap. 9). */
+export function filesDir(): string {
+	return process.env.FILES_DIR ?? join(process.cwd(), 'data', 'files');
+}
+
+export async function formContext(personId: string, areaId: string) {
+	return scoped(personId, async (tx) => {
+		const types = await tx
+			.select({
+				id: itemTypes.id,
+				name: itemTypes.name,
+				sizeKind: itemTypes.sizeKind,
+				prefix: itemTypes.codePrefix,
+				separator: itemTypes.codeSeparator,
+				digits: itemTypes.codeDigits,
+				next: itemTypes.nextNumber
+			})
+			.from(itemTypes)
+			.where(and(eq(itemTypes.areaId, areaId), eq(itemTypes.active, true)))
+			.orderBy(asc(itemTypes.name));
+		const attrs = (await tx
+			.select({
+				id: attributeDefs.id,
+				name: attributeDefs.name,
+				type: attributeDefs.type,
+				choices: attributeDefs.choices,
+				required: attributeDefs.required,
+				active: attributeDefs.active
+			})
+			.from(attributeDefs)
+			.where(eq(attributeDefs.areaId, areaId))
+			.orderBy(asc(attributeDefs.sort), asc(attributeDefs.name))) as AttributeDef[];
+		const entries = await tx
+			.select({
+				id: catalogEntries.id,
+				catalog: catalogEntries.catalog,
+				label: catalogEntries.label
+			})
+			.from(catalogEntries)
+			.where(and(eq(catalogEntries.areaId, areaId), eq(catalogEntries.active, true)))
+			.orderBy(asc(catalogEntries.sort), asc(catalogEntries.label));
+		return {
+			types,
+			attrs,
+			tags: entries.filter((e) => e.catalog === 'tag'),
+			checks: entries.filter((e) => e.catalog === 'check')
+		};
+	});
+}
+
+export interface ItemInput {
+	title: string;
+	size: string;
+	condition: string;
+	status: string;
+	value: string;
+	origin: string;
+	weight: string;
+	tagIds: string[];
+	checkId: string;
+	/** Träger oder Fach (Kennung bzw. Bezeichnung, wie getippt oder gescannt) */
+	place: string;
+	note: string;
+	/** Merkmal-Wert aus dem Formular */
+	attr: (id: string) => string;
+}
+
+interface Checked {
+	title: string;
+	size: string | null;
+	condition: Condition;
+	status: ItemStatus;
+	valueCents: number | null;
+	originCountry: string | null;
+	weightGrams: number | null;
+	tagIds: string[];
+	checkId: string | null;
+	note: string | null;
+	attributes: Record<string, AttributeValue>;
+}
+
+function checkInput(
+	input: ItemInput,
+	sizeKind: SizeKind,
+	attrs: AttributeDef[],
+	known: { tags: string[]; checks: string[] }
+): { errors: Errors; values?: Checked } {
+	const errors: Errors = {};
+	const title = cleanLabel(input.title, 121);
+	const len = Array.from(title).length;
+	if (len < 2 || len > 120) errors.title = 'Bezeichnung: 2 bis 120 Zeichen.';
+	const size = checkSize(sizeKind, input.size);
+	if (size.error) errors.size = size.error;
+	if (!CONDITIONS.includes(input.condition as Condition))
+		errors.condition = 'Bitte einen Zustand wählen.';
+	if (!ITEM_STATUSES.includes(input.status as ItemStatus))
+		errors.status = 'Bitte einen Status wählen.';
+	const value = parseEuro(input.value);
+	if (value === 'invalid') errors.value = 'Wert in Euro, z. B. 1250 oder 1250,50.';
+	const origin = parseCountry(input.origin);
+	if (origin === 'invalid') errors.origin = 'Ursprungsland als Ländercode, z. B. DE.';
+	const weight = parseKg(input.weight);
+	if (weight === 'invalid') errors.weight = 'Gewicht in kg, z. B. 12,5.';
+	const tagIds = [...new Set(input.tagIds)].slice(0, 21);
+	if (tagIds.length > 20 || tagIds.some((t) => !known.tags.includes(t)))
+		errors.tags = 'Unbekannter Tag.';
+	const checkId = input.checkId || null;
+	if (checkId && !known.checks.includes(checkId)) errors.check = 'Unbekannter Prüfstatus.';
+	const a = checkAttributes(attrs, input.attr);
+	Object.assign(errors, a.errors);
+	if (Object.keys(errors).length) return { errors };
+	return {
+		errors,
+		values: {
+			title,
+			size: size.size,
+			condition: input.condition as Condition,
+			status: input.status as ItemStatus,
+			valueCents: value as number | null,
+			originCountry: origin as string | null,
+			weightGrams: weight as number | null,
+			tagIds,
+			checkId,
+			note: cleanLabel(input.note, 500) || null,
+			attributes: a.values
+		}
+	};
+}
+
+/** Ort auflösen: Träger (beliebig) oder Fach für lose Teile; leer = ohne Ort. */
+async function resolvePlace(
+	tx: ScopedTx,
+	areaId: string,
+	raw: string
+): Promise<{ carrierId: string | null; slotId: string | null } | string> {
+	const v = raw.trim();
+	if (!v) return { carrierId: null, slotId: null };
+	if (!validLookup(v)) return 'Ort: bitte Kennung des Trägers oder Fach angeben.';
+	const key = searchKey(v);
+	const [c] = await tx
+		.select({ id: carriers.id })
+		.from(carriers)
+		.where(
+			and(eq(carriers.areaId, areaId), eq(carriers.searchKey, key), eq(carriers.active, true))
+		);
+	const [s] = await tx
+		.select({ id: locations.id, kind: locations.slotKind, active: locations.active })
+		.from(locations)
+		.where(
+			and(eq(locations.areaId, areaId), eq(locations.kind, 'slot'), eq(locations.searchKey, key))
+		);
+	if (c && s) return `„${v}“ ist Träger und Fach zugleich; bitte genauer angeben.`;
+	if (c) return { carrierId: c.id, slotId: null };
+	if (s) {
+		if (!s.active || !['parts', 'mixed'].includes(s.kind ?? '')) {
+			return `Fach „${v}“ nimmt keine losen Teile auf.`;
+		}
+		return { carrierId: null, slotId: s.id };
+	}
+	return `„${v}“ ist weder Träger noch Fach.`;
+}
+
+function isUniqueViolation(err: unknown): boolean {
+	const e = err as { code?: string; cause?: { code?: string } };
+	return e?.code === '23505' || e?.cause?.code === '23505';
+}
+
+/** Teil erfassen; Kennung aus der Art oder ein vorhandenes Etikett. */
+export async function createItem(
+	who: Who,
+	areaId: string,
+	typeId: string,
+	ownCode: string,
+	input: ItemInput
+): Promise<Result<{ id: string; code: string }>> {
+	if (!isUuid(typeId)) return { ok: false, errors: { type: 'Bitte eine Art wählen.' } };
+	const own = ownCode.trim();
+	if (own && !OWN_CODE.test(own)) {
+		return {
+			ok: false,
+			errors: {
+				code: 'Kennung: Buchstaben A–Z, Ziffern, Leerzeichen, Punkt oder Bindestrich, höchstens 20 Zeichen.'
+			}
+		};
+	}
+	const ctx = await formContext(who.personId, areaId);
+	const type = ctx.types.find((t) => t.id === typeId);
+	if (!type) return { ok: false, errors: { type: 'Bitte eine Art wählen.' } };
+	// Eigene Kennung im Schema einer Art (z. B. „TL-0900“) würde die fortlaufende Vergabe stören
+	if (own && ctx.types.some((t) => new RegExp(`^${t.prefix}[0-9]+$`).test(searchKey(own)))) {
+		return {
+			ok: false,
+			errors: {
+				code: 'Diese Kennung sieht aus wie eine fortlaufende Kennung einer Art; bitte leer lassen.'
+			}
+		};
+	}
+	const c = checkInput(input, type.sizeKind, ctx.attrs, {
+		tags: ctx.tags.map((t) => t.id),
+		checks: ctx.checks.map((t) => t.id)
+	});
+	if (!c.values) return { ok: false, errors: c.errors };
+	const v = c.values;
+	const res = await scoped(who.personId, async (tx) => {
+		const place = await resolvePlace(tx, areaId, input.place);
+		if (typeof place === 'string') return { errors: { place } as Errors };
+		let code: string;
+		if (own) {
+			code = cleanLabel(own, 20);
+			if (await codeTaken(tx, areaId, searchKey(code))) {
+				return {
+					errors: {
+						code: 'Diese Kennung gibt es im Bereich schon (Träger, Fach oder Teil).'
+					} as Errors
+				};
+			}
+		} else {
+			const free = await nextFreeCode(tx, areaId, type);
+			if (!free)
+				return { errors: { type: 'Für diese Art ist gerade keine Kennung frei.' } as Errors };
+			code = free;
+		}
+		const [row] = await tx
+			.insert(items)
+			.values({
+				areaId,
+				itemTypeId: typeId,
+				code,
+				searchKey: searchKey(code),
+				...v,
+				...place
+			})
+			.returning({ id: items.id });
+		await tx.insert(itemEvents).values({
+			areaId,
+			itemId: row.id,
+			kind: 'created',
+			toCarrierId: place.carrierId,
+			toSlotId: place.slotId,
+			personId: who.personId
+		});
+		return { id: row.id, code };
+	}).catch((err) => {
+		if (isUniqueViolation(err)) {
+			return {
+				errors: (own
+					? { code: 'Diese Kennung gibt es im Bereich schon.' }
+					: { type: 'Kennung wurde gerade vergeben; bitte noch einmal erfassen.' }) as Errors
+			};
+		}
+		throw err;
+	});
+	if ('errors' in res) return { ok: false, errors: res.errors ?? {} };
+	await audit({
+		category: 'admin',
+		action: 'item.created',
+		actorId: who.personId,
+		areaId,
+		entityType: 'item',
+		entityId: res.id,
+		details: { code: res.code },
+		ip: who.ip
+	});
+	return { ok: true, ...res };
+}
+
+/** Teil ändern; Ortswechsel und Status kommen als eigene Einträge in den Verlauf. */
+export async function updateItem(
+	who: Who,
+	areaId: string,
+	id: string,
+	input: ItemInput
+): Promise<Result> {
+	if (!isUuid(id)) return { ok: false, errors: { title: 'Teil nicht gefunden.' } };
+	const ctx = await formContext(who.personId, areaId);
+	const res = await scoped(who.personId, async (tx) => {
+		const [cur] = await tx
+			.select({
+				id: items.id,
+				typeId: items.itemTypeId,
+				status: items.status,
+				carrierId: items.carrierId,
+				slotId: items.slotId,
+				sizeKind: itemTypes.sizeKind
+			})
+			.from(items)
+			.innerJoin(itemTypes, eq(itemTypes.id, items.itemTypeId))
+			.where(and(eq(items.id, id), eq(items.areaId, areaId)))
+			.for('update', { of: items });
+		if (!cur) return { errors: { title: 'Teil nicht gefunden.' } as Errors };
+		const c = checkInput(input, cur.sizeKind, ctx.attrs, {
+			tags: ctx.tags.map((t) => t.id),
+			checks: ctx.checks.map((t) => t.id)
+		});
+		if (!c.values) return { errors: c.errors };
+		const place = await resolvePlace(tx, areaId, input.place);
+		if (typeof place === 'string') return { errors: { place } as Errors };
+		await tx
+			.update(items)
+			.set({ ...c.values, ...place, updatedAt: sql`now()` })
+			.where(eq(items.id, id));
+		const moved = place.carrierId !== cur.carrierId || place.slotId !== cur.slotId;
+		if (moved) {
+			await tx.insert(itemEvents).values({
+				areaId,
+				itemId: id,
+				kind: 'moved',
+				fromCarrierId: cur.carrierId,
+				fromSlotId: cur.slotId,
+				toCarrierId: place.carrierId,
+				toSlotId: place.slotId,
+				personId: who.personId
+			});
+		}
+		if (c.values.status !== cur.status) {
+			await tx.insert(itemEvents).values({
+				areaId,
+				itemId: id,
+				kind: 'status',
+				details: { from: cur.status, to: c.values.status },
+				personId: who.personId
+			});
+		}
+		await tx
+			.insert(itemEvents)
+			.values({ areaId, itemId: id, kind: 'edited', personId: who.personId });
+		return {};
+	});
+	if ('errors' in res && res.errors) return { ok: false, errors: res.errors };
+	await audit({
+		category: 'admin',
+		action: 'item.changed',
+		actorId: who.personId,
+		areaId,
+		entityType: 'item',
+		entityId: id,
+		ip: who.ip
+	});
+	return { ok: true };
+}
+
+export interface ItemFilter {
+	q?: string;
+	typeId?: string;
+	status?: string;
+	tagId?: string;
+	size?: string;
+	attr?: { id: string; value: string };
+}
+
+function filterWhere(areaId: string, f: ItemFilter): SQL | undefined {
+	const key = f.q ? searchKey(f.q) : '';
+	const like = f.q ? `%${cleanLabel(f.q, 60).replace(/[\\%_]/g, (c) => `\\${c}`)}%` : '';
+	return and(
+		eq(items.areaId, areaId),
+		f.q
+			? key
+				? sql`(${items.searchKey} like ${`${key}%`} or ${items.title} ilike ${like} or exists (select 1 from carrier c where c.id = ${items.carrierId} and c.search_key = ${key}))`
+				: sql`${items.title} ilike ${like}`
+			: undefined,
+		f.typeId && isUuid(f.typeId) ? eq(items.itemTypeId, f.typeId) : undefined,
+		f.status && ITEM_STATUSES.includes(f.status as ItemStatus)
+			? eq(items.status, f.status as ItemStatus)
+			: f.status === 'all'
+				? undefined
+				: sql`${items.status} <> 'retired'`,
+		f.tagId && isUuid(f.tagId) ? sql`${f.tagId}::uuid = any(${items.tagIds})` : undefined,
+		f.size ? sizeMatch(f.size) : undefined,
+		f.attr && isUuid(f.attr.id)
+			? sql`${items.attributes} ->> ${f.attr.id} = ${f.attr.value.slice(0, 60)}`
+			: undefined
+	);
+}
+
+/** Größe: Zahlen ± 1 (Kopfumfang, Schuh, Konfektion in Zahlen), sonst genau. */
+function sizeMatch(raw: string): SQL | undefined {
+	const v = raw.trim().replace(',', '.').slice(0, 10);
+	if (!v) return undefined;
+	if (/^\d{1,3}(\.\d)?$/.test(v)) {
+		const n = Number(v);
+		return sql`(${items.size} ~ '^[0-9]{1,3}(,5)?$' and replace(${items.size}, ',', '.')::numeric between ${n - 1} and ${n + 1})`;
+	}
+	return eq(items.size, v.toUpperCase());
+}
+
+export async function listItems(
+	personId: string,
+	areaId: string,
+	f: ItemFilter,
+	limit = PAGE_SIZE
+) {
+	return scoped(personId, async (tx) => {
+		const where = filterWhere(areaId, f);
+		const slot = alias(locations, 'slot');
+		const carrierSlot = alias(locations, 'carrier_slot');
+		const rows = await tx
+			.select({
+				id: items.id,
+				code: items.code,
+				title: items.title,
+				type: itemTypes.name,
+				size: items.size,
+				status: items.status,
+				condition: items.condition,
+				carrier: carriers.code,
+				carrierSlot: carrierSlot.label,
+				slot: slot.label,
+				photo: sql<
+					string | null
+				>`(select p.file_id from item_photo p join file f on f.id = p.file_id and f.status = 'ready' where p.item_id = ${items.id} order by p.sort, p.created_at limit 1)`
+			})
+			.from(items)
+			.innerJoin(itemTypes, eq(itemTypes.id, items.itemTypeId))
+			.leftJoin(carriers, eq(carriers.id, items.carrierId))
+			.leftJoin(carrierSlot, eq(carrierSlot.id, carriers.slotId))
+			.leftJoin(slot, eq(slot.id, items.slotId))
+			.where(where)
+			.orderBy(asc(items.code))
+			.limit(Math.min(Math.max(limit, PAGE_SIZE), 500));
+		const [{ total }] = await tx.select({ total: count() }).from(items).where(where);
+		return { rows, total };
+	});
+}
+
+export async function getItem(personId: string, areaId: string, id: string) {
+	if (!isUuid(id)) return null;
+	const data = await scoped(personId, async (tx) => {
+		const slot = alias(locations, 'slot');
+		const slotParent = alias(locations, 'slot_parent');
+		const carrierSlot = alias(locations, 'carrier_slot');
+		const [it] = await tx
+			.select({
+				item: items,
+				type: itemTypes.name,
+				sizeKind: itemTypes.sizeKind,
+				carrierCode: carriers.code,
+				carrierSlotId: carriers.slotId,
+				carrierSlot: carrierSlot.label,
+				slotLabel: slot.label,
+				slotParent: slotParent.label,
+				slotParentId: slotParent.id
+			})
+			.from(items)
+			.innerJoin(itemTypes, eq(itemTypes.id, items.itemTypeId))
+			.leftJoin(carriers, eq(carriers.id, items.carrierId))
+			.leftJoin(carrierSlot, eq(carrierSlot.id, carriers.slotId))
+			.leftJoin(slot, eq(slot.id, items.slotId))
+			.leftJoin(slotParent, eq(slotParent.id, slot.parentId))
+			.where(and(eq(items.id, id), eq(items.areaId, areaId)));
+		if (!it) return null;
+		const photos = await tx
+			.select({ id: files.id, status: files.status, photoId: itemPhotos.id })
+			.from(itemPhotos)
+			.innerJoin(files, eq(files.id, itemPhotos.fileId))
+			.where(eq(itemPhotos.itemId, id))
+			.orderBy(asc(itemPhotos.sort), asc(itemPhotos.createdAt));
+		const fromC = alias(carriers, 'from_c');
+		const toC = alias(carriers, 'to_c');
+		const fromS = alias(locations, 'from_s');
+		const toS = alias(locations, 'to_s');
+		const events = await tx
+			.select({
+				at: itemEvents.at,
+				kind: itemEvents.kind,
+				details: itemEvents.details,
+				from: sql<string | null>`coalesce(${fromC.code}, ${fromS.label})`,
+				to: sql<string | null>`coalesce(${toC.code}, ${toS.label})`,
+				personId: itemEvents.personId
+			})
+			.from(itemEvents)
+			.leftJoin(fromC, eq(fromC.id, itemEvents.fromCarrierId))
+			.leftJoin(toC, eq(toC.id, itemEvents.toCarrierId))
+			.leftJoin(fromS, eq(fromS.id, itemEvents.fromSlotId))
+			.leftJoin(toS, eq(toS.id, itemEvents.toSlotId))
+			.where(eq(itemEvents.itemId, id))
+			.orderBy(desc(itemEvents.id))
+			.limit(50);
+		return { ...it, photos, events };
+	});
+	if (!data) return null;
+	return { ...data, events: await withNames(data.events) };
+}
+
+// ---------------------------------------------------------------------------
+// Fotos
+// ---------------------------------------------------------------------------
+
+/**
+ * Foto zu einem Teil hochladen: Typ am Inhalt geprüft, Größe begrenzt, Ablage
+ * unter einer zufälligen ID (nie unter einem Namen aus der Anfrage). Der Worker
+ * kodiert neu, entfernt Metadaten und legt die Datei nach SHA-256 ab.
+ */
+export async function addPhoto(
+	who: Who,
+	areaId: string,
+	itemId: string,
+	bytes: Uint8Array
+): Promise<Result> {
+	if (!isUuid(itemId)) return { ok: false, errors: { photo: 'Teil nicht gefunden.' } };
+	if (bytes.byteLength === 0) return { ok: false, errors: { photo: 'Bitte ein Foto wählen.' } };
+	if (bytes.byteLength > MAX_UPLOAD_BYTES) {
+		return { ok: false, errors: { photo: 'Foto zu groß (höchstens 15 MB).' } };
+	}
+	const kind = sniffImage(bytes.subarray(0, 16));
+	if (!kind) {
+		return {
+			ok: false,
+			errors: { photo: 'Nur Fotos als JPEG, PNG oder WebP (kein HEIC, kein SVG).' }
+		};
+	}
+	// Uploads begrenzen: je Person einer gleichzeitig, 60 in 10 Minuten
+	if (uploading.has(who.personId)) {
+		return { ok: false, errors: { photo: 'Es läuft schon ein Upload. Bitte kurz warten.' } };
+	}
+	if (uploadLimiter.acquire(who.personId) > 0) {
+		return {
+			ok: false,
+			errors: { photo: 'Zu viele Fotos in kurzer Zeit. Bitte später noch einmal.' }
+		};
+	}
+	uploading.add(who.personId);
+	try {
+		return await storePhoto(who, areaId, itemId, bytes, kind);
+	} finally {
+		uploading.delete(who.personId);
+	}
+}
+
+const uploading = new Set<string>();
+const uploadLimiter = new AttemptLimiter({ limit: 60, windowMs: 10 * 60_000 });
+
+async function storePhoto(
+	who: Who,
+	areaId: string,
+	itemId: string,
+	bytes: Uint8Array,
+	kind: 'jpeg' | 'png' | 'webp'
+): Promise<Result> {
+	const fileId = randomUUID();
+	const incoming = join(filesDir(), 'incoming');
+	await mkdir(incoming, { recursive: true, mode: 0o700 });
+	const tmp = join(incoming, `${fileId}.part`);
+	await writeFile(tmp, bytes, { mode: 0o600, flag: 'wx' });
+	const res = await scoped(who.personId, async (tx) => {
+		const [it] = await tx
+			.select({ id: items.id })
+			.from(items)
+			.where(and(eq(items.id, itemId), eq(items.areaId, areaId)))
+			.for('update');
+		if (!it) return 'Teil nicht gefunden.';
+		const [{ n }] = await tx
+			.select({ n: count() })
+			.from(itemPhotos)
+			.where(eq(itemPhotos.itemId, itemId));
+		if (n >= MAX_PHOTOS) return `Höchstens ${MAX_PHOTOS} Fotos je Teil.`;
+		await tx
+			.insert(files)
+			.values({ id: fileId, areaId, mime: `image/${kind}`, size: bytes.byteLength });
+		await tx.insert(itemPhotos).values({ areaId, itemId, fileId, sort: n });
+		await tx.insert(itemEvents).values({
+			areaId,
+			itemId,
+			kind: 'photo',
+			details: { added: true },
+			personId: who.personId
+		});
+		return null;
+	}).catch(async (e) => {
+		await rm(tmp, { force: true });
+		const err = e as { code?: string; cause?: { code?: string } };
+		// Höchstzahl in der Datenbank (gleichzeitige Uploads)
+		if ((err.cause?.code ?? err.code) === '23514') return `Höchstens ${MAX_PHOTOS} Fotos je Teil.`;
+		throw e;
+	});
+	if (res) {
+		await rm(tmp, { force: true });
+		return { ok: false, errors: { photo: res } };
+	}
+	// erst nach dem Eintrag sichtbar für den Worker
+	await rename(tmp, join(incoming, fileId));
+	await audit({
+		category: 'admin',
+		action: 'item.photo_added',
+		actorId: who.personId,
+		areaId,
+		entityType: 'item',
+		entityId: itemId,
+		details: { fileId, bytes: bytes.byteLength },
+		ip: who.ip
+	});
+	return { ok: true };
+}
+
+export async function removePhoto(
+	who: Who,
+	areaId: string,
+	itemId: string,
+	fileId: string
+): Promise<Result> {
+	if (!isUuid(itemId) || !isUuid(fileId))
+		return { ok: false, errors: { photo: 'Foto nicht gefunden.' } };
+	const removed = await scoped(who.personId, async (tx) => {
+		const rows = await tx
+			.delete(itemPhotos)
+			.where(
+				and(
+					eq(itemPhotos.itemId, itemId),
+					eq(itemPhotos.fileId, fileId),
+					eq(itemPhotos.areaId, areaId)
+				)
+			)
+			.returning({ id: itemPhotos.id });
+		if (!rows.length) return false;
+		await tx.insert(itemEvents).values({
+			areaId,
+			itemId,
+			kind: 'photo',
+			details: { removed: true },
+			personId: who.personId
+		});
+		return true;
+	});
+	if (!removed) return { ok: false, errors: { photo: 'Foto nicht gefunden.' } };
+	await audit({
+		category: 'admin',
+		action: 'item.photo_removed',
+		actorId: who.personId,
+		areaId,
+		entityType: 'item',
+		entityId: itemId,
+		details: { fileId },
+		ip: who.ip
+	});
+	return { ok: true };
+}
+
+/** Datei zur Auslieferung: nur verarbeitete Fotos, die die Person lesen darf (RLS). */
+export async function fileForServe(personId: string, fileId: string) {
+	if (!isUuid(fileId)) return null;
+	return scoped(personId, async (tx) => {
+		const [f] = await tx
+			.select({ sha256: files.sha256, status: files.status })
+			.from(files)
+			.innerJoin(itemPhotos, eq(itemPhotos.fileId, files.id))
+			.where(eq(files.id, fileId));
+		return f && f.status === 'ready' && f.sha256 ? { sha256: f.sha256 } : null;
+	});
+}
+
+/** Ist ein Suchschlüssel im Bereich schon vergeben (Träger, Fach, Teil, Mengenartikel)? */
+export async function codeTaken(tx: ScopedTx, areaId: string, key: string): Promise<boolean> {
+	const rows = (await tx.execute(sql`
+		select 1 from carrier where area_id = ${areaId} and search_key = ${key}
+		union all select 1 from item where area_id = ${areaId} and search_key = ${key}
+		union all select 1 from stock_item where area_id = ${areaId} and search_key = ${key}
+		union all select 1 from location where area_id = ${areaId} and kind = 'slot' and search_key = ${key}
+		limit 1`)) as unknown as unknown[];
+	return rows.length > 0;
+}
+
+/**
+ * Nächste freie Kennung einer Art: belegte Nummern (z. B. durch ein vorhandenes
+ * Etikett) werden übersprungen, damit die Vergabe nie hängen bleibt.
+ */
+export async function nextFreeCode(
+	tx: ScopedTx,
+	areaId: string,
+	type: { id: string; prefix: string; separator: string; digits: number }
+): Promise<string | null> {
+	for (let i = 0; i < 50; i++) {
+		const [{ n }] = (await tx.execute(
+			sql`select bestand_next_number(${type.id}) as n`
+		)) as unknown as { n: number }[];
+		const code = itemCode(type.prefix, type.separator as '' | '-', type.digits, n);
+		if (!(await codeTaken(tx, areaId, searchKey(code)))) return code;
+	}
+	return null;
+}
+
+/** Eigene Kennung (vorhandenes Etikett): nur ASCII, damit Doppelgänger ausgeschlossen sind. */
+export const OWN_CODE = /^[A-Za-z0-9][A-Za-z0-9 .-]{0,19}$/;

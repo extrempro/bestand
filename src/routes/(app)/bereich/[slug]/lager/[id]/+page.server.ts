@@ -9,6 +9,7 @@ import {
 	type SlotChange
 } from '#lib/server/lager.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ parent, locals, params }) => {
 	const { area } = await parent();
@@ -25,7 +26,7 @@ export const actions: Actions = {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
 		const storage = await getStorage(who.personId, area.id, params.id);
 		if (!storage) error(404, 'Nicht gefunden.');
-		const form = await request.formData();
+		const form = await readForm(request);
 
 		let ids: string[];
 		if (storage.parent.kind === 'block') {

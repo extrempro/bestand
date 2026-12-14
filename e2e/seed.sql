@@ -100,3 +100,24 @@ values ('00000000-0000-4000-8000-000000000101', 'e0', now() - interval '5 days',
 insert into app_setting (key, value) values ('terminplan.mapping', '{"projects":"items","projectKey":"id","projectTitle":"title","projectSubtitle":"","projectCategory":"","events":"dates","eventKey":"id","eventStart":"start","eventEnd":"","eventLocation":"","eventKind":"","dateFormat":"iso"}');
 insert into import_run (started_at, finished_at, ok, applied, projects, events, skipped_projects, skipped_events)
 values (now() - interval '2 minutes', now() - interval '2 minutes', true, true, 3, 7, 0, 1);
+
+-- Teile und Mengenartikel (Etappe 2a)
+update item_type set id = '00000000-0000-4000-8000-000000000201', next_number = 26 where code_prefix = 'TL';
+insert into location (area_id, kind, parent_id, label, search_key, place, capacity_halves, slot_kind, sort) values
+	('00000000-0000-4000-8000-0000000000a1', 'slot', '00000000-0000-4000-8000-0000000000b2', 'Feld 9', 'FELD9', 9, 2, 'stock', 9);
+insert into item (id, area_id, item_type_id, code, search_key, title, status, carrier_id, attributes)
+select '00000000-0000-4000-8000-000000000211', '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-000000000201',
+	'TL-0001', 'TL1', 'Teil Eins', 'stock', c.id,
+	jsonb_build_object((select id::text from attribute_def where name = 'Material'), 'Holz')
+from carrier c where c.code = 'WG-0001';
+insert into item (area_id, item_type_id, code, search_key, title, slot_id, condition)
+select '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-000000000201',
+	'TL-' || lpad(n::text, 4, '0'), 'TL' || n, 'Teil ' || n,
+	(select id from location where search_key = 'FELD1' and area_id = '00000000-0000-4000-8000-0000000000a1'),
+	case when n % 5 = 0 then 'repair'::item_condition else 'good'::item_condition end
+from generate_series(2, 25) n;
+insert into stock_item (id, area_id, item_type_id, code, search_key, title, unit, min_qty) values
+	('00000000-0000-4000-8000-000000000221', '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-000000000201', 'TL-0100', 'TL100', 'Kleinteile', 'Stück', 50);
+insert into stock_level (area_id, stock_item_id, slot_id, qty)
+select '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-000000000221', id, 40
+from location where search_key = 'FELD9' and area_id = '00000000-0000-4000-8000-0000000000a1';

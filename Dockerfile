@@ -26,8 +26,10 @@ COPY --from=build --chown=node:node /app/scripts/notfall-admin.ts ./scripts/notf
 COPY --from=build --chown=node:node /app/src/lib ./src/lib
 # npm wird zur Laufzeit nicht gebraucht: entfernen (weniger Angriffsfläche).
 # apk upgrade: Sicherheitskorrekturen von Alpine, auch wenn das Basis-Image noch älter ist.
+# /data/files: Dateiablage; ein neues Volume übernimmt Besitzer und Rechte dieses Ordners.
 RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
-	&& find ./src/lib -name '*.test.ts' -delete
+	&& find ./src/lib -name '*.test.ts' -delete \
+	&& mkdir -p /data/files && chown node:node /data/files && chmod 0700 /data/files
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
