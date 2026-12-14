@@ -45,6 +45,15 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 - Nach dem Speichern holt der Worker innerhalb einer Minute; die Seite zeigt das Ergebnis mit Grund („Liste der Projekte nicht gefunden“, „weniger als die Hälfte“ …).
 - Die Feldzuordnung gehört nicht ins Repository (öffentlich). Sie liegt in der Datenbank und ist mit der Sicherung gesichert.
 
+## Notfall-Export
+
+- Verzeichnis auf dem Host anlegen und dem Benutzer 1000 (node im Container) geben, z. B. `install -d -o 1000 -g 1000 -m 0750 /srv/bestand-notfall`; in `.env` `NOTFALL_HOST_DIR=/srv/bestand-notfall`.
+- Das Verzeichnis liegt **nicht** im Ziel der Sicherung und nicht auf dem Datenbank-Volume, ist aber selbst gesichert bzw. auf einem zweiten Speicher gespiegelt, damit es bei einem Ausfall des Servers lesbar bleibt.
+- Leserechte nur für die IT und die Bereichsverwaltungen (Gruppe auf dem Host bzw. Freigabe); die Dateien enthalten den ganzen Bestand aller Bereiche, aber keine Namen von Personen.
+- Nur der Worker bindet das Verzeichnis ein, die App nicht.
+- Inhalt: je Tag ein Ordner `JJJJ-MM-TT` mit `<kurzname>.csv` und `<kurzname>.pdf` je Bereich und zuletzt der Marke `.fertig` (fehlt sie, ist der Lauf nicht vollständig); gelöscht wird nach 14 Tagen. Der Worker schreibt täglich um 02:47 Uhr und beim Start, wenn der Ordner des Tages fehlt; das Protokoll des Workers zeigt „Notfall-Export: …“.
+- Im Notfall: PDF ausdrucken oder CSV in Excel öffnen (Daten › Aus Text/CSV, falls Umlaute falsch erscheinen).
+
 ## Updates
 
 `BESTAND_VERSION` in `.env` anheben, `docker compose pull && docker compose up -d`. Migrationen laufen beim Start.

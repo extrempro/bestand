@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Export from '#lib/components/Export.svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 
@@ -21,6 +22,11 @@
 	</div>
 	<button class="knopf" type="submit">Suchen</button>
 </form>
+
+<Export
+	action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'mengen' })}
+	params={{ q: data.q }}
+/>
 
 {#if data.liste.length === 0}
 	<p>Keine Mengenartikel.</p>

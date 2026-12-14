@@ -82,7 +82,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Ohne Rolle in einem Bereich (und ohne System-Admin) keine Anmeldung.
 - **Muss** Wird eine Zuordnung Gruppe → Rolle entfernt, endet die Rolle sofort; neue Zuordnungen gelten ab der nächsten Anmeldung.
 
-#### Rechte-Tabelle der Routen (Stand Etappe 2b)
+#### Rechte-Tabelle der Routen (Stand Etappe 2c)
 
 | Route | Ohne Anmeldung | Rolle im Bereich | System-Admin | Sonst |
 |---|---|---|---|---|
@@ -97,6 +97,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/bereich/[slug]/teile`, `…/teile/[id]`, `/bereich/[slug]/mengen`, `…/mengen/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/teile/neu`, `…/teile/[id]?/aendern`, `?/foto`, `?/foto_entfernen`, `…/mengen?/anlegen` | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich bzw. fremdes Teil 404) |
 | `…/mengen/[id]?/buchen` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Transport | nur mit Rolle | 403 (fremder Bereich 404) |
+| `/bereich/[slug]/export/teile`, `…/export/mengen`, `…/export/traeger` (GET, CSV) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 (unbekannte Liste 404; von fremder Seite 403) |
 | `/dateien/[id]/[groesse]` (Fotos) | → Anmeldung | jede Rolle im Bereich des Teils | nur mit Rolle | 404 |
 | `/projekte`, `/projekte/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle in irgendeinem Bereich | nur mit Rolle | 403 (unbekanntes Projekt 404) |
 | `/projekte?/anlegen`, `/projekte/[id]?/aendern`, `?/zusammenfuehren` (nur Projekte von Hand) | → Anmeldung | Bereichsverwaltung in irgendeinem Bereich | nur mit Rolle | 403 (geliefertes Projekt: 400) |
@@ -138,7 +139,11 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
   - **Teile:** Liste mit Suche (Kennung, Bezeichnung, Träger) und Filtern (Art, Status, Tag, Größe ± 1 bei Zahlen, ein Auswahl- oder Farbmerkmal), 20 Einträge, dann „Weitere“; Ausgesonderte nur auf Wunsch. Erfassen mit fortlaufender Kennung aus der Art (`bestand_next_number`) oder einem vorhandenen Etikett, Ort als Kennung des Trägers oder Fach für lose Teile (Fächer „lose Teile“ oder „gemischt“), Merkmale je Typ geprüft, Größe nach Größenart. Ändern schreibt Ortswechsel und Status in den Verlauf. Etikett je Teil.
   - **Fotos:** bis 8 je Teil (auch bei gleichzeitigen Uploads), je Person ein Upload gleichzeitig und 60 in 10 Minuten, JPEG, PNG oder WebP (am Inhalt geprüft), höchstens 15 MB; der Worker kodiert neu als WebP (1600 und 400 Pixel, Ausrichtung übernommen), entfernt alle Metadaten und löscht das Original. Auslieferung nur nach Anmeldung und Rechteprüfung. Entfernte Fotos löscht der Worker nach einem Tag.
   - **Mengenartikel:** Kennung aus der Art, Einheit, Mindestbestand; Bestand je Fach (nur Fächer „Mengenartikel“ oder „gemischt“), Zu- und Abgang mit Verlauf, nie unter 0; Bestand und Buchung nur gemeinsam über die Funktion `bestand_book_stock`. Buchen auch Transport. Wert höchstens 20 Mio. Euro, Gewicht höchstens 100 t, Ursprungsland nach ISO 3166.
-  - Offen für 2c: Excel-Export und -Import, Notfall-Export. Galerie und Zusammenstellungen mit dem Profil Textil.
+  - Galerie und Zusammenstellungen mit dem Profil Textil.
+- Umgesetzt in 2c (0.8.0):
+  - **Export:** Teile, Mengenartikel (eine Zeile je Fach) und Träger als CSV für Excel (UTF-8 mit BOM, Semikolon), mit den Filtern der Liste; alle Rollen des Bereichs; höchstens 50 000 Zeilen, darüber Hinweis zum Filtern; Teile als Stream in Blöcken zu 1000; je Person ein Export gleichzeitig und 30 in 10 Minuten, insgesamt höchstens 2 gleichzeitig, Abbruch nach 2 Minuten; jeder Export im Protokoll. Zellen, die mit `=`, `+`, `-`, `@` beginnen, bekommen ein führendes `'` (Schutz vor Formeln).
+  - **Abweichung:** CSV statt .xlsx (kein weiteres Paket); Formatierung und mehrere Blätter fehlen.
+  - **Zurückgestellt:** Excel-Import (Vorlage, Prüfvorschau, Übernahme) und Export der Projekte und der Lagerübersicht.
 
 ### 6.2 Lagerorte, Fächer und Träger
 
@@ -371,6 +376,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 
 - **Muss** Docker, Arcane, VPN-Reverse-Proxy, Sicherung mit Wiederherstellungstest.
 - **Muss** **Notfall-Export**: täglich ein lesbarer Bestand (Excel und PDF: Fach › Träger › Teil, unterwegs, reserviert), getrennt von der Sicherung abgelegt, ohne App lesbar.
+  - **Umgesetzt (0.8.0):** Der Worker schreibt täglich um 02:47 Uhr (und beim Start, wenn er für heute fehlt) je aktivem Bereich eine CSV und ein PDF (A4 quer, Fußzeile mit Stand und Seite) in `NOTFALL_DIR/JJJJ-MM-TT/` (zuletzt die Marke `.fertig`; fehlt sie, holt der Worker den Lauf beim Start nach): Ort › Fach › Träger › Teil, lose Teile, Mengenartikel je Fach, Träger außerhalb mit Ort, Teile ohne Ort. Ohne Namen von Personen. Tage älter als 14 Tage werden nach Datum gelöscht; Ordner mit Datum in der Zukunft bleiben und werden gemeldet. Nur der Worker hat Zugriff, nicht die App. CSV statt Excel (siehe Kap. 6.1); „reserviert“ folgt mit Reservierungen.
 - **Muss** `docs/inbetriebnahme.md` beschreibt die Einrichtung der Handscanner (Tastaturmodus mit Enter) und des Etikettendrucks.
 
 ## 14. Etappen und Abnahme
@@ -379,7 +385,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 |---|---|---|---|
 | 0 | Mengen erheben, Etikett und Drucker testen, Handscanner und Scanner mit Reichweite am echten Regal testen, klickbarer Entwurf abstimmen | Etikett hält, Scanner gewählt, Entwurf abgestimmt | Entwurf liegt vor |
 | 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale, Kataloge umgesetzt (Profile schalten noch keine Funktionen); 1b-3 Etikettendruck umgesetzt; 1c Terminplan umgesetzt (Projekte von Hand, Feldzuordnung als Einstellung) |
-| 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | 2a Teile, Fotos, Mengenartikel und 2b Scannen umgesetzt; 2c Excel, Notfall-Export offen |
+| 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | 2a Teile, Fotos, Mengenartikel, 2b Scannen, 2c Export (CSV) und Notfall-Export umgesetzt; Import zurückgestellt |
 | 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | offen |
 | 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | offen |
 | 5 | Profil Textil: Galerie, Größenarten, Schnellerfassung, Zusammenstellungen, Reservierungen, Lieferungen inkl. Reinigung | erste echte Leihe und Reinigung abgewickelt | offen |

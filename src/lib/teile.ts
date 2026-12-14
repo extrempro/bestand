@@ -4,6 +4,7 @@
  * Merkmale stehen nur in den Daten.
  */
 import type { AttributeType, Choice, SizeKind } from './bereich.ts';
+import { cleanLabel } from './lager.ts';
 
 export const CONDITIONS = ['good', 'worn', 'repair', 'broken'] as const;
 export type Condition = (typeof CONDITIONS)[number];
@@ -77,10 +78,8 @@ export function checkAttributes(
 				values[d.id] = raw === '1';
 				break;
 			case 'text':
-				values[d.id] = Array.from(raw.replace(/[\p{Cc}\p{Cf}]/gu, ' '))
-					.slice(0, 200)
-					.join('')
-					.trim();
+				// wie Bezeichnungen: NFKC, keine unsichtbaren Zeichen, höchstens 200 Zeichen
+				values[d.id] = cleanLabel(raw, 200);
 				break;
 		}
 	}

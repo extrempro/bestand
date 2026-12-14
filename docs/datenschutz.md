@@ -16,6 +16,7 @@ Stand: Version 0.6.0 · 14.12.2026 (Etappe 2a: Teile, Fotos, Mengenartikel; kein
 | Verlauf der Teile und Mengenartikel (wer hat erfasst, umgelagert, gebucht; Name und Zeit) | Nachvollziehbarkeit | alle Rollen des Bereichs | Personenbezug nach 2 Geschäftsjahren entfernen (offen, siehe unten) |
 | Projekte und Termine aus dem Terminplan (ohne Personennamen: Leitung und Besetzung werden nicht übernommen) | Zuordnung, Reservierung | alle Rollen | solange das Projekt besteht |
 | Wer ein Projekt von Hand angelegt, geändert oder zusammengeführt hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
+| Wer welche Liste mit welchen Filtern exportiert hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
 
 ## Maßnahmen
 
@@ -23,6 +24,7 @@ Stand: Version 0.6.0 · 14.12.2026 (Etappe 2a: Teile, Fotos, Mengenartikel; kein
 - Keine Körper- oder Kopfmaße von Personen, keine Zuordnung Teil → Person; Teile stehen bei der Verwendung im Projekt.
 - Fotos werden neu kodiert, Metadaten (EXIF, GPS) entfernt; Hinweis „nur das Teil fotografieren“.
 - Benachrichtigungen ohne fachliche Inhalte und ohne Namen anderer.
+- Exporte und Notfall-Export enthalten keine Namen von Personen (kein Verlauf). Der Notfall-Export liegt außerhalb der App; Zugriff regelt die IT auf dem Host (siehe `inbetriebnahme.md`).
 - Kamera beim Scannen: Bilder werden nur im Browser ausgewertet, nicht gespeichert und nicht gesendet; an den Server geht nur der erkannte Code. Die Kamera läuft nur, solange die Scan-Seite im Kameramodus offen ist.
 - Scans (Beladen, Status setzen, Ein- und Auslagern) stehen wie andere Buchungen mit Name und Zeit im Verlauf.
 

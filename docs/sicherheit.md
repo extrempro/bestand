@@ -1,6 +1,6 @@
 # Sicherheit – Nachweis OWASP ASVS 5.0 Level 2
 
-Stand: 14.12.2026 · Version 0.7.0 (Etappe 1a bis 1c, 2a und 2b). Grundlage: OWASP ASVS 5.0.0, Level 2.
+Stand: 14.12.2026 · Version 0.8.0 (Etappe 1a bis 1c und 2a bis 2c). Grundlage: OWASP ASVS 5.0.0, Level 2.
 
 Schutzbedarf: **normal** (nur intern, keine Schreibrechte in anderen Systemen). Anforderungen: [`spec.md`](spec.md), Kapitel 12. Sicherheitskritische Pfade: [`.github/sicherheitskritisch.txt`](../.github/sicherheitskritisch.txt).
 
@@ -245,6 +245,37 @@ Neu: Scan-Seiten mit den Aufgaben Einlagern, Auslagern, Beladen, Alles in einem 
 
 - Kamera-Erkennung mit echtem Gerät und Etikett, echter Handscanner, Wake Lock am Tablet; Last und Zeitverhalten der Sperren.
 
+## Nachprüfung Etappe 2c – Export und Notfall-Export (14.12.2026)
+
+Neu: Export der Listen als CSV (`src/routes/(app)/bereich/[slug]/export/*`, `src/lib/server/export/listen.ts`, `src/lib/csv.ts`), täglicher Notfall-Export im Worker (`src/lib/server/export/notfall.ts`, `worker/index.ts`, `docker-compose.yml`, `Dockerfile`, `scripts/ci-container.sh`); Text-Merkmale bereinigt (`src/lib/teile.ts`), Größenfilter (`src/lib/server/teile.ts`). Keine neue Abhängigkeit. Unabhängiger Prüfer nur mit Adresse, Testzugängen und Code (ohne diese Datei); Funde nachgestellt, behoben und erneut geprüft.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| X1 | Notfall-Verzeichnis war am falschen Dienst eingebunden: Der Worker hätte nie schreiben können, die App hätte Zugriff gehabt | hoch | behoben: nur der Worker bindet es ein; CI-Rauchtest prüft Abschlussmarke im Worker und dass die App das Verzeichnis nicht sieht |
+| X2 | Speicher: große Exporte (50 000 Teile) hielten alle Zeilen und die ganze Datei im Speicher; vier gleichzeitig über 1 GB | mittel | behoben: Teile als Stream in Blöcken über die IDs, nur nötige Merkmal-Schlüssel; insgesamt höchstens 2 Exporte gleichzeitig, Abbruch nach 2 Minuten. Nachgemessen: zwei gleichzeitige Exporte mit je 50 000 Teilen in 4,3 s, Spitze 285 MB |
+| X3 | Notfall-Export folgte Symlinks (feste Temp-Datei, Tagesordner) | niedrig | behoben: Temp-Datei mit zufälligem Namen und `O_EXCL`, Tagesordner muss echtes Verzeichnis sein (`lstat`), Rechte 0750 gesetzt; Test |
+| X4 | Aufbewahrung zählte Ordner statt nach Datum | niedrig | behoben: gelöscht wird nach Datum (älter als 14 Tage), ungültige Namen bleiben, Ordner in der Zukunft werden gemeldet |
+| X5 | Abgebrochener Lauf wurde beim Neustart nicht nachgeholt; übersprungene Bereiche ohne Hinweis | Info | behoben: Abschlussmarke `.fertig`, Worker holt nach; Meldung im Protokoll des Workers |
+| X6 | Text-Merkmale ohne Bereinigung (Vollbreite, unsichtbare Füllzeichen) | Info | behoben: wie Bezeichnungen (`cleanLabel`) |
+| X7 | Fehlender `Sec-Fetch-Site` wird zugelassen | Info | bewusst: wie Etiketten; ältere Browser könnten Downloads auslösen, aber keine Daten abziehen; begrenzt durch Rate-Limit |
+| X8 | Größenfilter verließ sich auf die Reihenfolge von `AND` | Info | behoben: `CASE` |
+| X9 | Notfall-PDF kürzte lange Kennungen; Zeichen außerhalb der Standardschrift werden „?“ | Info | Kennungen passen jetzt ungekürzt; Zeichen bleiben eine Grenze (CSV enthält alles) |
+| X10 | Abgelehnte Exporte nicht im Protokoll | Info | offen, gehört zu S7 (abgewiesene Zugriffe) |
+| X11 | CI setzte ersatzweise `0777` auf das Notfall-Verzeichnis | Info | behoben: ohne `sudo` bricht der Rauchtest ab |
+
+### Ohne Fund geprüft
+
+- Rechte je Rolle und Bereich (fremder Bereich, Admin ohne Rolle, unbekannte Liste, Pfadtricks 404); Bereichstrennung über Filter-IDs (Art, Tag, Merkmal) aus dem anderen Bereich.
+- Formel-Injektion über alle Wege in Zellen (Bezeichnung, Notiz, Tags, Prüfstatus, Art, Merkmale und Merkmalsnamen, Orte, Trägertyp, Mengenartikel), mit Leerraum, Zeilenumbruch, Varianten, Steuer- und Richtungszeichen; Notfall-CSV.
+- Dateiname ohne Header-Injektion; `nosniff`, `no-store`; HEAD, POST, OPTIONS 405; fremde Seite 403; Grenzen 50 000 Zeilen und 30 in 10 Minuten; Fehler ohne Interna.
+- Keine Namen von Personen in Exporten; Dateirechte 0640 bzw. 0750; Löschen folgt keinen Symlinks; PDF mit präparierten Texten (100 000 Zeilen).
+
+### Nicht geprüft
+
+- Öffnen in echtem Excel bzw. LibreOffice; Worker im Container mit Bind-Mount (prüft die CI); Wiederholungsverhalten von pg-boss.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
@@ -272,10 +303,12 @@ Neu: Scan-Seiten mit den Aufgaben Einlagern, Auslagern, Beladen, Alles in einem 
 - **Sitzungen:** Microsoft-Anmeldung 8 Stunden ohne Aktivität, höchstens 12 Stunden; Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden.
 - **Fehlversuche Notfallzugang:** 5 Versuche je Kennung und Adressbereich, 20 je Adressbereich, jeweils in 15 Minuten; im Arbeitsspeicher (eine Instanz).
 - **Rollen und Rechte:** `spec.md` Kapitel 3 mit Rechte-Tabelle der Routen. Rollen aus Entra-Gruppen bei der Anmeldung; entfernte Zuordnungen wirken sofort.
-- **Protokoll:** Anmeldungen, Fehlversuche, Abmelden, Notfallzugang einrichten und sperren, Bereiche anlegen und ändern, Zuordnungen anlegen und entfernen, Lager einrichten, Ein-/Auslagern, Status per Scan, Einstellungen (mit geänderten Feldern). Aufbewahrung 365 Tage.
+- **Protokoll:** Anmeldungen, Fehlversuche, Abmelden, Notfallzugang einrichten und sperren, Bereiche anlegen und ändern, Zuordnungen anlegen und entfernen, Lager einrichten, Ein-/Auslagern, Status per Scan, Exporte (Liste, Filter, Anzahl), Einstellungen (mit geänderten Feldern). Aufbewahrung 365 Tage.
 - **Datenbank:** Besitzer-Rolle ohne Superuser für Anmeldung und Verwaltung; App-Rolle `bestand_app` mit RLS für Bereichsdaten. Die Person in `app.person_id` setzt allein `scoped()` im Code.
 - **Erlaubte Dateien:** Fotos als JPEG, PNG, WebP (am Inhalt geprüft), höchstens 15 MB, 50 Mio. Bildpunkte, 8 je Teil; Anfragen höchstens 16 MB; je Person ein Upload gleichzeitig, 60 in 10 Minuten.
 - **Lager:** höchstens 2000 Fächer je Lagerblock, 200 Felder je Fläche, 1000 Träger je Serie; Fächer im Bereich eindeutig nach Suchschlüssel.
+- **Export:** CSV mit Formel-Schutz; höchstens 50 000 Zeilen; je Person 1 gleichzeitig und 30 in 10 Minuten, insgesamt 2 gleichzeitig, 2 Minuten; alle Rollen des Bereichs; jeder Export im Protokoll.
+- **Notfall-Export:** nur der Worker schreibt (Besitzer-Rolle, alle Bereiche), Host-Verzeichnis getrennt von Sicherung, Dateien 0640, 14 Tage, keine Namen von Personen.
 - **Terminplan:** Adresse und Zugang nur in der Konfiguration des Workers; nur https, keine Weiterleitungen, höchstens 10 MB und 30 s; höchstens 5000 Projekte und 50 000 Termine; Plausibilität nach Projekten und Terminen; keine Personennamen.
 - **Etiketten:** höchstens 2000 je PDF; je Person ein Auftrag, in der App höchstens drei; Zeitgrenze 30 s; nur von der App selbst (`Sec-Fetch-Site`).
 - **Einstellungen:** höchstens 100 Arten, 100 Merkmale, 500 Einträge je Katalog, 200 Auswahlwerte je Merkmal, 100 Einträge je Anfrage; Vorsilben von Arten und Trägern überschneiden sich nicht; nichts wird gelöscht, nur ausgeblendet.
