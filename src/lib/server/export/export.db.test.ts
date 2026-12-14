@@ -1,5 +1,15 @@
 /** Export der Listen und Notfall-Export mit echter Datenbank: Inhalt, Filter, Bereichstrennung, Ablage. */
-import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import {
+	lstat,
+	mkdir,
+	mkdtemp,
+	readdir,
+	readFile,
+	stat,
+	symlink,
+	writeFile
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
@@ -139,26 +149,73 @@ describe.skipIf(!url)('Export', () => {
 		expect(JSON.stringify(r.rows)).not.toMatch(/Beispiel/);
 	});
 
-	it('legt CSV und PDF je Bereich im Tagesordner ab und löscht alte Tage', async () => {
+	it('legt CSV, PDF und Abschlussmarke im Tagesordner ab; löscht nach Datum', async () => {
 		const dir = await mkdtemp(join(tmpdir(), 'notfall-'));
-		for (let d = 1; d <= 16; d++) await mkdir(join(dir, `2025-01-${String(d).padStart(2, '0')}`));
-		await mkdir(join(dir, 'fremd'));
+		// 20 Tage vor heute, dazu ein Ordner in der Zukunft und ungültige Namen
+		for (let d = 11; d <= 30; d++) await mkdir(join(dir, `2026-11-${d}`));
+		for (const d of ['2099-01-01', '9999-99-99', 'fremd']) await mkdir(join(dir, d));
 		await writeFile(join(dir, 'liesmich.txt'), 'x');
 		const r = await N.runEmergencyExport(dir, new Date('2026-12-14T10:00:00Z'));
 		expect(r.day).toBe('2026-12-14');
 		expect(r.areas.map((a) => a.slug)).toEqual(['bereich-a', 'bereich-b']);
+		expect(r.future).toEqual(['2099-01-01']);
 		const files = (await readdir(join(dir, '2026-12-14'))).sort();
-		expect(files).toEqual(['bereich-a.csv', 'bereich-a.pdf', 'bereich-b.csv', 'bereich-b.pdf']);
+		expect(files).toEqual([
+			'.fertig',
+			'bereich-a.csv',
+			'bereich-a.pdf',
+			'bereich-b.csv',
+			'bereich-b.pdf'
+		]);
+		expect(existsSync(N.emergencyDoneToday(dir, new Date('2026-12-14T10:00:00Z')))).toBe(true);
 		const csv = await readFile(join(dir, '2026-12-14', 'bereich-a.csv'), 'utf8');
-		expect(csv.startsWith('﻿Ort;Fach;Träger')).toBe(true);
+		expect(csv.startsWith('\ufeffOrt;Fach;Träger')).toBe(true);
 		expect(csv).toContain(`"'=HYPERLINK`);
 		const pdf = await readFile(join(dir, '2026-12-14', 'bereich-a.pdf'));
 		expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+		expect(((await stat(join(dir, '2026-12-14', 'bereich-a.csv'))).mode & 0o777).toString(8)).toBe(
+			'640'
+		);
+		// Behalten: 2026-12-01 bis heute (14 Tage); älter gelöscht; Rest bleibt
 		const rest = (await readdir(dir)).sort();
-		expect(rest.filter((d) => /^\d{4}-/.test(d))).toHaveLength(N.KEEP_DAYS);
-		expect(rest).toContain('fremd');
-		expect(rest).toContain('liesmich.txt');
-		expect(rest).not.toContain('2025-01-01');
+		expect(rest).not.toContain('2026-11-30');
+		expect(rest).toContain('2099-01-01');
+		expect(rest).toEqual(
+			expect.arrayContaining(['9999-99-99', 'fremd', 'liesmich.txt', '2026-12-14'])
+		);
+		expect(rest.filter((d) => /^2026-11-/.test(d))).toEqual([]);
+	});
+
+	it('folgt keinen Symlinks: weder Temp-Datei noch Tagesordner', async () => {
+		const dir = await mkdtemp(join(tmpdir(), 'notfall-'));
+		const opfer = join(await mkdtemp(join(tmpdir(), 'opfer-')), 'opfer.txt');
+		await writeFile(opfer, 'unverändert');
+		await mkdir(join(dir, '2026-12-15'));
+		await symlink(opfer, join(dir, '2026-12-15', 'bereich-a.csv.tmp'));
+		await symlink(opfer, join(dir, '2026-12-15', 'bereich-a.csv'));
+		await N.runEmergencyExport(dir, new Date('2026-12-15T10:00:00Z'));
+		expect(await readFile(opfer, 'utf8')).toBe('unverändert');
+		expect((await lstat(join(dir, '2026-12-15', 'bereich-a.csv'))).isSymbolicLink()).toBe(false);
+
+		const fremd = await mkdtemp(join(tmpdir(), 'fremd-'));
+		await symlink(fremd, join(dir, '2026-12-16'));
+		await expect(N.runEmergencyExport(dir, new Date('2026-12-16T10:00:00Z'))).rejects.toThrow(
+			/kein Verzeichnis/
+		);
+		expect(await readdir(fremd)).toEqual([]);
+	});
+
+	it('Teile in Blöcken über IDs, sortiert, nur im eigenen Bereich', async () => {
+		const plan = await X.itemExportPlan(P.leser, A, {});
+		expect(plan.total).toBe(2);
+		expect(plan.ids).toHaveLength(2);
+		const a = await X.itemExportBatch(P.leser, A, plan.defs, [plan.ids[1]]);
+		expect(a.map((r) => r[0])).toEqual(['TL-0002']);
+		const b = await X.itemExportBatch(P.leser, A, plan.defs, [...plan.ids].reverse());
+		expect(b.map((r) => r[0])).toEqual(['TL-0001', 'TL-0002']);
+		// IDs ohne Recht bzw. aus anderem Bereich liefern nichts
+		expect(await X.itemExportBatch(P.fremd, A, plan.defs, plan.ids)).toEqual([]);
+		expect(await X.itemExportBatch(P.leser, B, plan.defs, plan.ids)).toEqual([]);
 	});
 
 	it('PDF-Text ersetzt Zeichen außerhalb der Standardschrift', () => {

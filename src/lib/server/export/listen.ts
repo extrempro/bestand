@@ -3,7 +3,7 @@
  * Liste, alles über scoped() (RLS je Bereich). Höchstens MAX_EXPORT_ROWS Zeilen;
  * darüber wird abgelehnt statt still gekürzt.
  */
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Cell } from '../../csv.ts';
 import { cleanLabel, searchKey } from '../../lager.ts';
@@ -49,17 +49,71 @@ function attrCell(v: AttributeValue | undefined): Cell {
 	return v;
 }
 
-/** Teile mit den Filtern der Liste; Merkmale des Bereichs als eigene Spalten. */
-export async function exportItems(personId: string, areaId: string, f: ItemFilter): Promise<Table> {
+export const ITEM_BATCH = 1000;
+
+const ITEM_HEADER = [
+	'Kennung',
+	'Bezeichnung',
+	'Art',
+	'Größe',
+	'Status',
+	'Zustand',
+	'Träger',
+	'Fach',
+	'Wert (Euro)',
+	'Ursprungsland',
+	'Gewicht (kg)',
+	'Tags',
+	'Prüfstatus'
+];
+
+/**
+ * Plan für den Export der Teile: Merkmale des Bereichs (eigene Spalten) und die
+ * IDs aller Treffer in Reihenfolge der Kennung (höchstens MAX_EXPORT_ROWS + 1).
+ * Die Angaben kommen danach blockweise über den Primärschlüssel; eine Abfrage
+ * mit LIMIT je Block würde wegen der Richtlinien jedes Mal alle Teile prüfen.
+ */
+export async function itemExportPlan(personId: string, areaId: string, f: ItemFilter) {
 	return scoped(personId, async (tx) => {
 		const defs = await tx
 			.select({ id: attributeDefs.id, name: attributeDefs.name })
 			.from(attributeDefs)
 			.where(and(eq(attributeDefs.areaId, areaId), eq(attributeDefs.active, true)))
 			.orderBy(asc(attributeDefs.sort), asc(attributeDefs.name));
+		const ids = (
+			await tx
+				.select({ id: items.id })
+				.from(items)
+				.where(filterWhere(areaId, f))
+				.orderBy(asc(items.code))
+				.limit(MAX_EXPORT_ROWS + 1)
+		).map((r) => r.id);
+		return {
+			defs,
+			ids,
+			total: ids.length,
+			header: [...ITEM_HEADER, ...defs.map((d) => d.name), 'Notiz']
+		};
+	});
+}
+
+/**
+ * Angaben zu einem Block von Teilen (höchstens ITEM_BATCH IDs aus dem Plan),
+ * sortiert nach Kennung. Aus den Merkmalen nur die Schlüssel des Bereichs.
+ */
+export async function itemExportBatch(
+	personId: string,
+	areaId: string,
+	defs: { id: string }[],
+	ids: string[]
+): Promise<Cell[][]> {
+	const block = ids.slice(0, ITEM_BATCH);
+	if (!block.length) return [];
+	return scoped(personId, async (tx) => {
 		const slot = alias(locations, 'slot');
 		const carrierSlot = alias(locations, 'carrier_slot');
 		const check = alias(catalogEntries, 'check_entry');
+		const keys = defs.map((d) => d.id).join(',');
 		const rows = await tx
 			.select({
 				code: items.code,
@@ -78,7 +132,9 @@ export async function exportItems(personId: string, areaId: string, f: ItemFilte
 					string | null
 				>`(select string_agg(t.label, ', ' order by t.label) from catalog_entry t where t.area_id = ${items.areaId} and t.id = any(${items.tagIds}))`,
 				check: check.label,
-				attributes: items.attributes,
+				attributes: sql<
+					Record<string, AttributeValue>
+				>`(select coalesce(jsonb_object_agg(k, ${items.attributes} -> k), '{}'::jsonb) from unnest(string_to_array(${keys}, ',')) k where ${items.attributes} ? k)`,
 				note: items.note
 			})
 			.from(items)
@@ -87,47 +143,38 @@ export async function exportItems(personId: string, areaId: string, f: ItemFilte
 			.leftJoin(carrierSlot, eq(carrierSlot.id, carriers.slotId))
 			.leftJoin(slot, eq(slot.id, items.slotId))
 			.leftJoin(check, eq(check.id, items.checkId))
-			.where(filterWhere(areaId, f))
-			.orderBy(asc(items.code))
-			.limit(MAX_EXPORT_ROWS + 1);
-		if (rows.length > MAX_EXPORT_ROWS) throw new TooManyRows();
-		return {
-			header: [
-				'Kennung',
-				'Bezeichnung',
-				'Art',
-				'Größe',
-				'Status',
-				'Zustand',
-				'Träger',
-				'Fach',
-				'Wert (Euro)',
-				'Ursprungsland',
-				'Gewicht (kg)',
-				'Tags',
-				'Prüfstatus',
-				...defs.map((d) => d.name),
-				'Notiz'
-			],
-			rows: rows.map((r) => [
-				r.code,
-				r.title,
-				r.type,
-				r.size,
-				ITEM_STATUS_LABELS[r.status as ItemStatus],
-				CONDITION_LABELS[r.condition as Condition],
-				r.carrier,
-				r.carrier ? r.carrierSlot : r.slot,
-				r.value === null ? null : r.value / 100,
-				r.origin,
-				r.weight === null ? null : r.weight / 1000,
-				r.tags,
-				r.check,
-				...defs.map((d) => attrCell(r.attributes[d.id])),
-				r.note
-			])
-		};
+			.where(and(eq(items.areaId, areaId), inArray(items.id, block)))
+			.orderBy(asc(items.code));
+		return rows.map((r) => [
+			r.code,
+			r.title,
+			r.type,
+			r.size,
+			ITEM_STATUS_LABELS[r.status as ItemStatus],
+			CONDITION_LABELS[r.condition as Condition],
+			r.carrier,
+			r.carrier ? r.carrierSlot : r.slot,
+			r.value === null ? null : r.value / 100,
+			r.origin,
+			r.weight === null ? null : r.weight / 1000,
+			r.tags,
+			r.check,
+			...defs.map((d) => attrCell(r.attributes[d.id])),
+			r.note
+		]);
 	});
+}
+
+/** Alle Teile auf einmal (nur für Tests und kleine Mengen). */
+export async function exportItems(personId: string, areaId: string, f: ItemFilter): Promise<Table> {
+	const plan = await itemExportPlan(personId, areaId, f);
+	if (plan.total > MAX_EXPORT_ROWS) throw new TooManyRows();
+	const rows: Cell[][] = [];
+	for (let i = 0; i < plan.ids.length; i += ITEM_BATCH)
+		rows.push(
+			...(await itemExportBatch(personId, areaId, plan.defs, plan.ids.slice(i, i + ITEM_BATCH)))
+		);
+	return { header: plan.header, rows };
 }
 
 /** Mengenartikel: eine Zeile je Fach mit Bestand, dazu Gesamtbestand und Mindestbestand. */

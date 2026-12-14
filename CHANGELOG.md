@@ -14,6 +14,8 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 ### Geändert
 
 - `NOTFALL_EXPORT_DIR` in `.env.example` heißt jetzt `NOTFALL_HOST_DIR` (Verzeichnis auf dem Host).
+- Text-Merkmale werden wie Bezeichnungen bereinigt (gleiche Schreibweise, keine unsichtbaren Zeichen).
+- Größenfilter robuster bei Größen, die keine Zahl sind.
 
 ## [0.7.0] – 2026-12-14
 

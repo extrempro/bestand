@@ -17,6 +17,13 @@ export function csvCell(value: Cell): string {
 	return /[";\r\n]/.test(s) || s !== s.trim() ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+/** Eine Zeile mit CRLF. */
+export function csvLine(cells: Cell[]): string {
+	return `${cells.map(csvCell).join(';')}\r\n`;
+}
+
+export const CSV_BOM = '\ufeff';
+
 export function toCsv(header: string[], rows: Cell[][]): string {
 	const lines = [header, ...rows].map((r) => r.map(csvCell).join(';'));
 	return `\ufeff${lines.join('\r\n')}\r\n`;

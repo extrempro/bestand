@@ -49,8 +49,6 @@ services:
     read_only: true
     volumes:
       - files:/data/files
-      # Auf dem Host lesbar und getrennt von Datenbank und Sicherung (Besitzer 1000)
-      - ${NOTFALL_HOST_DIR:-./notfall}:/data/notfall
     tmpfs:
       - /tmp
     cap_drop:
@@ -82,6 +80,8 @@ services:
     read_only: true
     volumes:
       - files:/data/files
+      # Auf dem Host lesbar und getrennt von Datenbank und Sicherung (Besitzer 1000)
+      - ${NOTFALL_HOST_DIR:-./notfall}:/data/notfall
     tmpfs:
       - /tmp
     cap_drop:

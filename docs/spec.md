@@ -141,7 +141,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
   - **Mengenartikel:** Kennung aus der Art, Einheit, Mindestbestand; Bestand je Fach (nur Fächer „Mengenartikel“ oder „gemischt“), Zu- und Abgang mit Verlauf, nie unter 0; Bestand und Buchung nur gemeinsam über die Funktion `bestand_book_stock`. Buchen auch Transport. Wert höchstens 20 Mio. Euro, Gewicht höchstens 100 t, Ursprungsland nach ISO 3166.
   - Galerie und Zusammenstellungen mit dem Profil Textil.
 - Umgesetzt in 2c (0.8.0):
-  - **Export:** Teile, Mengenartikel (eine Zeile je Fach) und Träger als CSV für Excel (UTF-8 mit BOM, Semikolon), mit den Filtern der Liste; alle Rollen des Bereichs; höchstens 50 000 Zeilen, darüber Hinweis zum Filtern; je Person ein Export gleichzeitig und 30 in 10 Minuten; jeder Export im Protokoll. Zellen, die mit `=`, `+`, `-`, `@` beginnen, bekommen ein führendes `'` (Schutz vor Formeln).
+  - **Export:** Teile, Mengenartikel (eine Zeile je Fach) und Träger als CSV für Excel (UTF-8 mit BOM, Semikolon), mit den Filtern der Liste; alle Rollen des Bereichs; höchstens 50 000 Zeilen, darüber Hinweis zum Filtern; Teile als Stream in Blöcken zu 1000; je Person ein Export gleichzeitig und 30 in 10 Minuten, insgesamt höchstens 2 gleichzeitig, Abbruch nach 2 Minuten; jeder Export im Protokoll. Zellen, die mit `=`, `+`, `-`, `@` beginnen, bekommen ein führendes `'` (Schutz vor Formeln).
   - **Abweichung:** CSV statt .xlsx (kein weiteres Paket); Formatierung und mehrere Blätter fehlen.
   - **Zurückgestellt:** Excel-Import (Vorlage, Prüfvorschau, Übernahme) und Export der Projekte und der Lagerübersicht.
 
@@ -376,7 +376,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 
 - **Muss** Docker, Arcane, VPN-Reverse-Proxy, Sicherung mit Wiederherstellungstest.
 - **Muss** **Notfall-Export**: täglich ein lesbarer Bestand (Excel und PDF: Fach › Träger › Teil, unterwegs, reserviert), getrennt von der Sicherung abgelegt, ohne App lesbar.
-  - **Umgesetzt (0.8.0):** Der Worker schreibt täglich um 02:47 Uhr (und beim Start, wenn er für heute fehlt) je aktivem Bereich eine CSV und ein PDF (A4 quer, Fußzeile mit Stand und Seite) in `NOTFALL_DIR/JJJJ-MM-TT/`: Ort › Fach › Träger › Teil, lose Teile, Mengenartikel je Fach, Träger außerhalb mit Ort, Teile ohne Ort. Ohne Namen von Personen. 14 Tage aufbewahrt. CSV statt Excel (siehe Kap. 6.1); „reserviert“ folgt mit Reservierungen.
+  - **Umgesetzt (0.8.0):** Der Worker schreibt täglich um 02:47 Uhr (und beim Start, wenn er für heute fehlt) je aktivem Bereich eine CSV und ein PDF (A4 quer, Fußzeile mit Stand und Seite) in `NOTFALL_DIR/JJJJ-MM-TT/` (zuletzt die Marke `.fertig`; fehlt sie, holt der Worker den Lauf beim Start nach): Ort › Fach › Träger › Teil, lose Teile, Mengenartikel je Fach, Träger außerhalb mit Ort, Teile ohne Ort. Ohne Namen von Personen. Tage älter als 14 Tage werden nach Datum gelöscht; Ordner mit Datum in der Zukunft bleiben und werden gemeldet. Nur der Worker hat Zugriff, nicht die App. CSV statt Excel (siehe Kap. 6.1); „reserviert“ folgt mit Reservierungen.
 - **Muss** `docs/inbetriebnahme.md` beschreibt die Einrichtung der Handscanner (Tastaturmodus mit Enter) und des Etikettendrucks.
 
 ## 14. Etappen und Abnahme

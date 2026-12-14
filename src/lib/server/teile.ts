@@ -439,7 +439,8 @@ function sizeMatch(raw: string): SQL | undefined {
 	if (!v) return undefined;
 	if (/^\d{1,3}(\.\d)?$/.test(v)) {
 		const n = Number(v);
-		return sql`(${items.size} ~ '^[0-9]{1,3}(,5)?$' and replace(${items.size}, ',', '.')::numeric between ${n - 1} and ${n + 1})`;
+		// CASE: die Umwandlung läuft nur für passende Werte (Reihenfolge von AND ist nicht garantiert)
+		return sql`(case when ${items.size} ~ '^[0-9]{1,3}(,5)?$' then replace(${items.size}, ',', '.')::numeric end) between ${n - 1} and ${n + 1}`;
 	}
 	return eq(items.size, v.toUpperCase());
 }

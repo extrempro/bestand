@@ -5,7 +5,8 @@
  * Ablage: NOTFALL_DIR/JJJJ-MM-TT/<kurzname>.csv|.pdf, ältere Tage werden nach
  * KEEP_DAYS gelöscht. Getrennt von Datenbank und Sicherung, ohne App lesbar.
  */
-import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { chmod, lstat, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { asc, eq } from 'drizzle-orm';
 import PDFDocument from 'pdfkit';
@@ -27,6 +28,7 @@ export const KEEP_DAYS = 14;
 const HEADER = ['Ort', 'Fach', 'Träger', 'Kennung', 'Bezeichnung', 'Art', 'Status', 'Menge'];
 const DAY_DIR = /^\d{4}-\d{2}-\d{2}$/;
 const SLUG = /^[a-z0-9-]{1,40}$/;
+const DONE = '.fertig';
 
 export interface EmergencyArea {
 	slug: string;
@@ -198,7 +200,8 @@ export function emergencyPdf(a: EmergencyArea, stand: string): Promise<Buffer> {
 		doc.on('data', (c: Buffer) => chunks.push(c));
 		doc.on('end', () => resolve(Buffer.concat(chunks)));
 		doc.on('error', reject);
-		const widths = [130, 70, 70, 70, 210, 90, 70, 60];
+		// Kennungen (bis 20 Zeichen) passen ungekürzt in ihre Spalten
+		const widths = [120, 65, 95, 95, 170, 90, 70, 55];
 		let y = M;
 		let seite = 1;
 		const fuss = () => {
@@ -260,37 +263,75 @@ export function emergencyPdf(a: EmergencyArea, stand: string): Promise<Buffer> {
 	});
 }
 
+/** Schreibt über eine neue Temp-Datei mit zufälligem Namen (O_EXCL, folgt keinem Symlink). */
 async function writeAtomic(path: string, data: string | Buffer): Promise<void> {
-	const tmp = `${path}.tmp`;
-	await writeFile(tmp, data, { mode: 0o640 });
+	const tmp = `${path}.${randomBytes(8).toString('hex')}.tmp`;
+	await writeFile(tmp, data, { mode: 0o640, flag: 'wx' });
 	await rename(tmp, path);
 }
 
-/** Alle aktiven Bereiche exportieren und alte Tage löschen. */
+/** Tag als Datum (UTC-Mitternacht) oder null, wenn kein gültiges Datum. */
+function dayValue(name: string): number | null {
+	if (!DAY_DIR.test(name)) return null;
+	const t = Date.parse(`${name}T00:00:00Z`);
+	return Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== name ? null : t;
+}
+
+const DAY_MS = 86_400_000;
+
+/** Alle aktiven Bereiche exportieren und Tage älter als KEEP_DAYS löschen. */
 export async function runEmergencyExport(dir: string, now = new Date()) {
 	const day = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 	const stand = now.toLocaleString('de-DE', { timeZone: 'Europe/Berlin' });
 	const target = join(dir, day);
 	await mkdir(target, { recursive: true, mode: 0o750 });
+	// Der Tagesordner muss ein echtes Verzeichnis sein (kein Symlink nach außen)
+	const st = await lstat(target);
+	if (!st.isDirectory() || st.isSymbolicLink())
+		throw new Error(`Notfall-Export: ${day} ist kein Verzeichnis`);
+	await chmod(target, 0o750);
+	await rm(join(target, DONE), { force: true });
 	const list = await db
 		.select({ id: areas.id, slug: areas.slug, name: areas.name })
 		.from(areas)
 		.where(eq(areas.active, true))
 		.orderBy(asc(areas.slug));
 	const done: { slug: string; rows: number }[] = [];
+	const skipped: string[] = [];
 	for (const a of list) {
-		if (!SLUG.test(a.slug)) continue;
+		if (!SLUG.test(a.slug)) {
+			skipped.push(a.id);
+			continue;
+		}
 		const data = { slug: a.slug, name: a.name, ...(await emergencyRows(a.id)) };
 		await writeAtomic(join(target, `${a.slug}.csv`), toCsv(HEADER, data.rows));
 		await writeAtomic(join(target, `${a.slug}.pdf`), await emergencyPdf(data, stand));
 		done.push({ slug: a.slug, rows: data.rows.length });
 	}
-	// Ältere Tage löschen (nur Ordner im Datumsformat)
-	const days = (await readdir(dir, { withFileTypes: true }))
-		.filter((e) => e.isDirectory() && DAY_DIR.test(e.name))
-		.map((e) => e.name)
-		.sort();
-	const removed = days.slice(0, Math.max(0, days.length - KEEP_DAYS));
-	for (const d of removed) await rm(join(dir, d), { recursive: true, force: true });
-	return { day, areas: done, removed: removed.length };
+	// Abschlussmarke zuletzt: fehlt sie, ist der Lauf des Tages nicht fertig
+	await writeAtomic(
+		join(target, DONE),
+		JSON.stringify({ stand: now.toISOString(), areas: done, skipped })
+	);
+
+	// Tage löschen, die älter sind als KEEP_DAYS (nach Datum, nicht nach Anzahl);
+	// Ordner in der Zukunft bleiben und werden gemeldet.
+	const today = dayValue(day)!;
+	const removed: string[] = [];
+	const future: string[] = [];
+	for (const e of await readdir(dir, { withFileTypes: true })) {
+		const t = e.isDirectory() ? dayValue(e.name) : null;
+		if (t === null) continue;
+		if (t > today) future.push(e.name);
+		else if (t <= today - KEEP_DAYS * DAY_MS) {
+			await rm(join(dir, e.name), { recursive: true, force: true });
+			removed.push(e.name);
+		}
+	}
+	return { day, areas: done, skipped, removed: removed.length, future };
+}
+
+/** Ist der Export für den heutigen Tag vollständig? */
+export function emergencyDoneToday(dir: string, now = new Date()): string {
+	return join(dir, now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }), DONE);
 }

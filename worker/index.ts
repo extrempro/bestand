@@ -12,8 +12,7 @@ import { PgBoss } from 'pg-boss';
 import { closeDb } from '../src/lib/server/db/index.ts';
 import { runDue, runImport } from '../src/lib/server/terminplan/index.ts';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { runEmergencyExport } from '../src/lib/server/export/notfall.ts';
+import { emergencyDoneToday, runEmergencyExport } from '../src/lib/server/export/notfall.ts';
 import { aufraeumen } from './aufgaben.ts';
 import { processPending } from './bilder.ts';
 
@@ -54,12 +53,17 @@ if (notfallDir) {
 	const notfall = async () => {
 		const r = await runEmergencyExport(notfallDir);
 		console.log('Notfall-Export:', JSON.stringify(r));
+		if (r.skipped.length || r.future.length)
+			console.error(
+				'Notfall-Export: übersprungene Bereiche oder Ordner in der Zukunft',
+				JSON.stringify(r)
+			);
 	};
 	await boss.createQueue('notfall', { policy: 'singleton' });
 	await boss.schedule('notfall', '47 2 * * *', null, { tz: 'Europe/Berlin' });
 	await boss.work('notfall', notfall);
-	const heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
-	if (!existsSync(join(notfallDir, heute))) await boss.send('notfall', null);
+	// Fehlt die Abschlussmarke des Tages (erster Start, abgebrochener Lauf), gleich nachholen
+	if (!existsSync(emergencyDoneToday(notfallDir))) await boss.send('notfall', null);
 } else {
 	console.log('Notfall-Export: NOTFALL_DIR nicht gesetzt, kein Export.');
 }

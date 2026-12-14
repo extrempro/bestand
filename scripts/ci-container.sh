@@ -22,7 +22,7 @@ NOTFALL_HOST_DIR=./.ci-notfall
 ENVDATEI
 # Verzeichnis für den Notfall-Export gehört wie im Betrieb dem Benutzer 1000 (node)
 mkdir -p .ci-notfall
-sudo -n chown 1000:1000 .ci-notfall 2>/dev/null || chmod 0777 .ci-notfall
+sudo -n chown 1000:1000 .ci-notfall || { echo "::error::Notfall-Verzeichnis braucht sudo (chown 1000)"; exit 1; }
 dc() { docker compose -f docker-compose.yml -f docker-compose.build.yml --env-file "$ENV" "$@"; }
 aufraeumen() {
 	dc down -v --remove-orphans >/dev/null 2>&1 || true
@@ -64,7 +64,8 @@ for _ in $(seq 1 30); do
 	sleep 1
 done
 dc logs worker | grep -q 'Notfall-Export: {' || fehler "Notfall-Export nicht gelaufen"
-dc exec -T worker sh -c 'ls /data/notfall | grep -qE "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"' || fehler "Notfall-Ordner fehlt"
+dc exec -T worker sh -c 'ls /data/notfall/*/.fertig' >/dev/null || fehler "Notfall-Export nicht abgeschlossen"
+dc exec -T app sh -c 'test -e /data/notfall' && fehler "App sieht das Notfall-Verzeichnis"
 
 # Notfall-Skript läuft im Image (ohne Build, direkt aus TypeScript)
 # Ohne Argumente zeigt es die Hilfe und endet mit Code 2 – darum Ausgabe getrennt prüfen
