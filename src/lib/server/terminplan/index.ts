@@ -18,6 +18,8 @@ import { appSettings, importRuns, projects, scheduleEvents } from '../db/schema.
 
 const MAPPING_KEY = 'terminplan.mapping';
 const REQUEST_KEY = 'terminplan.requested';
+/** Größte Antwort der Schnittstelle */
+export const MAX_BYTES = 10 * 1024 * 1024;
 /** Regelmäßiger Abruf */
 export const INTERVAL_MINUTES = 5;
 
@@ -53,6 +55,12 @@ export async function requestRun(actor: { personId: string; ip: string }) {
 			target: appSettings.key,
 			set: { value: true, updatedAt: sql`now()`, updatedBy: actor.personId }
 		});
+	await audit({
+		category: 'admin',
+		action: 'schedule.run_requested',
+		actorId: actor.personId,
+		ip: actor.ip
+	});
 }
 
 export function listRuns(limit = 10) {
@@ -112,23 +120,37 @@ export const fetchJson: Fetcher = async (url, token, o) => {
 			e instanceof Error && e.name === 'TimeoutError' ? 'Zeitüberschreitung.' : 'Nicht erreichbar.'
 		);
 	});
-	if (res.status >= 300 && res.status < 400) throw new FetchError('Weiterleitung abgelehnt.');
-	if (!res.ok) throw new FetchError(`Antwort ${res.status}.`);
+	const reject = async (msg: string): Promise<never> => {
+		await res.body?.cancel().catch(() => undefined);
+		throw new FetchError(msg);
+	};
+	if (res.status >= 300 && res.status < 400) await reject('Weiterleitung abgelehnt.');
+	if (!res.ok) await reject(`Antwort ${res.status}.`);
 	const length = Number(res.headers.get('content-length') ?? 0);
-	if (length > o.maxBytes) throw new FetchError('Antwort zu groß.');
+	if (length > o.maxBytes) await reject('Antwort zu groß.');
 	const reader = res.body?.getReader();
 	if (!reader) throw new FetchError('Leere Antwort.');
 	const chunks: Uint8Array[] = [];
 	let size = 0;
-	for (;;) {
-		const { done, value } = await reader.read();
-		if (done) break;
-		size += value.byteLength;
-		if (size > o.maxBytes) {
-			await reader.cancel();
-			throw new FetchError('Antwort zu groß.');
+	try {
+		for (;;) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			size += value.byteLength;
+			if (size > o.maxBytes) {
+				await reader.cancel().catch(() => undefined);
+				throw new FetchError('Antwort zu groß.');
+			}
+			chunks.push(value);
 		}
-		chunks.push(value);
+	} catch (e) {
+		if (e instanceof FetchError) throw e;
+		// stockende Antwort: die Zeitgrenze bricht das Lesen ab
+		throw new FetchError(
+			e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError')
+				? 'Zeitüberschreitung.'
+				: 'Antwort abgebrochen.'
+		);
 	}
 	try {
 		return JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -173,17 +195,19 @@ export async function runImport(cfg: RunConfig): Promise<{ ok: boolean; reason: 
 	try {
 		const body = await (cfg.fetcher ?? fetchJson)(cfg.url, cfg.token, {
 			timeoutMs: 30_000,
-			maxBytes: 20 * 1024 * 1024
+			maxBytes: MAX_BYTES
 		});
 		result = mapResponse(body, mapping);
 	} catch (e) {
 		const reason =
 			e instanceof FetchError || e instanceof MappingError ? e.message : 'Unerwarteter Fehler.';
-		if (!(e instanceof FetchError || e instanceof MappingError)) console.error('Terminplan:', e);
+		// ohne Fehlerobjekt: es kann Daten der Schnittstelle enthalten
+		if (!(e instanceof FetchError || e instanceof MappingError))
+			console.error('Terminplan: Abruf fehlgeschlagen', e instanceof Error ? e.name : '');
 		await finish({ reason });
 		return { ok: false, reason };
 	}
-	const eventCount = result.projects.reduce((a, p) => a + p.events.length, 0);
+	const eventCount = result.projects.reduce((a, p) => a + (p.events?.length ?? 0), 0);
 	const counts = {
 		projects: result.projects.length,
 		events: eventCount,
@@ -196,16 +220,30 @@ export async function runImport(cfg: RunConfig): Promise<{ ok: boolean; reason: 
 		.where(and(eq(importRuns.applied, true), isNotNull(importRuns.events)))
 		.orderBy(desc(importRuns.id))
 		.limit(1);
+	// Vergleich: Termine des letzten guten Abrufs, Projekte nach aktuellem Bestand
+	const [{ active }] = await db
+		.select({ active: sql<number>`count(*)::int` })
+		.from(projects)
+		.where(and(eq(projects.source, 'import'), eq(projects.ended, false)));
 	const check = plausible(
 		counts.projects,
 		eventCount,
-		lastGood ? { projects: lastGood.projects ?? 0, events: lastGood.events ?? 0 } : null
+		lastGood || active
+			? { projects: Math.max(active, lastGood?.projects ?? 0), events: lastGood?.events ?? 0 }
+			: null
 	);
 	if (!check.ok) {
 		await finish({ ...counts, ok: true, reason: `Nicht übernommen: ${check.reason}` });
 		return { ok: false, reason: check.reason };
 	}
-	await applyImport(result);
+	try {
+		await applyImport(result);
+	} catch (e) {
+		console.error('Terminplan: Übernahme fehlgeschlagen', e instanceof Error ? e.name : '');
+		const reason = 'Übernahme fehlgeschlagen; der alte Stand bleibt.';
+		await finish({ ...counts, ok: true, reason });
+		return { ok: false, reason };
+	}
 	await finish({ ...counts, ok: true, applied: true });
 	return { ok: true, reason: null };
 }
@@ -256,6 +294,8 @@ export async function applyImport(result: ImportResult): Promise<void> {
 				)
 			);
 		for (const p of result.projects) {
+			// Terminliste fehlt in der Antwort: vorhandene Termine bleiben
+			if (!p.events) continue;
 			const projectId = ids.get(p.key)!;
 			const eventKeys = p.events.map((e) => e.key);
 			await tx

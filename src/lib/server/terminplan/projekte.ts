@@ -101,7 +101,8 @@ function checkInput(input: ProjectInput): {
 } {
 	const title = cleanLabel(input.title, 121);
 	const errors: Errors = {};
-	if (title.length < 2 || title.length > 120) errors.title = 'Bitte 2 bis 120 Zeichen.';
+	const len = Array.from(title).length;
+	if (len < 2 || len > 120) errors.title = 'Bitte 2 bis 120 Zeichen.';
 	if (!searchKey(title)) errors.title = 'Bitte einen Titel mit Buchstaben oder Ziffern.';
 	if (Object.keys(errors).length) return { errors };
 	return {

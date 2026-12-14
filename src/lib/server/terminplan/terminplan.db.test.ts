@@ -188,6 +188,88 @@ describe.skipIf(!url)('Terminplan', () => {
 		expect(await Pr.listProjects(P.leser, { q: '%' })).toEqual([]);
 		expect(await Pr.listProjects(P.leser, { q: '_' })).toEqual([]);
 	});
+
+	it('Nachprüfung: ungültiges Datum und fehlende Terminliste halten den Abruf nicht an', async () => {
+		const runsBefore = (await T.listRuns(1))[0].id;
+		const p1 = (await Pr.listProjects(P.leser, { q: 'neu' }))[0];
+		const vorher = (await Pr.getProject(P.leser, p1.id))!.upcoming.length;
+		antwort = {
+			items: [
+				{ id: 'p1', title: 'Projekt 1 neu' },
+				{
+					id: 'p2',
+					title: 'Projekt 2',
+					dates: [termin('t9', 2), { id: 'x', start: '0000-01-01T10:00Z' }]
+				}
+			]
+		};
+		const r = await T.runImport({ url: 'https://example.com', token: null, fetcher });
+		expect(r.ok).toBe(true);
+		const [run] = await T.listRuns(1);
+		expect(run.id).toBeGreaterThan(runsBefore);
+		expect(run.finishedAt).not.toBeNull();
+		expect(run.skippedEvents).toBe(2);
+		// Termine von p1 unverändert, obwohl die Liste fehlte
+		expect((await Pr.getProject(P.leser, p1.id))!.upcoming).toHaveLength(vorher);
+	});
+
+	it('Nachprüfung: Übernahmefehler wird mit Grund vermerkt', async () => {
+		antwort = {
+			items: [
+				{
+					id: 'p1',
+					title: 'Projekt 1 neu',
+					dates: [termin('t1', 4), termin('t4', 5), termin('t9', 2)]
+				},
+				{ id: 'p2', title: 'Projekt 2', dates: [] }
+			]
+		};
+		const { db } = dbm;
+		await db.execute(
+			sql`alter table schedule_event add constraint test_fail check (location <> 'Ort A') not valid`
+		);
+		try {
+			const r = await T.runImport({ url: 'https://example.com', token: null, fetcher });
+			expect(r).toMatchObject({
+				ok: false,
+				reason: expect.stringContaining('Übernahme fehlgeschlagen')
+			});
+			const [run] = await T.listRuns(1);
+			expect(run.finishedAt).not.toBeNull();
+			expect(run.applied).toBe(false);
+		} finally {
+			await db.execute(sql`alter table schedule_event drop constraint test_fail`);
+		}
+	});
+
+	it('Nachprüfung: Projekt von Hand nur mit Ausgangswerten; „Jetzt abrufen“ im Protokoll', async () => {
+		const { scoped, db } = dbm;
+		await expect(
+			scoped(P.verwaltung, (tx) =>
+				tx.execute(
+					sql`insert into project (source, title, ended) values ('manual', 'Schon beendet', true)`
+				)
+			)
+		).rejects.toThrow();
+		await expect(
+			scoped(P.verwaltung, (tx) =>
+				tx.execute(
+					sql`insert into project (source, title, last_seen_at) values ('manual', 'Zeit', now())`
+				)
+			)
+		).rejects.toThrow();
+		await T.requestRun(who(P.verwaltung));
+		const rows = (await db.execute(
+			sql`select 1 from audit_log where action = 'schedule.run_requested'`
+		)) as unknown as unknown[];
+		expect(rows.length).toBeGreaterThan(0);
+		const lang = await Pr.createManualProject(who(P.verwaltung), {
+			title: 'a'.repeat(119) + '😀',
+			subtitle: 'b'.repeat(159) + '😀😀',
+			category: ''
+		});
+		expect(lang.ok).toBe(true);
+	});
 });
 
 describe('Terminplan: Abruf über HTTP', () => {
@@ -200,6 +282,9 @@ describe('Terminplan: Abruf über HTTP', () => {
 			} else if (req.url === '/gross') {
 				res.writeHead(200, { 'content-type': 'application/json' });
 				res.end('[' + '1,'.repeat(600_000) + '1]');
+			} else if (req.url === '/langsam') {
+				res.writeHead(200, { 'content-type': 'application/json' });
+				res.write('[');
 			} else if (req.url === '/kaputt') {
 				res.writeHead(200).end('<html>');
 			} else {
@@ -219,6 +304,9 @@ describe('Terminplan: Abruf über HTTP', () => {
 		await expect(fetchJson(`${base}/weiter`, null, o)).rejects.toThrow('Weiterleitung');
 		await expect(fetchJson(`${base}/gross`, null, o)).rejects.toThrow('zu groß');
 		await expect(fetchJson(`${base}/kaputt`, null, o)).rejects.toThrow('JSON');
+		await expect(
+			fetchJson(`${base}/langsam`, null, { timeoutMs: 500, maxBytes: 1000 })
+		).rejects.toThrow('Zeitüberschreitung');
 		await expect(fetchJson('http://example.com/api', null, o)).rejects.toThrow('https');
 		await expect(fetchJson('https://u:p@example.com/api', null, o)).rejects.toThrow('Zugangsdaten');
 	});

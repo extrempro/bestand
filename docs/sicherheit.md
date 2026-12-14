@@ -1,6 +1,6 @@
 # Sicherheit – Nachweis OWASP ASVS 5.0 Level 2
 
-Stand: 14.12.2026 · Version 0.4.0 (Etappe 1a, 1b-1, 1b-2 und 1b-3). Grundlage: OWASP ASVS 5.0.0, Level 2.
+Stand: 14.12.2026 · Version 0.5.0 (Etappe 1a, 1b-1, 1b-2, 1b-3 und 1c). Grundlage: OWASP ASVS 5.0.0, Level 2.
 
 Schutzbedarf: **normal** (nur intern, keine Schreibrechte in anderen Systemen). Anforderungen: [`spec.md`](spec.md), Kapitel 12. Sicherheitskritische Pfade: [`.github/sicherheitskritisch.txt`](../.github/sicherheitskritisch.txt).
 
@@ -148,6 +148,35 @@ Neu: PDF-Etiketten für Fächer und Träger (`src/routes/(app)/bereich/[slug]/et
 
 - Echte Drucker, Handscanner und PDF-Anzeigen in Browsern; Zeitüberschreitung und Speichergrenze des Threads nur im Code.
 
+## Nachprüfung Etappe 1c – Terminplan und Projekte (14.12.2026)
+
+Neu: Abruf der Terminplan-Schnittstelle durch den Worker mit Feldzuordnung als Einstellung, Projekte für alle Bereiche, Projekte von Hand und Zusammenführen (`src/lib/terminplan.ts`, `src/lib/server/terminplan/*`, `src/routes/(app)/projekte/*`, `src/routes/(app)/verwaltung/terminplan/*`, `src/lib/server/auth/access.ts`, `worker/index.ts`, `drizzle/0007_*`–`0009_*`). Unabhängiger Prüfer nur mit Adresse, Testzugängen und Code (ohne diese Datei), mit eigenem Testserver für die Schnittstelle; der erste Versuch brach vor dem ersten Befehl ab (Freigabe), der zweite lief vollständig. Funde nachgestellt, behoben und live erneut angegriffen.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| T1 | Ein Termin mit Jahr 0000 oder über 9999 brach jede Übernahme ab; der Lauf blieb ohne Ergebnis stehen, der Terminplan hielt dauerhaft an | mittel | behoben: nur gültige Kalendertage und Jahre 2000–2100 (sonst übersprungen und gezählt); Übernahmefehler werden mit Grund vermerkt, ohne Daten im Log. Test und live mit dem Worker wiederholt |
+| T2 | Plausibilität zählte nur Termine: ein Projekt mit genug Terminen beendete alle anderen; fehlende Terminliste löschte alle Termine eines Projekts | mittel | behoben: auch weniger als die Hälfte der aktiven gelieferten Projekte wird abgewiesen; fehlt die Terminliste, bleiben die Termine. Live wiederholt (1 statt 3 Projekte: nicht übernommen) |
+| T3 | Datumswerte wurden still umgedeutet (30. Februar, 24:00, zweistellige Jahre) | niedrig | behoben mit T1 |
+| T4 | Stockende Antwort erschien als „Unerwarteter Fehler“ mit Stacktrace | niedrig | behoben: „Zeitüberschreitung.“; Antworten mit Fehler werden verworfen |
+| T5 | Tief verschachteltes JSON innerhalb der Größengrenze braucht viel Speicher | niedrig | gemindert: Grenze 10 MB statt 20 MB, Worker mit Speichergrenze (`mem_limit` 768 MB, Heap 512 MB); Quelle ist fest konfiguriert |
+| T6 | App-Rolle konnte Projekte von Hand mit beliebigen Werten in `ended`, `last_seen_at` anlegen | niedrig/Info | behoben: Richtlinie verlangt Ausgangswerte |
+| T7 | Titel nach UTF-16 statt nach Zeichen gezählt/gekürzt (halbe Emoji); „Jetzt abrufen“ nicht im Protokoll; Zusammenführen auch mit beendeten Projekten; HTML-Entitäten bleiben wörtlich | Info | behoben: Zählen und Kürzen nach Zeichen (`cleanLabel`, Umwandlung), Protokoll `schedule.run_requested`. Zusammenführen mit beendeten Projekten ist gewollt (Vorhaben nach dem Ende nachgetragen). Entitäten: kosmetisch, offen |
+
+### Ohne Fund geprüft
+
+- Rechte über HTTP und direkt in der Datenbank: lesen jede Rolle, ohne Rolle 403 bzw. keine Zeilen; Anlegen, Ändern, Zusammenführen nur Bereichsverwaltung; gelieferte Projekte nie änderbar; Terminplan-Verwaltung nur System-Admin; `app_setting` und `import_run` ohne Rechte der App-Rolle; kein DELETE.
+- Zusammenführen: doppelt, sich selbst, Ziel von Hand, Ketten und Zyklen unmöglich; 10 gleichzeitige Anfragen → genau ein Erfolg.
+- CSRF, Ausgabekodierung (auch Daten aus der Schnittstelle), LIKE-Platzhalter, Steuer- und Richtungszeichen.
+- Feldzuordnung: Prototyp-Wege, Tiefe, Länge, Sonderzeichen abgelehnt; Lesen nur eigener Eigenschaften.
+- Abruf: Weiterleitungen (auch auf 169.254.169.254), große Antworten mit und ohne Content-Length, gzip-Bombe, späte Kopfzeilen, kein JSON, Statusfehler, fremde Protokolle und Zugangsdaten in der Adresse; mehr als 5000 Projekte ohne Schreibzugriff.
+- Token nur als Kopfzeile; nicht in Datenbank, Protokoll, Warteschlange oder Log.
+
+### Nicht geprüft
+
+- Last mit vielen tausend Projekten und Terminen in der Datenbank; mehrere Worker gleichzeitig (Warteschlange als Singleton); die echte Schnittstelle mit der echten Feldzuordnung.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
@@ -179,6 +208,7 @@ Neu: PDF-Etiketten für Fächer und Träger (`src/routes/(app)/bereich/[slug]/et
 - **Datenbank:** Besitzer-Rolle ohne Superuser für Anmeldung und Verwaltung; App-Rolle `bestand_app` mit RLS für Bereichsdaten. Die Person in `app.person_id` setzt allein `scoped()` im Code.
 - **Erlaubte Dateien:** keine Uploads bis Etappe 2; Anfragen höchstens 1 MB.
 - **Lager:** höchstens 2000 Fächer je Lagerblock, 200 Felder je Fläche, 1000 Träger je Serie; Fächer im Bereich eindeutig nach Suchschlüssel.
+- **Terminplan:** Adresse und Zugang nur in der Konfiguration des Workers; nur https, keine Weiterleitungen, höchstens 10 MB und 30 s; höchstens 5000 Projekte und 50 000 Termine; Plausibilität nach Projekten und Terminen; keine Personennamen.
 - **Etiketten:** höchstens 2000 je PDF; je Person ein Auftrag, in der App höchstens drei; Zeitgrenze 30 s; nur von der App selbst (`Sec-Fetch-Site`).
 - **Einstellungen:** höchstens 100 Arten, 100 Merkmale, 500 Einträge je Katalog, 200 Auswahlwerte je Merkmal, 100 Einträge je Anfrage; Vorsilben von Arten und Trägern überschneiden sich nicht; nichts wird gelöscht, nur ausgeblendet.
 

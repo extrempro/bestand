@@ -91,11 +91,11 @@ describe('Terminplan: Umwandlung', () => {
 			subtitle: 'Untertitel',
 			category: 'Gruppe 1'
 		});
-		expect(a.events).toHaveLength(1);
-		expect(a.events[0]).toMatchObject({ key: '1', location: 'Ort A', kind: 'Termin' });
-		expect(a.events[0].start.toISOString()).toBe('2027-01-23T18:00:00.000Z');
-		expect(b).toMatchObject({ key: 'b', title: 'Projekt B', events: [] });
-		expect(r.skipped).toEqual({ projects: 2, events: 2 });
+		expect(a.events!).toHaveLength(1);
+		expect(a.events![0]).toMatchObject({ key: '1', location: 'Ort A', kind: 'Termin' });
+		expect(a.events![0].start.toISOString()).toBe('2027-01-23T18:00:00.000Z');
+		expect(b).toMatchObject({ key: 'b', title: 'Projekt B', events: null });
+		expect(r.skipped).toEqual({ projects: 2, events: 3 });
 		expect(JSON.stringify(r)).not.toContain('Ina');
 	});
 
@@ -125,5 +125,40 @@ describe('Terminplan: Umwandlung', () => {
 		expect(plausible(5, 40, { projects: 5, events: 100 }).ok).toBe(false);
 		expect(plausible(5, 50, { projects: 5, events: 100 }).ok).toBe(true);
 		expect(plausible(1, 0, null).ok).toBe(true);
+	});
+});
+
+describe('Terminplan: Nachprüfung 1c', () => {
+	it('ungültige Daten werden übersprungen statt umgedeutet (P1, P3)', () => {
+		for (const v of [
+			'0000-01-01T10:00Z',
+			'9999-12-31T23:59:59-12:00',
+			'2027-02-30T10:00Z',
+			'2027-01-01T24:00Z',
+			'2027-01-01T10:00+15:00',
+			'1999-12-31T10:00Z'
+		]) {
+			expect(parseDate(v, 'iso'), v).toBeNull();
+		}
+		for (const v of [
+			'0000-01-01 10:00',
+			'0099-05-05 10:00',
+			'2027-02-29 10:00',
+			'2101-01-01 10:00'
+		]) {
+			expect(parseDate(v, 'local'), v).toBeNull();
+		}
+		expect(parseDate('2028-02-29 10:00', 'local')!.toISOString()).toBe('2028-02-29T09:00:00.000Z');
+	});
+
+	it('fehlende Terminliste: Projekt bleibt, Termine unverändert (null) (P2)', () => {
+		const r = mapResponse({ data: { items: [{ id: 'x', name: 'Ohne Termine' }] } }, mapping);
+		expect(r.projects[0].events).toBeNull();
+		expect(r.skipped.events).toBe(1);
+	});
+
+	it('weniger als die Hälfte der Projekte wird nicht übernommen (P2)', () => {
+		expect(plausible(1, 100, { projects: 10, events: 100 }).ok).toBe(false);
+		expect(plausible(5, 100, { projects: 10, events: 100 }).ok).toBe(true);
 	});
 });

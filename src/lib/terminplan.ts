@@ -105,7 +105,17 @@ function textOf(v: unknown, max: number): string | null {
 		.replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Zl}\p{Zp}]/gu, ' ')
 		.replace(/\s+/g, ' ')
 		.trim();
-	return t ? t.slice(0, max) : null;
+	return t ? Array.from(t).slice(0, max).join('') : null;
+}
+
+/** Zulässige Jahre für Termine (alles andere ist ein Fehler der Quelle). */
+export const YEARS = { min: 2000, max: 2100 };
+
+/** Wie Date.UTC, aber auch für Jahre unter 100 richtig. */
+function utc(y: number, mo: number, d: number, h: number, mi: number, s: number): number {
+	const t = new Date(Date.UTC(2000, mo - 1, d, h, mi, s));
+	t.setUTCFullYear(y);
+	return t.getTime();
 }
 
 /** Ortszeit Europe/Berlin → UTC (auch an den Tagen der Zeitumstellung). */
@@ -117,7 +127,7 @@ export function berlinToUtc(
 	mi: number,
 	s: number
 ): Date {
-	const guess = Date.UTC(y, mo - 1, d, h, mi, s);
+	const guess = utc(y, mo, d, h, mi, s);
 	const offset = (t: number) => {
 		const parts = new Intl.DateTimeFormat('en-US', {
 			timeZone: 'Europe/Berlin',
@@ -130,26 +140,40 @@ export function berlinToUtc(
 			second: '2-digit'
 		}).formatToParts(new Date(t));
 		const g = (k: string) => Number(parts.find((p) => p.type === k)!.value);
-		return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'), g('second')) - t;
+		return utc(g('year'), g('month'), g('day'), g('hour'), g('minute'), g('second')) - t;
 	};
 	let t = guess - offset(guess);
 	t = guess - offset(t);
 	return new Date(t);
 }
 
+/** Gibt es diesen Kalendertag (kein 30. Februar)? */
+function realDay(y: number, mo: number, d: number): boolean {
+	const t = new Date(utc(y, mo, d, 12, 0, 0));
+	return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+}
+
+/**
+ * Zeitpunkt lesen. Nur gültige Kalendertage und Uhrzeiten (kein 30. Februar,
+ * kein 24:00) und Jahre in YEARS – sonst null (Termin wird übersprungen).
+ */
 export function parseDate(v: unknown, format: DateFormat): Date | null {
 	if (typeof v !== 'string' || v.length > 40) return null;
-	if (format === 'iso') {
-		if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/.test(v))
-			return null;
-		const d = new Date(v);
-		return Number.isNaN(d.getTime()) ? null : d;
-	}
-	const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(v);
+	const re =
+		format === 'iso'
+			? /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,6})?)?(?:Z|[+-](\d{2}):(\d{2}))$/
+			: /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/;
+	const m = re.exec(v);
 	if (!m) return null;
-	const [y, mo, d, h, mi, s] = m.slice(1).map((x) => Number(x ?? 0));
-	if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 59) return null;
-	return berlinToUtc(y, mo, d, h, mi, s);
+	const [y, mo, d, h, mi, sec] = m.slice(1, 7).map((x) => Number(x ?? 0));
+	if (y < YEARS.min || y > YEARS.max || mo < 1 || mo > 12 || !realDay(y, mo, d)) return null;
+	if (h > 23 || mi > 59 || sec > 59) return null;
+	if (format === 'iso') {
+		if (m[7] !== undefined && (Number(m[7]) > 14 || Number(m[8]) > 59)) return null;
+		const t = new Date(v);
+		return Number.isNaN(t.getTime()) ? null : t;
+	}
+	return berlinToUtc(y, mo, d, h, mi, sec);
 }
 
 export interface ImportEvent {
@@ -164,7 +188,8 @@ export interface ImportProject {
 	title: string;
 	subtitle: string | null;
 	category: string | null;
-	events: ImportEvent[];
+	/** null = Terminliste fehlt in der Antwort; vorhandene Termine bleiben dann */
+	events: ImportEvent[] | null;
 }
 export interface ImportResult {
 	projects: ImportProject[];
@@ -197,7 +222,8 @@ export function mapResponse(body: unknown, m: Mapping): ImportResult {
 		const rawEvents = pick(p, m.events);
 		const events: ImportEvent[] = [];
 		const eventKeys = new Set<string>();
-		if (Array.isArray(rawEvents)) {
+		if (!Array.isArray(rawEvents)) skipped.events++;
+		else {
 			for (const e of rawEvents.slice(0, LIMITS.eventsPerProject)) {
 				const ek = textOf(pick(e, m.eventKey), 80);
 				const start = parseDate(pick(e, m.eventStart), m.dateFormat);
@@ -224,7 +250,7 @@ export function mapResponse(body: unknown, m: Mapping): ImportResult {
 			title,
 			subtitle: m.projectSubtitle ? textOf(pick(p, m.projectSubtitle), 160) : null,
 			category: m.projectCategory ? textOf(pick(p, m.projectCategory), 60) : null,
-			events
+			events: Array.isArray(rawEvents) ? events : null
 		});
 	}
 	return { projects, skipped };
@@ -232,8 +258,8 @@ export function mapResponse(body: unknown, m: Mapping): ImportResult {
 
 /**
  * Plausibilität vor dem Übernehmen (Muster aus einem bestehenden Projekt):
- * keine Projekte oder weniger als die Hälfte der Termine des letzten guten
- * Abrufs → alter Stand bleibt.
+ * keine Projekte oder weniger als die Hälfte der Projekte bzw. Termine des
+ * letzten guten Abrufs → alter Stand bleibt.
  */
 export function plausible(
 	projects: number,
@@ -241,6 +267,12 @@ export function plausible(
 	lastGood: { projects: number; events: number } | null
 ): { ok: true } | { ok: false; reason: string } {
 	if (projects === 0) return { ok: false, reason: 'Die Schnittstelle liefert keine Projekte.' };
+	if (lastGood && lastGood.projects > 0 && projects * 2 < lastGood.projects) {
+		return {
+			ok: false,
+			reason: `Nur ${projects} statt zuletzt ${lastGood.projects} Projekte – weniger als die Hälfte.`
+		};
+	}
 	if (lastGood && lastGood.events > 0 && events * 2 < lastGood.events) {
 		return {
 			ok: false,
