@@ -1,0 +1,70 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { TASKS, type Task } from '#lib/scannen.ts';
+
+	let { data } = $props();
+	const slug = $derived(data.area.slug);
+	const erlaubt = (t: Task) =>
+		TASKS[t].action === 'lagern' ? data.may.lagern : data.may.bearbeiten;
+	const aufgaben = $derived((Object.keys(TASKS) as Task[]).filter(erlaubt));
+</script>
+
+<svelte:head><title>Scannen · {data.area.name} · Bestand</title></svelte:head>
+
+<nav aria-label="Pfad" class="pfad">
+	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> › <span>Scannen</span>
+</nav>
+<h1>Scannen</h1>
+
+{#if aufgaben.length === 0}
+	<p>Für Scan-Aufgaben fehlt dir in diesem Bereich das Recht.</p>
+{:else}
+	<ul class="kacheln">
+		{#each aufgaben as t (t)}
+			<li>
+				<a
+					class="kachel"
+					href={resolve('/(app)/bereich/[slug]/scannen/[aufgabe]', { slug, aufgabe: t })}
+				>
+					<strong>{TASKS[t].label}</strong>
+					<span>{TASKS[t].hilfe}</span>
+				</a>
+			</li>
+		{/each}
+	</ul>
+{/if}
+
+<style>
+	.pfad {
+		margin-bottom: var(--abstand-3);
+		color: var(--text-leise);
+	}
+	.kacheln {
+		list-style: none;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+		gap: var(--abstand-3);
+	}
+	.kachel {
+		display: grid;
+		gap: var(--abstand-1);
+		min-height: 5rem;
+		padding: var(--abstand-4);
+		border: 1px solid var(--linie);
+		border-radius: var(--rund-karte);
+		background: var(--flaeche);
+		color: inherit;
+		text-decoration: none;
+	}
+	.kachel strong {
+		font-size: var(--text-l, 1.25rem);
+	}
+	.kachel span {
+		color: var(--text-leise);
+	}
+	.kachel:hover,
+	.kachel:focus-visible {
+		border-color: var(--akzent);
+	}
+</style>

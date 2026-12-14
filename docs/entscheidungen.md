@@ -4,6 +4,11 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 14.12.2026 | Code-Erkennung über die eingebaute `BarcodeDetector`-Schnittstelle; wo sie fehlt, `barcode-detector` 3.2.5 mit `zxing-wasm` 3.1.8 (Versionen fest), nur bei Bedarf geladen; die WASM-Datei liefert die App selbst aus | iOS und Firefox haben keine eingebaute Erkennung; kein Nachladen von fremden Servern (CSP bleibt `self`) | 0.7.0 |
+| 14.12.2026 | CSP `script-src` um `'wasm-unsafe-eval'` erweitert | nötig zum Übersetzen der WASM-Erkennung; erlaubt kein `eval` für JavaScript | 0.7.0 |
+| 14.12.2026 | Sitzungen auf geteilten Handscannern bleiben wie bisher (8 bzw. 12 Stunden); dafür „Person wechseln“ auf jeder Scan-Seite | Wunsch der Fachseite; Risiko: Buchungen unter dem Namen der vorherigen Person, wenn niemand wechselt | 0.7.0 |
+| 14.12.2026 | Rechte je Scan-Aufgabe: Ein- und Auslagern mit Transport, Beladen, Alles in einem und Status nur mit Bearbeiten | Transport bewegt Träger, ändert aber keine Teile | 0.7.0 |
+| 14.12.2026 | Kamerabilder werden nur im Browser ausgewertet, nie gespeichert oder gesendet; nur der erkannte Code geht an den Server | Datensparsamkeit, keine Bilder von Personen | 0.7.0 |
 | 14.12.2026 | Kennungen (Suchschlüssel) im Bereich eindeutig über Träger, Fächer, Teile und Mengenartikel, geprüft per Trigger unter einer Sperre je Bereich; eigene Kennungen nur ASCII und nicht im Schema einer Art | ein Scan findet genau eines; keine Doppelgänger; fortlaufende Vergabe bleibt frei | 0.6.0 |
 | 14.12.2026 | Mengenartikel buchen nur über `bestand_book_stock` (Bestand und Verlauf gemeinsam) | Bestand ohne Buchung oder Buchung ohne Bestand ist ausgeschlossen, auch für Transport | 0.6.0 |
 | 14.12.2026 | Bildverarbeitung mit `sharp` 0.35.6 (feste Version); die mitgelieferte libvips steht unter LGPL-3.0 und bleibt eine austauschbare Bibliothek | Standard in Node, schnell, entfernt Metadaten; Lizenzhinweis im README | 0.6.0 |

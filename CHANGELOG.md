@@ -4,6 +4,20 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.7.0] – 2026-12-14
+
+### Neu
+
+- Scannen: eigene Seite je Bereich mit den Aufgaben Einlagern, Auslagern, Beladen, Alles in einem und Status setzen.
+- Kamera am Handy und Tablet oder Handscanner (Tastatureingabe mit Enter); Modus wird auf dem Gerät gemerkt.
+- Großer „Letzter Scan“ grün oder rot, Ton und Vibration; der Bildschirm bleibt auf Scan-Seiten an.
+- „Person wechseln“ auf jeder Scan-Seite für geteilte Geräte.
+- Navigation im Bereich: „Scannen“.
+
+### Geändert
+
+- Sicherheitsrichtlinie (CSP) erlaubt WASM für die Code-Erkennung in Browsern ohne eingebaute Erkennung.
+
 ## [0.6.0] – 2026-12-14
 
 ### Neu

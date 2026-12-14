@@ -23,6 +23,8 @@ Stand: Version 0.6.0 · 14.12.2026 (Etappe 2a: Teile, Fotos, Mengenartikel; kein
 - Keine Körper- oder Kopfmaße von Personen, keine Zuordnung Teil → Person; Teile stehen bei der Verwendung im Projekt.
 - Fotos werden neu kodiert, Metadaten (EXIF, GPS) entfernt; Hinweis „nur das Teil fotografieren“.
 - Benachrichtigungen ohne fachliche Inhalte und ohne Namen anderer.
+- Kamera beim Scannen: Bilder werden nur im Browser ausgewertet, nicht gespeichert und nicht gesendet; an den Server geht nur der erkannte Code. Die Kamera läuft nur, solange die Scan-Seite im Kameramodus offen ist.
+- Scans (Beladen, Status setzen, Ein- und Auslagern) stehen wie andere Buchungen mit Name und Zeit im Verlauf.
 
 ## Offen
 

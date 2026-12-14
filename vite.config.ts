@@ -16,7 +16,8 @@ export default defineConfig({
 				mode: 'auto',
 				directives: {
 					'default-src': ['self'],
-					'script-src': ['self'],
+					// wasm-unsafe-eval: Barcode-Erkennung (zxing-wasm) für Browser ohne BarcodeDetector
+					'script-src': ['self', 'wasm-unsafe-eval'],
 					'style-src': ['self', 'unsafe-inline'],
 					// blob: für Kamerabilder und Fotos vor dem Hochladen
 					'img-src': ['self', 'data:', 'blob:'],

@@ -82,7 +82,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Ohne Rolle in einem Bereich (und ohne System-Admin) keine Anmeldung.
 - **Muss** Wird eine Zuordnung Gruppe → Rolle entfernt, endet die Rolle sofort; neue Zuordnungen gelten ab der nächsten Anmeldung.
 
-#### Rechte-Tabelle der Routen (Stand Etappe 2a)
+#### Rechte-Tabelle der Routen (Stand Etappe 2b)
 
 | Route | Ohne Anmeldung | Rolle im Bereich | System-Admin | Sonst |
 |---|---|---|---|---|
@@ -102,6 +102,8 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/projekte?/anlegen`, `/projekte/[id]?/aendern`, `?/zusammenfuehren` (nur Projekte von Hand) | → Anmeldung | Bereichsverwaltung in irgendeinem Bereich | nur mit Rolle | 403 (geliefertes Projekt: 400) |
 | `/bereich/[slug]/etiketten` (GET, PDF) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich bzw. fremdes Fach 404) |
 | `…/lager/fach/[id]?/einlagern`, `?/auslagern`, `…/traeger/[id]?/einlagern`, `?/auslagern`, `?/bereit` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Transport | nur mit Rolle | 403 (fremder Bereich 404) |
+| `/bereich/[slug]/scannen`, `…/scannen/einlagern`, `…/scannen/auslagern` (Seiten und Aktionen `erkennen`, `einlagern`, `auslagern`) | → Anmeldung | Bereichsverwaltung, Bearbeiten, Transport | nur mit Rolle | 403 (fremder Bereich 404) |
+| `…/scannen/beladen`, `…/scannen/alles`, `…/scannen/status` (Seiten und Aktionen `erkennen`, `beladen`, `bereit`, `einlagern`, `auslagern`, `status`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404, unbekannte Aufgabe 404; Aktion einer anderen Aufgabe 400) |
 - **[OFFEN]** Gibt es Bereiche, die einander sehen dürfen (z. B. Lesezugriff auf andere Bereiche)? Annahme: nein.
 
 ## 4. Anmeldung und Konten
@@ -197,6 +199,9 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
   - **Status setzen:** Ziel wählen, dann Teile scannen (z. B. zur Anprobe, in den Einsatz, zurück in den Bestand; gereinigt; ausgeben).
 - **Muss** Am Tablet bleibt der Bildschirm auf Scan-Seiten an (Wake Lock).
 - **Muss** Scan-Seiten mit Zielen von mindestens 56 px.
+- **Muss** Auf jeder Scan-Seite ein Knopf „Person wechseln“ (meldet ab), damit auf geteilten Geräten nicht unter fremdem Namen gebucht wird.
+- **Muss** Rechte je Aufgabe: Einlagern und Auslagern auch mit „Transport“; Beladen, Alles in einem und Status setzen nur Bearbeiten und Bereichsverwaltung.
+- **Umgesetzt (0.7.0):** Kamera (eingebaute Erkennung des Browsers, sonst mitgelieferte Erkennung), Handscanner-Modus, alle fünf Aufgaben, Rückfrage bei Überbelegung, Wake Lock. Status setzen kennt vorerst die Status der Teile (im Bestand, außer Haus, ausgesondert); weitere Ziele (Anprobe, gereinigt, ausgeben) kommen mit Lieferungen und Bereichsprofilen. Reservierte Fächer werden abgefangen, sobald es Reservierungen gibt (Kap. 6.6).
 
 ### 6.4 Transporte und Stapler-Aufträge
 
@@ -374,7 +379,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 |---|---|---|---|
 | 0 | Mengen erheben, Etikett und Drucker testen, Handscanner und Scanner mit Reichweite am echten Regal testen, klickbarer Entwurf abstimmen | Etikett hält, Scanner gewählt, Entwurf abgestimmt | Entwurf liegt vor |
 | 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale, Kataloge umgesetzt (Profile schalten noch keine Funktionen); 1b-3 Etikettendruck umgesetzt; 1c Terminplan umgesetzt (Projekte von Hand, Feldzuordnung als Einstellung) |
-| 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | 2a Teile, Fotos, Mengenartikel umgesetzt; 2b Scannen und 2c Excel, Notfall-Export offen |
+| 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | 2a Teile, Fotos, Mengenartikel und 2b Scannen umgesetzt; 2c Excel, Notfall-Export offen |
 | 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | offen |
 | 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | offen |
 | 5 | Profil Textil: Galerie, Größenarten, Schnellerfassung, Zusammenstellungen, Reservierungen, Lieferungen inkl. Reinigung | erste echte Leihe und Reinigung abgewickelt | offen |
