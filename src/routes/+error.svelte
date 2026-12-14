@@ -1,16 +1,32 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
+
+	// Seitenwechsel ohne Verbindung: Hinweis und Neuladen derselben Seite
+	const offline = $derived(
+		browser && (!navigator.onLine || page.error?.message.startsWith('Keine Verbindung'))
+	);
 </script>
 
 <svelte:head><title>Fehler · Bestand</title></svelte:head>
 
 <main class="fehlerseite">
-	<h1>
-		{page.status === 404 ? 'Nicht gefunden' : page.status === 403 ? 'Kein Zugriff' : 'Fehler'}
-	</h1>
-	<p>{page.error?.message ?? 'Etwas ist schiefgegangen.'}</p>
-	<p><a class="knopf" href={resolve('/(app)')}>Zur Startseite</a></p>
+	{#if offline}
+		<h1>Keine Verbindung</h1>
+		<p>Prüfe WLAN bzw. VPN und versuche es noch einmal.</p>
+		<p>
+			<button class="knopf haupt" type="button" onclick={() => location.reload()}>
+				Erneut versuchen
+			</button>
+		</p>
+	{:else}
+		<h1>
+			{page.status === 404 ? 'Nicht gefunden' : page.status === 403 ? 'Kein Zugriff' : 'Fehler'}
+		</h1>
+		<p>{page.error?.message ?? 'Etwas ist schiefgegangen.'}</p>
+		<p><a class="knopf" href={resolve('/(app)')}>Zur Startseite</a></p>
+	{/if}
 </main>
 
 <style>

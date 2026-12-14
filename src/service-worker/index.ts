@@ -21,13 +21,44 @@ const FILES = new Set(
 );
 const OFFLINE = '/offline.html';
 
+/**
+ * Jede Datei einzeln laden: keine Weiterleitung, nur 200 und ein Inhaltstyp,
+ * der zur Endung passt (z. B. keine Anmeldeseite eines Proxys unter Build-Pfaden).
+ */
+const TYPES: Record<string, RegExp> = {
+	js: /javascript/,
+	css: /text\/css/,
+	html: /text\/html/,
+	json: /json/,
+	webmanifest: /manifest\+json|json/,
+	svg: /image\/svg\+xml/,
+	png: /image\/png/,
+	woff2: /font\/woff2|octet-stream/,
+	wasm: /application\/wasm/
+};
+
+async function precache(): Promise<void> {
+	const cache = await caches.open(CACHE);
+	try {
+		await Promise.all(
+			[...FILES].map(async (path) => {
+				const res = await fetch(path, { redirect: 'error', cache: 'reload' });
+				const ext = path.split('.').pop() ?? '';
+				const type = res.headers.get('content-type') ?? '';
+				if (!res.ok || res.redirected || (TYPES[ext] && !TYPES[ext].test(type)))
+					throw new Error(`Build-Datei nicht wie erwartet: ${path}`);
+				await cache.put(path, res);
+			})
+		);
+	} catch (e) {
+		// Kein halber Cache: der alte Service Worker bleibt aktiv
+		await caches.delete(CACHE);
+		throw e;
+	}
+}
+
 sw.addEventListener('install', (event) => {
-	event.waitUntil(
-		caches
-			.open(CACHE)
-			.then((c) => c.addAll([...FILES]))
-			.then(() => sw.skipWaiting())
-	);
+	event.waitUntil(precache().then(() => sw.skipWaiting()));
 });
 
 sw.addEventListener('activate', (event) => {
@@ -61,9 +92,22 @@ sw.addEventListener('fetch', (event) => {
 	// werden nicht gespeichert.
 	if (req.mode === 'navigate') {
 		event.respondWith(
-			fetch(req).catch(
-				async () => (await caches.match(OFFLINE, { cacheName: CACHE })) ?? Response.error()
-			)
+			fetch(req).catch(async () => {
+				const page = await caches.match(OFFLINE, { cacheName: CACHE });
+				if (!page) return Response.error();
+				// Aus dem Cache ohne Server-Header: eigene, strenge Header setzen
+				return new Response(page.body, {
+					status: 200,
+					headers: {
+						'content-type': 'text/html; charset=utf-8',
+						'content-security-policy':
+							"default-src 'self'; script-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'",
+						'x-content-type-options': 'nosniff',
+						'referrer-policy': 'no-referrer',
+						'cache-control': 'no-store'
+					}
+				});
+			})
 		);
 	}
 	// Alles andere (Formulare, Daten, Fotos, Exporte, version.json) geht ohne

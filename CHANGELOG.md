@@ -12,6 +12,10 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 - Ohne Verbindung erscheint „Keine Verbindung“ statt einer Fehlerseite.
 - Hinweis bei neuer Version mit „Neu laden“.
 
+### Geändert
+
+- Seitenwechsel ohne Verbindung zeigt „Keine Verbindung“ statt einer englischen Fehlermeldung.
+
 ## [0.8.0] – 2026-12-14
 
 ### Neu
