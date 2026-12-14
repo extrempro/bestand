@@ -1,6 +1,6 @@
 {
 	"name": "bestand",
-	"version": "0.8.0",
+	"version": "0.9.0",
 	"private": true,
 	"type": "module",
 	"imports": {
@@ -16,7 +16,7 @@
 		"preview": "vite preview",
 		"start": "node build",
 		"worker": "node worker/index.ts",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc --noEmit -p src/service-worker/tsconfig.json",
 		"lint": "eslint .",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",

@@ -4,6 +4,14 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.9.0] – 2026-12-14
+
+### Neu
+
+- Bestand lässt sich als App installieren (Handy, Tablet, Handscanner, PC) und startet schneller.
+- Ohne Verbindung erscheint „Keine Verbindung“ statt einer Fehlerseite.
+- Hinweis bei neuer Version mit „Neu laden“.
+
 ## [0.8.0] – 2026-12-14
 
 ### Neu

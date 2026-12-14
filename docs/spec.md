@@ -47,6 +47,7 @@ Die Fachbegriffe eines Bereichs (Name, Arten, Merkmale, Ladungsträger, Orte) st
 - **Muss** OWASP ASVS 5.0 Level 2
 - **Muss** Deutsch, Anrede „du“
 - **Muss** hell und dunkel, PC/Tablet/Handy/Handscanner, PWA
+  - **Umgesetzt (0.9.0):** installierbar (Manifest, eigene Icons, auch maskierbar); Service Worker speichert nur die Dateien des aktuellen Builds (Skripte, Styles, Schriften, Code-Erkennung), **nie** Seiten, Antworten, Fotos oder Exporte; ohne Verbindung eine Offline-Seite. Kein Arbeiten ohne Verbindung (Buchungen brauchen den aktuellen Stand). Neue Version: Service Worker sofort aktiv, alte Caches gelöscht; Hinweis „Neu laden“ (Prüfung bei Seitenwechsel und alle 5 Minuten), kein automatisches Neuladen.
 
 ### 1.4 Technik und Betrieb (entschieden)
 

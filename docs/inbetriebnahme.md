@@ -91,6 +91,13 @@ Gesetzt (Stand 14.12.2026):
 - Die Kamera braucht https (über den Reverse-Proxy gegeben).
 - Wo der Browser keine eingebaute Erkennung hat (iOS, Firefox), lädt die App einmalig eine Erkennung von etwa 1 MB vom eigenen Server.
 
+### App installieren (PWA)
+
+- Handy und Tablet: Seite im Browser öffnen, „Zum Startbildschirm hinzufügen“ bzw. „App installieren“. Handscanner (Android): in Chrome „App installieren“.
+- Verwaltete Geräte: die Adresse der App per Intune als Web-App bzw. Verknüpfung verteilen.
+- Die App braucht https (über den Reverse-Proxy) und eine Verbindung; ohne Verbindung erscheint „Keine Verbindung“.
+- Nach einem Update zeigt die App „Eine neue Version von Bestand ist da“ mit „Neu laden“; beim nächsten Seitenwechsel lädt sie ohnehin neu.
+
 ### Etikettendruck
 
 - Die App erzeugt ein PDF mit einer Seite je Etikett (Format groß 150 × 100 mm oder klein 62 × 29 mm), erreichbar über „Etiketten drucken“ auf den Seiten eines Lagerblocks, einer Fläche, eines Fachs, eines Trägers und in der Trägerliste (nach Suche).
