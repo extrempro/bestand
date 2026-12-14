@@ -4,6 +4,10 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+### Geändert
+
+- Spezifikation: Lagermodell für Etappe 1b – Lagerblöcke mit Nummernschema aus Bausteinen, Flächen mit umbenennbaren Feldern, Art je Fach (Träger, Teile, gemischt), zulässige Trägertypen, Seite „Auslastung“, Platz-Etiketten zusätzlich zu vorhandenen Schildern.
+
 ## [0.1.0] – 2026-12-14
 
 ### Neu
