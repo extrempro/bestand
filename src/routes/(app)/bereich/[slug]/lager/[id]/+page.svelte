@@ -1,0 +1,204 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
+	import { halves, levelName, SLOT_KIND_LABELS, SLOT_KINDS } from '#lib/lager.ts';
+	import Belegung from '#lib/components/Belegung.svelte';
+
+	let { data, form } = $props();
+	const slug = $derived(data.area.slug);
+	const st = $derived(data.storage);
+	const istBlock = $derived(st.parent.kind === 'block');
+
+	type Slot = (typeof data.storage.slots)[number];
+	const reihen = $derived.by(() => {
+		if (!istBlock) return [];
+		const rows = [...new Set(st.slots.map((s) => s.row!))].sort((a, b) => a - b);
+		return rows.map((row) => {
+			const slots = st.slots.filter((s) => s.row === row);
+			const levels = [...new Set(slots.map((s) => s.level!))].sort((a, b) => b - a);
+			return {
+				row,
+				levels: levels.map((l) => ({ level: l, slots: slots.filter((s) => s.level === l) })),
+				frei: slots.reduce(
+					(a, s) =>
+						a +
+						(s.active && ['carrier', 'mixed'].includes(s.kind!)
+							? Math.max(0, s.capacity! - s.used)
+							: 0),
+					0
+				)
+			};
+		});
+	});
+	const ebenen = $derived([...new Set(st.slots.map((s) => s.level ?? 0))].sort((a, b) => a - b));
+	const ebeneName = (l: number) => levelName(st.parent.scheme, l);
+	const zustand = (s: Slot) =>
+		!s.active || s.kind === 'locked'
+			? 'gesperrt'
+			: s.kind === 'parts' || s.kind === 'stock'
+				? SLOT_KIND_LABELS[s.kind]
+				: s.carriers.length
+					? s.carriers.map((c) => c.code).join(', ') + (s.used > s.capacity! ? ' · überbelegt' : '')
+					: `frei · ${halves(s.capacity!)} ${s.capacity === 2 ? 'Platz' : 'Plätze'}`;
+	let typenModus = $state('');
+</script>
+
+<svelte:head><title>{st.parent.label} · Lager · Bestand</title></svelte:head>
+
+<nav aria-label="Pfad" class="pfad">
+	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›
+	<a href={resolve('/(app)/bereich/[slug]/lager', { slug })}>Lager</a> ›
+	<span>{st.parent.label}</span>
+</nav>
+<h1>{st.parent.label}</h1>
+<p class="leise">
+	{istBlock ? 'Lagerblock' : 'Fläche'}{st.parent.site ? ` · ${st.parent.site}` : ''} · {st.slots
+		.length}
+	{istBlock ? 'Fächer' : 'Felder'}
+</p>
+<div class="zusammenfassung"><Belegung usage={st.usage} /></div>
+
+{#if form?.meldung}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
+{#if form?.fehler}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}
+
+{#if istBlock}
+	{#each reihen as r (r.row)}
+		<details class="abschnitt">
+			<summary>Reihe {r.row} <span class="leise">· {halves(r.frei)} Plätze frei</span></summary>
+			{#each r.levels as l (l.level)}
+				<h3 class="ebene">{ebeneName(l.level)}</h3>
+				<ul class="raster" role="list">
+					{#each l.slots as s (s.id)}
+						<li>{@render fach(s)}</li>
+					{/each}
+				</ul>
+			{/each}
+		</details>
+	{/each}
+{:else}
+	<ul class="raster" role="list">
+		{#each st.slots as s (s.id)}
+			<li>{@render fach(s)}</li>
+		{/each}
+	</ul>
+{/if}
+
+{#snippet fach(s: Slot)}
+	<a
+		class="fach"
+		class:gesperrt={!s.active || s.kind === 'locked'}
+		class:voll={s.carriers.length > 0}
+		class:ueber={s.used > s.capacity!}
+		href={resolve('/(app)/bereich/[slug]/lager/fach/[id]', { slug, id: s.id })}
+	>
+		<strong>{s.label}</strong>
+		<span class="inhalt">{zustand(s)}</span>
+	</a>
+{/snippet}
+
+{#if data.may.einrichten}
+	<h2>Fächer gemeinsam ändern</h2>
+	<form method="post" action="?/aendern" use:enhance class="formular">
+		{#if istBlock}
+			<div class="nebeneinander">
+				<div class="feld">
+					<label for="reihe_von">Reihe von</label>
+					<input id="reihe_von" name="reihe_von" type="number" min="1" value="1" required />
+				</div>
+				<div class="feld">
+					<label for="reihe_bis">bis</label>
+					<input
+						id="reihe_bis"
+						name="reihe_bis"
+						type="number"
+						min="1"
+						value={reihen.length}
+						required
+					/>
+				</div>
+			</div>
+			<fieldset class="checkliste">
+				<legend>Ebenen</legend>
+				{#each ebenen as l (l)}
+					<label><input type="checkbox" name="ebene" value={l} /> {ebeneName(l)}</label>
+				{/each}
+			</fieldset>
+		{:else}
+			<fieldset class="checkliste">
+				<legend>Felder</legend>
+				{#each st.slots as s (s.id)}
+					<label><input type="checkbox" name="fach" value={s.id} /> {s.label}</label>
+				{/each}
+			</fieldset>
+		{/if}
+		<div class="feld">
+			<label for="art">Art</label>
+			<select id="art" name="art">
+				<option value="">unverändert</option>
+				{#each SLOT_KINDS as k (k)}<option value={k}>{SLOT_KIND_LABELS[k]}</option>{/each}
+			</select>
+		</div>
+		<div class="feld">
+			<label for="fassung">Fassung</label>
+			<select id="fassung" name="fassung">
+				<option value="">unverändert</option>
+				{#each [1, 2, 3, 4] as h (h)}<option value={h}>
+						{halves(h)}
+						{h === 2 ? 'Platz' : 'Plätze'} ({h} halbe)
+					</option>{/each}
+			</select>
+		</div>
+		<div class="feld">
+			<label for="typen_modus">Zulässige Trägertypen</label>
+			<select id="typen_modus" name="typen_modus" bind:value={typenModus}>
+				<option value="">unverändert</option>
+				<option value="alle">alle Typen</option>
+				<option value="auswahl">nur bestimmte Typen …</option>
+			</select>
+		</div>
+		{#if typenModus === 'auswahl'}
+			<fieldset class="checkliste">
+				<legend>Nur diese Typen</legend>
+				{#each data.types as t (t.id)}
+					<label><input type="checkbox" name="typ" value={t.id} /> {t.name}</label>
+				{/each}
+			</fieldset>
+		{/if}
+		<div class="feld">
+			<label for="aktiv">Sperre</label>
+			<select id="aktiv" name="aktiv">
+				<option value="">unverändert</option>
+				<option value="nein">sperren</option>
+				<option value="ja">freigeben</option>
+			</select>
+		</div>
+		<p class="hilfe">
+			Fächer mit Trägern lassen sich nicht sperren und nicht auf eine Art ohne Träger umstellen.
+		</p>
+		<button class="knopf haupt" type="submit">Ändern</button>
+	</form>
+{/if}
+
+<style>
+	.zusammenfassung {
+		max-width: 32rem;
+		margin-bottom: var(--abstand-4);
+	}
+	.raster {
+		list-style: none;
+		padding: 0;
+		margin: 0 0 var(--abstand-3);
+	}
+	.ebene {
+		font-size: var(--text-s);
+		color: var(--text-leise);
+		margin: var(--abstand-2) 0;
+	}
+	.nebeneinander {
+		display: flex;
+		gap: var(--abstand-3);
+	}
+	.nebeneinander .feld {
+		flex: 1;
+	}
+</style>

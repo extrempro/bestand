@@ -1,0 +1,54 @@
+import { fail } from '@sveltejs/kit';
+import { validLookup } from '#lib/lager.ts';
+import { areaFor, formInt, formText } from '#lib/server/bereich.ts';
+import {
+	carrierStats,
+	createCarrierSeries,
+	createCarrierType,
+	listCarriers
+} from '#lib/server/lager.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ parent, locals, url }) => {
+	const { area } = await parent();
+	const personId = locals.principal!.personId;
+	const q = (url.searchParams.get('q') ?? '').trim();
+	const wo = url.searchParams.get('wo');
+	const where = wo === 'lager' ? 'store' : wo === 'aussen' ? 'outside' : 'all';
+	const gueltig = !q || validLookup(q);
+	const [types, liste] = await Promise.all([
+		carrierStats(personId, area.id),
+		gueltig ? listCarriers(personId, area.id, { q: q || undefined, where }) : Promise.resolve([])
+	]);
+	return { q, wo: wo ?? '', gueltig, types, liste };
+};
+
+export const actions: Actions = {
+	typ: async ({ request, locals, params, getClientAddress }) => {
+		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
+		const form = await request.formData();
+		const last = formText(form, 'last', 7).trim();
+		const r = await createCarrierType(who, area.id, {
+			name: formText(form, 'name', 40),
+			sizeHalves: formInt(form, 'groesse'),
+			outerDims: formText(form, 'aussen', 60),
+			innerDims: formText(form, 'innen', 60),
+			maxLoadKg: last ? formInt(form, 'last') : null
+		});
+		if (!r.ok) return fail(400, { typFehler: r.errors });
+		return { meldung: 'Trägertyp angelegt.' };
+	},
+	serie: async ({ request, locals, params, getClientAddress }) => {
+		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
+		const form = await request.formData();
+		const r = await createCarrierSeries(who, area.id, {
+			typeId: formText(form, 'typ', 40),
+			prefix: formText(form, 'vorsilbe', 5),
+			from: formInt(form, 'von'),
+			to: formInt(form, 'bis'),
+			digits: formInt(form, 'stellen')
+		});
+		if (!r.ok) return fail(400, { serieFehler: r.errors });
+		return { meldung: `${r.count} Träger angelegt.` };
+	}
+};

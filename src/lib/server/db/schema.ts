@@ -10,6 +10,8 @@ import { sql } from 'drizzle-orm';
 import {
 	bigserial,
 	boolean,
+	check,
+	foreignKey,
 	index,
 	integer,
 	jsonb,
@@ -18,9 +20,11 @@ import {
 	primaryKey,
 	text,
 	timestamp,
+	unique,
 	uniqueIndex,
 	uuid
 } from 'drizzle-orm/pg-core';
+import type { NumberScheme } from '../../lager.ts';
 import { AREA_ROLES } from '../../roles.ts';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
@@ -29,6 +33,8 @@ export const authSourceEnum = pgEnum('auth_source', ['entra', 'local']);
 export const personStatusEnum = pgEnum('person_status', ['active', 'disabled']);
 export const areaRoleEnum = pgEnum('area_role', AREA_ROLES);
 export const auditCategoryEnum = pgEnum('audit_category', ['security', 'admin']);
+export const locationKindEnum = pgEnum('location_kind', ['block', 'surface', 'slot']);
+export const slotKindEnum = pgEnum('slot_kind', ['carrier', 'parts', 'mixed', 'stock', 'locked']);
 
 /**
  * Personen, die sich anmelden. Nur, was für Anmeldung und Nachvollziehbarkeit
@@ -161,4 +167,182 @@ export const auditLog = pgTable(
 		ipPrefix: text('ip_prefix')
 	},
 	(t) => [index('audit_log_at_idx').on(t.at)]
+);
+
+/**
+ * Lagerorte (Spec Kap. 6.2): Lagerblock (Raster) oder Fläche (Felder) und
+ * darunter die Fächer bzw. Felder. Bezeichnungen kommen aus den Daten.
+ */
+export const locations = pgTable(
+	'location',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		kind: locationKindEnum('kind').notNull(),
+		/** Lagerblock bzw. Fläche, zu der ein Fach gehört */
+		parentId: uuid('parent_id'),
+		/** Angezeigte Bezeichnung, z. B. „07 B 03“ oder „Feld 1“ */
+		label: text('label').notNull(),
+		/** Bezeichnung ohne Leerzeichen, Trennzeichen und führende Nullen (Suche, Scan) */
+		searchKey: text('search_key').notNull(),
+		/** Ort des Lagerblocks bzw. der Fläche (frei, z. B. „Lager“) */
+		site: text('site'),
+		/** Lagerblock: Raster und Nummernschema */
+		scheme: jsonb('scheme').$type<NumberScheme>(),
+		/** Fach: Position im Raster (Feld einer Fläche: nur place) */
+		row: integer('row'),
+		level: integer('level'),
+		place: integer('place'),
+		/** Fach: Fassung in halben Plätzen */
+		capacityHalves: integer('capacity_halves'),
+		slotKind: slotKindEnum('slot_kind'),
+		sort: integer('sort').notNull().default(0),
+		active: boolean('active').notNull().default(true),
+		createdAt: createdAt()
+	},
+	(t) => [
+		unique('location_id_area_key').on(t.id, t.areaId),
+		foreignKey({
+			name: 'location_parent_fk',
+			columns: [t.parentId, t.areaId],
+			foreignColumns: [t.id, t.areaId]
+		}).onDelete('cascade'),
+		index('location_area_search_idx').on(t.areaId, t.searchKey),
+		index('location_parent_idx').on(t.parentId, t.sort),
+		check(
+			'location_slot_fields',
+			sql`(${t.kind} = 'slot') = (${t.parentId} is not null and ${t.capacityHalves} is not null and ${t.slotKind} is not null)`
+		),
+		check(
+			'location_capacity',
+			sql`${t.capacityHalves} is null or ${t.capacityHalves} between 1 and 8`
+		)
+	]
+);
+
+/** Frühere Bezeichnungen umbenannter Felder, 90 Tage auffindbar. */
+export const locationAliases = pgTable(
+	'location_alias',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id').notNull(),
+		locationId: uuid('location_id').notNull(),
+		label: text('label').notNull(),
+		searchKey: text('search_key').notNull(),
+		validUntil: timestamp('valid_until', { withTimezone: true }).notNull()
+	},
+	(t) => [
+		foreignKey({
+			name: 'location_alias_location_fk',
+			columns: [t.locationId, t.areaId],
+			foreignColumns: [locations.id, locations.areaId]
+		}).onDelete('cascade'),
+		index('location_alias_search_idx').on(t.areaId, t.searchKey)
+	]
+);
+
+/** Trägertypen je Bereich: Größe in halben Plätzen, Maße, Tragfähigkeit. */
+export const carrierTypes = pgTable(
+	'carrier_type',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		sizeHalves: integer('size_halves').notNull(),
+		outerDims: text('outer_dims'),
+		innerDims: text('inner_dims'),
+		maxLoadKg: integer('max_load_kg'),
+		active: boolean('active').notNull().default(true),
+		createdAt: createdAt()
+	},
+	(t) => [
+		unique('carrier_type_id_area_key').on(t.id, t.areaId),
+		uniqueIndex('carrier_type_name_key').on(t.areaId, sql`lower(${t.name})`),
+		check('carrier_type_size', sql`${t.sizeHalves} between 1 and 8`)
+	]
+);
+
+/** Zulässige Trägertypen je Fach; kein Eintrag = alle Typen zulässig. */
+export const slotCarrierTypes = pgTable(
+	'slot_carrier_type',
+	{
+		areaId: uuid('area_id').notNull(),
+		slotId: uuid('slot_id').notNull(),
+		carrierTypeId: uuid('carrier_type_id').notNull()
+	},
+	(t) => [
+		primaryKey({ columns: [t.slotId, t.carrierTypeId] }),
+		foreignKey({
+			name: 'slot_carrier_type_slot_fk',
+			columns: [t.slotId, t.areaId],
+			foreignColumns: [locations.id, locations.areaId]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'slot_carrier_type_type_fk',
+			columns: [t.carrierTypeId, t.areaId],
+			foreignColumns: [carrierTypes.id, carrierTypes.areaId]
+		}).onDelete('cascade')
+	]
+);
+
+/** Träger (z. B. Wagen) mit eigener Kennung; steht in einem Fach oder außerhalb. */
+export const carriers = pgTable(
+	'carrier',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		code: text('code').notNull(),
+		searchKey: text('search_key').notNull(),
+		carrierTypeId: uuid('carrier_type_id').notNull(),
+		slotId: uuid('slot_id'),
+		/** Außerhalb des Lagers: frei beschriebener Ort, bis Etappe 3 Orte als Katalog kommen */
+		outsideNote: text('outside_note'),
+		ready: boolean('ready').notNull().default(false),
+		active: boolean('active').notNull().default(true),
+		createdAt: createdAt()
+	},
+	(t) => [
+		unique('carrier_id_area_key').on(t.id, t.areaId),
+		uniqueIndex('carrier_code_key').on(t.areaId, t.searchKey),
+		index('carrier_slot_idx').on(t.slotId),
+		foreignKey({
+			name: 'carrier_type_fk',
+			columns: [t.carrierTypeId, t.areaId],
+			foreignColumns: [carrierTypes.id, carrierTypes.areaId]
+		}),
+		foreignKey({
+			name: 'carrier_slot_fk',
+			columns: [t.slotId, t.areaId],
+			foreignColumns: [locations.id, locations.areaId]
+		})
+	]
+);
+
+/** Verlauf der Träger: was, wer, wann, von, nach (Spec Kap. 9 „movement“). */
+export const carrierMovements = pgTable(
+	'carrier_movement',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		areaId: uuid('area_id').notNull(),
+		carrierId: uuid('carrier_id').notNull(),
+		fromSlotId: uuid('from_slot_id').references(() => locations.id, { onDelete: 'set null' }),
+		toSlotId: uuid('to_slot_id').references(() => locations.id, { onDelete: 'set null' }),
+		note: text('note'),
+		personId: uuid('person_id').references(() => persons.id, { onDelete: 'set null' }),
+		at: timestamp('at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		foreignKey({
+			name: 'carrier_movement_carrier_fk',
+			columns: [t.carrierId, t.areaId],
+			foreignColumns: [carriers.id, carriers.areaId]
+		}).onDelete('cascade'),
+		index('carrier_movement_carrier_idx').on(t.carrierId, t.at)
+	]
 );

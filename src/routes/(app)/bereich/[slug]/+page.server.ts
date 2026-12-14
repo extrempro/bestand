@@ -1,15 +1,17 @@
-import { error } from '@sveltejs/kit';
-import { requireArea } from '#lib/server/auth/access.ts';
-import { visibleAreaBySlug } from '#lib/server/areas.ts';
-import { ROLE_LABELS } from '#lib/roles.ts';
+import { carrierStats, listStorage } from '#lib/server/lager.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params, locals }) => {
-	const personId = locals.principal?.personId;
-	// Ohne Rolle findet die Datenbank den Bereich nicht (RLS): 404 statt 403
-	const area = personId ? await visibleAreaBySlug(personId, params.slug) : null;
-	if (!area) error(404, 'Nicht gefunden.');
-	const principal = requireArea(locals, area.id, 'lesen');
-	const roles = [...(principal.roles.get(area.id) ?? [])].map((r) => ROLE_LABELS[r]);
-	return { area, roles };
+export const load: PageServerLoad = async ({ parent, locals }) => {
+	const { area } = await parent();
+	const personId = locals.principal!.personId;
+	const [{ total }, types] = await Promise.all([
+		listStorage(personId, area.id),
+		carrierStats(personId, area.id)
+	]);
+	return {
+		frei: total.free,
+		gesamt: total.total,
+		imLager: types.reduce((a, t) => a + t.inStore, 0),
+		traeger: types.reduce((a, t) => a + t.total, 0)
+	};
 };

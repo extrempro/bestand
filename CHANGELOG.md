@@ -4,6 +4,18 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.2.0] – 2026-12-14
+
+### Neu
+
+- Lager einrichten: Lagerblöcke mit Nummernschema aus Bausteinen (Reihe, Ebene, Platz; Zahl oder Buchstabe; Trennzeichen; Vorsilbe) mit Vorschau, Flächen mit Feldern, die sich umbenennen lassen (alter Name noch 90 Tage auffindbar).
+- Fächer einzeln oder gemeinsam ändern: Art (Träger, Träger und lose Teile, lose Teile, Mengenartikel), Fassung, zulässige Trägertypen, Sperre.
+- Trägertypen mit Größe, Maßen und Tragfähigkeit; Träger als Serie anlegen.
+- Träger von Hand ein- und auslagern, mit Prüfung (gesperrt, nicht zulässig, Fach nur für Teile) und Rückfrage bei Überbelegung; „Bereit zum Einlagern“; Verlauf je Fach und Träger.
+- Suche nach Fach oder Träger in jeder Schreibweise („7b3“ findet „07 B 03“).
+- Seite „Auslastung“ mit freien Plätzen, Belegung je Lagerblock, Fläche und Ebene, Trägern nach Typ und freien Plätzen je Typ; Kachel auf der Startseite des Bereichs.
+- Navigation im Bereich: Übersicht, Lager, Auslastung, Träger; unter 1024 px vier Einträge und „Mehr“.
+
 ### Geändert
 
 - Spezifikation: Lagermodell für Etappe 1b – Lagerblöcke mit Nummernschema aus Bausteinen, Flächen mit umbenennbaren Feldern, Art je Fach (Träger, Teile, gemischt), zulässige Trägertypen, Seite „Auslastung“, Platz-Etiketten zusätzlich zu vorhandenen Schildern.

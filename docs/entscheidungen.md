@@ -4,6 +4,9 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 14.12.2026 | Einlagern sperrt das Fach mit einer Advisory-Sperre je Fach (statt Zeilensperre) | Die App-Rolle darf Fächer nicht ändern; zwei gleichzeitige Buchungen dürfen die Fassung nicht ohne Rückfrage überschreiten | 0.2.0 |
+| 14.12.2026 | Bezeichnungen von Fächern sind im Bereich eindeutig nach Suchschlüssel (ohne Trennzeichen und führende Nullen) | Scan und Tippen finden genau ein Fach; Doppelte werden beim Anlegen abgelehnt | 0.2.0 |
+| 14.12.2026 | Namen im Verlauf liest die Besitzer-Verbindung nach Personen-ID nach; die App-Rolle hat keinen Zugriff auf Personen | Personen bleiben außerhalb der RLS-Rolle, nur angezeigte Namen werden verknüpft | 0.2.0 |
 | 14.12.2026 | Microsoft-Sitzung höchstens 12 Stunden (8 Stunden ohne Aktivität) | Sperren und Gruppenänderungen in Entra wirken spätestens am nächsten Arbeitstag; geteilte Handscanner | 0.1.0 |
 | 14.12.2026 | Notfallzugang wird nur auf dem Server eingerichtet (Skript), Passwort zufällig, TOTP; kein Einrichtungslink in der App | kleinste Angriffsfläche, nur für die IT gebraucht | 0.1.0 |
 | 14.12.2026 | Entra-Anmeldung der App mit Zertifikat statt Client-Secret | kein geteiltes Geheimnis in Umgebungsvariablen, Zertifikat als Docker-Secret | 0.1.0 |

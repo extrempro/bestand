@@ -136,6 +136,7 @@ a {
 
 .feld {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--abstand-1);
 	margin-bottom: var(--abstand-4);
 }
@@ -146,6 +147,8 @@ a {
 
 .feld input,
 .feld select {
+	width: 100%;
+	min-width: 0;
 	min-height: var(--ziel);
 	padding: 0 var(--abstand-3);
 	border: 1px solid var(--grau-600);
@@ -206,4 +209,220 @@ td {
 		animation: none !important;
 		transition: none !important;
 	}
+}
+
+/* --- Seitenbausteine --- */
+.pfad {
+	margin-bottom: var(--abstand-3);
+	color: var(--text-leise);
+}
+
+.kopfzeile {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--abstand-3);
+	margin-bottom: var(--abstand-4);
+}
+
+.kopfzeile h1 {
+	margin: 0;
+}
+
+.knopfreihe {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--abstand-2);
+}
+
+.kacheln {
+	list-style: none;
+	padding: 0;
+	margin: 0 0 var(--abstand-6);
+	display: grid;
+	gap: var(--abstand-3);
+	grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+}
+
+.kennzahl {
+	font-size: 1.75rem;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.formular {
+	max-width: 32rem;
+}
+
+.fehlertext {
+	color: var(--fehler);
+}
+
+.zeilen {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+	border-top: 1px solid var(--linie);
+}
+
+.zeilen > li {
+	border-bottom: 1px solid var(--linie);
+}
+
+/* Ganze Zeile klickbar */
+.zeilen a.zeile {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--abstand-1) var(--abstand-4);
+	align-items: center;
+	min-height: var(--ziel);
+	padding: var(--abstand-2) var(--abstand-1);
+	color: var(--text);
+	text-decoration: none;
+}
+
+.zeilen a.zeile:hover {
+	background: var(--bg);
+}
+
+.leise {
+	color: var(--text-leise);
+	font-size: var(--text-s);
+}
+
+/* Belegungsbalken: Farbe und Text (nicht nur Farbe) */
+.balken {
+	display: flex;
+	height: 12px;
+	border-radius: 6px;
+	overflow: hidden;
+	border: 1px solid var(--grau-600);
+	background: var(--flaeche);
+}
+
+.balken span {
+	display: block;
+}
+
+.b-traeger {
+	background: var(--akzent);
+}
+
+.b-teile {
+	background: var(--ok);
+}
+
+.b-gesperrt {
+	background: repeating-linear-gradient(
+		45deg,
+		var(--grau-600),
+		var(--grau-600) 3px,
+		var(--flaeche) 3px,
+		var(--flaeche) 6px
+	);
+}
+
+/* Lagerraster */
+.raster {
+	display: grid;
+	gap: var(--abstand-2);
+	grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+
+.fach {
+	display: flex;
+	flex-direction: column;
+	gap: var(--abstand-1);
+	min-height: 4.5rem;
+	padding: var(--abstand-2);
+	border: 1px solid var(--linie);
+	border-radius: var(--rund-knopf);
+	background: var(--flaeche);
+	color: var(--text);
+	text-decoration: none;
+}
+
+.fach strong {
+	font-size: var(--text-s);
+}
+
+.fach .inhalt {
+	font-size: var(--text-s);
+	color: var(--text-leise);
+}
+
+.fach.voll {
+	border-color: var(--akzent);
+	border-width: 2px;
+}
+
+.fach.gesperrt {
+	background: repeating-linear-gradient(
+		45deg,
+		var(--flaeche),
+		var(--flaeche) 6px,
+		var(--bg) 6px,
+		var(--bg) 12px
+	);
+}
+
+.fach.ueber {
+	border-color: var(--warnung);
+	border-width: 2px;
+}
+
+details.abschnitt {
+	border: 1px solid var(--linie);
+	border-radius: var(--rund-karte);
+	background: var(--flaeche);
+	padding: 0 var(--abstand-4);
+	margin-bottom: var(--abstand-2);
+}
+
+details.abschnitt > summary {
+	cursor: pointer;
+	min-height: var(--ziel);
+	padding: var(--abstand-3) 0;
+	font-weight: 600;
+}
+
+details.abschnitt[open] > summary {
+	border-bottom: 1px solid var(--linie);
+	margin-bottom: var(--abstand-3);
+}
+
+.checkliste {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--abstand-2) var(--abstand-4);
+	border: 0;
+	padding: 0;
+	margin: 0 0 var(--abstand-4);
+}
+
+.checkliste legend {
+	font-weight: 600;
+	margin-bottom: var(--abstand-2);
+}
+
+.checkliste label {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--abstand-2);
+	min-height: var(--ziel);
+}
+
+.checkliste input {
+	width: 1.25rem;
+	height: 1.25rem;
+}
+
+.feld textarea {
+	padding: var(--abstand-2) var(--abstand-3);
+	border: 1px solid var(--grau-600);
+	border-radius: var(--rund-knopf);
+	background: var(--flaeche);
+	color: var(--text);
+	font: inherit;
 }
