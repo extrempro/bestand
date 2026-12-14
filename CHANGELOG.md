@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.4.0] – 2026-12-14
+
+### Neu
+
+- Etiketten drucken als PDF: für einen Lagerblock (auch einzelne Reihen), eine Fläche, ein Fach, einen Träger oder alle Träger mit gleichem Anfang der Kennung. Format groß (150 × 100 mm) oder klein (62 × 29 mm), mit großer Nummer, QR-Code und Barcode.
+
 ## [0.3.0] – 2026-12-14
 
 ### Neu

@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { halves, levelName, SLOT_KIND_LABELS, SLOT_KINDS } from '#lib/lager.ts';
 	import Belegung from '#lib/components/Belegung.svelte';
+	import Etiketten from '#lib/components/Etiketten.svelte';
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
@@ -95,6 +96,15 @@
 		<span class="inhalt">{zustand(s)}</span>
 	</a>
 {/snippet}
+
+{#if data.may.bearbeiten && st.slots.length}
+	<Etiketten
+		action={resolve('/(app)/bereich/[slug]/etiketten', { slug })}
+		params={{ ort: st.parent.id }}
+		reihen={reihen.map((r) => r.row)}
+		anzahl={st.slots.length}
+	/>
+{/if}
 
 {#if data.may.einrichten}
 	<h2>Fächer gemeinsam ändern</h2>

@@ -68,4 +68,8 @@ Gesetzt (Stand 14.12.2026):
 
 ### Etikettendruck
 
-- [OFFEN] Drucker und Material: große Etiketten, waschfeste Textiletiketten, Etiketten für Träger.
+- Die App erzeugt ein PDF mit einer Seite je Etikett (Format groß 150 × 100 mm oder klein 62 × 29 mm), erreichbar über „Etiketten drucken“ auf den Seiten eines Lagerblocks, einer Fläche, eines Fachs, eines Trägers und in der Trägerliste (nach Suche).
+- Beim Drucken **„Tatsächliche Größe“ bzw. 100 %** wählen, nicht „An Seite anpassen“; im Druckertreiber das Etikettenformat einstellen.
+- Probedruck: Etikett mit dem Handscanner lesen – die Suche muss das Fach bzw. den Träger finden (QR-Code und Barcode enthalten die Bezeichnung ohne Leerzeichen).
+- Das PDF entsteht in einem eigenen Thread der App; bei 2000 Etiketten dauert es einige Sekunden. Laufen schon mehrere Druckaufträge, kommt „Bitte gleich noch einmal“.
+- [OFFEN] Drucker und Material: große Etiketten, waschfeste Textiletiketten, Etiketten für Träger; ob ein Drucker eine eigene Druckersprache braucht.

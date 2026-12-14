@@ -11,6 +11,7 @@ export const load: LayoutServerLoad = async ({ params, locals }) => {
 		roles: [...(roles ?? [])].map((r) => ROLE_LABELS[r]),
 		may: {
 			einrichten: rolesAllow(roles, 'einrichten'),
+			bearbeiten: rolesAllow(roles, 'bearbeiten'),
 			lagern: rolesAllow(roles, 'lagern')
 		}
 	};

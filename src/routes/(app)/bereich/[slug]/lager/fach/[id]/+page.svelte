@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { acceptsCarriers, halves, SLOT_KIND_LABELS, SLOT_KINDS } from '#lib/lager.ts';
+	import Etiketten from '#lib/components/Etiketten.svelte';
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
@@ -136,6 +137,15 @@
 			</li>
 		{/each}
 	</ul>
+{/if}
+
+{#if data.may.bearbeiten}
+	<Etiketten
+		action={resolve('/(app)/bereich/[slug]/etiketten', { slug })}
+		params={{ ort: f.id }}
+		anzahl={1}
+		titel="Etikett drucken"
+	/>
 {/if}
 
 {#if data.may.einrichten}
