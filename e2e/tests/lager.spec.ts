@@ -1,0 +1,142 @@
+import { expect, test } from '@playwright/test';
+import { anmelden, BASE, keineA11yFehler, nichtZuBreit, token } from './helpers';
+
+const A = '/bereich/bereich-a';
+
+test.describe('Lager: Rechte und Bereichstrennung', () => {
+	test('Nur lesen: keine Bearbeiten-Knöpfe, Einrichten 403', async ({ page }) => {
+		await anmelden(page, 'ina');
+		await page.goto(`${A}/lager`);
+		await expect(page.getByRole('link', { name: 'Lager einrichten' })).toHaveCount(0);
+		expect((await page.goto(`${A}/lager/einrichten`))!.status()).toBe(403);
+		await page.goto(`${A}/lager?q=1a1`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Fach 01 A 01' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Einlagern', exact: true })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Auslagern' })).toHaveCount(0);
+	});
+
+	test('Aktionen ohne Recht: 403; fremder Bereich: 404', async ({ request }) => {
+		const post = (wer: 'ina' | 'tom', pfad: string, data: string) =>
+			request.post(pfad, {
+				headers: {
+					cookie: `__Host-bestand-sitzung=${token(wer)}`,
+					origin: BASE.origin,
+					'content-type': 'application/x-www-form-urlencoded'
+				},
+				data
+			});
+		expect(
+			(
+				await post('ina', `${A}/lager/einrichten?/flaeche`, 'name=X&felder=Y&fassung=2&art=parts')
+			).status()
+		).toBe(403);
+		expect(
+			(
+				await post('tom', `${A}/traeger?/serie`, 'typ=x&vorsilbe=WX-&von=1&bis=2&stellen=2')
+			).status()
+		).toBe(403);
+		const fach = `${A}/lager/fach/00000000-0000-4000-8000-0000000000b4`;
+		expect((await post('tom', `${fach}?/einlagern`, 'traeger=WG-0004')).status()).toBe(404);
+		expect(
+			(await post('ina', '/bereich/bereich-b/traeger?/typ', 'name=Typ&groesse=2')).status()
+		).toBe(404);
+	});
+
+	test('Fach aus einem anderen Bereich ist nicht sichtbar', async ({ page }) => {
+		await anmelden(page, 'eva');
+		expect(
+			(await page.goto(`${A}/lager/fach/00000000-0000-4000-8000-0000000000b4`))!.status()
+		).toBe(404);
+		expect((await page.goto(`${A}/lager/00000000-0000-4000-8000-0000000000b3`))!.status()).toBe(
+			404
+		);
+		await page.goto(`${A}/lager?q=Feld%20B`);
+		await expect(page.getByRole('status')).toContainText('Nichts gefunden');
+	});
+});
+
+test('Einlagern mit Rückfrage und Auslagern (Transport)', async ({ page }, info) => {
+	test.skip(info.project.name !== 'pc' && info.project.name !== 'handscanner', 'verändert Daten');
+	const traeger = info.project.name === 'pc' ? 'WG-0004' : 'WG-0005';
+	const fach = info.project.name === 'pc' ? '3b1' : '3b2';
+	await anmelden(page, 'tom');
+	await page.goto(`${A}/lager?q=${fach}`);
+	await page.getByLabel('Kennung des Trägers').fill(traeger.toLowerCase().replace('-0', ' '));
+	await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+	await expect(page.getByRole('status')).toContainText(`Eingelagert: ${traeger}`);
+	await page.getByLabel('Kennung des Trägers').fill('WG-0006');
+	await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Fach überbelegt' });
+	await expect(dialog).toBeVisible();
+	await keineA11yFehler(page);
+	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page.getByRole('link', { name: /WG-0006/ })).toHaveCount(0);
+	await nichtZuBreit(page);
+	await page.getByLabel(`Wohin (optional) für ${traeger}`).fill('Bereitstellung');
+	await page.getByRole('button', { name: 'Auslagern' }).click();
+	await expect(page.getByRole('status')).toContainText('Ausgelagert');
+	await expect(page.getByText(`${traeger} ausgelagert · Bereitstellung`)).toBeVisible();
+});
+
+test('Nicht zulässig: Träger in ein Feld für lose Teile', async ({ page }, info) => {
+	test.skip(info.project.name !== 'pc', 'einmal reicht');
+	await anmelden(page, 'tom');
+	await page.goto(`${A}/traeger`);
+	await page.getByLabel('Kennung').fill('WG-0007');
+	await page.getByRole('button', { name: 'Anzeigen' }).click();
+	await page.getByRole('link', { name: /WG-0007/ }).click();
+	await page.getByRole('textbox', { name: 'Fach' }).fill('feld 2');
+	await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
+	await expect(page.getByRole('alert')).toContainText('nicht für Träger vorgesehen');
+});
+
+test('Lager einrichten: Fläche anlegen, Feld umbenennen, Fächer gemeinsam sperren', async ({
+	page
+}, info) => {
+	const n = `${info.project.name}${info.retry}`;
+	await anmelden(page, 'eva');
+	await page.goto(`${A}/lager/einrichten`);
+	const flaeche = page.locator('details', { hasText: 'Fläche anlegen' });
+	await flaeche.locator('summary').click();
+	await flaeche.getByLabel('Bezeichnung').fill(`Fläche ${n}`);
+	await flaeche.getByLabel('Felder, eins je Zeile').fill(`Feld ${n}a\nFeld ${n}b`);
+	await flaeche.getByRole('button', { name: 'Fläche anlegen' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: `Fläche ${n}` })).toBeVisible();
+	await keineA11yFehler(page);
+
+	await page.getByRole('link', { name: new RegExp(`Feld ${n}a`) }).click();
+	await page.getByLabel('Neuer Name').fill(`Feld ${n}c`);
+	await page.getByRole('button', { name: 'Umbenennen' }).click();
+	await expect(page.getByRole('status')).toContainText('Umbenannt');
+	await page.goto(`${A}/lager?q=${encodeURIComponent(`feld ${n}a`)}`);
+	await expect(page.getByRole('heading', { level: 1, name: `Fach Feld ${n}c` })).toBeVisible();
+	await expect(page.getByText(`„Feld ${n}a“`)).toBeVisible();
+
+	await page.getByRole('link', { name: `Fläche ${n}` }).click();
+	await page.getByRole('checkbox', { name: `Feld ${n}b` }).check();
+	await page.getByLabel('Sperre').selectOption('nein');
+	await page.getByRole('button', { name: 'Ändern' }).click();
+	await expect(page.getByRole('status')).toContainText('1 Fach geändert');
+	await expect(page.getByRole('link', { name: new RegExp(`Feld ${n}b.*gesperrt`) })).toBeVisible();
+	await nichtZuBreit(page);
+});
+
+test('Lagerblock mit Vorschau anlegen', async ({ page }, info) => {
+	const n = { pc: 'P', tablet: 'T', handy: 'H', handscanner: 'S' }[info.project.name] ?? 'X';
+	await anmelden(page, 'eva');
+	await page.goto(`${A}/lager/einrichten`);
+	const block = page.locator('details', { hasText: 'Lagerblock anlegen' });
+	await block.getByLabel('Bezeichnung').fill(`Block ${n}${info.retry}`);
+	await block.getByLabel('Reihen').fill('2');
+	await block.getByLabel('Ebenen', { exact: true }).fill('2');
+	await block.getByLabel('Plätze je Ebene').fill('2');
+	await block.getByLabel('Vorsilbe (optional)').fill(`${n}${info.retry}`);
+	await block.getByRole('button', { name: 'Vorschau' }).click();
+	await expect(page.getByRole('status')).toContainText(`${n}${info.retry}01 A 01`);
+	await expect(page.getByRole('status')).toContainText('8 Fächer');
+	await block.getByRole('button', { name: 'Lagerblock anlegen' }).click();
+	await expect(
+		page.getByRole('heading', { level: 1, name: `Block ${n}${info.retry}` })
+	).toBeVisible();
+	await expect(page.getByText('8 Fächer')).toBeVisible();
+});

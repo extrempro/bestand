@@ -1,6 +1,6 @@
 # Bestand – Spezifikation
 
-Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a umgesetzt)
+Stand: Version 0.2.0 · 14.12.2026 (Etappe 1a und 1b-1 umgesetzt)
 
 Diese Spezifikation beschreibt, **was** die App können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt. Einstellbare Werte stehen mit ihrem **Standardwert** dabei.
 
@@ -92,6 +92,9 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/` | → Anmeldung | eigene Bereiche | ja | – |
 | `/bereich/[slug]` | → Anmeldung | jede Rolle in diesem Bereich | nur mit Rolle | 404 |
 | `/verwaltung`, `/verwaltung/bereiche`, `/verwaltung/rollen`, `/verwaltung/protokoll` (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
+| `/bereich/[slug]/lager`, `…/lager/[id]`, `…/lager/fach/[id]`, `/bereich/[slug]/auslastung`, `/bereich/[slug]/traeger`, `…/traeger/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
+| `…/lager/einrichten` (Seite und Aktionen), `…/lager/[id]?/aendern`, `…/lager/fach/[id]?/bearbeiten`, `?/umbenennen`, `…/traeger?/typ`, `?/serie` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
+| `…/lager/fach/[id]?/einlagern`, `?/auslagern`, `…/traeger/[id]?/einlagern`, `?/auslagern`, `?/bereit` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Transport | nur mit Rolle | 403 (fremder Bereich 404) |
 - **[OFFEN]** Gibt es Bereiche, die einander sehen dürfen (z. B. Lesezugriff auf andere Bereiche)? Annahme: nein.
 
 ## 4. Anmeldung und Konten
@@ -152,6 +155,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
   - Träger je Typ: gesamt, im Lager leer, im Lager beladen, außerhalb des Lagers (unterwegs, im Einsatz), „bereit zum Einlagern“.
   - Freie Plätze je zulässigem Trägertyp (z. B. „Platz für 3 ganze, 1 halben Träger“).
 - **Muss** Ein Fach mit losen Teilen ohne Träger gilt nicht als frei („Teile, kein Träger“) und wird beim Einlagern nicht als freier Platz vorgeschlagen.
+- **Muss** Bis es Teile gibt (Etappe 2), zählen Fächer der Art „lose Teile“ bzw. „Mengenartikel“ immer als „für lose Teile“, gemischte Fächer nur nach ihren Trägern.
 - **Muss** Kachel auf der Startseite des Bereichs: „X von Y Plätzen frei · Z Träger leer“, Link zur Auslastung.
 - **Muss** Lageransicht nach Ebenen (oberste zuerst), Belegung farbig **und** mit Text, gesperrte Fächer schraffiert, „Bereit zum Einlagern“, Träger außerhalb.
 - **Vorschlag** Warnschwelle je Bereich (Standard: unter 5 % freie Plätze) als Hinweis auf der Auslastung, keine Benachrichtigung.
@@ -159,7 +163,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 #### Etiketten und Eingabe
 
 - **Muss** Platz-Etiketten mit QR-Code und Barcode **und** derselben Nummer groß lesbar (z. B. „07 B 03“); vorhandene Schilder mit Text bleiben gültig, es entsteht kein zweites Nummernsystem.
-- **Muss** Etiketten-Sammeldruck je Lagerblock, Reihe, Fläche bzw. Träger-Serie; großes Format für Fächer in der Höhe.
+- **Muss** Etiketten-Sammeldruck je Lagerblock, Reihe, Fläche bzw. Träger-Serie; großes Format für Fächer in der Höhe. **[OFFEN]** Bibliotheken für QR-/Barcode und PDF (Abhängigkeiten mit Freigabe).
 - **Muss** Eingabe von Platznummern ohne Rücksicht auf Leerzeichen, Trennzeichen, führende Nullen und Groß-/Kleinschreibung (`7b3` findet `07 B 03`); bei mehreren Treffern Auswahl. Gilt für Tippen und Scannen, mit Längen- und Formatprüfung.
 - **Muss** Fehlerprüfung: Doppelzuordnung oder Überbelegung nur nach Rückfrage, dann als „überbelegt“ markiert; nicht zulässiger Trägertyp wird abgelehnt.
 
@@ -277,7 +281,9 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | `location` | Ortsbaum: Ort, Lagerblock (Reihen, Ebenen, Plätze, Nummernschema als Bausteine), Fläche, Fach bzw. Feld (Bezeichnung, Suchschlüssel ohne Trennzeichen, Fassung, Art, zulässige Trägertypen, aktiv) |
 | `location_alias` | frühere Bezeichnungen umbenannter Felder (90 Tage) |
 | `carrier_type` | Trägertyp je Bereich: Name, Größe in halben Plätzen, Maße, Tragfähigkeit |
-| `carrier` | Träger: Kennung, Trägertyp, Fach oder Ort, bereit |
+| `carrier` | Träger: Kennung, Trägertyp, Fach oder Ort außerhalb (Text bis zum Katalog der Orte), bereit |
+| `carrier_movement` | Verlauf der Träger: von, nach, Hinweis, Person, Zeit (nur anfügen) |
+| `slot_carrier_type` | zulässige Trägertypen je Fach (kein Eintrag = alle) |
 | `movement` | Verlauf: was, wer, wann, von, nach |
 | `project` | aus Terminplan, nur lesen |
 | `schedule_event` | Termine aus Terminplan, nur lesen |
@@ -330,7 +336,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | Etappe | Inhalt | Abnahmekriterien | Status |
 |---|---|---|---|
 | 0 | Mengen erheben, Etikett und Drucker testen, Handscanner und Scanner mit Reichweite am echten Regal testen, klickbarer Entwurf abstimmen | Etikett hält, Scanner gewählt, Entwurf abgestimmt | Entwurf liegt vor |
-| 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname), 1b und 1c offen |
+| 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale und 1c offen |
 | 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | offen |
 | 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | offen |
 | 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | offen |

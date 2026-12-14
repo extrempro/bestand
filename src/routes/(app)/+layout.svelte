@@ -13,8 +13,15 @@
 		const p = page.url.pathname;
 		const liste: Eintrag[] = [{ href: resolve('/(app)'), label: 'Start', aktiv: p === '/' }];
 		if (aktuell) {
-			const basis = resolve('/(app)/bereich/[slug]', { slug: aktuell.slug });
+			const slug = aktuell.slug;
+			const basis = resolve('/(app)/bereich/[slug]', { slug });
 			liste.push({ href: basis, label: 'Übersicht', aktiv: p === basis });
+			const lager = resolve('/(app)/bereich/[slug]/lager', { slug });
+			liste.push({ href: lager, label: 'Lager', aktiv: p.startsWith(lager) });
+			const ausl = resolve('/(app)/bereich/[slug]/auslastung', { slug });
+			liste.push({ href: ausl, label: 'Auslastung', aktiv: p.startsWith(ausl) });
+			const tr = resolve('/(app)/bereich/[slug]/traeger', { slug });
+			liste.push({ href: tr, label: 'Träger', aktiv: p.startsWith(tr) });
 		}
 		if (data.systemAdmin) {
 			liste.push({
@@ -25,6 +32,9 @@
 		}
 		return liste;
 	});
+	/** Unter 1024 px: vier Einträge unten, der Rest unter „Mehr“ */
+	const unten = $derived(eintraege.length > 4 ? eintraege.slice(0, 4) : eintraege);
+	const mehr = $derived(eintraege.length > 4 ? eintraege.slice(4) : []);
 </script>
 
 <a class="sprung" href="#inhalt">Zum Inhalt springen</a>
@@ -67,14 +77,30 @@
 
 <div class="rahmen">
 	<nav class="navigation" aria-label="Hauptmenü">
-		<ul>
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- Ziele oben über resolve() -->
+		<ul class="breit">
 			{#each eintraege as e (e.href)}
-				<li>
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Ziele oben über resolve() -->
-					<a href={e.href} aria-current={e.aktiv ? 'page' : undefined}>{e.label}</a>
-				</li>
+				<li><a href={e.href} aria-current={e.aktiv ? 'page' : undefined}>{e.label}</a></li>
 			{/each}
 		</ul>
+		<ul class="schmal">
+			{#each unten as e (e.href)}
+				<li><a href={e.href} aria-current={e.aktiv ? 'page' : undefined}>{e.label}</a></li>
+			{/each}
+			{#if mehr.length}
+				<li>
+					<details class="mehr">
+						<summary class:aktiv={mehr.some((e) => e.aktiv)}>Mehr</summary>
+						<ul>
+							{#each mehr as e (e.href)}
+								<li><a href={e.href} aria-current={e.aktiv ? 'page' : undefined}>{e.label}</a></li>
+							{/each}
+						</ul>
+					</details>
+				</li>
+			{/if}
+		</ul>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	</nav>
 	<main id="inhalt" tabindex="-1">
 		{@render children()}
@@ -205,8 +231,38 @@
 		color: var(--akzent);
 		font-weight: 700;
 	}
+	.mehr summary {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: var(--ziel);
+		cursor: pointer;
+		list-style: none;
+	}
+	.mehr summary.aktiv {
+		color: var(--akzent);
+		font-weight: 700;
+	}
+	.mehr ul {
+		position: absolute;
+		right: var(--abstand-2);
+		bottom: calc(100% + var(--abstand-1));
+		background: var(--flaeche);
+		border: 1px solid var(--linie);
+		border-radius: var(--rund-karte);
+		padding: var(--abstand-1);
+		min-width: 12rem;
+		list-style: none;
+		margin: 0;
+	}
+	.mehr ul a {
+		justify-content: flex-start;
+	}
 	/* Unter 1024 px: Leiste unten */
 	@media (max-width: 1023.98px) {
+		.breit {
+			display: none;
+		}
 		.navigation {
 			position: fixed;
 			inset: auto 0 0 0;
@@ -216,11 +272,11 @@
 				calc(var(--abstand-1) + env(safe-area-inset-bottom));
 			z-index: 4;
 		}
-		.navigation ul {
+		.navigation .schmal {
 			display: flex;
 			justify-content: space-around;
 		}
-		.navigation li {
+		.navigation .schmal > li {
 			flex: 1;
 		}
 		.personname {
@@ -229,6 +285,9 @@
 	}
 	/* Ab 1024 px: Seitenleiste */
 	@media (min-width: 1024px) {
+		.schmal {
+			display: none;
+		}
 		.rahmen {
 			grid-template-columns: 14rem 1fr;
 		}

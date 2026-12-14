@@ -1,0 +1,541 @@
+/** Lagermodell mit echter Datenbank (TEST_DATABASE_URL): Regeln und Bereichstrennung. */
+import { sql } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { NumberScheme } from '../lager.ts';
+
+const url = process.env.TEST_DATABASE_URL;
+// In der CI nie still überspringen
+if (!url && process.env.CI) throw new Error('TEST_DATABASE_URL fehlt');
+
+const A = '00000000-0000-4000-8000-0000000000a1';
+const B = '00000000-0000-4000-8000-0000000000a2';
+const P = {
+	verwaltungA: '00000000-0000-4000-8000-0000000000c1',
+	transportA: '00000000-0000-4000-8000-0000000000c2',
+	leserA: '00000000-0000-4000-8000-0000000000c3',
+	verwaltungB: '00000000-0000-4000-8000-0000000000c4'
+};
+const who = (personId: string) => ({ personId, ip: '192.0.2.1' });
+
+const reihe: NumberScheme = {
+	rows: 18,
+	levels: 4,
+	places: 8,
+	steps: [
+		{ part: 'row', style: 'number', digits: 2 },
+		{ part: 'level', style: 'letter', digits: 1 },
+		{ part: 'place', style: 'number', digits: 2 }
+	],
+	separator: ' ',
+	prefix: '',
+	levelFromBottom: true
+};
+
+describe.skipIf(!url)('Lagermodell', () => {
+	let L: typeof import('./lager.ts');
+	let dbm: typeof import('./db/index.ts');
+	let blockId: string;
+	let surfaceId: string;
+	const slotId = async (label: string) => {
+		const hits = await L.lookup(P.verwaltungA, A, label);
+		const hit = hits.find((h) => h.kind === 'slot');
+		if (!hit) throw new Error(`Fach ${label} fehlt`);
+		return hit.id;
+	};
+	const typeId = async (name: string) =>
+		(await L.listCarrierTypes(P.verwaltungA, A)).find((t) => t.name === name)!.id;
+
+	beforeAll(async () => {
+		const { setupTestDatabase } = await import('./db/test-db.ts');
+		await setupTestDatabase('lager');
+		L = await import('./lager.ts');
+		dbm = await import('./db/index.ts');
+		const { db } = dbm;
+		await db.execute(
+			sql`insert into area (id, slug, name) values (${A}, 'bereich-a', 'Bereich A'), (${B}, 'bereich-b', 'Bereich B')`
+		);
+		await db.execute(sql`
+			insert into person (id, email, display_name, auth_source) values
+				(${P.verwaltungA}, 'v@example.com', 'Ina Beispiel', 'entra'),
+				(${P.transportA}, 't@example.com', 'Max Muster', 'entra'),
+				(${P.leserA}, 'l@example.com', 'Lea Leser', 'entra'),
+				(${P.verwaltungB}, 'b@example.com', 'Ben Beispiel', 'entra')`);
+		await db.execute(sql`
+			insert into person_area_role (person_id, area_id, role, group_id) values
+				(${P.verwaltungA}, ${A}, 'verwaltung', 'g1'),
+				(${P.transportA}, ${A}, 'transport', 'g2'),
+				(${P.leserA}, ${A}, 'lesen', 'g3'),
+				(${P.verwaltungB}, ${B}, 'verwaltung', 'g4')`);
+	});
+
+	afterAll(async () => {
+		await dbm?.closeDb();
+	});
+
+	it('Lagerblock: Fächer entstehen nach dem Schema, unterste Ebene gemischt', async () => {
+		const r = await L.createBlock(who(P.verwaltungA), A, {
+			label: 'Block 1',
+			site: 'Lager',
+			scheme: reihe,
+			capacityHalves: 2,
+			slotKind: 'carrier',
+			bottomKind: 'mixed'
+		});
+		expect(r.ok).toBe(true);
+		blockId = (r as { id: string }).id;
+		const s = await L.getStorage(P.leserA, A, blockId);
+		expect(s?.slots).toHaveLength(576);
+		expect(s?.slots[0]).toMatchObject({ label: '01 A 01', kind: 'mixed', capacity: 2 });
+		expect(s?.slots.find((x) => x.label === '18 D 08')?.kind).toBe('carrier');
+	});
+
+	it('doppelte Bezeichnungen im Bereich werden abgelehnt, im anderen Bereich nicht', async () => {
+		const again = await L.createBlock(who(P.verwaltungA), A, {
+			label: 'Block 2',
+			site: '',
+			scheme: { ...reihe, rows: 1 },
+			capacityHalves: 2,
+			slotKind: 'carrier',
+			bottomKind: null
+		});
+		expect(again.ok).toBe(false);
+		const inB = await L.createBlock(who(P.verwaltungB), B, {
+			label: 'Block B',
+			site: '',
+			scheme: { ...reihe, rows: 1 },
+			capacityHalves: 2,
+			slotKind: 'carrier',
+			bottomKind: null
+		});
+		expect(inB.ok).toBe(true);
+	});
+
+	it('nur die Bereichsverwaltung richtet ein (Datenbank lehnt sonst ab)', async () => {
+		await expect(
+			L.createBlock(who(P.transportA), A, {
+				label: 'X',
+				site: '',
+				scheme: { ...reihe, rows: 1, prefix: 'X' },
+				capacityHalves: 2,
+				slotKind: 'carrier',
+				bottomKind: null
+			})
+		).rejects.toThrow();
+		await expect(
+			L.createCarrierType(who(P.leserA), A, {
+				name: 'Typ X',
+				sizeHalves: 2,
+				outerDims: '',
+				innerDims: '',
+				maxLoadKg: null
+			})
+		).rejects.toThrow();
+	});
+
+	it('Fläche mit Feldern; Umbenennen behält den alten Namen als Suchbegriff', async () => {
+		const r = await L.createSurface(who(P.verwaltungA), A, {
+			label: 'Fläche 1',
+			site: '',
+			fields: ['Feld 1', 'Feld 2', 'Feld 2'],
+			capacityHalves: 2,
+			slotKind: 'parts'
+		});
+		expect(r).toMatchObject({ ok: false, errors: { fields: expect.stringContaining('doppelt') } });
+		const ok = await L.createSurface(who(P.verwaltungA), A, {
+			label: 'Fläche 1',
+			site: '',
+			fields: ['Feld 1', 'Feld 2'],
+			capacityHalves: 2,
+			slotKind: 'parts'
+		});
+		expect(ok.ok).toBe(true);
+		surfaceId = (ok as { id: string }).id;
+		const id = await slotId('feld 1');
+		const rn = await L.renameField(who(P.verwaltungA), A, id, 'Feld 3');
+		expect(rn.ok).toBe(true);
+		const hits = await L.lookup(P.leserA, A, 'Feld 1');
+		expect(hits).toEqual([
+			expect.objectContaining({ id, label: 'Feld 3', info: expect.stringContaining('Feld 1') })
+		]);
+		expect((await L.renameField(who(P.verwaltungA), A, id, 'Feld 2')).ok).toBe(false);
+		expect((await L.renameField(who(P.verwaltungA), A, await slotId('07 B 03'), 'Neu')).ok).toBe(
+			false
+		);
+	});
+
+	it('Suche unabhängig von Schreibweise', async () => {
+		for (const q of ['07 B 03', '7b3', '7-B-3']) {
+			expect((await L.lookup(P.leserA, A, q))[0]).toMatchObject({ kind: 'slot', label: '07 B 03' });
+		}
+		expect(await L.lookup(P.verwaltungB, A, '07 B 03')).toEqual([]);
+	});
+
+	it('Trägertypen und Serien', async () => {
+		expect(
+			(
+				await L.createCarrierType(who(P.verwaltungA), A, {
+					name: 'Wagen groß',
+					sizeHalves: 2,
+					outerDims: '',
+					innerDims: '',
+					maxLoadKg: 4000
+				})
+			).ok
+		).toBe(true);
+		expect(
+			(
+				await L.createCarrierType(who(P.verwaltungA), A, {
+					name: 'Wagen halb',
+					sizeHalves: 1,
+					outerDims: '',
+					innerDims: '',
+					maxLoadKg: 2000
+				})
+			).ok
+		).toBe(true);
+		expect(
+			(
+				await L.createCarrierType(who(P.verwaltungA), A, {
+					name: 'Sondermaß',
+					sizeHalves: 2,
+					outerDims: '',
+					innerDims: '',
+					maxLoadKg: 4000
+				})
+			).ok
+		).toBe(true);
+		expect(
+			(
+				await L.createCarrierType(who(P.verwaltungA), A, {
+					name: 'wagen GROß',
+					sizeHalves: 2,
+					outerDims: '',
+					innerDims: '',
+					maxLoadKg: null
+				})
+			).ok
+		).toBe(false);
+		expect(
+			await L.createCarrierSeries(who(P.verwaltungA), A, {
+				typeId: await typeId('Wagen groß'),
+				prefix: 'WG-',
+				from: 1,
+				to: 10,
+				digits: 4
+			})
+		).toMatchObject({ ok: true, count: 10 });
+		expect(
+			await L.createCarrierSeries(who(P.verwaltungA), A, {
+				typeId: await typeId('Wagen halb'),
+				prefix: 'WH-',
+				from: 1,
+				to: 4,
+				digits: 4
+			})
+		).toMatchObject({ ok: true, count: 4 });
+		expect(
+			await L.createCarrierSeries(who(P.verwaltungA), A, {
+				typeId: await typeId('Sondermaß'),
+				prefix: 'WS-',
+				from: 1,
+				to: 1,
+				digits: 2
+			})
+		).toMatchObject({ ok: true });
+		expect(
+			(
+				await L.createCarrierSeries(who(P.verwaltungA), A, {
+					typeId: await typeId('Wagen groß'),
+					prefix: 'WG-',
+					from: 10,
+					to: 11,
+					digits: 4
+				})
+			).ok
+		).toBe(false);
+		expect(
+			(
+				await L.createCarrierSeries(who(P.verwaltungA), A, {
+					typeId: await typeId('Wagen groß'),
+					prefix: '<x>',
+					from: 1,
+					to: 2,
+					digits: 2
+				})
+			).ok
+		).toBe(false);
+	});
+
+	it('Einlagern: Fassung, Rückfrage bei Überbelegung, halbe Träger', async () => {
+		const f = await slotId('07 B 03');
+		expect(
+			await L.storeCarrier(who(P.transportA), A, { carrierCode: 'wg 1', slotId: f, confirm: false })
+		).toEqual({ ok: true, label: 'WG-0001 → 07 B 03' });
+		expect(
+			await L.storeCarrier(who(P.transportA), A, {
+				carrierCode: 'WG-0002',
+				slotId: f,
+				confirm: false
+			})
+		).toMatchObject({ ok: false, reason: 'confirm' });
+		const h = await slotId('07 B 04');
+		expect(
+			(
+				await L.storeCarrier(who(P.transportA), A, {
+					carrierCode: 'WH-0001',
+					slotId: h,
+					confirm: false
+				})
+			).ok
+		).toBe(true);
+		expect(
+			(
+				await L.storeCarrier(who(P.transportA), A, {
+					carrierCode: 'WH-0002',
+					slotId: h,
+					confirm: false
+				})
+			).ok
+		).toBe(true);
+		expect(
+			await L.storeCarrier(who(P.transportA), A, {
+				carrierCode: 'WH-0003',
+				slotId: h,
+				confirm: false
+			})
+		).toMatchObject({ reason: 'confirm' });
+		expect(
+			(
+				await L.storeCarrier(who(P.transportA), A, {
+					carrierCode: 'WH-0003',
+					slotId: h,
+					confirm: true
+				})
+			).ok
+		).toBe(true);
+		const s = await L.getSlot(P.leserA, A, h);
+		expect(s?.moves[0]).toMatchObject({
+			code: 'WH-0003',
+			note: 'überbelegt nach Rückfrage',
+			person: 'Max Muster'
+		});
+	});
+
+	it('Ablehnungen: gesperrt, nur Teile, nicht zulässiger Typ, fremder Bereich', async () => {
+		const f = await slotId('08 B 01');
+		expect((await L.updateSlots(who(P.verwaltungA), A, [f], { slotKind: 'locked' })).ok).toBe(true);
+		expect(
+			await L.storeCarrier(who(P.transportA), A, {
+				carrierCode: 'WG-0003',
+				slotId: f,
+				confirm: true
+			})
+		).toMatchObject({ reason: 'error', message: expect.stringContaining('gesperrt') });
+		expect(
+			await L.storeCarrier(who(P.transportA), A, {
+				carrierCode: 'WG-0003',
+				slotId: await slotId('Feld 2'),
+				confirm: true
+			})
+		).toMatchObject({ reason: 'error', message: expect.stringContaining('nicht für Träger') });
+		const g = await slotId('08 B 02');
+		expect(
+			(
+				await L.updateSlots(who(P.verwaltungA), A, [g], {
+					allowedTypeIds: [await typeId('Sondermaß')]
+				})
+			).ok
+		).toBe(true);
+		expect(
+			await L.storeCarrier(who(P.transportA), A, {
+				carrierCode: 'WG-0003',
+				slotId: g,
+				confirm: true
+			})
+		).toMatchObject({ reason: 'error', message: expect.stringContaining('nicht zulässig') });
+		expect(
+			(
+				await L.storeCarrier(who(P.transportA), A, {
+					carrierCode: 'WS-01',
+					slotId: g,
+					confirm: false
+				})
+			).ok
+		).toBe(true);
+		const inB = (await L.lookup(P.verwaltungB, B, '01 A 01'))[0].id;
+		expect(
+			await L.storeCarrier(who(P.transportA), A, {
+				carrierCode: 'WG-0004',
+				slotId: inB,
+				confirm: true
+			})
+		).toMatchObject({ ok: false });
+	});
+
+	it('Nur lesen: einlagern scheitert an der Datenbank, nichts ändert sich', async () => {
+		const r = await L.storeCarrier(who(P.leserA), A, {
+			carrierCode: 'WG-0005',
+			slotId: await slotId('09 A 01'),
+			confirm: true
+		});
+		expect(r.ok).toBe(false);
+		expect((await L.listCarriers(P.verwaltungA, A, { q: 'WG-0005' }))[0].slotId).toBeNull();
+		const c = (await L.listCarriers(P.verwaltungA, A, { q: 'WG-0005' }))[0];
+		expect(await L.setReady(who(P.leserA), A, c.id, true)).toBe(false);
+	});
+
+	it('Fach mit Trägern lässt sich nicht sperren oder auf „lose Teile“ stellen', async () => {
+		const f = await slotId('07 B 03');
+		expect((await L.updateSlots(who(P.verwaltungA), A, [f], { slotKind: 'parts' })).ok).toBe(false);
+		expect((await L.updateSlots(who(P.verwaltungA), A, [f], { active: false })).ok).toBe(false);
+		expect((await L.updateSlots(who(P.verwaltungA), A, [f], { capacityHalves: 4 })).ok).toBe(true);
+	});
+
+	it('zwei gleichzeitige Buchungen überschreiten die Fassung nicht ohne Rückfrage', async () => {
+		const f = await slotId('10 C 05');
+		const [a, b] = await Promise.all([
+			L.storeCarrier(who(P.transportA), A, { carrierCode: 'WG-0006', slotId: f, confirm: false }),
+			L.storeCarrier(who(P.transportA), A, { carrierCode: 'WG-0007', slotId: f, confirm: false })
+		]);
+		expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
+	});
+
+	it('Auslagern und Auslastung', async () => {
+		const c = (await L.listCarriers(P.leserA, A, { q: 'WG-0001' }))[0];
+		expect((await L.removeCarrier(who(P.transportA), A, c.id, 'Bereitstellung')).ok).toBe(true);
+		expect((await L.removeCarrier(who(P.transportA), A, c.id, '')).ok).toBe(false);
+		expect(await L.setReady(who(P.transportA), A, c.id, true)).toBe(true);
+		const { total, summaries } = await L.listStorage(P.leserA, A);
+		const block = summaries.find((x) => x.id === blockId)!;
+		expect(block.slots).toBe(576);
+		expect(block.levels.map((l) => l.level)).toEqual([4, 3, 2, 1]);
+		expect(total.locked).toBe(2);
+		expect(total.parts).toBe(4);
+		expect(total.total).toBe(576 * 2 + 4 + 2);
+		const stats = await L.carrierStats(P.leserA, A);
+		expect(stats.find((t) => t.name === 'Wagen groß')).toMatchObject({ total: 10, ready: 1 });
+		expect(stats.find((t) => t.name === 'Sondermaß')!.fits).toBeGreaterThan(0);
+		expect(surfaceId).toBeTruthy();
+	});
+
+	it('Nachprüfung: Schema mit gleichen Suchschlüsseln wird abgelehnt', async () => {
+		const r = await L.createBlock(who(P.verwaltungA), A, {
+			label: 'Kollision',
+			site: '',
+			scheme: {
+				rows: 11,
+				levels: 1,
+				places: 11,
+				steps: [
+					{ part: 'row', style: 'number', digits: 2 },
+					{ part: 'place', style: 'number', digits: 1 }
+				],
+				separator: '',
+				prefix: 'K',
+				levelFromBottom: true
+			},
+			capacityHalves: 2,
+			slotKind: 'carrier',
+			bottomKind: null
+		});
+		expect(r).toMatchObject({
+			ok: false,
+			errors: { scheme: expect.stringContaining('beim Scannen nicht von') }
+		});
+	});
+
+	it('Nachprüfung: gleichzeitige Flächen mit gleichem Feld – eine gewinnt, kein Fehler 500', async () => {
+		const results = await Promise.all(
+			[1, 2, 3].map((i) =>
+				L.createSurface(who(P.verwaltungA), A, {
+					label: `Par ${i}`,
+					site: '',
+					fields: ['Doppel 1'],
+					capacityHalves: 2,
+					slotKind: 'parts'
+				})
+			)
+		);
+		expect(results.filter((r) => r.ok)).toHaveLength(1);
+		const series = await Promise.all(
+			[1, 2].map(async () =>
+				L.createCarrierSeries(who(P.verwaltungA), A, {
+					typeId: await typeId('Wagen halb'),
+					prefix: 'PX',
+					from: 1,
+					to: 50,
+					digits: 4
+				})
+			)
+		);
+		expect(series.filter((r) => r.ok)).toHaveLength(1);
+	});
+
+	it('Nachprüfung: Fassung nicht unter Belegung, keine Typen ausschließen, die im Fach stehen', async () => {
+		const f = await slotId('07 B 04');
+		expect(await L.updateSlots(who(P.verwaltungA), A, [f], { capacityHalves: 1 })).toMatchObject({
+			ok: false,
+			errors: { auswahl: expect.stringContaining('zu voll') }
+		});
+		expect(
+			await L.updateSlots(who(P.verwaltungA), A, [f], {
+				allowedTypeIds: [await typeId('Wagen groß')]
+			})
+		).toMatchObject({ ok: false, errors: { auswahl: expect.stringContaining('anderen Typs') } });
+	});
+
+	it('Nachprüfung: Feld darf seinen eigenen früheren Namen zurückbekommen, nicht den eines anderen', async () => {
+		const id = (await L.lookup(P.verwaltungA, A, 'Feld 3'))[0].id;
+		expect((await L.renameField(who(P.verwaltungA), A, id, 'Feld 1')).ok).toBe(true);
+		const andere = (await L.lookup(P.verwaltungA, A, 'Feld 2'))[0].id;
+		expect((await L.renameField(who(P.verwaltungA), A, andere, 'Feld 3')).ok).toBe(false);
+	});
+
+	it('Nachprüfung: Datenbank verhindert Bereichswechsel, Ändern der Kennung, Löschen und fremde Fächer im Verlauf', async () => {
+		const denied = (q: ReturnType<typeof sql>, person = P.transportA) =>
+			dbm
+				.scoped(person, (tx) => tx.execute(q))
+				.then(
+					() => null,
+					(e: Error & { cause?: Error }) => `${e.message} ${e.cause?.message}`
+				);
+		expect(await denied(sql`update carrier set area_id = ${B} where code = 'WG-0003'`)).toMatch(
+			/permission denied/
+		);
+		expect(
+			await denied(sql`update carrier set code = 'X', search_key = 'X' where code = 'WG-0003'`)
+		).toMatch(/permission denied/);
+		expect(await denied(sql`update location set area_id = ${B}`, P.verwaltungA)).toMatch(
+			/permission denied/
+		);
+		expect(await denied(sql`delete from location where kind = 'slot'`, P.verwaltungA)).toMatch(
+			/permission denied/
+		);
+		expect(await denied(sql`delete from carrier_type`, P.verwaltungA)).toMatch(/permission denied/);
+		const fremd = (await L.lookup(P.verwaltungB, B, '01 A 01'))[0].id;
+		expect(
+			await denied(sql`insert into carrier_movement (area_id, carrier_id, from_slot_id, person_id)
+				select area_id, id, ${fremd}, ${P.transportA} from carrier where code = 'WG-0004'`)
+		).toMatch(/violates foreign key|permission denied|row-level security/);
+	});
+
+	it('Nachprüfung: abgeschalteter Bereich ist auch in der Datenbank nicht lesbar', async () => {
+		await dbm.db.execute(sql`update area set active = false where id = ${A}`);
+		try {
+			expect(await L.lookup(P.verwaltungA, A, '07 B 03')).toEqual([]);
+			expect((await L.listStorage(P.verwaltungA, A)).summaries).toEqual([]);
+		} finally {
+			await dbm.db.execute(sql`update area set active = true where id = ${A}`);
+		}
+	});
+
+	it('Verlauf lässt sich mit der App-Rolle nicht ändern oder löschen', async () => {
+		const err = await dbm
+			.scoped(P.verwaltungA, (tx) => tx.execute(sql`delete from carrier_movement`))
+			.then(
+				() => null,
+				(e: Error & { cause?: Error }) => `${e.message} ${e.cause?.message}`
+			);
+		expect(err).toMatch(/permission denied/);
+	});
+});

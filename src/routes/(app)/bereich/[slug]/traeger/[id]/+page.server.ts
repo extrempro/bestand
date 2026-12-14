@@ -1,0 +1,59 @@
+import { error, fail } from '@sveltejs/kit';
+import { validLookup } from '#lib/lager.ts';
+import { areaFor, formText } from '#lib/server/bereich.ts';
+import { getCarrier, lookup, removeCarrier, setReady, storeCarrier } from '#lib/server/lager.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ parent, locals, params }) => {
+	const { area } = await parent();
+	const c = await getCarrier(locals.principal!.personId, area.id, params.id);
+	if (!c) error(404, 'Nicht gefunden.');
+	return { traeger: c.carrier, moves: c.moves.map((m) => ({ ...m, at: m.at.toISOString() })) };
+};
+
+export const actions: Actions = {
+	einlagern: async ({ request, locals, params, getClientAddress }) => {
+		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
+		if (!(await getCarrier(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
+		const form = await request.formData();
+		const platz = formText(form, 'fach', 40).trim();
+		const bestaetigt = formText(form, 'bestaetigt', 1) === '1';
+		if (!validLookup(platz))
+			return fail(400, { fach: platz, fehler: 'Bitte die Bezeichnung des Fachs.' });
+		const hits = (await lookup(who.personId, area.id, platz)).filter((h) => h.kind === 'slot');
+		if (hits.length === 0)
+			return fail(404, { fach: platz, fehler: `Kein Fach „${platz}“ in diesem Bereich.` });
+		if (hits.length > 1)
+			return fail(409, {
+				fach: platz,
+				fehler: `Mehrere Fächer passen: ${hits.map((h) => `${h.label} (${h.info})`).join(', ')}. Bitte im Fach selbst einlagern.`
+			});
+		const r = await storeCarrier(who, area.id, {
+			carrierId: params.id,
+			slotId: hits[0].id,
+			confirm: bestaetigt
+		});
+		if (r.ok) return { meldung: `Eingelagert: ${r.label}.` };
+		if (r.reason === 'confirm') return fail(409, { fach: platz, rueckfrage: r.message });
+		return fail(400, { fach: platz, fehler: r.message });
+	},
+	auslagern: async ({ request, locals, params, getClientAddress }) => {
+		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
+		if (!(await getCarrier(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
+		const form = await request.formData();
+		const r = await removeCarrier(who, area.id, params.id, formText(form, 'ort', 60));
+		if (!r.ok) return fail(400, { fehler: Object.values(r.errors).join(' ') });
+		return { meldung: 'Ausgelagert.' };
+	},
+	bereit: async ({ request, locals, params, getClientAddress }) => {
+		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
+		if (!(await getCarrier(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
+		const form = await request.formData();
+		const ok = await setReady(who, area.id, params.id, formText(form, 'wert', 1) === '1');
+		if (!ok)
+			return fail(400, {
+				fehler: 'Nur Träger außerhalb des Lagers lassen sich als bereit markieren.'
+			});
+		return { meldung: 'Gespeichert.' };
+	}
+};

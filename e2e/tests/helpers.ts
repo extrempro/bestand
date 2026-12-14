@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 /** Personen aus seed.sql. */
-export type Person = 'ina' | 'max' | 'ada';
+export type Person = 'ina' | 'max' | 'ada' | 'eva' | 'tom';
 
 export const BASE = new URL(process.env.BASE_URL ?? 'http://localhost:3999');
 

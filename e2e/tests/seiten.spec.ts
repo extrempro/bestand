@@ -9,7 +9,23 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	{ wer: 'ada', pfad: '/verwaltung', titel: 'Verwaltung' },
 	{ wer: 'ada', pfad: '/verwaltung/bereiche', titel: 'Bereiche' },
 	{ wer: 'ada', pfad: '/verwaltung/rollen', titel: 'Rollen' },
-	{ wer: 'ada', pfad: '/verwaltung/protokoll', titel: 'Protokoll' }
+	{ wer: 'ada', pfad: '/verwaltung/protokoll', titel: 'Protokoll' },
+	{ wer: 'ina', pfad: '/bereich/bereich-a/lager', titel: 'Lager' },
+	{
+		wer: 'eva',
+		pfad: '/bereich/bereich-a/lager/00000000-0000-4000-8000-0000000000b1',
+		titel: 'Block 1'
+	},
+	{
+		wer: 'eva',
+		pfad: '/bereich/bereich-a/lager/00000000-0000-4000-8000-0000000000b2',
+		titel: 'Fläche 1'
+	},
+	{ wer: 'eva', pfad: '/bereich/bereich-a/lager/einrichten', titel: 'Lager einrichten' },
+	{ wer: 'eva', pfad: '/bereich/bereich-a/auslastung', titel: 'Auslastung' },
+	{ wer: 'eva', pfad: '/bereich/bereich-a/traeger', titel: 'Träger' },
+	{ wer: 'tom', pfad: '/bereich/bereich-a/lager?q=2b2', titel: 'Fach 02 B 02' },
+	{ wer: 'tom', pfad: '/bereich/bereich-a/lager?q=wg2', titel: 'WG-0002' }
 ];
 
 for (const schema of ['light', 'dark'] as const) {
@@ -20,6 +36,12 @@ for (const schema of ['light', 'dark'] as const) {
 			test(`${s.wer}: ${s.pfad}`, async ({ page }) => {
 				await anmelden(page, s.wer);
 				await page.goto(s.pfad);
+				// Aufklappbare Abschnitte mitprüfen
+				await page.evaluate(() =>
+					document
+						.querySelectorAll('details.abschnitt')
+						.forEach((d) => ((d as HTMLDetailsElement).open = true))
+				);
 				await expect(page.getByRole('heading', { level: 1, name: s.titel })).toBeVisible();
 				await keineA11yFehler(page);
 				await nichtZuBreit(page);

@@ -22,3 +22,50 @@ insert into person_area_role (person_id, area_id, role, group_id) values
 insert into session (id, person_id, auth_method, expires_at)
 select encode(sha256(convert_to(rpad('e2e-' || split_part(email, '@', 1), 43, '0'), 'UTF8')), 'hex'), id, 'entra', now() + interval '1 day'
 from person where auth_source = 'entra';
+
+-- Weitere Personen in Bereich A: Bereichsverwaltung (Eva) und Transport (Tom)
+insert into person (id, entra_oid, email, display_name, auth_source) values
+	('00000000-0000-4000-8000-0000000000c4', '00000000-0000-4000-8000-0000000000e4', 'eva@example.com', 'Eva Beispiel', 'entra'),
+	('00000000-0000-4000-8000-0000000000c5', '00000000-0000-4000-8000-0000000000e5', 'tom@example.com', 'Tom Muster', 'entra');
+insert into person_area_role (person_id, area_id, role, group_id) values
+	('00000000-0000-4000-8000-0000000000c4', '00000000-0000-4000-8000-0000000000a1', 'verwaltung', '00000000-0000-4000-8000-0000000000f4'),
+	('00000000-0000-4000-8000-0000000000c5', '00000000-0000-4000-8000-0000000000a1', 'transport', '00000000-0000-4000-8000-0000000000f5');
+insert into session (id, person_id, auth_method, expires_at)
+select encode(sha256(convert_to(rpad('e2e-' || split_part(email, '@', 1), 43, '0'), 'UTF8')), 'hex'), id, 'entra', now() + interval '1 day'
+from person where email in ('eva@example.com', 'tom@example.com');
+
+-- Lager in Bereich A: Lagerblock 3 Reihen × 2 Ebenen × 3 Plätze, Fläche mit zwei Feldern
+insert into location (id, area_id, kind, label, search_key, site, scheme) values
+	('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-0000000000a1', 'block', 'Block 1', 'BLOCK1', 'Lager',
+	 '{"rows":3,"levels":2,"places":3,"steps":[{"part":"row","style":"number","digits":2},{"part":"level","style":"letter","digits":1},{"part":"place","style":"number","digits":2}],"separator":" ","prefix":"","levelFromBottom":true}'),
+	('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000a1', 'surface', 'Fläche 1', 'FLÄCHE1', null, null);
+insert into location (area_id, kind, parent_id, label, search_key, row, level, place, capacity_halves, slot_kind, sort)
+select '00000000-0000-4000-8000-0000000000a1', 'slot', '00000000-0000-4000-8000-0000000000b1',
+	lpad(r::text, 2, '0') || ' ' || chr(64 + l) || ' ' || lpad(p::text, 2, '0'),
+	r::text || chr(64 + l) || p::text, r, l, p, 2, case when l = 1 then 'mixed' else 'carrier' end::slot_kind,
+	(r - 1) * 6 + (l - 1) * 3 + p
+from generate_series(1, 3) r, generate_series(1, 2) l, generate_series(1, 3) p;
+insert into location (area_id, kind, parent_id, label, search_key, place, capacity_halves, slot_kind, sort) values
+	('00000000-0000-4000-8000-0000000000a1', 'slot', '00000000-0000-4000-8000-0000000000b2', 'Feld 1', 'FELD1', 1, 2, 'parts', 0),
+	('00000000-0000-4000-8000-0000000000a1', 'slot', '00000000-0000-4000-8000-0000000000b2', 'Feld 2', 'FELD2', 2, 2, 'parts', 1);
+insert into carrier_type (id, area_id, name, size_halves, inner_dims, max_load_kg) values
+	('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000a1', 'Wagen groß', 2, '8000 × 2000 × 2000 mm', 4000),
+	('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000a1', 'Wagen halb', 1, null, 2000);
+insert into carrier (area_id, code, search_key, carrier_type_id)
+select '00000000-0000-4000-8000-0000000000a1', 'WG-' || lpad(n::text, 4, '0'), 'WG' || n::text, '00000000-0000-4000-8000-0000000000d1'
+from generate_series(1, 8) n;
+insert into carrier (area_id, code, search_key, carrier_type_id)
+select '00000000-0000-4000-8000-0000000000a1', 'WH-' || lpad(n::text, 4, '0'), 'WH' || n::text, '00000000-0000-4000-8000-0000000000d2'
+from generate_series(1, 4) n;
+update carrier set slot_id = (select id from location where search_key = '1A1' and area_id = '00000000-0000-4000-8000-0000000000a1')
+where code = 'WG-0001';
+update carrier set slot_id = (select id from location where search_key = '2B2' and area_id = '00000000-0000-4000-8000-0000000000a1')
+where code in ('WH-0001', 'WH-0002');
+update carrier set outside_note = 'Werkstatt' where code = 'WG-0002';
+update carrier set ready = true where code = 'WG-0003';
+
+-- Lager in Bereich B (für die Bereichstrennung)
+insert into location (id, area_id, kind, label, search_key) values
+	('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a2', 'surface', 'Fläche B', 'FLÄCHEB');
+insert into location (id, area_id, kind, parent_id, label, search_key, place, capacity_halves, slot_kind) values
+	('00000000-0000-4000-8000-0000000000b4', '00000000-0000-4000-8000-0000000000a2', 'slot', '00000000-0000-4000-8000-0000000000b3', 'Feld B', 'FELDB', 1, 2, 'carrier');

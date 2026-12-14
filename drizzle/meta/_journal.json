@@ -15,6 +15,20 @@
       "when": 1797234736798,
       "tag": "0001_rls_app_rolle",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797238916624,
+      "tag": "0002_lager",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797238917124,
+      "tag": "0003_lager_rls",
+      "breakpoints": true
     }
   ]
 }
