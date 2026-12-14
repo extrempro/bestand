@@ -4,6 +4,11 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 14.12.2026 | Bildverarbeitung mit `sharp` 0.35.6 (feste Version); die mitgelieferte libvips steht unter LGPL-3.0 und bleibt eine austauschbare Bibliothek | Standard in Node, schnell, entfernt Metadaten; Lizenzhinweis im README | 0.6.0 |
+| 14.12.2026 | Fotos: Upload unter zufälliger ID in `incoming/`, Worker kodiert neu (WebP) und legt nach SHA-256 ab; Original wird gelöscht; nur JPEG, PNG, WebP (am Inhalt geprüft) | keine Metadaten, kein Pfad aus der Anfrage, Bildbomben begrenzt (50 Mio. Bildpunkte) | 0.6.0 |
+| 14.12.2026 | Worker fragt wartende Fotos alle 2 Sekunden ab (statt Warteschlange) | die App braucht dafür keinen pg-boss-Zugang; Fotos erscheinen nach wenigen Sekunden | 0.6.0 |
+| 14.12.2026 | Kennung über die Funktion `bestand_next_number` (SECURITY DEFINER, prüft die Rolle) | Bearbeiten vergibt Nummern, ohne die Art ändern zu dürfen; keine doppelten Nummern bei gleichzeitigem Erfassen | 0.6.0 |
+| 14.12.2026 | Teil liegt auf einem Träger **oder** in einem Fach für lose Teile (Prüfung in Code und Datenbank) | eindeutiger Lagerort, Fächer nur für Träger bleiben frei | 0.6.0 |
 | 14.12.2026 | Feldzuordnung des Terminplans als Einstellung der IT statt fester Zuordnung im Code | Feldnamen der echten Schnittstelle ließen Rückschlüsse auf Betreiber und Branche zu (Repository öffentlich) | 0.5.0 |
 | 14.12.2026 | Adresse und Zugang des Terminplans nur in der Konfiguration des Workers, nicht in der Oberfläche; nur https, keine Weiterleitungen | kein SSRF über die Oberfläche; Zugang nicht in der Datenbank | 0.5.0 |
 | 14.12.2026 | Projekte von Hand für Vorhaben vor dem Terminplan; später Zusammenführen mit dem gelieferten Projekt | Werkstätten und Fundus brauchen Projekte oft Monate vor der Veröffentlichung | 0.5.0 |

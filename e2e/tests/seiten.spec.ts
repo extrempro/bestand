@@ -25,6 +25,19 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	{ wer: 'eva', pfad: '/bereich/bereich-a/auslastung', titel: 'Auslastung' },
 	{ wer: 'eva', pfad: '/bereich/bereich-a/traeger', titel: 'Träger' },
 	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen', titel: 'Einstellungen' },
+	{ wer: 'ina', pfad: '/bereich/bereich-a/teile', titel: 'Teile' },
+	{ wer: 'max', pfad: '/bereich/bereich-a/teile/neu', titel: 'Teil erfassen' },
+	{
+		wer: 'max',
+		pfad: '/bereich/bereich-a/teile/00000000-0000-4000-8000-000000000211',
+		titel: /TL-0001/
+	},
+	{ wer: 'ina', pfad: '/bereich/bereich-a/mengen', titel: 'Mengenartikel' },
+	{
+		wer: 'tom',
+		pfad: '/bereich/bereich-a/mengen/00000000-0000-4000-8000-000000000221',
+		titel: /TL-0100/
+	},
 	{ wer: 'ina', pfad: '/projekte', titel: 'Projekte' },
 	{ wer: 'eva', pfad: '/projekte?beendet=1', titel: 'Projekte' },
 	{ wer: 'ina', pfad: '/projekte/00000000-0000-4000-8000-000000000101', titel: 'Projekt A' },

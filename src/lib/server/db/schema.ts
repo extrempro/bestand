@@ -26,6 +26,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import type { NumberScheme } from '../../lager.ts';
 import { ATTRIBUTE_TYPES, CATALOGS, SIZE_KINDS, type Choice } from '../../bereich.ts';
+import { CONDITIONS, ITEM_STATUSES, type AttributeValue } from '../../teile.ts';
 import { AREA_ROLES } from '../../roles.ts';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
@@ -545,4 +546,267 @@ export const importRuns = pgTable(
 		reason: text('reason')
 	},
 	(t) => [index('import_run_started_idx').on(t.startedAt)]
+);
+
+export const itemConditionEnum = pgEnum('item_condition', CONDITIONS);
+export const itemStatusEnum = pgEnum('item_status', ITEM_STATUSES);
+export const fileStatusEnum = pgEnum('file_status', ['pending', 'ready', 'failed']);
+
+/**
+ * Teile (Spec Kap. 1.2, 6.1, 9): Einzelstücke mit Kennung aus der Art.
+ * Lagerort: auf einem Träger oder direkt in einem Fach (nie beides).
+ */
+export const items = pgTable(
+	'item',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		itemTypeId: uuid('item_type_id').notNull(),
+		code: text('code').notNull(),
+		searchKey: text('search_key').notNull(),
+		title: text('title').notNull(),
+		attributes: jsonb('attributes').$type<Record<string, AttributeValue>>().notNull().default({}),
+		size: text('size'),
+		condition: itemConditionEnum('condition').notNull().default('good'),
+		status: itemStatusEnum('status').notNull().default('stock'),
+		valueCents: integer('value_cents'),
+		originCountry: text('origin_country'),
+		weightGrams: integer('weight_grams'),
+		tagIds: uuid('tag_ids')
+			.array()
+			.notNull()
+			.default(sql`'{}'::uuid[]`),
+		checkId: uuid('check_id'),
+		carrierId: uuid('carrier_id'),
+		slotId: uuid('slot_id'),
+		note: text('note'),
+		createdAt: createdAt(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		unique('item_id_area_key').on(t.id, t.areaId),
+		uniqueIndex('item_code_key').on(t.areaId, t.searchKey),
+		index('item_carrier_idx').on(t.carrierId),
+		index('item_slot_idx').on(t.slotId),
+		index('item_type_idx').on(t.itemTypeId),
+		foreignKey({
+			name: 'item_type_fk',
+			columns: [t.itemTypeId, t.areaId],
+			foreignColumns: [itemTypes.id, itemTypes.areaId]
+		}),
+		foreignKey({
+			name: 'item_carrier_fk',
+			columns: [t.carrierId, t.areaId],
+			foreignColumns: [carriers.id, carriers.areaId]
+		}),
+		foreignKey({
+			name: 'item_slot_fk',
+			columns: [t.slotId, t.areaId],
+			foreignColumns: [locations.id, locations.areaId]
+		}),
+		foreignKey({
+			name: 'item_check_fk',
+			columns: [t.checkId, t.areaId],
+			foreignColumns: [catalogEntries.id, catalogEntries.areaId]
+		}),
+		check('item_one_place', sql`${t.carrierId} is null or ${t.slotId} is null`),
+		check('item_title_len', sql`char_length(${t.title}) between 2 and 120`),
+		check('item_value', sql`${t.valueCents} is null or ${t.valueCents} between 0 and 100000000000`),
+		check('item_weight', sql`${t.weightGrams} is null or ${t.weightGrams} between 0 and 100000000`),
+		check('item_country', sql`${t.originCountry} is null or ${t.originCountry} ~ '^[A-Z]{2}$'`),
+		check(
+			'item_attributes',
+			sql`jsonb_typeof(${t.attributes}) = 'object' and octet_length(${t.attributes}::text) <= 16000`
+		),
+		check('item_tags', sql`cardinality(${t.tagIds}) <= 20`)
+	]
+);
+
+/** Verlauf der Teile (nur anfügen): angelegt, umgelagert, Status, geändert. */
+export const itemEvents = pgTable(
+	'item_event',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		areaId: uuid('area_id').notNull(),
+		itemId: uuid('item_id').notNull(),
+		kind: text('kind').notNull(),
+		fromCarrierId: uuid('from_carrier_id'),
+		fromSlotId: uuid('from_slot_id'),
+		toCarrierId: uuid('to_carrier_id'),
+		toSlotId: uuid('to_slot_id'),
+		details: jsonb('details').$type<Record<string, unknown>>(),
+		personId: uuid('person_id').references(() => persons.id, { onDelete: 'set null' }),
+		at: timestamp('at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		foreignKey({
+			name: 'item_event_item_fk',
+			columns: [t.itemId, t.areaId],
+			foreignColumns: [items.id, items.areaId]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'item_event_from_carrier_fk',
+			columns: [t.fromCarrierId, t.areaId],
+			foreignColumns: [carriers.id, carriers.areaId]
+		}),
+		foreignKey({
+			name: 'item_event_to_carrier_fk',
+			columns: [t.toCarrierId, t.areaId],
+			foreignColumns: [carriers.id, carriers.areaId]
+		}),
+		foreignKey({
+			name: 'item_event_from_slot_fk',
+			columns: [t.fromSlotId, t.areaId],
+			foreignColumns: [locations.id, locations.areaId]
+		}),
+		foreignKey({
+			name: 'item_event_to_slot_fk',
+			columns: [t.toSlotId, t.areaId],
+			foreignColumns: [locations.id, locations.areaId]
+		}),
+		check('item_event_kind', sql`${t.kind} in ('created', 'moved', 'status', 'edited', 'photo')`),
+		index('item_event_item_idx').on(t.itemId, t.at)
+	]
+);
+
+/**
+ * Dateien (Spec Kap. 9): Ablage nach SHA-256 auf dem Volume, Auslieferung nur
+ * nach Rechteprüfung. Bilder kodiert der Worker neu (ohne Metadaten).
+ */
+export const files = pgTable(
+	'file',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		/** SHA-256 der neu kodierten Datei (nach der Verarbeitung) */
+		sha256: text('sha256'),
+		mime: text('mime').notNull(),
+		size: integer('size').notNull(),
+		width: integer('width'),
+		height: integer('height'),
+		status: fileStatusEnum('status').notNull().default('pending'),
+		createdAt: createdAt()
+	},
+	(t) => [
+		unique('file_id_area_key').on(t.id, t.areaId),
+		check('file_sha', sql`${t.sha256} is null or ${t.sha256} ~ '^[0-9a-f]{64}$'`),
+		check('file_mime', sql`${t.mime} in ('image/jpeg', 'image/png', 'image/webp')`),
+		index('file_pending_idx').on(t.status)
+	]
+);
+
+/** Fotos eines Teils. */
+export const itemPhotos = pgTable(
+	'item_photo',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id').notNull(),
+		itemId: uuid('item_id').notNull(),
+		fileId: uuid('file_id').notNull(),
+		sort: integer('sort').notNull().default(0),
+		createdAt: createdAt()
+	},
+	(t) => [
+		foreignKey({
+			name: 'item_photo_item_fk',
+			columns: [t.itemId, t.areaId],
+			foreignColumns: [items.id, items.areaId]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'item_photo_file_fk',
+			columns: [t.fileId, t.areaId],
+			foreignColumns: [files.id, files.areaId]
+		}).onDelete('cascade'),
+		uniqueIndex('item_photo_file_key').on(t.fileId),
+		index('item_photo_item_idx').on(t.itemId, t.sort)
+	]
+);
+
+/** Mengenartikel (Spec Kap. 1.2): ohne Einzelkennung, Bestand je Fach. */
+export const stockItems = pgTable(
+	'stock_item',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		itemTypeId: uuid('item_type_id').notNull(),
+		code: text('code').notNull(),
+		searchKey: text('search_key').notNull(),
+		title: text('title').notNull(),
+		unit: text('unit').notNull().default('Stück'),
+		minQty: integer('min_qty'),
+		active: boolean('active').notNull().default(true),
+		createdAt: createdAt()
+	},
+	(t) => [
+		unique('stock_item_id_area_key').on(t.id, t.areaId),
+		uniqueIndex('stock_item_code_key').on(t.areaId, t.searchKey),
+		foreignKey({
+			name: 'stock_item_type_fk',
+			columns: [t.itemTypeId, t.areaId],
+			foreignColumns: [itemTypes.id, itemTypes.areaId]
+		}),
+		check('stock_item_title_len', sql`char_length(${t.title}) between 2 and 120`),
+		check('stock_item_unit_len', sql`char_length(${t.unit}) between 1 and 20`),
+		check('stock_item_min', sql`${t.minQty} is null or ${t.minQty} between 0 and 1000000`)
+	]
+);
+
+/** Bestand eines Mengenartikels je Fach. */
+export const stockLevels = pgTable(
+	'stock_level',
+	{
+		areaId: uuid('area_id').notNull(),
+		stockItemId: uuid('stock_item_id').notNull(),
+		slotId: uuid('slot_id').notNull(),
+		qty: integer('qty').notNull().default(0)
+	},
+	(t) => [
+		primaryKey({ columns: [t.stockItemId, t.slotId] }),
+		foreignKey({
+			name: 'stock_level_item_fk',
+			columns: [t.stockItemId, t.areaId],
+			foreignColumns: [stockItems.id, stockItems.areaId]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'stock_level_slot_fk',
+			columns: [t.slotId, t.areaId],
+			foreignColumns: [locations.id, locations.areaId]
+		}),
+		check('stock_level_qty', sql`${t.qty} between 0 and 1000000`)
+	]
+);
+
+/** Verlauf der Mengenartikel (nur anfügen): Zugang, Abgang, Umbuchung. */
+export const stockEvents = pgTable(
+	'stock_event',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		areaId: uuid('area_id').notNull(),
+		stockItemId: uuid('stock_item_id').notNull(),
+		slotId: uuid('slot_id').notNull(),
+		delta: integer('delta').notNull(),
+		note: text('note'),
+		personId: uuid('person_id').references(() => persons.id, { onDelete: 'set null' }),
+		at: timestamp('at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		foreignKey({
+			name: 'stock_event_item_fk',
+			columns: [t.stockItemId, t.areaId],
+			foreignColumns: [stockItems.id, stockItems.areaId]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'stock_event_slot_fk',
+			columns: [t.slotId, t.areaId],
+			foreignColumns: [locations.id, locations.areaId]
+		}),
+		check('stock_event_delta', sql`${t.delta} <> 0 and ${t.delta} between -1000000 and 1000000`),
+		index('stock_event_item_idx').on(t.stockItemId, t.at)
+	]
 );

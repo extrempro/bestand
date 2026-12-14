@@ -9,7 +9,7 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { MAX_LABELS, type LabelFormat } from '../../etiketten.ts';
 import { searchKey } from '../../lager.ts';
 import { scoped } from '../db/index.ts';
-import { carriers, carrierTypes, locations } from '../db/schema.ts';
+import { carriers, carrierTypes, items, itemTypes, locations } from '../db/schema.ts';
 import { isUuid } from '../lager.ts';
 import type { Label } from './pdf.ts';
 
@@ -82,6 +82,23 @@ export async function carrierLabels(
 			.limit(MAX_LABELS + 1);
 		if (opts.id && !rows.length) return null;
 		return rows.map((r) => ({ text: r.code, note: r.type }));
+	});
+}
+
+/** Ein Teil (Etikett mit Kennung, Hinweis: Art). */
+export async function itemLabels(
+	personId: string,
+	areaId: string,
+	id: string
+): Promise<Label[] | null> {
+	if (!isUuid(id)) return null;
+	return scoped(personId, async (tx) => {
+		const [r] = await tx
+			.select({ code: items.code, type: itemTypes.name })
+			.from(items)
+			.innerJoin(itemTypes, eq(itemTypes.id, items.itemTypeId))
+			.where(and(eq(items.id, id), eq(items.areaId, areaId)));
+		return r ? [{ text: r.code, note: r.type }] : null;
 	});
 }
 

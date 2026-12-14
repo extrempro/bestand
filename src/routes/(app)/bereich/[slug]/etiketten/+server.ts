@@ -3,7 +3,13 @@ import { isLabelFormat, MAX_LABELS } from '#lib/etiketten.ts';
 import { validLookup } from '#lib/lager.ts';
 import { audit } from '#lib/server/audit.ts';
 import { areaFor } from '#lib/server/bereich.ts';
-import { BusyError, carrierLabels, renderLabels, slotLabels } from '#lib/server/pdf/index.ts';
+import {
+	BusyError,
+	carrierLabels,
+	itemLabels,
+	renderLabels,
+	slotLabels
+} from '#lib/server/pdf/index.ts';
 import type { RequestHandler } from './$types';
 
 /**
@@ -24,7 +30,7 @@ export const GET: RequestHandler = async ({ locals, params, url, request, getCli
 	if (!isLabelFormat(format)) error(400, 'Unbekanntes Format.');
 
 	let labels;
-	let kind: 'slot' | 'carrier';
+	let kind: 'slot' | 'carrier' | 'item';
 	let what: Record<string, string | number | null>;
 	if (p.has('ort')) {
 		const reiheText = p.get('reihe') ?? '';
@@ -33,6 +39,11 @@ export const GET: RequestHandler = async ({ locals, params, url, request, getCli
 		labels = await slotLabels(who.personId, area.id, p.get('ort')!.slice(0, 40), reihe);
 		kind = 'slot';
 		what = { ort: p.get('ort')!.slice(0, 40), reihe };
+	} else if (p.has('teil')) {
+		const teil = p.get('teil')!.slice(0, 40);
+		labels = await itemLabels(who.personId, area.id, teil);
+		kind = 'item';
+		what = { teil };
 	} else if (p.has('traeger') || p.has('q')) {
 		const q = (p.get('q') ?? '').trim();
 		if (q && !validLookup(q)) error(400, 'Ungültige Eingabe.');
@@ -62,8 +73,8 @@ export const GET: RequestHandler = async ({ locals, params, url, request, getCli
 		action: 'storage.labels_printed',
 		actorId: who.personId,
 		areaId: area.id,
-		entityType: kind === 'slot' ? 'location' : 'carrier',
-		entityId: (what.ort ?? what.traeger ?? undefined) as string | undefined,
+		entityType: kind === 'slot' ? 'location' : kind,
+		entityId: (what.ort ?? what.traeger ?? what.teil ?? undefined) as string | undefined,
 		details: { ...what, count: labels.length, format },
 		ip: who.ip
 	});

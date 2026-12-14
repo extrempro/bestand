@@ -11,6 +11,8 @@ x-logging: &logging
 
 # DATABASE_URL: Besitzer der Datenbank ohne Superuser- und BYPASSRLS-Recht (Init-Skript unten)
 x-app-env: &app-env
+  # Dateiablage (Fotos) auf dem Volume „files“, auf dem Host verschlüsselt
+  FILES_DIR: /data/files
   DATABASE_URL: postgres://${DB_USER:-bestand}:${DB_PASSWORD:?DB_PASSWORD fehlt in .env}@db:5432/${DB_NAME:-bestand}
   APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?APP_DATABASE_PASSWORD fehlt in .env}
   ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY fehlt in .env}
@@ -23,7 +25,8 @@ services:
     environment:
       <<: *app-env
       ORIGIN: ${ORIGIN:?ORIGIN fehlt in .env}
-      BODY_SIZE_LIMIT: ${BODY_SIZE_LIMIT:-1M} # mit den Uploads (Etappe 2) anheben
+      # Fotos bis 15 MB (Etappe 2a); andere Anfragen sind viel kleiner
+      BODY_SIZE_LIMIT: ${BODY_SIZE_LIMIT:-16M}
       # Echte Client-Adresse hinter dem Reverse Proxy (siehe .env.example)
       ADDRESS_HEADER: ${ADDRESS_HEADER:-}
       XFF_DEPTH: ${XFF_DEPTH:-}
@@ -42,6 +45,8 @@ services:
       db:
         condition: service_healthy
     read_only: true
+    volumes:
+      - files:/data/files
     tmpfs:
       - /tmp
     cap_drop:
@@ -69,6 +74,8 @@ services:
     healthcheck:
       disable: true
     read_only: true
+    volumes:
+      - files:/data/files
     tmpfs:
       - /tmp
     cap_drop:
@@ -126,3 +133,5 @@ secrets:
 
 volumes:
   db-data:
+  # Fotos (Etappe 2a); App und Worker schreiben (Benutzer node)
+  files:

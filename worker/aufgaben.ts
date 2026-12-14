@@ -6,15 +6,17 @@ import { lt, sql } from 'drizzle-orm';
 import { deleteExpiredSessions } from '../src/lib/server/auth/session.ts';
 import { db } from '../src/lib/server/db/index.ts';
 import { auditLog } from '../src/lib/server/db/schema.ts';
+import { removeOrphans } from './bilder.ts';
 
 /** Protokolleinträge werden nach dieser Zeit gelöscht (docs/datenschutz.md). */
 export const AUDIT_RETENTION_DAYS = 365;
 
-export async function aufraeumen(): Promise<{ sessions: number; audit: number }> {
+export async function aufraeumen(): Promise<{ sessions: number; audit: number; files: number }> {
 	const sessionCount = await deleteExpiredSessions();
 	const removed = await db
 		.delete(auditLog)
 		.where(lt(auditLog.at, sql`now() - ${`${AUDIT_RETENTION_DAYS} days`}::interval`))
 		.returning({ id: auditLog.id });
-	return { sessions: sessionCount, audit: removed.length };
+	const fileCount = await removeOrphans();
+	return { sessions: sessionCount, audit: removed.length, files: fileCount };
 }

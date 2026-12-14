@@ -1,0 +1,124 @@
+import { expect, test } from '@playwright/test';
+import { anmelden, BASE, keineA11yFehler, nichtZuBreit, token } from './helpers';
+
+const A = '/bereich/bereich-a';
+const TEIL = '00000000-0000-4000-8000-000000000211';
+const MENGE = '00000000-0000-4000-8000-000000000221';
+// kleines PNG (1 × 1 Pixel)
+const PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+	'base64'
+);
+
+test.describe('Teile: Rechte', () => {
+	test('Nur lesen sieht Liste und Detail, erfasst und ändert nicht', async ({ page }) => {
+		await anmelden(page, 'ina');
+		await page.goto(`${A}/teile`);
+		await expect(page.getByText(/^\d+ Teile$/)).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Teil erfassen' })).toHaveCount(0);
+		expect((await page.goto(`${A}/teile/neu`))!.status()).toBe(403);
+		await page.goto(`${A}/teile/${TEIL}`);
+		await expect(
+			page.getByRole('heading', { level: 1, name: 'TL-0001 · Teil Eins' })
+		).toBeVisible();
+		await expect(page.getByText('auf Träger WG-0001 in Fach 01 A 01')).toBeVisible();
+		await expect(page.getByText('Teil ändern')).toHaveCount(0);
+	});
+
+	test('Aktionen ohne Recht 403, fremder Bereich 404, Dateien nur mit Anmeldung', async ({
+		request
+	}) => {
+		const post = (wer: 'ina' | 'tom' | 'max', pfad: string, data: string) =>
+			request.post(pfad, {
+				headers: {
+					cookie: `__Host-bestand-sitzung=${token(wer)}`,
+					origin: BASE.origin,
+					'content-type': 'application/x-www-form-urlencoded'
+				},
+				data
+			});
+		expect((await post('ina', `${A}/teile/neu`, 'titel=X')).status()).toBe(403);
+		expect((await post('tom', `${A}/teile/${TEIL}?/aendern`, 'titel=X')).status()).toBe(403);
+		expect(
+			(await post('ina', `${A}/mengen/${MENGE}?/buchen`, 'fach=Feld 9&menge=1')).status()
+		).toBe(403);
+		expect(
+			(await post('max', `/bereich/bereich-b/teile/${TEIL}?/aendern`, 'titel=X')).status()
+		).toBe(404);
+		const datei = await request.get(`/dateien/${TEIL}/klein`, { maxRedirects: 0 });
+		expect([303, 401]).toContain(datei.status());
+		const fremd = await request.get(`/dateien/${TEIL}/klein`, {
+			headers: { cookie: `__Host-bestand-sitzung=${token('ina')}` }
+		});
+		expect(fremd.status()).toBe(404);
+	});
+});
+
+test('Liste: Suche, Filter und „Weitere anzeigen“', async ({ page }) => {
+	await anmelden(page, 'ina');
+	await page.goto(`${A}/teile`);
+	await expect(page.locator('.zeilen li')).toHaveCount(20);
+	await page.getByRole('button', { name: /Weitere \d+ anzeigen/ }).click();
+	await expect(page.locator('.zeilen li')).not.toHaveCount(20);
+	await page.getByLabel('Kennung, Bezeichnung oder Träger').fill('wg 1');
+	await page.getByRole('button', { name: 'Anzeigen' }).click();
+	await expect(page.getByText('1 Teil', { exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: /TL-0001/ })).toBeVisible();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+});
+
+test('Bearbeiten erfasst ein Teil mit Foto und lagert es um', async ({ page }, info) => {
+	test.skip(info.project.name !== 'pc' && info.project.name !== 'handy', 'verändert Daten');
+	const titel = `Neues Teil ${info.project.name}${info.retry}`;
+	await anmelden(page, 'max');
+	await page.goto(`${A}/teile`);
+	await page.getByRole('link', { name: 'Teil erfassen' }).click();
+	await page.getByLabel('Art', { exact: true }).selectOption({ label: 'Teil' });
+	await expect(page.getByText(/Nächste Kennung: TL-00\d\d/)).toBeVisible();
+	await page.getByLabel('Bezeichnung').fill(titel);
+	await page.getByLabel('Ort: Träger oder Fach').fill('Feld 2x');
+	await page.getByRole('button', { name: 'Erfassen' }).click();
+	await expect(page.getByText('„Feld 2x“ ist weder Träger noch Fach.')).toBeVisible();
+	await expect(page.getByLabel('Ort: Träger oder Fach')).toHaveAttribute('aria-invalid', 'true');
+	await keineA11yFehler(page);
+	await page.getByLabel('Ort: Träger oder Fach').fill('wg-0002');
+	await page
+		.getByLabel('Foto (optional)')
+		.setInputFiles({ name: 'teil.png', mimeType: 'image/png', buffer: PNG });
+	await page.getByRole('button', { name: 'Erfassen' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: new RegExp(titel) })).toBeVisible();
+	await expect(page.getByText('Teil erfasst.')).toBeVisible();
+	await expect(page.getByText('auf Träger WG-0002')).toBeVisible();
+	await expect(page.locator('.fotos li')).toHaveCount(1);
+
+	await page.getByText('Teil ändern').click();
+	await page.getByLabel('Ort: Träger oder Fach').fill('Feld 2');
+	await page.locator('#f-status').selectOption({ label: 'außer Haus' });
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByRole('status').filter({ hasText: 'Gespeichert.' })).toBeVisible();
+	await expect(page.getByText('umgelagert: WG-0002 → Feld 2')).toBeVisible();
+	await expect(page.getByText('Status: im Bestand → außer Haus')).toBeVisible();
+	await nichtZuBreit(page);
+});
+
+test('Transport bucht Mengenartikel; Abgang über den Bestand wird abgelehnt', async ({
+	page
+}, info) => {
+	test.skip(info.project.name !== 'pc', 'verändert Daten');
+	await anmelden(page, 'tom');
+	await page.goto(`${A}/mengen/${MENGE}`);
+	await page.getByLabel('Abgang').check();
+	await page.getByLabel('Fach').fill('Feld 9');
+	await page.getByLabel(/Menge/).fill('999999');
+	await page.getByRole('button', { name: 'Buchen' }).click();
+	await expect(page.getByRole('alert')).toContainText('So viel liegt in diesem Fach nicht.');
+	await page.getByLabel('Zugang').check();
+	await page.getByLabel(/Menge/).fill('15');
+	await page.getByRole('button', { name: 'Buchen' }).click();
+	await expect(page.getByRole('status')).toContainText('Zugang gebucht.');
+	await expect(
+		page.getByRole('listitem').filter({ hasText: '+15 Stück · Fach Feld 9' })
+	).toBeVisible();
+	await keineA11yFehler(page);
+});

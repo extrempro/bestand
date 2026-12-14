@@ -10,6 +10,7 @@ import { PgBoss } from 'pg-boss';
 import { closeDb } from '../src/lib/server/db/index.ts';
 import { runDue, runImport } from '../src/lib/server/terminplan/index.ts';
 import { aufraeumen } from './aufgaben.ts';
+import { processPending } from './bilder.ts';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -43,9 +44,19 @@ if (terminplanUrl) {
 } else {
 	console.log('Terminplan: TERMINPLAN_URL nicht gesetzt, kein Abruf.');
 }
+// Fotos: kurz nach dem Hochladen verarbeiten (Abfrage alle 2 Sekunden)
+let bilderLaufen = false;
+const bilderTimer = setInterval(() => {
+	if (bilderLaufen) return;
+	bilderLaufen = true;
+	processPending()
+		.catch((e: unknown) => console.error('Bilder:', e instanceof Error ? e.name : ''))
+		.finally(() => (bilderLaufen = false));
+}, 2000);
 console.log('Worker bereit.');
 
 async function stop() {
+	clearInterval(bilderTimer);
 	await boss.stop({ graceful: true, timeout: 20_000 });
 	await closeDb();
 	process.exit(0);

@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: Version 0.5.0 · 14.12.2026 (Etappe 1c; keine neuen Daten über Personen, Personennamen aus dem Terminplan werden nicht übernommen). Grundlage: [`spec.md`](spec.md), Kapitel 11.
+Stand: Version 0.6.0 · 14.12.2026 (Etappe 2a: Teile, Fotos, Mengenartikel; keine neuen Daten über Personen außer dem Verlauf, wer gebucht hat). Grundlage: [`spec.md`](spec.md), Kapitel 11.
 
 ## Verarbeitung
 
@@ -12,7 +12,8 @@ Stand: Version 0.5.0 · 14.12.2026 (Etappe 1c; keine neuen Daten über Personen,
 | Wer hat was gebucht, gepackt, beantwortet (ab 0.2.0: Ein- und Auslagern von Trägern mit Name und Zeit) | Nachvollziehbarkeit | alle Rollen des Bereichs, auch „Nur lesen“ (Spec Kap. 11) | Personenbezug nach 2 Geschäftsjahren entfernen |
 | Unterschrift bei der Übergabe an Externe (Name + Bild) | Nachweis | Bearbeiten, Bereichsverwaltung | Abschluss der Lieferung + 1 Jahr |
 | Adressbuch externer Empfänger (Ansprechperson, Funktionsadresse) | Versand | Bearbeiten, Bereichsverwaltung | bis Widerruf bzw. 2 Jahre ohne Nutzung |
-| Fotos von Teilen | Erkennen, Schäden, Pflege | Rollen des Bereichs | mit dem Teil |
+| Fotos von Teilen (neu kodiert, ohne Metadaten wie EXIF und GPS; Hinweis „nur das Teil fotografieren“) | Erkennen, Schäden, Pflege | Rollen des Bereichs | mit dem Teil; entfernte Fotos löscht der Worker nach einem Tag |
+| Verlauf der Teile und Mengenartikel (wer hat erfasst, umgelagert, gebucht; Name und Zeit) | Nachvollziehbarkeit | alle Rollen des Bereichs | Personenbezug nach 2 Geschäftsjahren entfernen (offen, siehe unten) |
 | Projekte und Termine aus dem Terminplan (ohne Personennamen: Leitung und Besetzung werden nicht übernommen) | Zuordnung, Reservierung | alle Rollen | solange das Projekt besteht |
 | Wer ein Projekt von Hand angelegt, geändert oder zusammengeführt hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
 
