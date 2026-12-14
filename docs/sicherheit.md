@@ -130,5 +130,6 @@ Neu: Lager einrichten, Fächer ändern, Trägertypen und Serien, Ein- und Auslag
 - **Abgleich mit Entra** (P11): Sperren wirken bisher erst nach höchstens 12 Stunden; ein Abgleich (z. B. nächtlich) kann das später verkürzen.
 - **Basis-Images per Digest** festlegen und von Dependabot aktualisieren lassen.
 - **Update von Abhängigkeiten** (npm) per Workflow wie in den anderen Projekten.
+- **esbuild in drizzle-kit** (nur Entwicklung, mittel laut npm audit): Dependabot-Sicherheitsupdate ignoriert, weil es nur mit einer älteren drizzle-kit-Version ginge. Betrifft nur den Entwicklungsserver von drizzle-kit, nicht die laufende App. Wieder prüfen, sobald drizzle-kit esbuild aktualisiert.
 - **PWA und Service Worker** folgen mit Etappe 2 (Scannen); dann Prüfung „cacht nie API-Antworten“.
 - Diese Prüfung ersetzt keinen externen Penetrationstest. Nach größeren Änderungen wiederholen; bei jeder Änderung an sicherheitskritischen Pfaden einen Abschnitt „Nachprüfung …“ ergänzen.
