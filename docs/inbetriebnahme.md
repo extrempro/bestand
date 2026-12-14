@@ -38,6 +38,13 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 4. Gruppen: eine Admin-Gruppe (`ENTRA_ADMIN_GROUP_ID`) und je Bereich und Rolle eine Gruppe; deren Objekt-IDs in der Verwaltung zuordnen.
 5. `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_ADMIN_GROUP_ID`, `ENTRA_CLIENT_CERT_PATH` in `.env` setzen.
 
+## Terminplan-Schnittstelle
+
+- In `.env` `TERMINPLAN_URL` setzen (nur https) und, falls nötig, `TERMINPLAN_TOKEN` (wird als `Authorization: Bearer …` gesendet). Beides bekommt nur der Worker. Leer = kein Abruf.
+- Danach in der App unter **Verwaltung › Terminplan** die Feldzuordnung eintragen: Weg zur Liste der Projekte (z. B. `data.items`, leer = ganze Antwort), Felder für Kennung, Titel, Untertitel, Kategorie, Weg zur Liste der Termine im Projekt und deren Felder, Format von Beginn und Ende. Personennamen nie zuordnen.
+- Nach dem Speichern holt der Worker innerhalb einer Minute; die Seite zeigt das Ergebnis mit Grund („Liste der Projekte nicht gefunden“, „weniger als die Hälfte“ …).
+- Die Feldzuordnung gehört nicht ins Repository (öffentlich). Sie liegt in der Datenbank und ist mit der Sicherung gesichert.
+
 ## Updates
 
 `BESTAND_VERSION` in `.env` anheben, `docker compose pull && docker compose up -d`. Migrationen laufen beim Start.

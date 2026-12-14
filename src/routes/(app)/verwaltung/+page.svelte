@@ -19,6 +19,12 @@
 		</a>
 	</li>
 	<li>
+		<a class="karte" href={resolve('/(app)/verwaltung/terminplan')}>
+			<strong>Terminplan</strong>
+			<span class="hilfe">Abrufe und Feldzuordnung der Terminplan-Schnittstelle</span>
+		</a>
+	</li>
+	<li>
 		<a class="karte" href={resolve('/(app)/verwaltung/protokoll')}>
 			<strong>Protokoll</strong>
 			<span class="hilfe">Anmeldungen und Änderungen an Rechten</span>

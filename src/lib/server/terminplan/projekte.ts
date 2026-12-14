@@ -1,0 +1,225 @@
+/**
+ * Projekte (Spec Kap. 6.5): lesen für jede Person mit einer Rolle; Projekte von
+ * Hand anlegen, ändern und mit einem gelieferten Projekt zusammenführen nur die
+ * Bereichsverwaltung (eines beliebigen Bereichs). Alles über scoped() (RLS).
+ */
+import { and, asc, desc, eq, gte, isNull, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { cleanLabel, searchKey } from '../../lager.ts';
+import { audit } from '../audit.ts';
+import { scoped } from '../db/index.ts';
+import { projects, scheduleEvents } from '../db/schema.ts';
+import { isUuid, type Errors, type Result, type Who } from '../lager.ts';
+
+/** Suche: Groß-/Kleinschreibung egal, ohne Platzhalter der Datenbank. */
+function likeTerm(q: string): string {
+	return `%${cleanLabel(q, 60).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
+
+export async function listProjects(
+	personId: string,
+	opts: { q?: string; ended?: boolean; limit?: number }
+) {
+	return scoped(personId, (tx) =>
+		tx
+			.select({
+				id: projects.id,
+				title: projects.title,
+				subtitle: projects.subtitle,
+				category: projects.category,
+				source: projects.source,
+				ended: projects.ended,
+				next: sql<Date | null>`(select min(e.starts_at) from schedule_event e where e.project_id = ${projects.id} and e.starts_at >= now())`
+			})
+			.from(projects)
+			.where(
+				and(
+					isNull(projects.mergedIntoId),
+					opts.ended ? undefined : eq(projects.ended, false),
+					opts.q
+						? sql`(${projects.title} ilike ${likeTerm(opts.q)} or ${projects.subtitle} ilike ${likeTerm(opts.q)})`
+						: undefined
+				)
+			)
+			.orderBy(asc(projects.ended), asc(projects.title))
+			.limit(opts.limit ?? 300)
+	);
+}
+
+export async function getProject(personId: string, id: string) {
+	if (!isUuid(id)) return null;
+	return scoped(personId, async (tx) => {
+		const target = alias(projects, 'target');
+		const [p] = await tx
+			.select({
+				id: projects.id,
+				title: projects.title,
+				subtitle: projects.subtitle,
+				category: projects.category,
+				source: projects.source,
+				ended: projects.ended,
+				lastSeenAt: projects.lastSeenAt,
+				mergedIntoId: projects.mergedIntoId,
+				mergedIntoTitle: target.title
+			})
+			.from(projects)
+			.leftJoin(target, eq(target.id, projects.mergedIntoId))
+			.where(eq(projects.id, id));
+		if (!p) return null;
+		const upcoming = await tx
+			.select({
+				id: scheduleEvents.id,
+				start: scheduleEvents.startsAt,
+				end: scheduleEvents.endsAt,
+				location: scheduleEvents.location,
+				kind: scheduleEvents.kind
+			})
+			.from(scheduleEvents)
+			.where(and(eq(scheduleEvents.projectId, id), gte(scheduleEvents.startsAt, sql`now()`)))
+			.orderBy(asc(scheduleEvents.startsAt))
+			.limit(100);
+		const [{ past, last }] = await tx
+			.select({
+				past: sql<number>`count(*)::int`,
+				last: sql<Date | null>`max(${scheduleEvents.startsAt})`
+			})
+			.from(scheduleEvents)
+			.where(and(eq(scheduleEvents.projectId, id), sql`${scheduleEvents.startsAt} < now()`));
+		return { project: p, upcoming, past, last };
+	});
+}
+
+interface ProjectInput {
+	title: string;
+	subtitle: string;
+	category: string;
+}
+
+function checkInput(input: ProjectInput): {
+	errors: Errors;
+	values?: { title: string; subtitle: string | null; category: string | null };
+} {
+	const title = cleanLabel(input.title, 121);
+	const errors: Errors = {};
+	const len = Array.from(title).length;
+	if (len < 2 || len > 120) errors.title = 'Bitte 2 bis 120 Zeichen.';
+	if (!searchKey(title)) errors.title = 'Bitte einen Titel mit Buchstaben oder Ziffern.';
+	if (Object.keys(errors).length) return { errors };
+	return {
+		errors,
+		values: {
+			title,
+			subtitle: cleanLabel(input.subtitle, 160) || null,
+			category: cleanLabel(input.category, 60) || null
+		}
+	};
+}
+
+export async function createManualProject(
+	who: Who,
+	input: ProjectInput
+): Promise<Result<{ id: string }>> {
+	const c = checkInput(input);
+	if (!c.values) return { ok: false, errors: c.errors };
+	const [row] = await scoped(who.personId, (tx) =>
+		tx
+			.insert(projects)
+			.values({ source: 'manual', ...c.values! })
+			.returning({ id: projects.id })
+	);
+	await audit({
+		category: 'admin',
+		action: 'project.created',
+		actorId: who.personId,
+		entityType: 'project',
+		entityId: row.id,
+		details: { title: c.values.title },
+		ip: who.ip
+	});
+	return { ok: true, id: row.id };
+}
+
+export async function updateManualProject(
+	who: Who,
+	id: string,
+	input: ProjectInput & { ended: boolean }
+): Promise<Result> {
+	if (!isUuid(id)) return { ok: false, errors: { title: 'Projekt nicht gefunden.' } };
+	const c = checkInput(input);
+	if (!c.values) return { ok: false, errors: c.errors };
+	const rows = await scoped(who.personId, (tx) =>
+		tx
+			.update(projects)
+			.set({ ...c.values!, ended: input.ended, updatedAt: sql`now()` })
+			.where(and(eq(projects.id, id), eq(projects.source, 'manual'), isNull(projects.mergedIntoId)))
+			.returning({ id: projects.id })
+	);
+	if (!rows.length)
+		return { ok: false, errors: { title: 'Projekt nicht gefunden oder nicht änderbar.' } };
+	await audit({
+		category: 'admin',
+		action: 'project.changed',
+		actorId: who.personId,
+		entityType: 'project',
+		entityId: id,
+		details: { title: c.values.title, ended: input.ended },
+		ip: who.ip
+	});
+	return { ok: true };
+}
+
+/** Gelieferte Projekte als Ziel einer Zusammenführung. */
+export function mergeTargets(personId: string, q: string) {
+	return scoped(personId, (tx) =>
+		tx
+			.select({
+				id: projects.id,
+				title: projects.title,
+				subtitle: projects.subtitle,
+				ended: projects.ended
+			})
+			.from(projects)
+			.where(
+				and(
+					eq(projects.source, 'import'),
+					q ? sql`${projects.title} ilike ${likeTerm(q)}` : undefined
+				)
+			)
+			.orderBy(asc(projects.ended), desc(projects.lastSeenAt), asc(projects.title))
+			.limit(50)
+	);
+}
+
+/**
+ * Projekt von Hand mit einem gelieferten zusammenführen: es verschwindet aus den
+ * Listen und verweist auf das gelieferte. Zuordnungen von Teilen (ab Etappe 2)
+ * werden dann mit umgestellt.
+ */
+export async function mergeProject(who: Who, id: string, targetId: string): Promise<Result> {
+	if (!isUuid(id) || !isUuid(targetId))
+		return { ok: false, errors: { target: 'Projekt nicht gefunden.' } };
+	const res = await scoped(who.personId, async (tx) => {
+		const [target] = await tx
+			.select({ id: projects.id })
+			.from(projects)
+			.where(and(eq(projects.id, targetId), eq(projects.source, 'import')));
+		if (!target) return 'Bitte ein Projekt aus dem Terminplan wählen.';
+		const rows = await tx
+			.update(projects)
+			.set({ mergedIntoId: targetId, updatedAt: sql`now()` })
+			.where(and(eq(projects.id, id), eq(projects.source, 'manual'), isNull(projects.mergedIntoId)))
+			.returning({ id: projects.id });
+		return rows.length ? null : 'Projekt nicht gefunden oder schon zusammengeführt.';
+	});
+	if (res) return { ok: false, errors: { target: res } };
+	await audit({
+		category: 'admin',
+		action: 'project.merged',
+		actorId: who.personId,
+		entityType: 'project',
+		entityId: id,
+		details: { into: targetId },
+		ip: who.ip
+	});
+	return { ok: true };
+}

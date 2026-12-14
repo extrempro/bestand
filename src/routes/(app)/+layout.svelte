@@ -27,6 +27,10 @@
 				liste.push({ href: es, label: 'Einstellungen', aktiv: p.startsWith(es) });
 			}
 		}
+		if (data.areas.length > 0) {
+			const pr = resolve('/(app)/projekte');
+			liste.push({ href: pr, label: 'Projekte', aktiv: p.startsWith(pr) });
+		}
 		if (data.systemAdmin) {
 			liste.push({
 				href: resolve('/(app)/verwaltung'),

@@ -126,18 +126,17 @@ export function searchKey(input: string): string {
  * Leerraum zusammenfassen. Verhindert Bezeichnungen, die anders aussehen als sie sind.
  */
 export function cleanLabel(v: string, max = 200): string {
-	return (
-		v
-			.normalize('NFKC')
-			.replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Zl}\p{Zp}]/gu, ' ')
-			// unsichtbare Zeichen anderer Kategorien (Füllzeichen, leeres Braille, CGJ …)
-			.replace(/[\p{Default_Ignorable_Code_Point}\u115F\u1160\u3164\uFFA0\u2800]/gu, '')
-			// kombinierende Zeichen ohne Grundzeichen
-			.replace(/(^|\s)\p{M}+/gu, '$1')
-			.replace(/\s+/g, ' ')
-			.trim()
-			.slice(0, max)
-	);
+	const t = v
+		.normalize('NFKC')
+		.replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Zl}\p{Zp}]/gu, ' ')
+		// unsichtbare Zeichen anderer Kategorien (Füllzeichen, leeres Braille, CGJ …)
+		.replace(/[\p{Default_Ignorable_Code_Point}\u115F\u1160\u3164\uFFA0\u2800]/gu, '')
+		// kombinierende Zeichen ohne Grundzeichen
+		.replace(/(^|\s)\p{M}+/gu, '$1')
+		.replace(/\s+/g, ' ')
+		.trim();
+	// nach Zeichen kürzen, nicht nach UTF-16-Einheiten (kein halbes Emoji)
+	return t.length <= max ? t : Array.from(t).slice(0, max).join('');
 }
 
 /** Eingabe für Platz oder Träger prüfen: Länge und Zeichen (Scan-Eingaben sind Nutzereingaben). */

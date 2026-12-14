@@ -57,6 +57,12 @@ services:
     restart: unless-stopped
     environment:
       <<: *app-env
+      # Terminplan-Schnittstelle (nur der Worker ruft sie ab; leer = kein Abruf)
+      TERMINPLAN_URL: ${TERMINPLAN_URL:-}
+      TERMINPLAN_TOKEN: ${TERMINPLAN_TOKEN:-}
+      # Speicher begrenzen (große Antworten der Schnittstelle)
+      NODE_OPTIONS: --max-old-space-size=512
+    mem_limit: 768m
     depends_on:
       app:
         condition: service_healthy

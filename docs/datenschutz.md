@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: Version 0.3.0 · 14.12.2026 (Etappe 1b-2; keine neuen Daten über Personen). Grundlage: [`spec.md`](spec.md), Kapitel 11.
+Stand: Version 0.5.0 · 14.12.2026 (Etappe 1c; keine neuen Daten über Personen, Personennamen aus dem Terminplan werden nicht übernommen). Grundlage: [`spec.md`](spec.md), Kapitel 11.
 
 ## Verarbeitung
 
@@ -13,6 +13,8 @@ Stand: Version 0.3.0 · 14.12.2026 (Etappe 1b-2; keine neuen Daten über Persone
 | Unterschrift bei der Übergabe an Externe (Name + Bild) | Nachweis | Bearbeiten, Bereichsverwaltung | Abschluss der Lieferung + 1 Jahr |
 | Adressbuch externer Empfänger (Ansprechperson, Funktionsadresse) | Versand | Bearbeiten, Bereichsverwaltung | bis Widerruf bzw. 2 Jahre ohne Nutzung |
 | Fotos von Teilen | Erkennen, Schäden, Pflege | Rollen des Bereichs | mit dem Teil |
+| Projekte und Termine aus dem Terminplan (ohne Personennamen: Leitung und Besetzung werden nicht übernommen) | Zuordnung, Reservierung | alle Rollen | solange das Projekt besteht |
+| Wer ein Projekt von Hand angelegt, geändert oder zusammengeführt hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
 
 ## Maßnahmen
 

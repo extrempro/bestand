@@ -462,3 +462,87 @@ export const attributeDefs = pgTable(
 		)
 	]
 );
+
+export const projectSourceEnum = pgEnum('project_source', ['import', 'manual']);
+
+/**
+ * Projekte (Spec Kap. 6.5): aus der Terminplan-Schnittstelle oder von Hand
+ * angelegt, für alle Bereiche gemeinsam. Nicht mehr gelieferte Projekte bleiben
+ * (beendet). Ein Projekt von Hand kann mit einem gelieferten zusammengeführt
+ * werden (`mergedIntoId`).
+ */
+export const projects = pgTable(
+	'project',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		source: projectSourceEnum('source').notNull(),
+		/** Kennung in der Schnittstelle (nur bei source = import) */
+		externalKey: text('external_key'),
+		title: text('title').notNull(),
+		subtitle: text('subtitle'),
+		category: text('category'),
+		ended: boolean('ended').notNull().default(false),
+		mergedIntoId: uuid('merged_into_id'),
+		lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+		createdAt: createdAt(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		uniqueIndex('project_external_key').on(t.externalKey),
+		foreignKey({
+			name: 'project_merged_fk',
+			columns: [t.mergedIntoId],
+			foreignColumns: [t.id]
+		}),
+		check('project_source_key', sql`(${t.source} = 'import') = (${t.externalKey} is not null)`),
+		check('project_title_len', sql`char_length(${t.title}) between 1 and 120`),
+		check('project_merge_manual', sql`${t.mergedIntoId} is null or ${t.source} = 'manual'`)
+	]
+);
+
+/** Termine eines Projekts aus der Schnittstelle (nur lesen). */
+export const scheduleEvents = pgTable(
+	'schedule_event',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		projectId: uuid('project_id')
+			.notNull()
+			.references(() => projects.id, { onDelete: 'cascade' }),
+		externalKey: text('external_key').notNull(),
+		startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+		endsAt: timestamp('ends_at', { withTimezone: true }),
+		location: text('location'),
+		kind: text('kind')
+	},
+	(t) => [
+		uniqueIndex('schedule_event_key').on(t.projectId, t.externalKey),
+		index('schedule_event_start_idx').on(t.startsAt)
+	]
+);
+
+/** Einstellungen der Anwendung (z. B. Feldzuordnung der Schnittstelle); nur Besitzer-Verbindung. */
+export const appSettings = pgTable('app_setting', {
+	key: text('key').primaryKey(),
+	value: jsonb('value').notNull(),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+	updatedBy: uuid('updated_by')
+});
+
+/** Abrufe der Schnittstelle (Stand für die Verwaltung). */
+export const importRuns = pgTable(
+	'import_run',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+		finishedAt: timestamp('finished_at', { withTimezone: true }),
+		ok: boolean('ok').notNull().default(false),
+		/** Übernommen (nur wenn ok) */
+		applied: boolean('applied').notNull().default(false),
+		projects: integer('projects'),
+		events: integer('events'),
+		skippedProjects: integer('skipped_projects'),
+		skippedEvents: integer('skipped_events'),
+		reason: text('reason')
+	},
+	(t) => [index('import_run_started_idx').on(t.startedAt)]
+);
