@@ -1,0 +1,209 @@
+/*
+ * Grundlage Gestaltung (docs/design.md, Baukasten): alle Werte über Tokens,
+ * hell und dunkel. Markenfarbe neutral; die eigene Farbe kommt über die
+ * Bereichseinstellungen bzw. die Inbetriebnahme, nicht über das Repository.
+ */
+:root {
+	--marke-hell: #1f5f8b;
+	--marke-dunkel: #8cc4ec;
+
+	--grau-0: #ffffff;
+	--grau-50: #f5f7fa;
+	--grau-100: #e9edf2;
+	--grau-300: #c3ccd6;
+	--grau-600: #5a6675;
+	--grau-800: #26303b;
+	--grau-900: #151b22;
+
+	--ok: #1b7a3d;
+	--fehler: #b42318;
+	--warnung: #8a5a00;
+
+	--schrift: 'Inter Variable', system-ui, sans-serif;
+	--text-s: 0.875rem;
+	--text-m: 1rem;
+	--text-l: 1.25rem;
+	--text-h1: 1.75rem;
+
+	--abstand-1: 4px;
+	--abstand-2: 8px;
+	--abstand-3: 12px;
+	--abstand-4: 16px;
+	--abstand-6: 24px;
+	--abstand-8: 32px;
+
+	--rund-knopf: 8px;
+	--rund-karte: 12px;
+	--ziel: 44px;
+	--ziel-scan: 56px;
+
+	color-scheme: light;
+	--bg: var(--grau-50);
+	--flaeche: var(--grau-0);
+	--linie: var(--grau-300);
+	--text: var(--grau-900);
+	--text-leise: var(--grau-600);
+	--akzent: var(--marke-hell);
+	--auf-akzent: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		color-scheme: dark;
+		--bg: var(--grau-900);
+		--flaeche: var(--grau-800);
+		--linie: #445161;
+		--text: #eef2f6;
+		--text-leise: #b3bfcc;
+		--akzent: var(--marke-dunkel);
+		--auf-akzent: var(--grau-900);
+		--ok: #6fd08f;
+		--fehler: #ff9b8f;
+		--warnung: #f2c063;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	font-family: var(--schrift);
+	font-size: 100%;
+	line-height: 1.5;
+	background: var(--bg);
+	color: var(--text);
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	min-height: 100dvh;
+}
+
+h1 {
+	font-size: var(--text-h1);
+	line-height: 1.25;
+	margin: 0 0 var(--abstand-4);
+}
+
+h2 {
+	font-size: var(--text-l);
+	margin: var(--abstand-6) 0 var(--abstand-3);
+}
+
+a {
+	color: var(--akzent);
+}
+
+:focus-visible {
+	outline: 3px solid var(--akzent);
+	outline-offset: 2px;
+}
+
+.knopf {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--abstand-2);
+	min-height: var(--ziel);
+	min-width: var(--ziel);
+	padding: 0 var(--abstand-4);
+	border-radius: var(--rund-knopf);
+	border: 1px solid var(--linie);
+	background: var(--flaeche);
+	color: var(--text);
+	font: inherit;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.knopf.haupt {
+	background: var(--akzent);
+	border-color: var(--akzent);
+	color: var(--auf-akzent);
+}
+
+.karte {
+	background: var(--flaeche);
+	border: 1px solid var(--linie);
+	border-radius: var(--rund-karte);
+	padding: var(--abstand-4);
+}
+
+.feld {
+	display: grid;
+	gap: var(--abstand-1);
+	margin-bottom: var(--abstand-4);
+}
+
+.feld label {
+	font-weight: 600;
+}
+
+.feld input,
+.feld select {
+	min-height: var(--ziel);
+	padding: 0 var(--abstand-3);
+	border: 1px solid var(--grau-600);
+	border-radius: var(--rund-knopf);
+	background: var(--flaeche);
+	color: var(--text);
+	font: inherit;
+}
+
+.hilfe {
+	color: var(--text-leise);
+	font-size: var(--text-s);
+	margin: 0;
+}
+
+.meldung {
+	border-radius: var(--rund-knopf);
+	padding: var(--abstand-3) var(--abstand-4);
+	border: 1px solid currentColor;
+	margin-bottom: var(--abstand-4);
+}
+
+.meldung.fehler {
+	color: var(--fehler);
+}
+
+.meldung.ok {
+	color: var(--ok);
+}
+
+.unsichtbar {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+table {
+	border-collapse: collapse;
+	width: 100%;
+}
+
+th,
+td {
+	text-align: left;
+	padding: var(--abstand-2) var(--abstand-3);
+	border-bottom: 1px solid var(--linie);
+	vertical-align: top;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		animation: none !important;
+		transition: none !important;
+	}
+}

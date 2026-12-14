@@ -1,0 +1,68 @@
+import { redirect } from '@sveltejs/kit';
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { loadPrincipal } from '#lib/server/auth/access.ts';
+import { deleteSessionCookie, SESSION_COOKIE, validateSession } from '#lib/server/auth/session.ts';
+import { isAsset, isPublic } from '#lib/server/public-paths.ts';
+
+/** Beim Start ausstehende Migrationen einspielen (abschaltbar mit MIGRATE_ON_START=false). */
+export const init: ServerInit = async () => {
+	if (!process.env.ENCRYPTION_KEY) {
+		console.warn('ENCRYPTION_KEY fehlt: Der Notfallzugang kann nicht genutzt werden.');
+	}
+	if (process.env.MIGRATE_ON_START === 'false') return;
+	const { runMigrations } = await import('#lib/server/db/migrate.ts');
+	await runMigrations();
+};
+
+/**
+ * Sicherheits-Header für jede Antwort. Die Content Security Policy setzt
+ * SvelteKit selbst (vite.config.ts). Kamera nur für die eigene Herkunft
+ * (Scannen, Fotos ab Etappe 2).
+ */
+const securityHeaders: Record<string, string> = {
+	'X-Content-Type-Options': 'nosniff',
+	'Referrer-Policy': 'strict-origin-when-cross-origin',
+	'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
+	'Cross-Origin-Opener-Policy': 'same-origin',
+	'Cross-Origin-Resource-Policy': 'same-origin',
+	'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+	'X-Frame-Options': 'DENY'
+};
+
+export const handle: Handle = async ({ event, resolve }) => {
+	event.locals.person = null;
+	event.locals.session = null;
+	event.locals.principal = null;
+
+	const token = event.cookies.get(SESSION_COOKIE);
+	if (token) {
+		const session = await validateSession(token);
+		if (session) {
+			event.locals.person = session.person;
+			event.locals.session = { id: session.id, authMethod: session.authMethod };
+			event.locals.principal = await loadPrincipal(session.person.id, session.person.systemAdmin);
+		} else {
+			deleteSessionCookie(event.cookies);
+		}
+	}
+
+	const { pathname, search } = event.url;
+	if (!event.locals.person && !isPublic(pathname) && !isAsset(pathname)) {
+		// Formulare und Abrufe ohne Sitzung: 401 statt Weiterleitung
+		const lesend = event.request.method === 'GET' || event.request.method === 'HEAD';
+		if (!lesend || event.request.headers.get('accept')?.includes('json')) {
+			return new Response('Bitte melde dich an.', { status: 401, headers: securityHeaders });
+		}
+		redirect(303, `/anmelden?ziel=${encodeURIComponent(pathname + search)}`);
+	}
+
+	const response = await resolve(event);
+	for (const [name, value] of Object.entries(securityHeaders)) {
+		response.headers.set(name, value);
+	}
+	// Angemeldete Seiten nie in gemeinsamen Caches ablegen
+	if (event.locals.person && !isAsset(pathname)) {
+		response.headers.set('Cache-Control', 'private, no-store');
+	}
+	return response;
+};

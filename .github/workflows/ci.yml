@@ -1,0 +1,166 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '43 5 * * *' # täglich: neu bekannte Sicherheitslücken auffallen lassen
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      # Für die Datenbanktests (*.db.test.ts, u. a. Row Level Security)
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: bestand
+          POSTGRES_PASSWORD: ci-nur-zum-testen
+          POSTGRES_DB: bestand_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bestand -d bestand_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - name: Abhängigkeiten installieren
+        run: npm ci
+      - name: Typen prüfen
+        run: npm run check
+      - name: Lint
+        run: npm run lint
+      - name: Formatierung prüfen
+        run: npm run format:check
+      - name: Tests
+        run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://bestand:ci-nur-zum-testen@localhost:5432/bestand_test
+          APP_DATABASE_PASSWORD: ci-app-nur-zum-testen
+      - name: Migrationen passen zum Schema
+        run: |
+          DATABASE_URL=postgres://x@localhost/x npx drizzle-kit generate --name pruefung
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "::error::Schema und Migrationen weichen ab (npm run db:generate)"; git status --porcelain drizzle; exit 1
+          fi
+      - name: Bauen
+        run: npm run build
+      - name: Abhängigkeiten auf bekannte Sicherheitslücken prüfen
+        run: npm audit --audit-level=high
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Skripte prüfen (ShellCheck)
+        run: shellcheck scripts/*.sh e2e/*.sh
+      # Rauchtest mit der echten docker-compose.yml: healthy, Port nur auf APP_BIND,
+      # kein root, schreibgeschützt, Sicherheits-Header, Worker läuft
+      - name: Container-Rauchtest
+        run: bash scripts/ci-container.sh
+      # Bekannte Lücken im gebauten Image (Basis-Image und node_modules); Action und
+      # Trivy fest auf geprüfte Versionen (Lieferketten-Angriff März 2026, CVE-2026-33634).
+      - name: Image auf Sicherheitslücken prüfen (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: image
+          image-ref: ghcr.io/extrempro/bestand:latest
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+        env:
+          TRIVY_IMAGE_SRC: docker
+
+  # Pflichtdokumente und Version
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Pflichtdokumente vorhanden und nicht leer
+        run: |
+          fehlt=0
+          for f in README.md LICENSE SECURITY.md CHANGELOG.md .env.example CLAUDE.md CONTRIBUTING.md \
+            .github/pull_request_template.md .github/sicherheitskritisch.txt \
+            docs/spec.md docs/sicherheit.md docs/barrierefreiheit.md docs/datenschutz.md \
+            docs/inbetriebnahme.md docs/entscheidungen.md docs/design.md; do
+            if [ ! -s "$f" ]; then echo "::error file=$f::fehlt oder ist leer"; fehlt=1; fi
+          done
+          exit $fehlt
+      - name: Version in package.json, package-lock.json, CHANGELOG.md und .env.example gleich
+        run: |
+          V=$(node -p "require('./package.json').version")
+          L=$(node -p "require('./package-lock.json').version")
+          L2=$(node -p "require('./package-lock.json').packages[''].version")
+          E=$(sed -n 's/^BESTAND_VERSION=//p' .env.example)
+          echo "package.json $V, package-lock.json $L/$L2, .env.example $E"
+          [ "$L" = "$V" ] && [ "$L2" = "$V" ] || { echo "::error file=package-lock.json::Version $L/$L2 statt $V"; exit 1; }
+          [ "$E" = "$V" ] || { echo "::error file=.env.example::BESTAND_VERSION=$E statt $V"; exit 1; }
+          grep -Eq "^## \[${V//./\\.}\] – [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md \
+            || { echo "::error file=CHANGELOG.md::Eintrag „## [$V] – JJJJ-MM-TT“ fehlt"; exit 1; }
+
+  # Ändert ein Pull Request sicherheitskritische Pfade (.github/sicherheitskritisch.txt),
+  # muss er docs/sicherheit.md ergänzen. Als Pflichtprüfung im Ruleset eintragen.
+  sicherheitskritisch:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Nachprüfung bei sicherheitskritischen Änderungen
+        env:
+          BASIS: ${{ github.event.pull_request.base.sha }}
+        run: bash scripts/sicherheitskritisch.sh "$BASIS"
+
+  # Browser-Tests gegen das gebaute Image mit Testdaten: Seiten in vier Geräteprofilen
+  # (PC, Tablet, Handy, Handscanner 360 × 640), hell und dunkel, mit axe (WCAG 2.2 AA)
+  # und ohne waagerechtes Scrollen; Rechte, Bereichstrennung, Notfallzugang, Verwaltung.
+  e2e:
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - name: Abhängigkeiten der Browser-Tests
+        working-directory: e2e
+        run: npm ci
+      - name: Typen der Browser-Tests prüfen
+        working-directory: e2e
+        run: npx tsc -p .
+      - name: Chromium installieren
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+      - name: Anwendung mit Testdaten starten
+        run: bash e2e/start.sh
+      - name: Browser-Tests
+        working-directory: e2e
+        run: npx playwright test
+      - name: Logs der Anwendung
+        if: ${{ failure() }}
+        run: bash e2e/start.sh logs
+      - name: Berichte hochladen
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-berichte
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Aufräumen
+        if: ${{ always() }}
+        run: bash e2e/start.sh stop

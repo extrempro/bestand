@@ -1,0 +1,80 @@
+# Sicherheitsprüfungen bei jedem Pull Request, auf main und wöchentlich (Montag 05:07 UTC):
+# statische Analyse mit Semgrep (OWASP Top 10, XSS, TypeScript, Dockerfile),
+# Secrets im ganzen Git-Verlauf (Betterleaks), Abhängigkeiten, Konfiguration und
+# Secrets im Repo (Trivy). Die gebauten Images prüft Trivy im CI-Workflow.
+#
+# Werkzeuge sind auf Versionen festgelegt (Betterleaks zusätzlich per Prüfsumme):
+# Im März 2026 wurden unter bekannten Tags manipulierte Trivy-Versionen verteilt
+# (CVE-2026-33634). Update nur nach Prüfung des neuen Releases.
+name: Sicherheit
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    name: Semgrep (statische Analyse, XSS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Semgrep installieren
+        run: pip install semgrep==1.186.0
+      - name: Semgrep
+        run: >
+          semgrep scan
+          --config p/owasp-top-ten
+          --config p/xss
+          --config p/typescript
+          --config p/dockerfile
+          --exclude e2e --exclude drizzle
+          --metrics=off
+          --error
+
+  betterleaks:
+    name: Betterleaks (Secrets im Git-Verlauf)
+    runs-on: ubuntu-latest
+    env:
+      # Release 1.10.1 vom 06.11.2026, Prüfsumme aus checksums.txt des Releases
+      BETTERLEAKS_VERSION: 1.10.1
+      BETTERLEAKS_SHA256: c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Betterleaks installieren
+        run: |
+          curl -fsSL -o betterleaks.tar.gz \
+            "https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${BETTERLEAKS_SHA256}  betterleaks.tar.gz" | sha256sum -c -
+          tar -xzf betterleaks.tar.gz -C "$RUNNER_TEMP" betterleaks
+          rm betterleaks.tar.gz
+      - name: Betterleaks
+        run: '"$RUNNER_TEMP/betterleaks" git --redact --no-banner --config .betterleaks.toml .'
+
+  trivy:
+    name: Trivy (Abhängigkeiten, Konfiguration, Secrets)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Action per Commit festgelegt (siehe Kopf), Trivy auf geprüfte Version
+      - name: Trivy Dateisystem-Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'

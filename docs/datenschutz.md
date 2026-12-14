@@ -1,12 +1,14 @@
 # Datenschutz
 
-Stand: Version 0.1.0 · Planung. Grundlage: [`spec.md`](spec.md), Kapitel 11.
+Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a). Grundlage: [`spec.md`](spec.md), Kapitel 11.
 
 ## Verarbeitung
 
 | Daten | Zweck | Wer sieht es | Frist (Standard) |
 |---|---|---|---|
-| Name und Konto der Angemeldeten (aus Entra ID) | Anmeldung, Rechte | System-Admins | solange das Konto aktiv ist |
+| Name, Mail, Entra-Objekt-ID, Rollen je Bereich, letzte Anmeldung | Anmeldung, Rechte | System-Admins (Protokoll), die Person selbst | solange das Konto aktiv ist |
+| Sitzungen (Hash des Tokens, Browserkennung, IP gekürzt auf /24 bzw. /48) | Sicherheit | niemand in der App | bis Ablauf bzw. Inaktivität, danach gelöscht (Worker, täglich) |
+| Protokoll (Anmeldungen, Fehlversuche, Änderungen an Rechten, IP gekürzt) | Sicherheit, Nachvollziehbarkeit | System-Admins | 365 Tage, danach gelöscht (Worker, täglich) |
 | Wer hat was gebucht, gepackt, beantwortet | Nachvollziehbarkeit | Rollen des Bereichs | Personenbezug nach 2 Geschäftsjahren entfernen |
 | Unterschrift bei der Übergabe an Externe (Name + Bild) | Nachweis | Bearbeiten, Bereichsverwaltung | Abschluss der Lieferung + 1 Jahr |
 | Adressbuch externer Empfänger (Ansprechperson, Funktionsadresse) | Versand | Bearbeiten, Bereichsverwaltung | bis Widerruf bzw. 2 Jahre ohne Nutzung |
@@ -22,4 +24,5 @@ Stand: Version 0.1.0 · Planung. Grundlage: [`spec.md`](spec.md), Kapitel 11.
 ## Offen
 
 - Abstimmung mit der Mitbestimmung (Buchungsverlauf, Unterschrift, ggf. Anmeldung an geteilten Geräten).
-- Löschkonzept technisch umsetzen (Aufräumauftrag im Worker).
+- Löschkonzept für die fachlichen Daten (Buchungsverlauf, Unterschriften, Adressbuch) mit den jeweiligen Etappen umsetzen; Sitzungen und Protokoll räumt der Worker seit Etappe 1a auf.
+- Personen, die Entra entfernt oder sperrt, bleiben bis zum Abgleich (spätere Etappe) als Datensatz stehen; anmelden können sie sich nicht mehr.

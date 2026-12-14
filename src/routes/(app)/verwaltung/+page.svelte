@@ -1,0 +1,43 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+</script>
+
+<svelte:head><title>Verwaltung · Bestand</title></svelte:head>
+
+<h1>Verwaltung</h1>
+<ul class="liste">
+	<li>
+		<a class="karte" href={resolve('/(app)/verwaltung/bereiche')}>
+			<strong>Bereiche</strong>
+			<span class="hilfe">Bereiche anlegen</span>
+		</a>
+	</li>
+	<li>
+		<a class="karte" href={resolve('/(app)/verwaltung/rollen')}>
+			<strong>Rollen</strong>
+			<span class="hilfe">Welche Entra-Gruppe in welchem Bereich welche Rolle hat</span>
+		</a>
+	</li>
+	<li>
+		<a class="karte" href={resolve('/(app)/verwaltung/protokoll')}>
+			<strong>Protokoll</strong>
+			<span class="hilfe">Anmeldungen und Änderungen an Rechten</span>
+		</a>
+	</li>
+</ul>
+
+<style>
+	.liste {
+		list-style: none;
+		padding: 0;
+		display: grid;
+		gap: var(--abstand-3);
+		max-width: 40rem;
+	}
+	.liste a {
+		display: grid;
+		gap: var(--abstand-1);
+		color: var(--text);
+		text-decoration: none;
+	}
+</style>
