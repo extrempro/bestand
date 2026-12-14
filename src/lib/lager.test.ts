@@ -9,9 +9,9 @@ import {
 } from './lager.ts';
 
 const reihe: NumberScheme = {
-	rows: 18,
-	levels: 4,
-	places: 8,
+	rows: 12,
+	levels: 3,
+	places: 6,
 	steps: [
 		{ part: 'row', style: 'number', digits: 2 },
 		{ part: 'level', style: 'letter', digits: 1 },
@@ -25,10 +25,10 @@ const reihe: NumberScheme = {
 describe('Nummernschema aus Bausteinen', () => {
 	it('Reihe Ebene Platz mit Leerzeichen, unterste Ebene A', () => {
 		expect(slotLabel(reihe, 7, 2, 3)).toBe('07 B 03');
-		expect(slotLabel(reihe, 18, 4, 8)).toBe('18 D 08');
+		expect(slotLabel(reihe, 12, 3, 6)).toBe('12 C 06');
 	});
 	it('Ebene von oben gezählt', () => {
-		expect(slotLabel({ ...reihe, levelFromBottom: false }, 7, 4, 3)).toBe('07 A 03');
+		expect(slotLabel({ ...reihe, levelFromBottom: false }, 7, 3, 3)).toBe('07 A 03');
 	});
 	it('Zahl und Buchstabe ohne Trennzeichen (z. B. „2B“)', () => {
 		const s: NumberScheme = {

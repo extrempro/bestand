@@ -18,9 +18,9 @@ const P = {
 const who = (personId: string) => ({ personId, ip: '192.0.2.1' });
 
 const reihe: NumberScheme = {
-	rows: 18,
-	levels: 4,
-	places: 8,
+	rows: 12,
+	levels: 3,
+	places: 6,
 	steps: [
 		{ part: 'row', style: 'number', digits: 2 },
 		{ part: 'level', style: 'letter', digits: 1 },
@@ -84,9 +84,9 @@ describe.skipIf(!url)('Lagermodell', () => {
 		expect(r.ok).toBe(true);
 		blockId = (r as { id: string }).id;
 		const s = await L.getStorage(P.leserA, A, blockId);
-		expect(s?.slots).toHaveLength(576);
+		expect(s?.slots).toHaveLength(216);
 		expect(s?.slots[0]).toMatchObject({ label: '01 A 01', kind: 'mixed', capacity: 2 });
-		expect(s?.slots.find((x) => x.label === '18 D 08')?.kind).toBe('carrier');
+		expect(s?.slots.find((x) => x.label === '12 C 06')?.kind).toBe('carrier');
 	});
 
 	it('doppelte Bezeichnungen im Bereich werden abgelehnt, im anderen Bereich nicht', async () => {
@@ -407,11 +407,11 @@ describe.skipIf(!url)('Lagermodell', () => {
 		expect(await L.setReady(who(P.transportA), A, c.id, true)).toBe(true);
 		const { total, summaries } = await L.listStorage(P.leserA, A);
 		const block = summaries.find((x) => x.id === blockId)!;
-		expect(block.slots).toBe(576);
-		expect(block.levels.map((l) => l.level)).toEqual([4, 3, 2, 1]);
+		expect(block.slots).toBe(216);
+		expect(block.levels.map((l) => l.level)).toEqual([3, 2, 1]);
 		expect(total.locked).toBe(2);
 		expect(total.parts).toBe(4);
-		expect(total.total).toBe(576 * 2 + 4 + 2);
+		expect(total.total).toBe(216 * 2 + 4 + 2);
 		const stats = await L.carrierStats(P.leserA, A);
 		expect(stats.find((t) => t.name === 'Wagen groß')).toMatchObject({ total: 10, ready: 1 });
 		expect(stats.find((t) => t.name === 'Sondermaß')!.fits).toBeGreaterThan(0);
