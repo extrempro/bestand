@@ -133,7 +133,7 @@ Neu: PDF-Etiketten für Fächer und Träger (`src/routes/(app)/bereich/[slug]/et
 | D3 | HEAD erzeugte das ganze PDF und einen Protokolleintrag | Info | behoben: 405 vor dem Erzeugen |
 | D4 | Fremde Seiten konnten per Navigation einen Druck auslösen (Cookie `SameSite=Lax`) | Info | behoben: `Sec-Fetch-Site` muss `same-origin` oder `none` sein, sonst 403 |
 | D5 | Protokoll ohne Angabe, was gedruckt wurde | Info | behoben: Ort bzw. Träger, Reihe oder Suchanfang, Anzahl, Format |
-| D6 | `src/lib/etiketten.ts` (Formatprüfung) fehlt in `.github/sicherheitskritisch.txt` | Info | offen: Änderung der Datei nur auf ausdrücklichen Auftrag |
+| D6 | `src/lib/etiketten.ts` (Formatprüfung) fehlt in `.github/sicherheitskritisch.txt` | Info | behoben: auf Auftrag aufgenommen |
 | D7 | Schwachstellen-Datenbanken für die neuen Abhängigkeiten nicht abgefragt (Prüfer ohne Netz) | Info | eigene Prüfung: `npm audit --omit=dev` ohne Fund; CI (Trivy) prüft bei jedem PR |
 
 ### Ohne Fund geprüft
@@ -190,7 +190,6 @@ Neu: PDF-Etiketten für Fächer und Träger (`src/routes/(app)/bereich/[slug]/et
 - **Update von Abhängigkeiten** (npm) per Workflow wie in den anderen Projekten.
 - **esbuild in drizzle-kit** (nur Entwicklung, mittel laut npm audit): Dependabot-Sicherheitsupdate ignoriert, weil es nur mit einer älteren drizzle-kit-Version ginge. Betrifft nur den Entwicklungsserver von drizzle-kit, nicht die laufende App. Wieder prüfen, sobald drizzle-kit esbuild aktualisiert.
 - **Abgewiesene Zugriffe protokollieren** (S7): 403/404 gezählt und gedrosselt als Sicherheitsereignis, zusammen mit dem Abgleich mit Entra planen.
-- **Etiketten-Modul in `sicherheitskritisch.txt`** (D6): `src/lib/etiketten.ts` aufnehmen (Auftrag nötig).
 - **Etiketten im Worker-Container** erzeugen, sobald es die Dateiablage gibt (Etappe 2).
 - **Verwechselbare Schriftzeichen** (S2): gemischte Schriften in einem Namen (z. B. lateinisch und kyrillisch) werden noch nicht abgelehnt; nur die Bereichsverwaltung kann solche Namen anlegen. Bei Bedarf Prüfung nach UTS #39.
 - **PWA und Service Worker** folgen mit Etappe 2 (Scannen); dann Prüfung „cacht nie API-Antworten“.

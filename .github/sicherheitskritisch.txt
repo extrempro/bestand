@@ -29,6 +29,7 @@ src/lib/server/bereich.ts
 src/lib/server/einstellungen.ts
 src/lib/lager.ts
 src/lib/bereich.ts
+src/lib/etiketten.ts
 src/lib/server/db/*
 drizzle/*
 
