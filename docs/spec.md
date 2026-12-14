@@ -26,8 +26,10 @@ Die Fachbegriffe eines Bereichs (Name, Arten, Merkmale, Ladungsträger, Orte) st
 | Art | Typ eines Teils innerhalb eines Bereichs, mit eigener Größenart |
 | Größenart | wie die Größe einer Art angegeben wird: keine, Konfektionsgröße mit Maßen, Kopfumfang in cm, Schuhgröße |
 | Merkmal | einstellbare Eigenschaft je Bereich (Auswahl, Zahl, Text, Farbe, Maß, Ja/Nein) |
-| Lagerort | Knoten im Ortsbaum: Ort › Regal › Ebene › Fach bzw. Ort › Gang › Stange |
-| Fach | kleinster fester Lagerplatz mit **Fassung** in halben Plätzen und **Art** (Träger, Mengenartikel, gesperrt) |
+| Lagerort | Knoten im Ortsbaum: Ort › Lagerblock › Ebene › Fach bzw. Ort › Fläche › Feld bzw. Ort › Gang › Stange |
+| Lagerblock | Raster aus festen Fächern (Reihen × Ebenen × Plätze), z. B. ein Regal oder eine Regalreihe, mit eigenem Nummernschema |
+| Fläche | Lagerort ohne festes Raster, in **Felder** geteilt, die sich umbenennen, teilen oder zusammenlegen lassen |
+| Fach | kleinster fester Lagerplatz (auch ein Feld einer Fläche) mit **Fassung** in halben Plätzen, **Art** (Träger, Teile, gemischt, Mengenartikel, gesperrt) und **zulässigen Trägertypen** |
 | Ladungsträger (Träger) | bewegliche Einheit mit eigener Kennung, die Teile trägt und selbst in einem Fach oder an einem Ort steht (Wagen ganz/halb, Rollständer, Schachtel, Formkopf) |
 | Projekt | Vorhaben, für das Teile verwendet werden; kommt aus der Terminplan-Schnittstelle |
 | Termin | einzelner Einsatz eines Projekts aus dem Terminplan (Datum, Uhrzeit) |
@@ -122,13 +124,44 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 
 ### 6.2 Lagerorte, Fächer und Träger
 
-- **Muss** Regal anlegen: Kennung, Ort, Ebenen × Plätze, Fassung je Fach (Standard: 2 halbe Plätze), Nummernschema **Regal-Ebene-Platz** (`A-2-03`) oder **fortlaufend** (`A-07`), Vorschau, Fächer entstehen automatisch.
-- **Muss** Fächer bearbeiten mit Mehrfachauswahl: Fassung, Art (Träger, Mengenartikel, gesperrt), löschen nur wenn leer (mit Rückfrage), sonst sperren.
-- **Muss** Träger anlegen einzeln oder als Serie (von–bis), Größe ganz/halb, optional Tragfähigkeit; vorhandene Nummernschilder übernehmen.
-- **Muss** Etiketten-Sammeldruck je Regal bzw. Serie; Fach-Etiketten im großen Format für die Traverse.
-- **Muss** Lageransicht nach Ebenen (oberste zuerst), Belegung, gesperrte Fächer, „Bereit zum Einlagern“, Träger außerhalb.
-- **Muss** Fehlerprüfung: Doppelzuordnung oder Überbelegung nur nach Rückfrage, dann als „überbelegt“ markiert.
-- **[OFFEN]** Vorhandenes Nummernschema von Fächern und Trägern (wird übernommen, kein zweites System).
+#### Lagerblöcke und Flächen
+
+- **Muss** Lagerblock anlegen: Kennung, Ort, Anzahl Reihen, Ebenen und Plätze je Ebene, Fassung je Fach (Standard: 2 halbe Plätze), Art und zulässige Trägertypen als Vorgabe für alle Fächer; Vorschau; die Fächer entstehen automatisch.
+- **Muss** Nummernschema aus **Bausteinen** je Lagerblock: Reihenfolge der Teile (z. B. Reihe, Ebene, Platz), je Teil Zahl oder Buchstabe, Zahl der Stellen (z. B. `04`), Startwert, Trennzeichen (Leerzeichen, Bindestrich, keins), optional feste Vorsilbe. Beispiele: `07 B 03`, `2B`, `01 B 02`, `A-2-03`. Bei Buchstaben für die Ebene gilt die unterste Ebene als „A“ (einstellbar).
+- **Muss** Fläche anlegen: Kennung, Ort, Felder mit frei wählbarem Namen (z. B. „Feld 1“). Felder lassen sich jederzeit umbenennen, hinzufügen, zusammenlegen und teilen; der Verlauf bleibt erhalten, weil intern eine feste Kennung gilt. Ein umbenanntes Feld ist unter dem alten Namen noch 90 Tage auffindbar (Hinweis „heißt jetzt …“).
+- **Muss** Jeder Platz ist einzeln erreichbar (keine Wagen hintereinander); die App plant keine Umsetzungen.
+
+#### Fächer
+
+- **Muss** Art je Fach: **Träger** (nur Wagen u. Ä.), **Teile** (lose Teile direkt im Fach), **gemischt** (Träger und lose Teile im selben Fach), **Mengenartikel**, **gesperrt**. Vorgabe je Lagerblock bzw. Fläche, je Fach änderbar (z. B. unterste Ebene „gemischt“).
+- **Muss** Zulässige Trägertypen je Fach (z. B. ein Sondermaß nur auf einer bestimmten Fläche). Ein nicht zulässiger Träger wird beim Einlagern **abgelehnt** (passt physisch nicht), keine Rückfrage.
+- **Muss** Fächer bearbeiten mit Mehrfachauswahl: Fassung, Art, zulässige Trägertypen, löschen nur wenn leer (mit Rückfrage), sonst sperren.
+- **Muss** Keine Höchstlast je Fach oder Ebene; die Tragfähigkeit steht am Träger.
+
+#### Träger
+
+- **Muss** Trägertypen je Bereich: Name, Größe in halben Plätzen (ganz = 2, halb = 1), Außen- und Innenmaße, Tragfähigkeit.
+- **Muss** Träger anlegen einzeln oder als Serie (von–bis) mit Typ; vorhandene Nummernschilder übernehmen.
+- **Muss** Halbe Träger dürfen allein in einem Fach stehen; zwei halbe ergeben einen ganzen Platz.
+
+#### Auslastung
+
+- **Muss** Seite „Auslastung“ je Bereich, aufklappbar nach Lagerblock bzw. Fläche und Ebene:
+  - Plätze gesamt, belegt, frei, gesperrt – gezählt in halben Plätzen, angezeigt als Plätze (z. B. „12,5 frei“).
+  - Belegt nach Art: durch Träger, durch lose Teile, durch beides.
+  - Träger je Typ: gesamt, im Lager leer, im Lager beladen, außerhalb des Lagers (unterwegs, im Einsatz), „bereit zum Einlagern“.
+  - Freie Plätze je zulässigem Trägertyp (z. B. „Platz für 3 ganze, 1 halben Träger“).
+- **Muss** Ein Fach mit losen Teilen ohne Träger gilt nicht als frei („Teile, kein Träger“) und wird beim Einlagern nicht als freier Platz vorgeschlagen.
+- **Muss** Kachel auf der Startseite des Bereichs: „X von Y Plätzen frei · Z Träger leer“, Link zur Auslastung.
+- **Muss** Lageransicht nach Ebenen (oberste zuerst), Belegung farbig **und** mit Text, gesperrte Fächer schraffiert, „Bereit zum Einlagern“, Träger außerhalb.
+- **Vorschlag** Warnschwelle je Bereich (Standard: unter 5 % freie Plätze) als Hinweis auf der Auslastung, keine Benachrichtigung.
+
+#### Etiketten und Eingabe
+
+- **Muss** Platz-Etiketten mit QR-Code und Barcode **und** derselben Nummer groß lesbar (z. B. „07 B 03“); vorhandene Schilder mit Text bleiben gültig, es entsteht kein zweites Nummernsystem.
+- **Muss** Etiketten-Sammeldruck je Lagerblock, Reihe, Fläche bzw. Träger-Serie; großes Format für Fächer in der Höhe.
+- **Muss** Eingabe von Platznummern ohne Rücksicht auf Leerzeichen, Trennzeichen, führende Nullen und Groß-/Kleinschreibung (`7b3` findet `07 B 03`); bei mehreren Treffern Auswahl. Gilt für Tippen und Scannen, mit Längen- und Formatprüfung.
+- **Muss** Fehlerprüfung: Doppelzuordnung oder Überbelegung nur nach Rückfrage, dann als „überbelegt“ markiert; nicht zulässiger Trägertyp wird abgelehnt.
 
 ### 6.3 Scannen
 
@@ -241,8 +274,10 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | `item` | Bereich, Art, Kennung, Bezeichnung, Merkmale (JSONB, gegen `attribute_def` geprüft), Größe, Zustand, Status, Wert, Ursprungsland, Gewicht, Träger oder Lagerort, Pflegezähler, Hygiene |
 | `stock_item` | Mengenartikel: Bestand, Mindestbestand, je Größe optional, Fach |
 | `group` | Zusammenstellung: Projekt, Verwendung, Teile |
-| `location` | Ortsbaum: Ort, Regal (Ebenen, Plätze, Schema), Fach (Fassung, Art, aktiv) |
-| `carrier` | Träger: Kennung, Typ, Größe (ganz/halb), Fach oder Ort, bereit |
+| `location` | Ortsbaum: Ort, Lagerblock (Reihen, Ebenen, Plätze, Nummernschema als Bausteine), Fläche, Fach bzw. Feld (Bezeichnung, Suchschlüssel ohne Trennzeichen, Fassung, Art, zulässige Trägertypen, aktiv) |
+| `location_alias` | frühere Bezeichnungen umbenannter Felder (90 Tage) |
+| `carrier_type` | Trägertyp je Bereich: Name, Größe in halben Plätzen, Maße, Tragfähigkeit |
+| `carrier` | Träger: Kennung, Trägertyp, Fach oder Ort, bereit |
 | `movement` | Verlauf: was, wer, wann, von, nach |
 | `project` | aus Terminplan, nur lesen |
 | `schedule_event` | Termine aus Terminplan, nur lesen |
@@ -306,9 +341,9 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 
 | Nr. | Frage | Bereich |
 |---|---|---|
-| 1 | Vorhandenes Nummernschema von Fächern und Trägern | Träger |
+| 1 | Vorhandenes Nummernschema der **Träger** (Plätze: geklärt, Schilder mit Text, Schema wird übernommen) | Träger |
 | 2 | Handscanner persönlich oder geteilt; Modell und Betriebssystem | alle |
-| 3 | Scanner mit Reichweite für Fächer in der Höhe oder Etiketten am Regalfuß | Träger |
+| 3 | Scanner mit Reichweite für Fächer in der Höhe oder Etiketten am Regalfuß (neue Code-Etiketten für alle Plätze nötig) | Träger |
 | 4 | Mengen und vorhandene Listen je Bereich | alle |
 | 5 | Heutige Arbeitsweise, Nutzerkreis, Verleih an Externe | Textil |
 | 6 | Vorlage der Lieferliste, typische externe Empfänger, Unterschrift nötig, Werte auf der Liste | Textil |
