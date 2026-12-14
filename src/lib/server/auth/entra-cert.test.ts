@@ -38,7 +38,8 @@ describe('Zertifikat für die Anmeldung bei Entra', () => {
 		const r = await loadClientCertificate(makePem(30));
 		expect(r.key.type).toBe('private');
 		expect(r.key.extractable).toBe(false);
-		expect(r.x5t).toMatch(/^[A-Za-z0-9_-]{27}$/);
+		expect(r.x5tS256).toMatch(/^[A-Za-z0-9_-]{43}$/);
+		expect(r.key.algorithm.name).toBe('RSA-PSS');
 	});
 	it('lehnt eine Datei ohne Zertifikat ab', async () => {
 		const pem = makePem(30).split('-----BEGIN CERTIFICATE-----')[0];

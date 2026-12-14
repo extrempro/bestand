@@ -57,6 +57,13 @@ Hinweis zur Prüfung: Die Testinstanz lief beim Prüfer versehentlich mit einem 
 - Lokal lief PostgreSQL 16 statt 18; CI testet mit 18.
 - Inaktivitäts-Abläufe live (nur DB-Tests).
 
+### Nachprüfung CodeQL zu PR #1 (14.12.2026)
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| C1 | `entra.ts`: SHA-1 für den Fingerabdruck des Zertifikats (x5t) | niedrig | behoben: SHA-256-Fingerabdruck (`x5t#S256`) und Signatur mit PS256 (RSA-PSS), wie Microsoft es für x5t#S256 vorsieht. Nicht gegen echtes Entra geprüft |
+| C2 | `scripts/notfall-admin.ts`: Passwort im Klartext ausgegeben | Info | akzeptiert: gewollt – das zufällige Passwort erscheint genau einmal in der Konsole des Servers (nur wer `docker compose exec` darf), nicht im Log der Anwendung oder im Protokoll. Meldung in GitHub als „Won't fix“ mit diesem Grund schließen |
+
 ## Nachprüfung Etappe 1b-1 – Lager (14.12.2026)
 
 Neu: Lager einrichten, Fächer ändern, Trägertypen und Serien, Ein- und Auslagern, Suche, Auslastung (`src/lib/server/lager.ts`, `src/lib/server/bereich.ts`, `src/lib/lager.ts`, `src/routes/(app)/bereich/**`, `drizzle/0002_lager.sql`, `drizzle/0003_lager_rls.sql`). Geprüft mit Produktions-Build, zwei Bereichen und fünf Personen (Nur lesen, Bearbeiten, Transport, Bereichsverwaltung, System-Admin ohne Bereichsrolle). Eigene Prüfung und unabhängiger Prüfer (nur Adresse, Testzugänge, Code); alle Funde nachgestellt, behoben und erneut angegriffen.
@@ -98,7 +105,7 @@ Neu: Lager einrichten, Fächer ändern, Trägertypen und Serien, Ein- und Auslag
 | V7 Sitzungen | erfüllt | eigene Sitzungen in der DB, Ablauf nach Inaktivität und Höchstdauer, Abmelden serverseitig |
 | V8 Autorisierung | erfüllt | Prüfung je Route und Aktion (`access.ts`, `bereich.ts`), Bereichstrennung zusätzlich per RLS mit Spaltenrechten |
 | V9 Self-contained Tokens | erfüllt | ID-Token nur serverseitig geprüft (openid-client), keine eigenen Tokens |
-| V10 OAuth und OIDC | erfüllt | Code Flow mit PKCE, state, nonce, private_key_jwt, feste Umleitungs-URI |
+| V10 OAuth und OIDC | erfüllt | Code Flow mit PKCE, state, nonce, private_key_jwt (PS256, x5t#S256), feste Umleitungs-URI |
 | V11 Kryptografie | erfüllt | Argon2id (OWASP-Werte), AES-256-GCM für TOTP-Schlüssel, Zufall aus `crypto` |
 | V12 Sichere Kommunikation | teilweise | TLS am Reverse-Proxy; zwischen Proxy und App im internen Netz ohne TLS |
 | V13 Konfiguration | erfüllt | Geheimnisse nur über Umgebung bzw. Docker-Secret; gehärtete Container; Datenbankrollen getrennt |
