@@ -851,6 +851,14 @@ export async function createCarrierType(
 export const CARRIER_PREFIX = /^[A-Z]{1,4}-?$/;
 
 /** Träger als Serie anlegen: Vorsilbe + fortlaufende Nummer, z. B. „WG-0101“ bis „WG-0120“. */
+/**
+ * Sperre für die Vergabe von Vorsilben eines Bereichs: Arten und Trägerserien
+ * prüfen und vergeben nacheinander, sonst könnten beide dieselbe Vorsilbe bekommen.
+ */
+export async function lockPrefixes(tx: ScopedTx, areaId: string): Promise<void> {
+	await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`prefix:${areaId}`}, 11))`);
+}
+
 export async function createCarrierSeries(
 	who: Who,
 	areaId: string,
@@ -878,6 +886,7 @@ export async function createCarrierSeries(
 			.from(carrierTypes)
 			.where(and(eq(carrierTypes.id, input.typeId), eq(carrierTypes.areaId, areaId)));
 		if (!type) return { error: { typeId: 'Bitte einen Typ wählen.' } as Errors };
+		await lockPrefixes(tx, areaId);
 		// Kennungen von Teilen und Trägern dürfen sich beim Scannen nicht überschneiden
 		const letters = searchKey(prefix);
 		const [usedByItems] = await tx
@@ -1255,6 +1264,7 @@ export async function removeCarrier(
 		areaId,
 		entityType: 'carrier',
 		entityId: carrierId,
+		details: { placeId },
 		ip: who.ip
 	});
 	return { ok: true };

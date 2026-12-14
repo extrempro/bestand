@@ -43,6 +43,13 @@
       "when": 1797240976940,
       "tag": "0005_bereichseinstellungen_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797242287815,
+      "tag": "0006_einstellungen_absicherung",
+      "breakpoints": true
     }
   ]
 }

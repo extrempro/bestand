@@ -290,4 +290,73 @@ describe.skipIf(!url)('Bereichseinstellungen', () => {
 			scoped(P.verwaltungA, (tx) => tx.execute(sql`delete from attribute_def`))
 		).rejects.toThrow();
 	});
+
+	it('Nachprüfung P1: gleichzeitige Art und Trägerserie mit gleicher Vorsilbe – nur eine gewinnt', async () => {
+		const typeId = (await L.listCarrierTypes(P.verwaltungA, A))[0].id;
+		for (const vs of ['RA', 'RB', 'RC', 'RD', 'RE']) {
+			const [a, c] = await Promise.all([
+				E.createItemType(who(P.verwaltungA), A, { ...art, name: `Race ${vs}`, prefix: vs }),
+				L.createCarrierSeries(who(P.verwaltungA), A, {
+					typeId,
+					prefix: `${vs}-`,
+					from: 1,
+					to: 50,
+					digits: 4
+				})
+			]);
+			expect([a.ok, c.ok].filter(Boolean)).toHaveLength(1);
+		}
+	});
+
+	it('Nachprüfung P2: unsichtbare Zeichen umgehen die Eindeutigkeit nicht', async () => {
+		for (const v of ['Tag 1\u034f', 'Tag 1\u3164', 'Tag 1\u2800']) {
+			const r = await E.addCatalogEntries(who(P.verwaltungA), A, 'tag', v);
+			expect(r, v).toMatchObject({ ok: true, added: 0 });
+		}
+		const dup = await E.createItemType(who(P.verwaltungA), A, {
+			...art,
+			name: 'Teil\u3164',
+			prefix: 'HF'
+		});
+		expect(dup.ok).toBe(false);
+	});
+
+	it('Nachprüfung P4: Gesamtgrenze je Katalog', async () => {
+		const { db } = dbm;
+		await db.execute(sql`
+			insert into catalog_entry (area_id, catalog, label)
+			select ${B}, 'check', 'Status ' || n from generate_series(1, ${E.MAX_ENTRIES_PER_CATALOG}) n`);
+		const r = await E.addCatalogEntries(who(P.verwaltungB), B, 'check', 'Noch einer');
+		expect(r.ok).toBe(false);
+	});
+
+	it('Nachprüfung P5/P6: Datenbank lehnt Tag als Ort, next_number und Kennungsaufbau ab', async () => {
+		const { scoped } = dbm;
+		const carrier = (await L.listCarriers(P.leserA, A, { q: 'WG-0003' }))[0];
+		const tagId = (await E.loadSettings(P.verwaltungA, A)).entries.find(
+			(e) => e.catalog === 'tag'
+		)!.id;
+		await expect(
+			scoped(P.verwaltungA, (tx) =>
+				tx.execute(sql`update carrier set outside_place_id = ${tagId} where id = ${carrier.id}`)
+			)
+		).rejects.toThrow();
+		await expect(
+			scoped(P.verwaltungA, (tx) =>
+				tx.execute(
+					sql`insert into item_type (area_id, name, code_prefix, next_number) values (${A}, 'nn', 'QQ', 999999)`
+				)
+			)
+		).rejects.toThrow();
+		await expect(
+			scoped(P.verwaltungA, (tx) => tx.execute(sql`update item_type set code_digits = 6`))
+		).rejects.toThrow();
+		await expect(
+			scoped(P.verwaltungA, (tx) =>
+				tx.execute(
+					sql`insert into catalog_entry (area_id, catalog, label) values (${A}, 'tag', ${'x'.repeat(41)})`
+				)
+			)
+		).rejects.toThrow();
+	});
 });

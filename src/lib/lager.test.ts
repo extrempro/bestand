@@ -85,6 +85,13 @@ describe('Suchschlüssel', () => {
 	it('Bezeichnungen ohne unsichtbare Zeichen', () => {
 		expect(cleanLabel('\u202e1-GW')).toBe('1-GW');
 		expect(cleanLabel('Wagen\u200b groß')).toBe('Wagen groß');
+		// Nachprüfung 1b-2 (P2): unsichtbare Zeichen anderer Kategorien
+		for (const z of ['\u034f', '\u3164', '\uffa0', '\u2800', '\u115f']) {
+			expect(cleanLabel(`Tag 1${z}`)).toBe('Tag 1');
+		}
+		expect(cleanLabel('\u0347\u0347Tag')).toBe('Tag');
+		expect(cleanLabel('Café')).toBe('Café');
+		expect(cleanLabel('Bereich\u0000B')).toBe('Bereich B');
 		expect(cleanLabel('  a \u0007 b  ')).toBe('a b');
 	});
 	it('Eingaben werden auf Länge und Zeichen geprüft', () => {

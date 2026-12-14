@@ -19,7 +19,25 @@ import { cleanLabel } from '../lager.ts';
 import { audit } from './audit.ts';
 import { scoped } from './db/index.ts';
 import { attributeDefs, carriers, catalogEntries, itemTypes } from './db/schema.ts';
-import { isUuid, type Errors, type Result, type Who } from './lager.ts';
+import { isUuid, lockPrefixes, type Errors, type Result, type Who } from './lager.ts';
+import type { ScopedTx } from './db/index.ts';
+
+/** Höchstmengen je Bereich (Spec Kap. 8). */
+export const MAX_ENTRIES_PER_CATALOG = 500;
+export const MAX_ATTRIBUTES = 100;
+export const MAX_ITEM_TYPES = 100;
+
+async function countRows(
+	tx: ScopedTx,
+	table: typeof itemTypes | typeof attributeDefs,
+	areaId: string
+) {
+	const [{ n }] = await tx
+		.select({ n: sql<number>`count(*)::int` })
+		.from(table)
+		.where(eq(table.areaId, areaId));
+	return n;
+}
 
 function isUniqueViolation(err: unknown): boolean {
 	const e = err as { code?: string; cause?: { code?: string } };
@@ -96,6 +114,10 @@ export async function createItemType(
 	if (Object.keys(errors).length) return { ok: false, errors };
 
 	const res = await scoped(who.personId, async (tx) => {
+		await lockPrefixes(tx, areaId);
+		if ((await countRows(tx, itemTypes, areaId)) >= MAX_ITEM_TYPES) {
+			return { errors: { name: `Höchstens ${MAX_ITEM_TYPES} Arten je Bereich.` } as Errors };
+		}
 		// Teile- und Trägerkennungen dürfen sich beim Scannen nicht überschneiden
 		const [clash] = await tx
 			.select({ code: carriers.code })
@@ -130,6 +152,7 @@ export async function createItemType(
 		areaId,
 		entityType: 'item_type',
 		entityId: (res as { id: string }).id,
+		details: { name, prefix },
 		ip: who.ip
 	});
 	return { ok: true };
@@ -167,6 +190,7 @@ export async function updateItemType(
 		areaId,
 		entityType: 'item_type',
 		entityId: id,
+		details: { name, sizeKind: input.sizeKind, active: input.active },
 		ip: who.ip
 	});
 	return { ok: true };
@@ -193,8 +217,9 @@ export async function createAttribute(
 		errors.choices = 'Bitte mindestens einen Wert, einen je Zeile.';
 	if (withChoices && parsed.problems.length) errors.choices = parsed.problems.join(' ');
 	if (Object.keys(errors).length) return { ok: false, errors };
-	const res = await scoped(who.personId, (tx) =>
-		tx
+	const res = await scoped(who.personId, async (tx) => {
+		if ((await countRows(tx, attributeDefs, areaId)) >= MAX_ATTRIBUTES) return 'max' as const;
+		return tx
 			.insert(attributeDefs)
 			.values({
 				areaId,
@@ -203,12 +228,15 @@ export async function createAttribute(
 				choices: withChoices ? parsed.choices : [],
 				required: input.required
 			})
-			.returning({ id: attributeDefs.id })
-	).catch((err) => {
+			.returning({ id: attributeDefs.id });
+	}).catch((err) => {
 		if (isUniqueViolation(err)) return 'dup' as const;
 		throw err;
 	});
 	if (res === 'dup') return { ok: false, errors: { name: 'Dieses Merkmal gibt es schon.' } };
+	if (res === 'max') {
+		return { ok: false, errors: { name: `Höchstens ${MAX_ATTRIBUTES} Merkmale je Bereich.` } };
+	}
 	await audit({
 		category: 'admin',
 		action: 'settings.attribute_created',
@@ -216,6 +244,7 @@ export async function createAttribute(
 		areaId,
 		entityType: 'attribute_def',
 		entityId: res[0].id,
+		details: { name, type },
 		ip: who.ip
 	});
 	return { ok: true };
@@ -267,6 +296,7 @@ export async function updateAttribute(
 		areaId,
 		entityType: 'attribute_def',
 		entityId: id,
+		details: { name, required: input.required, active: input.active },
 		ip: who.ip
 	});
 	return { ok: true };
@@ -298,12 +328,16 @@ export async function addCatalogEntries(
 	if (labels.length > 100)
 		return { ok: false, errors: { labels: 'Höchstens 100 Einträge auf einmal.' } };
 	const added = await scoped(who.personId, async (tx) => {
-		const [{ max }] = await tx
-			.select({ max: sql<number>`coalesce(max(${catalogEntries.sort}), 0)::int` })
+		const [{ max, count }] = await tx
+			.select({
+				max: sql<number>`coalesce(max(${catalogEntries.sort}), 0)::int`,
+				count: sql<number>`count(*)::int`
+			})
 			.from(catalogEntries)
 			.where(
 				and(eq(catalogEntries.areaId, areaId), eq(catalogEntries.catalog, catalog as Catalog))
 			);
+		if (count + labels.length > MAX_ENTRIES_PER_CATALOG) return null;
 		const rows = await tx
 			.insert(catalogEntries)
 			.values(
@@ -318,6 +352,13 @@ export async function addCatalogEntries(
 			.returning({ id: catalogEntries.id });
 		return rows.length;
 	});
+	if (added === null) {
+		return {
+			ok: false,
+			errors: { labels: `Höchstens ${MAX_ENTRIES_PER_CATALOG} Einträge je Katalog.` }
+		};
+	}
+	if (added === 0) return { ok: true, added, skipped: labels.length };
 	await audit({
 		category: 'admin',
 		action: 'settings.catalog_added',
@@ -358,6 +399,7 @@ export async function updateCatalogEntry(
 		areaId,
 		entityType: 'catalog_entry',
 		entityId: id,
+		details: { label, active: input.active },
 		ip: who.ip
 	});
 	return { ok: true };

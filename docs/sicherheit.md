@@ -1,6 +1,6 @@
 # Sicherheit – Nachweis OWASP ASVS 5.0 Level 2
 
-Stand: 14.12.2026 · Version 0.2.0 (Etappe 1a und 1b-1). Grundlage: OWASP ASVS 5.0.0, Level 2.
+Stand: 14.12.2026 · Version 0.3.0 (Etappe 1a, 1b-1 und 1b-2). Grundlage: OWASP ASVS 5.0.0, Level 2.
 
 Schutzbedarf: **normal** (nur intern, keine Schreibrechte in anderen Systemen). Anforderungen: [`spec.md`](spec.md), Kapitel 12. Sicherheitskritische Pfade: [`.github/sicherheitskritisch.txt`](../.github/sicherheitskritisch.txt).
 
@@ -92,18 +92,46 @@ Neu: Lager einrichten, Fächer ändern, Trägertypen und Serien, Ein- und Auslag
 
 - Etikettendruck (noch nicht gebaut), lose Teile (ab Etappe 2).
 
+## Nachprüfung Etappe 1b-2 – Bereichseinstellungen (14.12.2026)
+
+Neu: Seite „Einstellungen“ (Arten, Merkmale, Kataloge), Bereiche bearbeiten (Name, Profile, aktiv), Ort beim Auslagern aus dem Katalog (`src/lib/server/einstellungen.ts`, `src/lib/bereich.ts`, `src/lib/server/verwaltung.ts`, `src/lib/server/lager.ts`, `src/routes/(app)/bereich/**`, `src/routes/(app)/verwaltung/bereiche/*`, `drizzle/0004_*`–`0006_*`). Geprüft mit Produktions-Build, zwei Bereichen und fünf Personen. Unabhängiger Prüfer nur mit Adresse, Testzugängen und Code (ohne diese Datei); alle Funde nachgestellt, behoben und erneut angegriffen.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| S1 | Gleichzeitig angelegte Art und Trägerserie konnten dieselbe Vorsilbe bekommen (Prüfen, dann Einfügen ohne Sperre) | niedrig (ab Etappe 2 mittel: Scan nicht mehr eindeutig) | behoben: Sperre je Bereich (`lockPrefixes`, Advisory-Sperre) in beiden Abläufen; DB-Test mit parallelen Anfragen, live mit vier parallelen Paaren wiederholt |
+| S2 | Unsichtbare Zeichen außerhalb der bisher entfernten Kategorien (z. B. Füllzeichen, leeres Braille, CGJ, kombinierende Zeichen ohne Grundzeichen) umgingen die Eindeutigkeit von Tags, Orten, Arten und Werten | niedrig | behoben: `cleanLabel` entfernt zusätzlich `Default_Ignorable_Code_Point`, Hangul-Füllzeichen, U+2800 und führende kombinierende Zeichen; Unit- und DB-Tests. Verwechselbare Buchstaben anderer Schriften (z. B. kyrillisch) bleiben möglich, siehe offene Punkte |
+| S3 | Bereichsname nicht bereinigt (Richtungszeichen, Null-Breite); NUL-Byte führte zu 500 | niedrig | behoben: `cleanLabel` beim Anlegen und Ändern; live wiederholt (200, Zeichen entfernt) |
+| S4 | Keine Gesamtgrenze für Katalogeinträge, Merkmale und Arten; Einstellungsseite wuchs unbegrenzt | niedrig | behoben: höchstens 500 Einträge je Katalog, 100 Merkmale, 100 Arten je Bereich; Auswahlwerte in der DB auf 200 und 32 KB begrenzt |
+| S5 | Datenbank prüfte beim Ort außerhalb nur den Bereich, nicht Katalog und Aktivität | Info | behoben: Trigger `bestand_check_place` an Träger und Bewegungen (nur Katalog „Orte außerhalb“, beim Setzen nur aktive) |
+| S6 | Spaltenrechte weiter als nötig (Kennungsaufbau änderbar, `next_number` beim Anlegen frei wählbar); keine Längenprüfung in der DB | Info | behoben: UPDATE nur auf benötigte Spalten, Richtlinie verlangt `next_number = 1` beim Anlegen, Prüfregeln für Längen und Auswahlwerte (`drizzle/0006`) |
+| S7 | Protokoll ohne Inhalt der Änderung; abgewiesene Zugriffe nicht protokolliert | Info | teilweise behoben: neue Aktionen protokollieren die geänderten Felder (Name, aktiv, Ort); „0 hinzugefügt“ wird nicht mehr protokolliert. Protokoll abgewiesener Zugriffe offen |
+
+### Ohne Fund geprüft
+
+- Seite und alle sechs Aktionen der Einstellungen je Rolle: Nur lesen, Bearbeiten, Transport 403; System-Admin ohne Rolle und fremde Bereiche 404; Datenendpunkt ohne Daten.
+- IDs aus fremden Bereichen in `id` und `ort`, Tag oder ausgeblendeter Eintrag als Ort; Bereichstrennung, Spaltenrechte und DELETE direkt als App-Rolle.
+- Zusätzliche Formularfelder (z. B. Vorsilbe, `next_number`, `area_id`) werden ignoriert; ungültige Auswahlwerte 400; Anfragen über 1 MB 413.
+- Abschalten eines Bereichs wirkt sofort (Seiten, Aktionen und Datenbank).
+- Gespeichertes XSS über Namen, Werte, Farbcodes und Katalogeinträge; SQL-Injection über die Vorsilbe; CSRF; Fehlerseiten ohne Interna.
+
+### Nicht geprüft
+
+- Darstellung und Barrierefreiheit hat der Prüfer nicht geprüft (dafür laufen die E2E-Tests mit axe in allen Geräteprofilen); Service Worker und PWA folgen mit Etappe 2.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
 |---|---|---|
 | V1 Encoding und Sanitization | erfüllt | Svelte kodiert Ausgaben; kein `{@html}`; Protokoll-Details als JSON-Text |
-| V2 Validierung und Geschäftslogik | erfüllt | Längen und Formate serverseitig (Slug, GUID, Kennung, Code, Nummernschema, Platz- und Trägereingaben); Bezeichnungen bereinigt; Fassung, Sperren und zulässige Typen in Code und Transaktion geprüft |
+| V2 Validierung und Geschäftslogik | erfüllt | Längen und Formate serverseitig (Slug, GUID, Kennung, Code, Nummernschema, Platz- und Trägereingaben, Vorsilben, Auswahlwerte); Bezeichnungen bereinigt; Höchstmengen je Bereich; Vorsilben unter Sperre vergeben; Fassung, Sperren und zulässige Typen in Code und Transaktion geprüft |
 | V3 Web-Frontend | erfüllt | CSP mit Nonce, `frame-ancestors 'none'`, Cookies `__Host-`, keine Daten im Browser-Speicher |
 | V4 API und Web-Services | teilweise | Nur Form Actions und Datenendpunkte von SvelteKit; eigene APIs ab späteren Etappen |
 | V5 Dateien | nicht zutreffend | Uploads ab Etappe 2 |
 | V6 Authentifizierung | erfüllt | Entra (Mehrfaktor nach Richtlinie des Tenants); Notfallzugang mit Argon2id und TOTP, Begrenzung vor der Prüfung |
 | V7 Sitzungen | erfüllt | eigene Sitzungen in der DB, Ablauf nach Inaktivität und Höchstdauer, Abmelden serverseitig |
-| V8 Autorisierung | erfüllt | Prüfung je Route und Aktion (`access.ts`, `bereich.ts`), Bereichstrennung zusätzlich per RLS mit Spaltenrechten |
+| V8 Autorisierung | erfüllt | Prüfung je Route und Aktion (`access.ts`, `bereich.ts`), Bereichstrennung zusätzlich per RLS mit Spaltenrechten, Prüfregeln und Trigger für Orte |
 | V9 Self-contained Tokens | erfüllt | ID-Token nur serverseitig geprüft (openid-client), keine eigenen Tokens |
 | V10 OAuth und OIDC | erfüllt | Code Flow mit PKCE, state, nonce, private_key_jwt (PS256, x5t#S256), feste Umleitungs-URI |
 | V11 Kryptografie | erfüllt | Argon2id (OWASP-Werte), AES-256-GCM für TOTP-Schlüssel, Zufall aus `crypto` |
@@ -119,10 +147,11 @@ Neu: Lager einrichten, Fächer ändern, Trägertypen und Serien, Ein- und Auslag
 - **Sitzungen:** Microsoft-Anmeldung 8 Stunden ohne Aktivität, höchstens 12 Stunden; Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden.
 - **Fehlversuche Notfallzugang:** 5 Versuche je Kennung und Adressbereich, 20 je Adressbereich, jeweils in 15 Minuten; im Arbeitsspeicher (eine Instanz).
 - **Rollen und Rechte:** `spec.md` Kapitel 3 mit Rechte-Tabelle der Routen. Rollen aus Entra-Gruppen bei der Anmeldung; entfernte Zuordnungen wirken sofort.
-- **Protokoll:** Anmeldungen, Fehlversuche, Abmelden, Notfallzugang einrichten und sperren, Bereiche anlegen, Zuordnungen anlegen und entfernen. Aufbewahrung 365 Tage.
+- **Protokoll:** Anmeldungen, Fehlversuche, Abmelden, Notfallzugang einrichten und sperren, Bereiche anlegen und ändern, Zuordnungen anlegen und entfernen, Lager einrichten, Ein-/Auslagern, Einstellungen (mit geänderten Feldern). Aufbewahrung 365 Tage.
 - **Datenbank:** Besitzer-Rolle ohne Superuser für Anmeldung und Verwaltung; App-Rolle `bestand_app` mit RLS für Bereichsdaten. Die Person in `app.person_id` setzt allein `scoped()` im Code.
 - **Erlaubte Dateien:** keine Uploads bis Etappe 2; Anfragen höchstens 1 MB.
 - **Lager:** höchstens 2000 Fächer je Lagerblock, 200 Felder je Fläche, 1000 Träger je Serie; Fächer im Bereich eindeutig nach Suchschlüssel.
+- **Einstellungen:** höchstens 100 Arten, 100 Merkmale, 500 Einträge je Katalog, 200 Auswahlwerte je Merkmal, 100 Einträge je Anfrage; Vorsilben von Arten und Trägern überschneiden sich nicht; nichts wird gelöscht, nur ausgeblendet.
 
 ## Offene Punkte
 
@@ -131,5 +160,7 @@ Neu: Lager einrichten, Fächer ändern, Trägertypen und Serien, Ein- und Auslag
 - **Basis-Images per Digest** festlegen und von Dependabot aktualisieren lassen.
 - **Update von Abhängigkeiten** (npm) per Workflow wie in den anderen Projekten.
 - **esbuild in drizzle-kit** (nur Entwicklung, mittel laut npm audit): Dependabot-Sicherheitsupdate ignoriert, weil es nur mit einer älteren drizzle-kit-Version ginge. Betrifft nur den Entwicklungsserver von drizzle-kit, nicht die laufende App. Wieder prüfen, sobald drizzle-kit esbuild aktualisiert.
+- **Abgewiesene Zugriffe protokollieren** (S7): 403/404 gezählt und gedrosselt als Sicherheitsereignis, zusammen mit dem Abgleich mit Entra planen.
+- **Verwechselbare Schriftzeichen** (S2): gemischte Schriften in einem Namen (z. B. lateinisch und kyrillisch) werden noch nicht abgelehnt; nur die Bereichsverwaltung kann solche Namen anlegen. Bei Bedarf Prüfung nach UTS #39.
 - **PWA und Service Worker** folgen mit Etappe 2 (Scannen); dann Prüfung „cacht nie API-Antworten“.
 - Diese Prüfung ersetzt keinen externen Penetrationstest. Nach größeren Änderungen wiederholen; bei jeder Änderung an sicherheitskritischen Pfaden einen Abschnitt „Nachprüfung …“ ergänzen.

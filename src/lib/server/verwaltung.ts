@@ -5,6 +5,7 @@
  */
 import { and, asc, desc, eq, lt } from 'drizzle-orm';
 import { PROFILES, type Profile } from '../bereich.ts';
+import { cleanLabel } from '../lager.ts';
 import { isAreaRole, type AreaRole } from '../roles.ts';
 import { audit } from './audit.ts';
 import { guidOrNull } from './auth/entra.ts';
@@ -32,7 +33,7 @@ export async function createArea(
 	input: { name: string; slug: string },
 	actor: { personId: string; ip: string }
 ): Promise<{ ok: true; id: string } | { ok: false; errors: FieldErrors }> {
-	const name = input.name.trim();
+	const name = cleanLabel(input.name, 61);
 	const slug = input.slug.trim().toLowerCase();
 	const errors: FieldErrors = {};
 	if (name.length < 2 || name.length > 60) errors.name = 'Bitte 2 bis 60 Zeichen.';
@@ -66,7 +67,7 @@ export async function updateArea(
 ): Promise<{ ok: true } | { ok: false; errors: FieldErrors }> {
 	if (!/^[0-9a-f-]{36}$/i.test(id))
 		return { ok: false, errors: { name: 'Bereich nicht gefunden.' } };
-	const name = input.name.trim();
+	const name = cleanLabel(input.name, 61);
 	if (name.length < 2 || name.length > 60)
 		return { ok: false, errors: { name: 'Bitte 2 bis 60 Zeichen.' } };
 	const profiles = [...new Set(input.profiles)];
@@ -86,7 +87,7 @@ export async function updateArea(
 		areaId: id,
 		entityType: 'area',
 		entityId: id,
-		details: { profiles, active: input.active },
+		details: { name, profiles, active: input.active },
 		ip: actor.ip
 	});
 	return { ok: true };

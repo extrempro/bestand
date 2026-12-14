@@ -399,7 +399,8 @@ export const catalogEntries = pgTable(
 	},
 	(t) => [
 		unique('catalog_entry_id_area_key').on(t.id, t.areaId),
-		uniqueIndex('catalog_entry_label_key').on(t.areaId, t.catalog, sql`lower(${t.label})`)
+		uniqueIndex('catalog_entry_label_key').on(t.areaId, t.catalog, sql`lower(${t.label})`),
+		check('catalog_entry_label_len', sql`char_length(${t.label}) between 1 and 40`)
 	]
 );
 
@@ -431,7 +432,8 @@ export const itemTypes = pgTable(
 		check('item_type_prefix', sql`${t.codePrefix} ~ '^[A-Z]{1,4}$'`),
 		check('item_type_separator', sql`${t.codeSeparator} in ('', '-')`),
 		check('item_type_digits', sql`${t.codeDigits} between 3 and 6`),
-		check('item_type_next', sql`${t.nextNumber} >= 1`)
+		check('item_type_next', sql`${t.nextNumber} >= 1`),
+		check('item_type_name_len', sql`char_length(${t.name}) between 2 and 40`)
 	]
 );
 
@@ -451,5 +453,12 @@ export const attributeDefs = pgTable(
 		active: boolean('active').notNull().default(true),
 		createdAt: createdAt()
 	},
-	(t) => [uniqueIndex('attribute_def_name_key').on(t.areaId, sql`lower(${t.name})`)]
+	(t) => [
+		uniqueIndex('attribute_def_name_key').on(t.areaId, sql`lower(${t.name})`),
+		check('attribute_def_name_len', sql`char_length(${t.name}) between 2 and 40`),
+		check(
+			'attribute_def_choices',
+			sql`jsonb_typeof(${t.choices}) = 'array' and jsonb_array_length(${t.choices}) <= 200 and octet_length(${t.choices}::text) <= 32000`
+		)
+	]
 );
