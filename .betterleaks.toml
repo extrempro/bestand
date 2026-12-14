@@ -1,0 +1,14 @@
+# Betterleaks (Secret-Scan über den ganzen Git-Verlauf), Standardregeln plus
+# Ausnahmen für bekannte Platzhalter. Nur genaue Werte (verankert), keine ganzen Dateien.
+title = "Bestand"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Platzhalter in .env.example"
+regexTarget = "secret"
+regexes = [
+  '''^bitte-ein-langes-zufaelliges-passwort$''',
+  '''^bitte-einen-zufaelligen-schluessel-erzeugen$''',
+]

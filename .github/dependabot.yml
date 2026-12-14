@@ -1,0 +1,23 @@
+# npm-Pakete aktualisiert später der Workflow „Abhängigkeiten aktualisieren“ (nur Minor/Patch).
+# Dependabot kümmert sich um GitHub Actions und Docker-Basis-Images, gebündelt einmal im Monat.
+# Neue Versionen erst, wenn sie 7 Tage alt sind.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: docker
+    directories: ['/']
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      basis-images:
+        patterns: ['*']

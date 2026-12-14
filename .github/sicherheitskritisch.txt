@@ -1,0 +1,53 @@
+# Sicherheitskritische Pfade (Baukasten: Pflichtprüfung)
+# Ändert ein Pull Request eine dieser Dateien, muss er docs/sicherheit.md ergänzen
+# (Abschnitt „Nachprüfung …“ mit unabhängigem Prüfer und Angriffstests).
+# Glob-Muster, ein Muster pro Zeile; * passt auch über / hinweg.
+# Stand: geplant – mit dem Grundgerüst (Etappe 1) an die echten Pfade anpassen.
+
+# Anmeldung, Sitzungen, Rechte, „Ansicht als …“
+src/hooks.server.ts
+src/app.html
+src/lib/server/auth/*
+src/lib/server/rights/*
+src/lib/server/audit.ts
+src/routes/(auth)/*
+src/routes/(app)/+layout.server.ts
+src/routes/(app)/verwaltung/*
+
+# Bereichstrennung, Datenbank-Richtlinien (RLS)
+src/lib/server/db/*
+drizzle/*
+
+# Kryptografie und Geheimnisse
+src/lib/server/crypto.ts
+src/lib/server/files/crypto.ts
+
+# Uploads, Bildverarbeitung, Dateiauslieferung, Import, PDF
+src/lib/server/files/*
+src/lib/server/images/*
+src/lib/server/import/*
+src/lib/server/pdf/*
+src/routes/(app)/dateien/*
+worker/*
+
+# Scan-Eingaben
+src/lib/server/scan/*
+
+# Ausgehende Verbindungen, Mailversand, Anbindungen
+src/lib/server/mail/*
+src/lib/server/graph/*
+src/lib/server/terminplan/*
+src/lib/server/rate-limit.ts
+
+# CSP, Header, Service Worker
+vite.config.ts
+src/service-worker/*
+
+# Betrieb und Lieferkette
+Dockerfile
+docker-compose.yml
+.npmrc
+.github/*
+
+# Arbeitsregeln und diese Prüfung
+CLAUDE.md
