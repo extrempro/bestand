@@ -37,7 +37,9 @@ test.describe('Lager: Rechte und Bereichstrennung', () => {
 		).toBe(403);
 		const fach = `${A}/lager/fach/00000000-0000-4000-8000-0000000000b4`;
 		expect((await post('tom', `${fach}?/einlagern`, 'traeger=WG-0004')).status()).toBe(404);
-		expect((await post('ina', '/bereich/bereich-b/traeger?/typ', 'name=Typ&groesse=2')).status()).toBe(404);
+		expect(
+			(await post('ina', '/bereich/bereich-b/traeger?/typ', 'name=Typ&groesse=2')).status()
+		).toBe(404);
 	});
 
 	test('Fach aus einem anderen Bereich ist nicht sichtbar', async ({ page }) => {
