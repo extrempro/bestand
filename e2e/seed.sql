@@ -83,3 +83,20 @@ insert into attribute_def (area_id, name, type, choices, sort) values
 	('00000000-0000-4000-8000-0000000000a1', 'Farbe', 'color', '[{"label":"Rot","hex":"#cc0000"}]', 2);
 insert into catalog_entry (area_id, catalog, label) values
 	('00000000-0000-4000-8000-0000000000a2', 'place', 'Ort B');
+
+-- Projekte und Termine (Etappe 1c)
+insert into project (id, source, external_key, title, subtitle, category, last_seen_at) values
+	('00000000-0000-4000-8000-000000000101', 'import', 'k1', 'Projekt A', 'Untertitel A', 'Kategorie 1', now()),
+	('00000000-0000-4000-8000-000000000102', 'import', 'k2', 'Projekt B', null, 'Kategorie 2', now());
+insert into project (id, source, external_key, title, ended, last_seen_at) values
+	('00000000-0000-4000-8000-000000000103', 'import', 'k3', 'Projekt C (alt)', true, now() - interval '30 days');
+insert into project (id, source, title) values
+	('00000000-0000-4000-8000-000000000104', 'manual', 'Vorhaben D');
+insert into schedule_event (project_id, external_key, starts_at, ends_at, location, kind)
+select '00000000-0000-4000-8000-000000000101', 'e' || n, now() + (n || ' days')::interval, now() + (n || ' days')::interval + interval '3 hours', 'Ort ' || (n % 2 + 1), 'Termin'
+from generate_series(1, 6) n;
+insert into schedule_event (project_id, external_key, starts_at, location)
+values ('00000000-0000-4000-8000-000000000101', 'e0', now() - interval '5 days', 'Ort 1');
+insert into app_setting (key, value) values ('terminplan.mapping', '{"projects":"items","projectKey":"id","projectTitle":"title","projectSubtitle":"","projectCategory":"","events":"dates","eventKey":"id","eventStart":"start","eventEnd":"","eventLocation":"","eventKind":"","dateFormat":"iso"}');
+insert into import_run (started_at, finished_at, ok, applied, projects, events, skipped_projects, skipped_events)
+values (now() - interval '2 minutes', now() - interval '2 minutes', true, true, 3, 7, 0, 1);

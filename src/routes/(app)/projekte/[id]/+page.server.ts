@@ -1,0 +1,55 @@
+import { error, fail } from '@sveltejs/kit';
+import { hasAnyRole, requireAnyRole } from '#lib/server/auth/access.ts';
+import { formText } from '#lib/server/bereich.ts';
+import {
+	getProject,
+	mergeProject,
+	mergeTargets,
+	updateManualProject
+} from '#lib/server/terminplan/projekte.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, params, url }) => {
+	const p = requireAnyRole(locals);
+	const data = await getProject(p.personId, params.id);
+	if (!data) error(404, 'Nicht gefunden.');
+	const mayEdit =
+		hasAnyRole(p, 'verwaltung') && data.project.source === 'manual' && !data.project.mergedIntoId;
+	const ziel = (url.searchParams.get('ziel') ?? '').slice(0, 60).trim();
+	return {
+		...data,
+		mayEdit,
+		ziel,
+		targets: mayEdit && ziel ? await mergeTargets(p.personId, ziel) : []
+	};
+};
+
+export const actions: Actions = {
+	aendern: async ({ request, locals, params, getClientAddress }) => {
+		const p = requireAnyRole(locals, 'verwaltung');
+		const f = await request.formData();
+		const r = await updateManualProject(
+			{ personId: p.personId, ip: getClientAddress() },
+			params.id,
+			{
+				title: formText(f, 'titel', 200),
+				subtitle: formText(f, 'untertitel', 300),
+				category: formText(f, 'kategorie', 100),
+				ended: formText(f, 'beendet', 1) === '1'
+			}
+		);
+		if (!r.ok) return fail(400, { fehler: Object.values(r.errors).join(' ') });
+		return { meldung: 'Gespeichert.' };
+	},
+	zusammenfuehren: async ({ request, locals, params, getClientAddress }) => {
+		const p = requireAnyRole(locals, 'verwaltung');
+		const f = await request.formData();
+		const r = await mergeProject(
+			{ personId: p.personId, ip: getClientAddress() },
+			params.id,
+			formText(f, 'ziel', 40)
+		);
+		if (!r.ok) return fail(400, { fehler: Object.values(r.errors).join(' ') });
+		return { meldung: 'Zusammengeführt.' };
+	}
+};

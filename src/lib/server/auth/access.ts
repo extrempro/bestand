@@ -60,3 +60,18 @@ export function requireArea(locals: App.Locals, areaId: string, action: AreaActi
 	if (!mayInArea(p, areaId, action)) error(403, 'Dafür fehlt dir das Recht.');
 	return p;
 }
+
+/**
+ * Bereichsübergreifende Daten (Projekte): eine Rolle in irgendeinem Bereich,
+ * bei `role` genau diese Rolle; sonst 403.
+ */
+export function requireAnyRole(locals: App.Locals, role?: AreaRole): Principal {
+	const p = requirePrincipal(locals);
+	const ok = [...p.roles.values()].some((s) => (role ? s.has(role) : s.size > 0));
+	if (!ok) error(403, 'Dafür fehlt dir das Recht.');
+	return p;
+}
+
+export function hasAnyRole(p: Principal | null, role: AreaRole): boolean {
+	return !!p && [...p.roles.values()].some((s) => s.has(role));
+}

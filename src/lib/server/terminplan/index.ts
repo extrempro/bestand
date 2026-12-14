@@ -1,0 +1,294 @@
+/**
+ * Terminplan-Schnittstelle (Spec Kap. 6.5, 10): Feldzuordnung (Einstellung der IT),
+ * Abruf und Übernahme. Läuft über die Besitzer-Verbindung: die Einstellung und
+ * die Abrufe sind keine Bereichsdaten; das Recht prüft die Route (System-Admin).
+ * Ohne Bezug zu SvelteKit, damit der Worker ohne Build läuft.
+ */
+import { and, desc, eq, isNotNull, notInArray, sql } from 'drizzle-orm';
+import {
+	mapResponse,
+	MappingError,
+	plausible,
+	type ImportResult,
+	type Mapping
+} from '../../terminplan.ts';
+import { audit } from '../audit.ts';
+import { db } from '../db/index.ts';
+import { appSettings, importRuns, projects, scheduleEvents } from '../db/schema.ts';
+
+const MAPPING_KEY = 'terminplan.mapping';
+const REQUEST_KEY = 'terminplan.requested';
+/** Regelmäßiger Abruf */
+export const INTERVAL_MINUTES = 5;
+
+export async function getMapping(): Promise<Mapping | null> {
+	const [row] = await db.select().from(appSettings).where(eq(appSettings.key, MAPPING_KEY));
+	return (row?.value as Mapping | undefined) ?? null;
+}
+
+export async function saveMapping(mapping: Mapping, actor: { personId: string; ip: string }) {
+	await db
+		.insert(appSettings)
+		.values({ key: MAPPING_KEY, value: mapping, updatedBy: actor.personId })
+		.onConflictDoUpdate({
+			target: appSettings.key,
+			set: { value: mapping, updatedAt: sql`now()`, updatedBy: actor.personId }
+		});
+	await audit({
+		category: 'admin',
+		action: 'schedule.mapping_changed',
+		actorId: actor.personId,
+		details: { ...mapping },
+		ip: actor.ip
+	});
+	await requestRun(actor);
+}
+
+/** „Jetzt abrufen“: der Worker holt beim nächsten Durchlauf (höchstens 1 Minute). */
+export async function requestRun(actor: { personId: string; ip: string }) {
+	await db
+		.insert(appSettings)
+		.values({ key: REQUEST_KEY, value: true, updatedBy: actor.personId })
+		.onConflictDoUpdate({
+			target: appSettings.key,
+			set: { value: true, updatedAt: sql`now()`, updatedBy: actor.personId }
+		});
+}
+
+export function listRuns(limit = 10) {
+	return db.select().from(importRuns).orderBy(desc(importRuns.id)).limit(limit);
+}
+
+export async function scheduleStats() {
+	const [p] = await db
+		.select({
+			imported: sql<number>`count(*) filter (where ${projects.source} = 'import')::int`,
+			manual: sql<number>`count(*) filter (where ${projects.source} = 'manual' and ${projects.mergedIntoId} is null)::int`,
+			ended: sql<number>`count(*) filter (where ${projects.ended})::int`
+		})
+		.from(projects);
+	const [e] = await db
+		.select({
+			events: sql<number>`count(*)::int`,
+			future: sql<number>`count(*) filter (where ${scheduleEvents.startsAt} >= now())::int`
+		})
+		.from(scheduleEvents);
+	return { ...p, ...e };
+}
+
+// ---------------------------------------------------------------------------
+// Abruf
+// ---------------------------------------------------------------------------
+
+export class FetchError extends Error {}
+
+export interface FetchOptions {
+	timeoutMs: number;
+	maxBytes: number;
+}
+export type Fetcher = (url: string, token: string | null, o: FetchOptions) => Promise<unknown>;
+
+/**
+ * JSON holen: nur https (http nur für Tests auf demselben Rechner), keine
+ * Weiterleitungen, Zeit- und Größengrenze. Die Adresse kommt aus der Konfiguration
+ * des Servers (TERMINPLAN_URL), nicht aus der Oberfläche.
+ */
+export const fetchJson: Fetcher = async (url, token, o) => {
+	const u = new URL(url);
+	const local = u.hostname === '127.0.0.1' || u.hostname === 'localhost';
+	if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) {
+		throw new FetchError('Nur https-Adressen.');
+	}
+	if (u.username || u.password) throw new FetchError('Adresse ohne Zugangsdaten angeben.');
+	const res = await fetch(u, {
+		redirect: 'manual',
+		signal: AbortSignal.timeout(o.timeoutMs),
+		headers: {
+			accept: 'application/json',
+			...(token ? { authorization: `Bearer ${token}` } : {})
+		}
+	}).catch((e: unknown) => {
+		throw new FetchError(
+			e instanceof Error && e.name === 'TimeoutError' ? 'Zeitüberschreitung.' : 'Nicht erreichbar.'
+		);
+	});
+	if (res.status >= 300 && res.status < 400) throw new FetchError('Weiterleitung abgelehnt.');
+	if (!res.ok) throw new FetchError(`Antwort ${res.status}.`);
+	const length = Number(res.headers.get('content-length') ?? 0);
+	if (length > o.maxBytes) throw new FetchError('Antwort zu groß.');
+	const reader = res.body?.getReader();
+	if (!reader) throw new FetchError('Leere Antwort.');
+	const chunks: Uint8Array[] = [];
+	let size = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		size += value.byteLength;
+		if (size > o.maxBytes) {
+			await reader.cancel();
+			throw new FetchError('Antwort zu groß.');
+		}
+		chunks.push(value);
+	}
+	try {
+		return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+	} catch {
+		throw new FetchError('Keine gültige JSON-Antwort.');
+	}
+};
+
+/** Ist ein Abruf fällig (regelmäßig oder angefordert)? */
+export async function runDue(now = new Date()): Promise<boolean> {
+	const [last] = await db.select().from(importRuns).orderBy(desc(importRuns.id)).limit(1);
+	const [req] = await db.select().from(appSettings).where(eq(appSettings.key, REQUEST_KEY));
+	if (req?.value === true && (!last || req.updatedAt > last.startedAt)) return true;
+	return !last || now.getTime() - last.startedAt.getTime() >= INTERVAL_MINUTES * 60_000;
+}
+
+export interface RunConfig {
+	url: string;
+	token: string | null;
+	fetcher?: Fetcher;
+}
+
+/** Ein Abruf mit Übernahme; schreibt das Ergebnis in import_run. */
+export async function runImport(cfg: RunConfig): Promise<{ ok: boolean; reason: string | null }> {
+	const mapping = await getMapping();
+	const [run] = await db.insert(importRuns).values({}).returning({ id: importRuns.id });
+	await db
+		.insert(appSettings)
+		.values({ key: REQUEST_KEY, value: false })
+		.onConflictDoUpdate({ target: appSettings.key, set: { value: false } });
+	const finish = async (v: Partial<typeof importRuns.$inferInsert>) => {
+		await db
+			.update(importRuns)
+			.set({ ...v, finishedAt: sql`now()` })
+			.where(eq(importRuns.id, run.id));
+	};
+	if (!mapping) {
+		await finish({ reason: 'Noch keine Feldzuordnung eingestellt.' });
+		return { ok: false, reason: 'Noch keine Feldzuordnung eingestellt.' };
+	}
+	let result: ImportResult;
+	try {
+		const body = await (cfg.fetcher ?? fetchJson)(cfg.url, cfg.token, {
+			timeoutMs: 30_000,
+			maxBytes: 20 * 1024 * 1024
+		});
+		result = mapResponse(body, mapping);
+	} catch (e) {
+		const reason =
+			e instanceof FetchError || e instanceof MappingError ? e.message : 'Unerwarteter Fehler.';
+		if (!(e instanceof FetchError || e instanceof MappingError)) console.error('Terminplan:', e);
+		await finish({ reason });
+		return { ok: false, reason };
+	}
+	const eventCount = result.projects.reduce((a, p) => a + p.events.length, 0);
+	const counts = {
+		projects: result.projects.length,
+		events: eventCount,
+		skippedProjects: result.skipped.projects,
+		skippedEvents: result.skipped.events
+	};
+	const [lastGood] = await db
+		.select({ projects: importRuns.projects, events: importRuns.events })
+		.from(importRuns)
+		.where(and(eq(importRuns.applied, true), isNotNull(importRuns.events)))
+		.orderBy(desc(importRuns.id))
+		.limit(1);
+	const check = plausible(
+		counts.projects,
+		eventCount,
+		lastGood ? { projects: lastGood.projects ?? 0, events: lastGood.events ?? 0 } : null
+	);
+	if (!check.ok) {
+		await finish({ ...counts, ok: true, reason: `Nicht übernommen: ${check.reason}` });
+		return { ok: false, reason: check.reason };
+	}
+	await applyImport(result);
+	await finish({ ...counts, ok: true, applied: true });
+	return { ok: true, reason: null };
+}
+
+/** Ergebnis übernehmen (eine Transaktion). */
+export async function applyImport(result: ImportResult): Promise<void> {
+	await db.transaction(async (tx) => {
+		const keys = result.projects.map((p) => p.key);
+		const ids = new Map<string, string>();
+		for (let i = 0; i < result.projects.length; i += 500) {
+			const chunk = result.projects.slice(i, i + 500);
+			const rows = await tx
+				.insert(projects)
+				.values(
+					chunk.map((p) => ({
+						source: 'import' as const,
+						externalKey: p.key,
+						title: p.title,
+						subtitle: p.subtitle,
+						category: p.category,
+						ended: false,
+						lastSeenAt: sql`now()`
+					}))
+				)
+				.onConflictDoUpdate({
+					target: projects.externalKey,
+					set: {
+						title: sql`excluded.title`,
+						subtitle: sql`excluded.subtitle`,
+						category: sql`excluded.category`,
+						ended: false,
+						lastSeenAt: sql`now()`,
+						updatedAt: sql`now()`
+					}
+				})
+				.returning({ id: projects.id, key: projects.externalKey });
+			for (const r of rows) ids.set(r.key!, r.id);
+		}
+		// nicht mehr geliefert: beendet, Termine bleiben
+		await tx
+			.update(projects)
+			.set({ ended: true, updatedAt: sql`now()` })
+			.where(
+				and(
+					eq(projects.source, 'import'),
+					eq(projects.ended, false),
+					keys.length ? notInArray(projects.externalKey, keys) : undefined
+				)
+			);
+		for (const p of result.projects) {
+			const projectId = ids.get(p.key)!;
+			const eventKeys = p.events.map((e) => e.key);
+			await tx
+				.delete(scheduleEvents)
+				.where(
+					and(
+						eq(scheduleEvents.projectId, projectId),
+						eventKeys.length ? notInArray(scheduleEvents.externalKey, eventKeys) : undefined
+					)
+				);
+			for (let i = 0; i < p.events.length; i += 1000) {
+				await tx
+					.insert(scheduleEvents)
+					.values(
+						p.events.slice(i, i + 1000).map((e) => ({
+							projectId,
+							externalKey: e.key,
+							startsAt: e.start,
+							endsAt: e.end,
+							location: e.location,
+							kind: e.kind
+						}))
+					)
+					.onConflictDoUpdate({
+						target: [scheduleEvents.projectId, scheduleEvents.externalKey],
+						set: {
+							startsAt: sql`excluded.starts_at`,
+							endsAt: sql`excluded.ends_at`,
+							location: sql`excluded.location`,
+							kind: sql`excluded.kind`
+						}
+					});
+			}
+		}
+	});
+}

@@ -50,6 +50,20 @@
       "when": 1797242287815,
       "tag": "0006_einstellungen_absicherung",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797246592947,
+      "tag": "0007_terminplan",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797246609622,
+      "tag": "0008_terminplan_rls",
+      "breakpoints": true
     }
   ]
 }

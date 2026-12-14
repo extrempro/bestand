@@ -1,12 +1,14 @@
 /**
  * Hintergrund-Worker (pg-boss, eigener Container): wiederkehrende Aufgaben.
  * Etappe 1a: tägliches Aufräumen (Sitzungen, Protokoll nach Frist).
+ * Etappe 1c: Terminplan alle 5 Minuten bzw. auf Anforderung (Prüfung jede Minute).
  * Mails, PDF, Bilder, Erinnerungen und Notfall-Export folgen in späteren Etappen.
  *
  *   node worker/index.ts
  */
 import { PgBoss } from 'pg-boss';
 import { closeDb } from '../src/lib/server/db/index.ts';
+import { runDue, runImport } from '../src/lib/server/terminplan/index.ts';
 import { aufraeumen } from './aufgaben.ts';
 
 const url = process.env.DATABASE_URL;
@@ -26,6 +28,21 @@ await boss.work('aufraeumen', async () => {
 	const ergebnis = await aufraeumen();
 	console.log('Aufräumen:', JSON.stringify(ergebnis));
 });
+const terminplanUrl = process.env.TERMINPLAN_URL?.trim();
+if (terminplanUrl) {
+	await boss.createQueue('terminplan', { policy: 'singleton' });
+	await boss.schedule('terminplan', '* * * * *', null, { tz: 'Europe/Berlin' });
+	await boss.work('terminplan', async () => {
+		if (!(await runDue())) return;
+		const r = await runImport({
+			url: terminplanUrl,
+			token: process.env.TERMINPLAN_TOKEN?.trim() || null
+		});
+		console.log('Terminplan:', r.ok ? 'übernommen' : `nicht übernommen (${r.reason})`);
+	});
+} else {
+	console.log('Terminplan: TERMINPLAN_URL nicht gesetzt, kein Abruf.');
+}
 console.log('Worker bereit.');
 
 async function stop() {

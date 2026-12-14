@@ -4,6 +4,15 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.5.0] – 2026-12-14
+
+### Neu
+
+- Projekte aus dem Terminplan: Der Worker holt Projekte und Termine alle 5 Minuten (ohne Personennamen); nicht mehr gelieferte Projekte bleiben als beendet. Bei leerer oder stark geschrumpfter Antwort bleibt der alte Stand.
+- Seite „Projekte“ mit Suche und kommenden Terminen, für alle Rollen.
+- Projekte von Hand für Vorhaben, die noch nicht im Terminplan stehen; später mit dem Projekt aus dem Terminplan zusammenführen.
+- Verwaltung › Terminplan: Stand, letzte Abrufe, „Jetzt abrufen“ und Feldzuordnung der Schnittstelle.
+
 ## [0.4.0] – 2026-12-14
 
 ### Neu

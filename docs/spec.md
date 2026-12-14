@@ -82,7 +82,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Ohne Rolle in einem Bereich (und ohne System-Admin) keine Anmeldung.
 - **Muss** Wird eine Zuordnung Gruppe → Rolle entfernt, endet die Rolle sofort; neue Zuordnungen gelten ab der nächsten Anmeldung.
 
-#### Rechte-Tabelle der Routen (Stand Etappe 1b-3)
+#### Rechte-Tabelle der Routen (Stand Etappe 1c)
 
 | Route | Ohne Anmeldung | Rolle im Bereich | System-Admin | Sonst |
 |---|---|---|---|---|
@@ -91,9 +91,11 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/abmelden` (POST) | – | jede angemeldete Person | ja | 401 |
 | `/` | → Anmeldung | eigene Bereiche | ja | – |
 | `/bereich/[slug]` | → Anmeldung | jede Rolle in diesem Bereich | nur mit Rolle | 404 |
-| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll` (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
+| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
 | `/bereich/[slug]/lager`, `…/lager/[id]`, `…/lager/fach/[id]`, `/bereich/[slug]/auslastung`, `/bereich/[slug]/traeger`, `…/traeger/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/lager/einrichten` (Seite und Aktionen), `…/lager/[id]?/aendern`, `…/lager/fach/[id]?/bearbeiten`, `?/umbenennen`, `…/traeger?/typ`, `?/serie`, `/bereich/[slug]/einstellungen` (Seite und Aktionen `art_neu`, `art_aendern`, `merkmal_neu`, `merkmal_aendern`, `katalog_neu`, `katalog_aendern`) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
+| `/projekte`, `/projekte/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle in irgendeinem Bereich | nur mit Rolle | 403 (unbekanntes Projekt 404) |
+| `/projekte?/anlegen`, `/projekte/[id]?/aendern`, `?/zusammenfuehren` (nur Projekte von Hand) | → Anmeldung | Bereichsverwaltung in irgendeinem Bereich | nur mit Rolle | 403 (geliefertes Projekt: 400) |
 | `/bereich/[slug]/etiketten` (GET, PDF) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich bzw. fremdes Fach 404) |
 | `…/lager/fach/[id]?/einlagern`, `?/auslagern`, `…/traeger/[id]?/einlagern`, `?/auslagern`, `?/bereit` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Transport | nur mit Rolle | 403 (fremder Bereich 404) |
 - **[OFFEN]** Gibt es Bereiche, die einander sehen dürfen (z. B. Lesezugriff auf andere Bereiche)? Annahme: nein.
@@ -195,7 +197,12 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 
 ### 6.5 Projekte
 
-- **Muss** Projekte kommen aus der Terminplan-Schnittstelle; Schreibweise ist damit vorgegeben, keine Pflege in der App.
+- **Muss** Projekte kommen aus der Terminplan-Schnittstelle; Schreibweise ist damit vorgegeben, keine Pflege gelieferter Projekte in der App.
+  - Übernommen werden nur Projekt (Kennung, Titel, Untertitel, Kategorie) und Termine (Kennung, Beginn, Ende, Ort, Art); **keine Personennamen** (Leitung, Besetzung).
+  - Abruf durch den Worker alle 5 Minuten oder auf Anforderung; keine Projekte oder weniger als die Hälfte der Termine des letzten guten Abrufs → alter Stand bleibt. Nicht mehr gelieferte Projekte bleiben als **beendet** (mit ihren Terminen); tauchen sie wieder auf, sind sie wieder aktiv. Termine gelieferter Projekte werden durch den neuen Stand ersetzt.
+  - **Projekte von Hand:** für Vorhaben, die noch nicht im Terminplan stehen; anlegen und ändern darf die Bereichsverwaltung (eines beliebigen Bereichs). Steht das Projekt später im Terminplan, wird es mit dem gelieferten **zusammengeführt** (Rückfrage, nicht umkehrbar): es verschwindet aus den Listen und verweist auf das gelieferte; Zuordnungen von Teilen (ab Etappe 2) gehen mit über.
+  - Projekte gelten für alle Bereiche; lesen darf jede Person mit einer Rolle in einem Bereich.
+  - **Feldzuordnung** als Einstellung der IT (Verwaltung › Terminplan): welches Feld der Antwort Kennung, Titel, Termine usw. ist. Die Feldnamen der echten Schnittstelle stehen nicht im Repository. Adresse und Zugang nur in der Konfiguration des Servers (`TERMINPLAN_URL`, `TERMINPLAN_TOKEN`), nur https, keine Weiterleitungen, höchstens 20 MB und 30 s.
 - **Muss** Projektseite: Träger, Teile nach Zusammenstellung, Mengenartikel, Gesamtzahl.
 - **Muss** Belege als PDF: Lieferschein, **Zoll-Warenliste** (für ein Carnet: Wert, Gewicht, Ursprungsland je Position; das Carnet selbst stellt die Kammer aus).
 
@@ -270,6 +277,7 @@ Benachrichtigungen enthalten keine fachlichen Inhalte und keine Namen anderer, n
 - **Muss** Adressbuch externer Empfänger (Name, Ansprechperson, Funktionsadresse), nur Bereichsverwaltung.
 - **Muss** Zuständige Werkstatt bzw. Postfach je Bereich für Änderungsscheine.
 - **Muss** „Ansicht als …“ nach Baukasten.
+- **Muss** Terminplan (System-Admin): Stand (Projekte, Termine), letzte Abrufe mit Ergebnis und Grund, „Jetzt abrufen“, Feldzuordnung (Kap. 6.5).
 
 ## 9. Datenmodell
 
@@ -297,8 +305,10 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | `carrier_movement` | Verlauf der Träger: von, nach (Fach oder Ort außerhalb), Hinweis, Person, Zeit (nur anfügen) |
 | `slot_carrier_type` | zulässige Trägertypen je Fach (kein Eintrag = alle) |
 | `movement` | Verlauf: was, wer, wann, von, nach |
-| `project` | aus Terminplan, nur lesen |
-| `schedule_event` | Termine aus Terminplan, nur lesen |
+| `project` | Herkunft (Terminplan oder von Hand), Kennung im Terminplan, Titel, Untertitel, Kategorie, beendet, zusammengeführt mit, zuletzt geliefert |
+| `schedule_event` | Termine aus dem Terminplan: Projekt, Kennung, Beginn, Ende, Ort, Art (nur lesen) |
+| `app_setting` | Einstellungen der Anwendung (z. B. Feldzuordnung des Terminplans), nur Besitzer-Verbindung |
+| `import_run` | Abrufe des Terminplans: Zeit, Ergebnis, Anzahlen, Grund |
 | `reservation` | Projekt, Verwendung, Zeitraum, Teile |
 | `transport` | Von, nach, Termin/Zeitraum, Status, Antwort, Vorschlag, Träger, Teile, erledigte Träger |
 | `delivery` | Art, Empfänger, Zweck, Daten, Status, vorgeschlagene, gepackte, zurückgekommene Teile, Zustand je Teil, Unterschrift |
@@ -312,7 +322,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | System | Zweck | Art |
 |---|---|---|
 | Entra ID / Graph | Anmeldung, Gruppen | lesen |
-| Terminplan-Schnittstelle | Projekte und Termine | lesen (Muster aus einem bestehenden Projekt) |
+| Terminplan-Schnittstelle | Projekte und Termine | lesen durch den Worker (Muster aus einem bestehenden Projekt); Feldzuordnung als Einstellung |
 | Graph Mail | Lieferlisten, Änderungsscheine, Erinnerungen | senden aus einem Funktionspostfach |
 | Etikettendrucker | Etiketten | PDF (eine Seite je Etikett); **[OFFEN]** ob ein Drucker eine eigene Druckersprache braucht |
 
@@ -348,7 +358,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | Etappe | Inhalt | Abnahmekriterien | Status |
 |---|---|---|---|
 | 0 | Mengen erheben, Etikett und Drucker testen, Handscanner und Scanner mit Reichweite am echten Regal testen, klickbarer Entwurf abstimmen | Etikett hält, Scanner gewählt, Entwurf abgestimmt | Entwurf liegt vor |
-| 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale, Kataloge umgesetzt (Profile schalten noch keine Funktionen); 1b-3 Etikettendruck umgesetzt; 1c offen |
+| 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale, Kataloge umgesetzt (Profile schalten noch keine Funktionen); 1b-3 Etikettendruck umgesetzt; 1c Terminplan umgesetzt (Projekte von Hand, Feldzuordnung als Einstellung) |
 | 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | offen |
 | 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | offen |
 | 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | offen |

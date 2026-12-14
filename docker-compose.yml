@@ -57,6 +57,9 @@ services:
     restart: unless-stopped
     environment:
       <<: *app-env
+      # Terminplan-Schnittstelle (nur der Worker ruft sie ab; leer = kein Abruf)
+      TERMINPLAN_URL: ${TERMINPLAN_URL:-}
+      TERMINPLAN_TOKEN: ${TERMINPLAN_TOKEN:-}
     depends_on:
       app:
         condition: service_healthy

@@ -4,6 +4,11 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 14.12.2026 | Feldzuordnung des Terminplans als Einstellung der IT statt fester Zuordnung im Code | Feldnamen der echten Schnittstelle ließen Rückschlüsse auf Betreiber und Branche zu (Repository öffentlich) | 0.5.0 |
+| 14.12.2026 | Adresse und Zugang des Terminplans nur in der Konfiguration des Workers, nicht in der Oberfläche; nur https, keine Weiterleitungen | kein SSRF über die Oberfläche; Zugang nicht in der Datenbank | 0.5.0 |
+| 14.12.2026 | Projekte von Hand für Vorhaben vor dem Terminplan; später Zusammenführen mit dem gelieferten Projekt | Werkstätten und Fundus brauchen Projekte oft Monate vor der Veröffentlichung | 0.5.0 |
+| 14.12.2026 | Nicht mehr gelieferte Projekte bleiben als beendet; keine Personennamen aus dem Terminplan | Teile und Belege behalten ihr Projekt; Datensparsamkeit | 0.5.0 |
+| 14.12.2026 | Projekte gelten für alle Bereiche; lesen jede Rolle, Projekte von Hand die Bereichsverwaltung irgendeines Bereichs (RLS `bestand_any_role`) | ein Projekt nutzt Teile aus mehreren Bereichen | 0.5.0 |
 | 14.12.2026 | Etiketten mit `bwip-js` (QR, Code 128) und `pdfkit` (PDF), Versionen fest; QR-Codes als Vektorgrafik, nur Standardschriften | ein Paket für alle Codes ohne weitere Abhängigkeiten; genaue Maße in Millimetern statt Browserdruck; `pdfkit` ist 0.x, Updates nur mit Tests | 0.4.0 |
 | 14.12.2026 | PDF der Etiketten in einem eigenen Thread der App (`worker_threads`), nacheinander, höchstens 3 wartend, statt im Worker-Container | ohne Dateiablage (kommt mit Etappe 2) gibt es keinen Weg, das Ergebnis aus dem Worker-Container auszuliefern; der Thread hält die App trotzdem reaktionsfähig. Mit der Dateiablage in den Worker-Container verlegen | 0.4.0 |
 | 14.12.2026 | QR-Code und Barcode enthalten die Bezeichnung ohne Leerraum (z. B. „07B03“) | Suche findet jede Schreibweise; manche Handscanner geben Leerzeichen falsch weiter; kein zweites Nummernsystem | 0.4.0 |
