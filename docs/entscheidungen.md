@@ -4,6 +4,9 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 14.12.2026 | Etiketten mit `bwip-js` (QR, Code 128) und `pdfkit` (PDF), Versionen fest; QR-Codes als Vektorgrafik, nur Standardschriften | ein Paket für alle Codes ohne weitere Abhängigkeiten; genaue Maße in Millimetern statt Browserdruck; `pdfkit` ist 0.x, Updates nur mit Tests | 0.4.0 |
+| 14.12.2026 | PDF der Etiketten in einem eigenen Thread der App (`worker_threads`), nacheinander, höchstens 3 wartend, statt im Worker-Container | ohne Dateiablage (kommt mit Etappe 2) gibt es keinen Weg, das Ergebnis aus dem Worker-Container auszuliefern; der Thread hält die App trotzdem reaktionsfähig. Mit der Dateiablage in den Worker-Container verlegen | 0.4.0 |
+| 14.12.2026 | QR-Code und Barcode enthalten die Bezeichnung ohne Leerraum (z. B. „07B03“) | Suche findet jede Schreibweise; manche Handscanner geben Leerzeichen falsch weiter; kein zweites Nummernsystem | 0.4.0 |
 | 14.12.2026 | Arten, Merkmale und Kataloge pflegt die Bereichsverwaltung; Profile und Aktiv-Schalter der Bereiche der System-Admin | Fachwissen liegt im Bereich; Freischalten von Funktionen bleibt zentral | 0.3.0 |
 | 14.12.2026 | Kennung der Teile = Vorsilbe je Art + fortlaufende Nummer; Vorsilbe nach dem Anlegen fest und nicht gleich einer Trägervorsilbe | Scan eindeutig, gedruckte Etiketten bleiben gültig | 0.3.0 |
 | 14.12.2026 | Orte außerhalb des Lagers als Katalog statt Freitext; Einstellungen werden ausgeblendet, nie gelöscht | Auswertbar (wo stehen Träger), keine Tippvarianten; Verlauf bleibt lesbar | 0.3.0 |

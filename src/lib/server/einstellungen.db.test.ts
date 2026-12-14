@@ -359,4 +359,18 @@ describe.skipIf(!url)('Bereichseinstellungen', () => {
 			)
 		).rejects.toThrow();
 	});
+
+	it('Etiketten: nur Fächer und Träger des eigenen Bereichs', async () => {
+		const Et = await import('./pdf/index.ts');
+		const feld = (await L.lookup(P.verwaltungA, A, 'Feld 1')).find((h) => h.kind === 'slot')!;
+		expect(await Et.slotLabels(P.leserA, A, feld.id, null)).toEqual([
+			{ text: 'Feld 1', note: 'Fläche 1' }
+		]);
+		expect(await Et.slotLabels(P.verwaltungB, B, feld.id, null)).toBeNull();
+		// über den eigenen Bereich, aber ohne Rolle in A: RLS liefert nichts
+		expect(await Et.slotLabels(P.verwaltungB, A, feld.id, null)).toBeNull();
+		const wg = await Et.carrierLabels(P.leserA, A, { q: 'wg' });
+		expect(wg!.map((l) => l.text)).toEqual(['WG-0001', 'WG-0002', 'WG-0003']);
+		expect(await Et.carrierLabels(P.verwaltungB, A, { q: 'wg' })).toEqual([]);
+	});
 });

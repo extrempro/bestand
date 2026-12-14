@@ -1,6 +1,6 @@
 # Sicherheit – Nachweis OWASP ASVS 5.0 Level 2
 
-Stand: 14.12.2026 · Version 0.3.0 (Etappe 1a, 1b-1 und 1b-2). Grundlage: OWASP ASVS 5.0.0, Level 2.
+Stand: 14.12.2026 · Version 0.4.0 (Etappe 1a, 1b-1, 1b-2 und 1b-3). Grundlage: OWASP ASVS 5.0.0, Level 2.
 
 Schutzbedarf: **normal** (nur intern, keine Schreibrechte in anderen Systemen). Anforderungen: [`spec.md`](spec.md), Kapitel 12. Sicherheitskritische Pfade: [`.github/sicherheitskritisch.txt`](../.github/sicherheitskritisch.txt).
 
@@ -120,6 +120,34 @@ Neu: Seite „Einstellungen“ (Arten, Merkmale, Kataloge), Bereiche bearbeiten 
 
 - Darstellung und Barrierefreiheit hat der Prüfer nicht geprüft (dafür laufen die E2E-Tests mit axe in allen Geräteprofilen); Service Worker und PWA folgen mit Etappe 2.
 
+## Nachprüfung Etappe 1b-3 – Etikettendruck (14.12.2026)
+
+Neu: PDF-Etiketten für Fächer und Träger (`src/routes/(app)/bereich/[slug]/etiketten/+server.ts`, `src/lib/server/pdf/*`, `src/lib/etiketten.ts`), neue Abhängigkeiten `bwip-js` 4.11.4 und `pdfkit` 0.21.0 (feste Versionen). Unabhängiger Prüfer nur mit Adresse, Testzugängen und Code (ohne diese Datei); Funde nachgestellt, behoben und live erneut angegriffen.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| D1 | Eine Person konnte mit abgebrochenen Anfragen die Warteschlange füllen und den Druck für alle Bereiche blockieren; abgebrochene Aufträge liefen weiter | niedrig | behoben: je Person höchstens ein Auftrag, in der App höchstens drei; Abbruch der Verbindung entfernt den Auftrag bzw. beendet den Thread; Zeitgrenze 30 s. Test und live wiederholt |
+| D2 | `format=__proto__`/`toString` passierte die Prüfung, 500 und Thread-Start | niedrig | behoben: nur eigene Schlüssel (`Object.hasOwn`), 400 |
+| D3 | HEAD erzeugte das ganze PDF und einen Protokolleintrag | Info | behoben: 405 vor dem Erzeugen |
+| D4 | Fremde Seiten konnten per Navigation einen Druck auslösen (Cookie `SameSite=Lax`) | Info | behoben: `Sec-Fetch-Site` muss `same-origin` oder `none` sein, sonst 403 |
+| D5 | Protokoll ohne Angabe, was gedruckt wurde | Info | behoben: Ort bzw. Träger, Reihe oder Suchanfang, Anzahl, Format |
+| D6 | `src/lib/etiketten.ts` (Formatprüfung) fehlt in `.github/sicherheitskritisch.txt` | Info | offen: Änderung der Datei nur auf ausdrücklichen Auftrag |
+| D7 | Schwachstellen-Datenbanken für die neuen Abhängigkeiten nicht abgefragt (Prüfer ohne Netz) | Info | eigene Prüfung: `npm audit --omit=dev` ohne Fund; CI (Trivy) prüft bei jedem PR |
+
+### Ohne Fund geprüft
+
+- Rechte: Nur lesen und Transport 403, System-Admin ohne Rolle und fremde Bereiche 404, Orte und Träger anderer Bereiche 404 (RLS und `area_id`).
+- Parameter: mehrfache Werte, Pfadzeichen, NUL, lange Werte, Steuer- und Richtungszeichen, LIKE-Platzhalter; Reihe nur bei Lagerblöcken.
+- Injection in den PDF-Inhalt: Text wird hex-kodiert geschrieben, keine zusätzlichen Objekte oder Skripte; nur Standardschriften, kein fremdes SVG oder Bild.
+- Header: `application/pdf`, fester Dateiname, `no-store`, `nosniff`, `X-Frame-Options: DENY`, CORP same-origin; POST 405.
+- Last: 2000 Etiketten in etwa 8 s im eigenen Thread; die App antwortet währenddessen in 0,1 s; Speicher stabil, kein Leck.
+
+### Nicht geprüft
+
+- Echte Drucker, Handscanner und PDF-Anzeigen in Browsern; Zeitüberschreitung und Speichergrenze des Threads nur im Code.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
@@ -151,6 +179,7 @@ Neu: Seite „Einstellungen“ (Arten, Merkmale, Kataloge), Bereiche bearbeiten 
 - **Datenbank:** Besitzer-Rolle ohne Superuser für Anmeldung und Verwaltung; App-Rolle `bestand_app` mit RLS für Bereichsdaten. Die Person in `app.person_id` setzt allein `scoped()` im Code.
 - **Erlaubte Dateien:** keine Uploads bis Etappe 2; Anfragen höchstens 1 MB.
 - **Lager:** höchstens 2000 Fächer je Lagerblock, 200 Felder je Fläche, 1000 Träger je Serie; Fächer im Bereich eindeutig nach Suchschlüssel.
+- **Etiketten:** höchstens 2000 je PDF; je Person ein Auftrag, in der App höchstens drei; Zeitgrenze 30 s; nur von der App selbst (`Sec-Fetch-Site`).
 - **Einstellungen:** höchstens 100 Arten, 100 Merkmale, 500 Einträge je Katalog, 200 Auswahlwerte je Merkmal, 100 Einträge je Anfrage; Vorsilben von Arten und Trägern überschneiden sich nicht; nichts wird gelöscht, nur ausgeblendet.
 
 ## Offene Punkte
@@ -161,6 +190,8 @@ Neu: Seite „Einstellungen“ (Arten, Merkmale, Kataloge), Bereiche bearbeiten 
 - **Update von Abhängigkeiten** (npm) per Workflow wie in den anderen Projekten.
 - **esbuild in drizzle-kit** (nur Entwicklung, mittel laut npm audit): Dependabot-Sicherheitsupdate ignoriert, weil es nur mit einer älteren drizzle-kit-Version ginge. Betrifft nur den Entwicklungsserver von drizzle-kit, nicht die laufende App. Wieder prüfen, sobald drizzle-kit esbuild aktualisiert.
 - **Abgewiesene Zugriffe protokollieren** (S7): 403/404 gezählt und gedrosselt als Sicherheitsereignis, zusammen mit dem Abgleich mit Entra planen.
+- **Etiketten-Modul in `sicherheitskritisch.txt`** (D6): `src/lib/etiketten.ts` aufnehmen (Auftrag nötig).
+- **Etiketten im Worker-Container** erzeugen, sobald es die Dateiablage gibt (Etappe 2).
 - **Verwechselbare Schriftzeichen** (S2): gemischte Schriften in einem Namen (z. B. lateinisch und kyrillisch) werden noch nicht abgelehnt; nur die Bereichsverwaltung kann solche Namen anlegen. Bei Bedarf Prüfung nach UTS #39.
 - **PWA und Service Worker** folgen mit Etappe 2 (Scannen); dann Prüfung „cacht nie API-Antworten“.
 - Diese Prüfung ersetzt keinen externen Penetrationstest. Nach größeren Änderungen wiederholen; bei jeder Änderung an sicherheitskritischen Pfaden einen Abschnitt „Nachprüfung …“ ergänzen.

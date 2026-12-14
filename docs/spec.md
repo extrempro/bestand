@@ -82,7 +82,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Ohne Rolle in einem Bereich (und ohne System-Admin) keine Anmeldung.
 - **Muss** Wird eine Zuordnung Gruppe → Rolle entfernt, endet die Rolle sofort; neue Zuordnungen gelten ab der nächsten Anmeldung.
 
-#### Rechte-Tabelle der Routen (Stand Etappe 1b-2)
+#### Rechte-Tabelle der Routen (Stand Etappe 1b-3)
 
 | Route | Ohne Anmeldung | Rolle im Bereich | System-Admin | Sonst |
 |---|---|---|---|---|
@@ -94,6 +94,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll` (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
 | `/bereich/[slug]/lager`, `…/lager/[id]`, `…/lager/fach/[id]`, `/bereich/[slug]/auslastung`, `/bereich/[slug]/traeger`, `…/traeger/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/lager/einrichten` (Seite und Aktionen), `…/lager/[id]?/aendern`, `…/lager/fach/[id]?/bearbeiten`, `?/umbenennen`, `…/traeger?/typ`, `?/serie`, `/bereich/[slug]/einstellungen` (Seite und Aktionen `art_neu`, `art_aendern`, `merkmal_neu`, `merkmal_aendern`, `katalog_neu`, `katalog_aendern`) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
+| `/bereich/[slug]/etiketten` (GET, PDF) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich bzw. fremdes Fach 404) |
 | `…/lager/fach/[id]?/einlagern`, `?/auslagern`, `…/traeger/[id]?/einlagern`, `?/auslagern`, `?/bereit` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Transport | nur mit Rolle | 403 (fremder Bereich 404) |
 - **[OFFEN]** Gibt es Bereiche, die einander sehen dürfen (z. B. Lesezugriff auf andere Bereiche)? Annahme: nein.
 
@@ -165,7 +166,10 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 #### Etiketten und Eingabe
 
 - **Muss** Platz-Etiketten mit QR-Code und Barcode **und** derselben Nummer groß lesbar (z. B. „07 B 03“); vorhandene Schilder mit Text bleiben gültig, es entsteht kein zweites Nummernsystem.
-- **Muss** Etiketten-Sammeldruck je Lagerblock, Reihe, Fläche bzw. Träger-Serie; großes Format für Fächer in der Höhe. **[OFFEN]** Bibliotheken für QR-/Barcode und PDF (Abhängigkeiten mit Freigabe).
+- **Muss** Etiketten-Sammeldruck je Lagerblock, Reihe, Fläche bzw. Träger-Serie; großes Format für Fächer in der Höhe.
+  - Umgesetzt als PDF, eine Seite je Etikett: Format groß 150 × 100 mm oder klein 62 × 29 mm; Bezeichnung groß lesbar, QR-Code und Code 128 mit der Bezeichnung ohne Leerraum (z. B. „07B03“). Bezeichnungen mit Zeichen außerhalb von ASCII nur mit QR-Code.
+  - Drucken dürfen Bearbeiten und Bereichsverwaltung; höchstens 2000 Etiketten je PDF. Serien von Trägern: alle, deren Kennung mit der Eingabe beginnt.
+  - **[OFFEN]** Drucker und Material; Formate bei Bedarf anpassen.
 - **Muss** Eingabe von Platznummern ohne Rücksicht auf Leerzeichen, Trennzeichen, führende Nullen und Groß-/Kleinschreibung (`7b3` findet `07 B 03`); bei mehreren Treffern Auswahl. Gilt für Tippen und Scannen, mit Längen- und Formatprüfung.
 - **Muss** Fehlerprüfung: Doppelzuordnung oder Überbelegung nur nach Rückfrage, dann als „überbelegt“ markiert; nicht zulässiger Trägertyp wird abgelehnt.
 
@@ -310,7 +314,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | Entra ID / Graph | Anmeldung, Gruppen | lesen |
 | Terminplan-Schnittstelle | Projekte und Termine | lesen (Muster aus einem bestehenden Projekt) |
 | Graph Mail | Lieferlisten, Änderungsscheine, Erinnerungen | senden aus einem Funktionspostfach |
-| Etikettendrucker | Etiketten | **[OFFEN]** Druck per PDF oder Druckersprache |
+| Etikettendrucker | Etiketten | PDF (eine Seite je Etikett); **[OFFEN]** ob ein Drucker eine eigene Druckersprache braucht |
 
 ## 11. Datenschutz und Löschfristen
 
@@ -344,7 +348,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | Etappe | Inhalt | Abnahmekriterien | Status |
 |---|---|---|---|
 | 0 | Mengen erheben, Etikett und Drucker testen, Handscanner und Scanner mit Reichweite am echten Regal testen, klickbarer Entwurf abstimmen | Etikett hält, Scanner gewählt, Entwurf abgestimmt | Entwurf liegt vor |
-| 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale, Kataloge umgesetzt (Profile schalten noch keine Funktionen); 1c offen |
+| 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale, Kataloge umgesetzt (Profile schalten noch keine Funktionen); 1b-3 Etikettendruck umgesetzt; 1c offen |
 | 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | offen |
 | 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | offen |
 | 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | offen |
