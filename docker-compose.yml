@@ -10,8 +10,7 @@ x-logging: &logging
     max-file: '3'
 
 # DATABASE_URL: Besitzer der Datenbank ohne Superuser- und BYPASSRLS-Recht (Init-Skript unten)
-x-app-env: &app-env
-  # Dateiablage (Fotos) auf dem Volume „files“, auf dem Host verschlüsselt
+x-app-env: &app-env # Dateiablage (Fotos) auf dem Volume „files“, auf dem Host verschlüsselt
   FILES_DIR: /data/files
   DATABASE_URL: postgres://${DB_USER:-bestand}:${DB_PASSWORD:?DB_PASSWORD fehlt in .env}@db:5432/${DB_NAME:-bestand}
   APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?APP_DATABASE_PASSWORD fehlt in .env}
