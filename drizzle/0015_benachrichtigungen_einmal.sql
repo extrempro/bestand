@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "notification_unread_key" ON "notification" USING btree ("person_id","link") WHERE "notification"."read_at" is null;

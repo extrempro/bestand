@@ -4,6 +4,7 @@ import { readForm } from '#lib/server/form.ts';
 import {
 	acceptProposal,
 	answerTransport,
+	changeLimiter,
 	getTransport,
 	withdrawTransport
 } from '#lib/server/transporte.ts';
@@ -28,6 +29,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 export const actions: Actions = {
 	antworten: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'transport', getClientAddress());
+		if (changeLimiter.acquire(who.personId) > 0)
+			return fail(429, { fehler: 'Zu viele Antworten. Bitte später noch einmal.' });
 		const f = await readForm(request);
 		const answer = formText(f, 'antwort', 10);
 		if (!(ANSWERS as readonly string[]).includes(answer))

@@ -28,15 +28,24 @@ export async function notify(personIds: string[], n: Notice, actorId?: string): 
 	if (!LINK.test(n.link) || n.label.length < 1 || n.label.length > 80)
 		throw new Error('Ungültige Benachrichtigung');
 	try {
-		await db.insert(notifications).values(
-			ids.map((personId) => ({
-				personId,
-				areaId: n.areaId,
-				kind: n.kind,
-				label: n.label,
-				link: n.link
-			}))
-		);
+		// Gibt es zur selben Seite schon einen ungelesenen Hinweis, wird er nur
+		// aufgefrischt: kein Fluten, ältere Hinweise werden nicht verdrängt.
+		await db
+			.insert(notifications)
+			.values(
+				ids.map((personId) => ({
+					personId,
+					areaId: n.areaId,
+					kind: n.kind,
+					label: n.label,
+					link: n.link
+				}))
+			)
+			.onConflictDoUpdate({
+				target: [notifications.personId, notifications.link],
+				targetWhere: sql`${notifications.readAt} is null`,
+				set: { kind: n.kind, label: n.label, createdAt: sql`now()` }
+			});
 		return ids.length;
 	} catch (err) {
 		// Eine fehlende Benachrichtigung darf die eigentliche Aktion nicht scheitern lassen

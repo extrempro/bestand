@@ -948,6 +948,10 @@ export const notifications = pgTable(
 	},
 	(t) => [
 		index('notification_person_idx').on(t.personId, t.createdAt),
+		// je Person und Seite höchstens ein ungelesener Hinweis (kein Fluten)
+		uniqueIndex('notification_unread_key')
+			.on(t.personId, t.link)
+			.where(sql`${t.readAt} is null`),
 		check('notification_label_len', sql`char_length(${t.label}) between 1 and 80`),
 		check('notification_link', sql`${t.link} ~ '^/[a-z0-9/_-]{0,200}$'`)
 	]

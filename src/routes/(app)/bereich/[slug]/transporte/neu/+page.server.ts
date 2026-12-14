@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { areaFor, formText } from '#lib/server/bereich.ts';
 import { readForm } from '#lib/server/form.ts';
-import { createTransport, transportFormContext } from '#lib/server/transporte.ts';
+import { changeLimiter, createTransport, transportFormContext } from '#lib/server/transporte.ts';
 import { splitCodes } from '#lib/transporte.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -16,6 +16,11 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 export const actions: Actions = {
 	anlegen: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'bearbeiten', getClientAddress());
+		if (changeLimiter.acquire(who.personId) > 0)
+			return fail(429, {
+				errors: { form: 'Zu viele Anfragen. Bitte später noch einmal.' },
+				values: null
+			});
 		const f = await readForm(request);
 		const values = {
 			kennungen: formText(f, 'kennungen', 3000),

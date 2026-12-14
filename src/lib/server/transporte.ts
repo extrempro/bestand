@@ -21,6 +21,7 @@ import {
 	type TransportStatus
 } from '../transporte.ts';
 import { audit } from './audit.ts';
+import { AttemptLimiter } from './rate-limit.ts';
 import { notify, peopleWithRole } from './benachrichtigungen.ts';
 import { scoped, type ScopedTx } from './db/index.ts';
 import {
@@ -34,6 +35,9 @@ import {
 	transports
 } from './db/schema.ts';
 import { isUuid, withNames, type Errors, type Result, type Who } from './lager.ts';
+
+/** Anfragen und Antworten je Person: höchstens 30 in 15 Minuten (gegen Fluten). */
+export const changeLimiter = new AttemptLimiter({ limit: 30, windowMs: 15 * 60_000 });
 
 export interface TransportInput {
 	/** Kennungen von Trägern und Teilen, wie getippt oder gescannt */
@@ -58,6 +62,26 @@ function cleanNote(v: string): string {
 		.trim();
 }
 
+/** Ergibt der Zeitpunkt in Ortszeit wieder dieselbe Uhrzeit? (nicht in der Lücke der Umstellung) */
+function sameLocal(t: Date, h: number, mi: number): boolean {
+	const p = new Intl.DateTimeFormat('en-GB', {
+		timeZone: 'Europe/Berlin',
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23'
+	}).format(t);
+	return p === `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}`;
+}
+
+/** Beginn des heutigen Tages in Ortszeit */
+function startOfToday(now = new Date()): Date {
+	const [y, mo, d] = now
+		.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' })
+		.split('-')
+		.map(Number);
+	return berlinToUtc(y, mo, d, 0, 0, 0);
+}
+
 /** Termin bzw. Zeitraum aus Ortszeit; Fehler unter `prefix`. */
 export function parseWhen(
 	date: string,
@@ -73,6 +97,14 @@ export function parseWhen(
 		return null;
 	}
 	const start = berlinToUtc(s.y, s.mo, s.d, s.h, s.mi, 0);
+	if (!sameLocal(start, s.h, s.mi)) {
+		errors[`${prefix}datum`] = 'Diese Uhrzeit gibt es am Tag der Zeitumstellung nicht.';
+		return null;
+	}
+	if (start < startOfToday()) {
+		errors[`${prefix}datum`] = 'Der Termin liegt in der Vergangenheit.';
+		return null;
+	}
 	let end: Date | null = null;
 	if (endDate.trim() || endTime.trim()) {
 		const e = parseLocal((endDate.trim() || date).trim(), endTime.trim());
@@ -81,6 +113,10 @@ export function parseWhen(
 			return null;
 		}
 		end = berlinToUtc(e.y, e.mo, e.d, e.h, e.mi, 0);
+		if (!sameLocal(end, e.h, e.mi)) {
+			errors[`${prefix}bis`] = 'Diese Uhrzeit gibt es am Tag der Zeitumstellung nicht.';
+			return null;
+		}
 		if (end <= start) {
 			errors[`${prefix}bis`] = 'Das Ende liegt vor dem Anfang.';
 			return null;
@@ -170,6 +206,19 @@ async function resolveCodes(tx: ScopedTx, areaId: string, codes: string[], error
 	return lines;
 }
 
+function auditChange(who: Who, areaId: string, id: string, what: string, number: number) {
+	return audit({
+		category: 'admin',
+		action: `transport.${what}`,
+		actorId: who.personId,
+		areaId,
+		entityType: 'transport',
+		entityId: id,
+		details: { number },
+		ip: who.ip
+	});
+}
+
 /** Personen-ID entfernen, wenn Namen nicht gezeigt werden. */
 function omitPerson<T extends { personId: string | null }>(r: T): Omit<T, 'personId'> {
 	const copy: Partial<T> = { ...r };
@@ -220,23 +269,25 @@ export async function createTransport(
 			const [p] = await tx
 				.select({ id: projects.id })
 				.from(projects)
-				.where(and(eq(projects.id, input.projectId), isNull(projects.mergedIntoId)));
+				.where(
+					and(
+						eq(projects.id, input.projectId),
+						isNull(projects.mergedIntoId),
+						eq(projects.ended, false)
+					)
+				);
 			if (!p) errors.projekt = 'Unbekanntes Projekt.';
 		}
 		const lines = await resolveCodes(tx, area.id, input.codes, errors);
 		if (Object.keys(errors).length || !when || !target) return null;
 
-		// Fortlaufende Nummer je Bereich unter einer Sperre
-		await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'transport:' + area.id}))`);
-		const [{ next }] = await tx
-			.select({ next: sql<number>`coalesce(max(${transports.number}), 0)::int + 1` })
-			.from(transports)
-			.where(eq(transports.areaId, area.id));
+		// Nummer (fortlaufend je Bereich) und Zeitstempel setzt der Trigger
+		// bestand_number_transport; den Verlauf schreibt bestand_transport_event.
 		const [t] = await tx
 			.insert(transports)
 			.values({
 				areaId: area.id,
-				number: next,
+				number: 0,
 				target,
 				targetPlaceId: target === 'place' ? input.placeId : null,
 				startsAt: when.start,
@@ -255,14 +306,6 @@ export async function createTransport(
 				fromLabel: l.fromLabel
 			}))
 		);
-		await tx.insert(transportEvents).values({
-			areaId: area.id,
-			transportId: t.id,
-			kind: 'requested',
-			status: 'requested',
-			details: { lines: lines.length },
-			personId: who.personId
-		});
 		return t;
 	});
 	if (!r) return { ok: false, errors };
@@ -333,7 +376,11 @@ export async function listTransports(
 									lt(transports.startsAt, f.to),
 									sql`coalesce(${transports.endsAt}, ${transports.startsAt}) >= ${f.from.toISOString()}::timestamptz`
 								),
-								and(lt(transports.proposedStartsAt, f.to), gte(transports.proposedStartsAt, f.from))
+								and(
+									eq(transports.status, 'proposed'),
+									lt(transports.proposedStartsAt, f.to),
+									gte(transports.proposedStartsAt, f.from)
+								)
 							)
 						: undefined
 				)
@@ -460,14 +507,6 @@ async function change(
 			.update(transports)
 			.set({ ...c.set, status: c.status, updatedAt: new Date() })
 			.where(and(eq(transports.id, id), eq(transports.areaId, area.id)));
-		await tx.insert(transportEvents).values({
-			areaId: area.id,
-			transportId: id,
-			kind: c.kind,
-			status: c.status,
-			details: c.details ?? null,
-			personId: who.personId
-		});
 		return { number: t.number, requestedBy: t.requestedBy, kind: c.kind };
 	});
 	if (typeof r === 'string') return { ok: false, errors: { form: r } };
@@ -519,16 +558,7 @@ export async function answerTransport(
 		};
 	});
 	if (!r.ok) return r;
-	await audit({
-		category: 'admin',
-		action: `transport.${input.answer}`,
-		actorId: who.personId,
-		areaId: area.id,
-		entityType: 'transport',
-		entityId: id,
-		details: { number: r.number },
-		ip: who.ip
-	});
+	await auditChange(who, area.id, id, input.answer, r.number);
 	if (r.requestedBy)
 		await notify(
 			[r.requestedBy],
@@ -557,10 +587,16 @@ export async function acceptProposal(
 		return {
 			status: 'confirmed',
 			kind: 'accepted',
-			set: { startsAt: t.proposedStartsAt, endsAt: t.proposedEndsAt }
+			set: {
+				startsAt: t.proposedStartsAt,
+				endsAt: t.proposedEndsAt,
+				proposedStartsAt: null,
+				proposedEndsAt: null
+			}
 		};
 	});
 	if (!r.ok) return r;
+	await auditChange(who, area.id, id, 'accepted', r.number);
 	await notify(
 		await peopleWithRole(area.id, ['transport']),
 		{
@@ -588,6 +624,7 @@ export async function withdrawTransport(
 		return { status: 'withdrawn', kind: 'withdrawn', set: {} };
 	});
 	if (!r.ok) return r;
+	await auditChange(who, area.id, id, 'withdrawn', r.number);
 	await notify(
 		await peopleWithRole(area.id, ['transport']),
 		{

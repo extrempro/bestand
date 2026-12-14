@@ -1,6 +1,6 @@
 # Sicherheit – Nachweis OWASP ASVS 5.0 Level 2
 
-Stand: 14.12.2026 · Version 0.9.0 (Etappe 1a bis 1c, 2a bis 2c und PWA). Grundlage: OWASP ASVS 5.0.0, Level 2.
+Stand: 14.12.2026 · Version 0.10.0 (Etappe 1a bis 1c, 2a bis 2c, PWA und 3a). Grundlage: OWASP ASVS 5.0.0, Level 2.
 
 Schutzbedarf: **normal** (nur intern, keine Schreibrechte in anderen Systemen). Anforderungen: [`spec.md`](spec.md), Kapitel 12. Sicherheitskritische Pfade: [`.github/sicherheitskritisch.txt`](../.github/sicherheitskritisch.txt).
 
@@ -301,6 +301,35 @@ Neu: Manifest, Icons, Service Worker (`src/service-worker/*`), Offline-Seite (`s
 
 - Header und Weiterleitungen des echten Reverse-Proxys; Safari/iOS und Firefox; ein echtes Ausrollen mit offenem altem Tab; Fotos über den Service Worker (keine Testdaten mit Foto, laut Code nicht abgefangen).
 
+## Nachprüfung Etappe 3a – Transporte und Benachrichtigungen (14.12.2026)
+
+Neu: Transporte (`src/lib/server/transporte.ts`, `src/lib/transporte.ts`, `src/routes/(app)/bereich/[slug]/transporte/*`), Benachrichtigungen (`src/lib/server/benachrichtigungen.ts`, `src/routes/(app)/benachrichtigungen/*`, Glocke im Layout), Migrationen `drizzle/0013_*`–`0015_*` (RLS, Trigger für Übergänge, Nummer, Verlauf und Zeilen), Aufräumen im Worker. Unabhängiger Prüfer nur mit Adresse, Testzugängen, Datenbankzugang und Code (ohne diese Datei); Funde nachgestellt, behoben und als Angriffstests in `transporte.db.test.ts` ergänzt.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| T3a-1 | Trigger prüfte nur, wer ändert, nicht welcher Übergang (direkt in der Datenbank z. B. Zurücksetzen auf „angefragt“, Annehmen umgehen, Vorschlag ohne Termin) | mittel | behoben: erlaubte Paare alt → neu im Trigger, Vorschlag nur mit Termin, Felder des Vorschlags nur beim Vorschlagen |
+| T3a-4 | Fluten mit Benachrichtigungen ohne Grenze (verdrängt echte Hinweise, Tabelle wächst) | mittel | behoben: je Person und Seite ein ungelesener Hinweis (eindeutiger Teilindex, Auffrischen), 30 Anfragen bzw. Antworten je Person in 15 Minuten |
+| T3a-2 | Beim Zurückziehen bzw. Annehmen ließen sich Antwortfelder in der Datenbank fälschen | niedrig | behoben: Antwort bleibt unverändert, Annehmen leert den Vorschlag |
+| T3a-3 | Verlauf und Zeilen in der Datenbank änderbar (eigene Verlaufseinträge, „erledigt“ bei abgeschlossenen, Zeilen nachträglich) | niedrig | behoben: Verlauf schreibt nur ein Trigger (keine Einfügerechte der App-Rolle), Zeilen nur in der Transaktion des Anlegens, „erledigt“ nur einmal bei bestätigtem Transport |
+| T3a-5 | Nummer und Zeitstempel beim Anlegen frei wählbar (Sperre des Bereichs über Höchstwert) | niedrig | behoben: Nummer und Zeitstempel setzt ein Trigger |
+| T3a-6 | Beendetes Projekt und Termine in der Vergangenheit angenommen | Info | behoben |
+| T3a-7 | Uhrzeit in der Lücke der Zeitumstellung still verschoben | Info | behoben: Meldung „Diese Uhrzeit gibt es am Tag der Zeitumstellung nicht“ |
+| T3a-8 | Annehmen und Zurückziehen nicht im Protokoll; Woche zeigte Vorschläge zurückgezogener Transporte; dasselbe Teil in mehreren offenen Transporten | Info | Protokoll und Woche behoben; mehrfache Transporte fachlich offen |
+
+### Ohne Fund geprüft
+
+- Rechte je Rolle und Aktion (anlegen, antworten, annehmen, zurückziehen), Admin ohne Rolle 404, Bereichstrennung in App und Datenbank (auch ohne `app.person_id`).
+- Statuswechsel in der App, Wettläufe (eine Änderung gewinnt, Zeilensperre), 40 gleichzeitige Anfragen mit fortlaufenden Nummern.
+- Benachrichtigungen: fremde öffnen bzw. markieren, ungültige IDs, Texte ohne Namen und Inhalte, Link nur auf eigene Pfade (keine offene Weiterleitung).
+- Datenschutz: „Nur lesen“ sieht in Liste, Woche, Detail, Verlauf und `__data.json` keine Namen und keine Personen-IDs.
+- Eingaben (XSS, Steuer- und Richtungszeichen, ungültige Daten, UUIDs, SQL-Zeichen, Grenzen, große Anfragen), CSRF, ohne Sitzung, Header.
+
+### Nicht geprüft
+
+- Mehrdeutige Uhrzeit bei der Umstellung im Oktober (gilt die erste); Aufräumen im Worker nur im Code; Notfallzugang.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
@@ -333,6 +362,8 @@ Neu: Manifest, Icons, Service Worker (`src/service-worker/*`), Offline-Seite (`s
 - **Erlaubte Dateien:** Fotos als JPEG, PNG, WebP (am Inhalt geprüft), höchstens 15 MB, 50 Mio. Bildpunkte, 8 je Teil; Anfragen höchstens 16 MB; je Person ein Upload gleichzeitig, 60 in 10 Minuten.
 - **Lager:** höchstens 2000 Fächer je Lagerblock, 200 Felder je Fläche, 1000 Träger je Serie; Fächer im Bereich eindeutig nach Suchschlüssel.
 - **Export:** CSV mit Formel-Schutz; höchstens 50 000 Zeilen; je Person 1 gleichzeitig und 30 in 10 Minuten, insgesamt 2 gleichzeitig, 2 Minuten; alle Rollen des Bereichs; jeder Export im Protokoll.
+- **Transporte:** je Person 30 Anfragen bzw. Antworten in 15 Minuten; höchstens 50 Zeilen; Zeitraum höchstens 31 Tage; Übergänge, Nummer, Verlauf und Zeilen in der Datenbank erzwungen.
+- **Benachrichtigungen:** schreibt nur der Server; je Person und Seite ein ungelesener Hinweis; gelesen 90 Tage, sonst 365 Tage.
 - **Notfall-Export:** nur der Worker schreibt (Besitzer-Rolle, alle Bereiche), Host-Verzeichnis getrennt von Sicherung, Dateien 0640, 14 Tage, keine Namen von Personen.
 - **Terminplan:** Adresse und Zugang nur in der Konfiguration des Workers; nur https, keine Weiterleitungen, höchstens 10 MB und 30 s; höchstens 5000 Projekte und 50 000 Termine; Plausibilität nach Projekten und Terminen; keine Personennamen.
 - **Etiketten:** höchstens 2000 je PDF; je Person ein Auftrag, in der App höchstens drei; Zeitgrenze 30 s; nur von der App selbst (`Sec-Fetch-Site`).

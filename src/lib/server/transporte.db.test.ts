@@ -219,11 +219,13 @@ describe.skipIf(!url)('Transporte', () => {
 
 	it('Vorschlag annehmen nur durch die anfragende Person; Termin wird übernommen', async () => {
 		expect((await T.acceptProposal(who(P.req2), A, id)).ok).toBe(false);
-		expect((await T.acceptProposal(who(P.req), A, id)).ok).toBe(true);
+		expect(await T.acceptProposal(who(P.req), A, id)).toEqual({ ok: true });
 		const t = (await T.getTransport(P.req, A.id, id, true))!;
 		expect(t.status).toBe('confirmed');
 		expect(t.startsAt.toISOString()).toBe('2027-03-10T13:00:00.000Z');
-		expect((await notes(P.tr)).at(-1)?.label).toBe('Neuigkeiten zu Transport 1');
+		expect((await notes(P.tr)).find((n) => n.link.endsWith(id))?.label).toBe(
+			'Neuigkeiten zu Transport 1'
+		);
 		// Trigger: Termin direkt ändern geht nicht, auch nicht als Transport
 		expect(
 			await dbFehler(
@@ -310,12 +312,12 @@ describe.skipIf(!url)('Transporte', () => {
 	});
 
 	it('Benachrichtigungen: nur eigene lesen und öffnen; gelesen; aufräumen', async () => {
-		// drei Anfragen, ein angenommener Vorschlag, ein Zurückziehen
-		expect(await N.unreadCount(P.tr)).toBe(5);
+		// drei Anfragen; Annehmen und Zurückziehen frischen den Hinweis zur selben Seite nur auf
+		expect(await N.unreadCount(P.tr)).toBe(3);
 		const mine = await N.listNotifications(P.tr);
 		expect(await N.openNotification(P.req, mine[0].id)).toBeNull();
 		expect(await N.openNotification(P.tr, mine[0].id)).toBe(mine[0].link);
-		expect(await N.unreadCount(P.tr)).toBe(4);
+		expect(await N.unreadCount(P.tr)).toBe(2);
 		await N.markAllRead(P.tr);
 		expect(await N.unreadCount(P.tr)).toBe(0);
 		expect(await N.listNotifications(P.req)).not.toEqual([]);
@@ -330,10 +332,111 @@ describe.skipIf(!url)('Transporte', () => {
 		await dbm.db.execute(
 			sql`update notification set read_at = now() - interval '91 days' where person_id = ${P.tr}`
 		);
-		expect(await N.deleteOldNotifications()).toBe(5);
+		expect(await N.deleteOldNotifications()).toBe(3);
 		expect(await N.listNotifications(P.tr)).toEqual([]);
 		await expect(
 			N.notify([P.tr], { areaId: A.id, kind: 'x', label: 'x', link: 'https://example.com' })
 		).rejects.toThrow();
+	});
+
+	it('Angriffe in der Datenbank: Übergänge, Antwortfelder, Verlauf, Zeilen, Nummer (Nachprüfung 3a)', async () => {
+		const neu = await T.createTransport(who(P.req), A, input({ codes: ['WG-0001'] }));
+		if (!neu.ok) throw new Error('Anlegen');
+		const t = neu.id;
+		const als = (p: string, q: ReturnType<typeof sql>) =>
+			dbFehler(dbm.scoped(p, (tx) => tx.execute(q)));
+		// Vorschlag ohne Termin, Zurücksetzen, Annehmen umgehen
+		expect(await als(P.tr, sql`update transport set status = 'proposed' where id = ${t}`)).toMatch(
+			/ohne Termin/
+		);
+		expect(await als(P.tr, sql`update transport set status = 'requested' where id = ${t}`)).toMatch(
+			/nicht erlaubt/
+		);
+		expect(
+			await als(
+				P.tr,
+				sql`update transport set status = 'proposed', proposed_starts_at = '2030-01-01T10:00:00Z' where id = ${t}`
+			)
+		).toBe('');
+		expect(await als(P.tr, sql`update transport set status = 'tentative' where id = ${t}`)).toMatch(
+			/nicht erlaubt/
+		);
+		expect(await als(P.tr, sql`update transport set status = 'confirmed' where id = ${t}`)).toMatch(
+			/nicht angenommen/
+		);
+		// Antwortfelder beim Zurückziehen bzw. Annehmen nicht fälschbar
+		expect(
+			await als(
+				P.req,
+				sql`update transport set status = 'withdrawn', answer_note = 'gefälscht' where id = ${t}`
+			)
+		).toMatch(/zieht zurück/);
+		expect(
+			await als(
+				P.req,
+				sql`update transport set status = 'confirmed', starts_at = proposed_starts_at, ends_at = proposed_ends_at, proposed_starts_at = null, answer_note = 'x' where id = ${t}`
+			)
+		).toMatch(/nicht angenommen/);
+		// Verlauf nur per Trigger
+		expect(
+			await als(
+				P.tr,
+				sql`insert into transport_event (area_id, transport_id, kind, status, person_id) values (${A.id}, ${t}, 'done', 'done', ${P.tr})`
+			)
+		).not.toBe('');
+		// Zeilen nur beim Anlegen; erledigt nur bei bestätigtem Transport
+		expect(
+			await als(
+				P.req,
+				sql`insert into transport_line (area_id, transport_id, item_id) values (${A.id}, ${t}, (select id from item where code = 'TL-0001'))`
+			)
+		).toMatch(/nur beim Anfragen/);
+		expect(
+			await als(P.tr, sql`update transport_line set done_at = now() where transport_id = ${t}`)
+		).toMatch(/nicht änderbar/);
+		// Nummer und Zeitstempel setzt die Datenbank
+		await dbm.scoped(P.req, (tx) =>
+			tx.execute(
+				sql`insert into transport (area_id, number, target, starts_at, requested_by, created_at) values (${A.id}, 2147483647, 'store', '2030-01-01', ${P.req}, '2000-01-01')`
+			)
+		);
+		const [n] = (await dbm.db.execute(
+			sql`select number, created_at > now() - interval '1 minute' as frisch from transport where area_id = ${A.id} order by number desc limit 1`
+		)) as unknown as { number: number; frisch: boolean }[];
+		expect(n.number).toBeLessThan(100);
+		expect(n.frisch).toBe(true);
+		const ev = await T.getTransport(P.req, A.id, t, true);
+		expect(ev!.events.map((e) => [e.kind, e.person])).toEqual([
+			['requested', 'Ina Beispiel'],
+			['propose', 'Max Muster']
+		]);
+	});
+
+	it('Fluten: je Person und Seite ein ungelesener Hinweis', async () => {
+		await N.markAllRead(P.tr);
+		const link = '/bereich/bereich-a/transporte/00000000-0000-4000-8000-000000000999';
+		for (let i = 0; i < 5; i++)
+			await N.notify([P.tr], { areaId: A.id, kind: 'x', label: `Hinweis ${i}`, link });
+		const l = (await N.listNotifications(P.tr)).filter((x) => !x.read);
+		expect(l).toEqual([expect.objectContaining({ label: 'Hinweis 4', link })]);
+	});
+
+	it('Eingaben: beendetes Projekt, Vergangenheit, Lücke der Zeitumstellung', async () => {
+		await dbm.db.execute(
+			sql`insert into project (id, source, title, ended) values ('00000000-0000-4000-8000-000000000103', 'manual', 'Alt', true)`
+		);
+		const e = async (over: Partial<TransportInput>) => {
+			const r = await T.createTransport(who(P.req), A, input(over));
+			return r.ok ? {} : r.errors;
+		};
+		expect((await e({ projectId: '00000000-0000-4000-8000-000000000103' })).projekt).toBeTruthy();
+		expect((await e({ date: '2001-01-01' })).datum).toMatch(/Vergangenheit/);
+		expect((await e({ date: '2027-03-28', time: '02:30' })).datum).toMatch(/Zeitumstellung/);
+		expect((await e({ date: '2027-03-28', time: '01:30', endTime: '02:15' })).bis).toMatch(
+			/Zeitumstellung/
+		);
+		expect(
+			(await T.createTransport(who(P.req), A, input({ date: '2027-03-28', time: '03:30' }))).ok
+		).toBe(true);
 	});
 });

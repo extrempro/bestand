@@ -106,6 +106,13 @@
       "when": 1797280662821,
       "tag": "0014_transporte_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797282929342,
+      "tag": "0015_benachrichtigungen_einmal",
+      "breakpoints": true
     }
   ]
 }
