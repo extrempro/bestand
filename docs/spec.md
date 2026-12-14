@@ -103,7 +103,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/bereich/[slug]/etiketten` (GET, PDF) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich bzw. fremdes Fach 404) |
 | `…/lager/fach/[id]?/einlagern`, `?/auslagern`, `…/traeger/[id]?/einlagern`, `?/auslagern`, `?/bereit` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Transport | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/scannen`, `…/scannen/einlagern`, `…/scannen/auslagern` (Seiten und Aktionen `erkennen`, `einlagern`, `auslagern`) | → Anmeldung | Bereichsverwaltung, Bearbeiten, Transport | nur mit Rolle | 403 (fremder Bereich 404) |
-| `…/scannen/beladen`, `…/scannen/alles`, `…/scannen/status` (Seiten und Aktionen `erkennen`, `beladen`, `bereit`, `einlagern`, `auslagern`, `status`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404, unbekannte Aufgabe 404; Aktion einer anderen Aufgabe 400) |
+| `…/scannen/beladen`, `…/scannen/alles`, `…/scannen/status` (Seiten und Aktionen `erkennen`, `beladen`, `bereit`, `einlagern`, `auslagern`, `status`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404, unbekannte Aufgabe 404, Aktion einer anderen Aufgabe 404) |
 - **[OFFEN]** Gibt es Bereiche, die einander sehen dürfen (z. B. Lesezugriff auf andere Bereiche)? Annahme: nein.
 
 ## 4. Anmeldung und Konten

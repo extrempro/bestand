@@ -1,6 +1,6 @@
 # Sicherheit – Nachweis OWASP ASVS 5.0 Level 2
 
-Stand: 14.12.2026 · Version 0.6.0 (Etappe 1a bis 1c und 2a). Grundlage: OWASP ASVS 5.0.0, Level 2.
+Stand: 14.12.2026 · Version 0.7.0 (Etappe 1a bis 1c, 2a und 2b). Grundlage: OWASP ASVS 5.0.0, Level 2.
 
 Schutzbedarf: **normal** (nur intern, keine Schreibrechte in anderen Systemen). Anforderungen: [`spec.md`](spec.md), Kapitel 12. Sicherheitskritische Pfade: [`.github/sicherheitskritisch.txt`](../.github/sicherheitskritisch.txt).
 
@@ -212,6 +212,39 @@ Neu: Teile mit Kennung, Merkmalen, Ort und Verlauf, Fotos (Upload, Neukodierung 
 
 - Echte Fotos von Handys (HEIC, nahe 15 MB), Speichergrenzen unter Docker, das Aufräumen nach 24 Stunden.
 
+## Nachprüfung Etappe 2b – Scannen (14.12.2026)
+
+Neu: Scan-Seiten mit den Aufgaben Einlagern, Auslagern, Beladen, Alles in einem und Status setzen, Kamera und Handscanner-Modus (`src/lib/server/scan/*`, `src/routes/(app)/bereich/[slug]/scannen/*`, `src/lib/components/Kamera.svelte`, `ScanFeld.svelte`, `src/lib/scan-feedback.ts`); CSP `script-src` um `'wasm-unsafe-eval'` erweitert (`vite.config.ts`); neue Abhängigkeiten `barcode-detector` 3.2.5 und `zxing-wasm` 3.1.8 (nur im Browser, WASM vom eigenen Server). Unabhängiger Prüfer nur mit Adresse, Testzugängen und Code (ohne diese Datei); Funde nachgestellt.
+
+### Funde der eigenen Prüfung
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| E2b-1 | Übersicht `/scannen` für „Nur lesen“ mit 200 erreichbar (ohne Daten, ohne Aufgaben) | Info | behoben: Seite verlangt das Lager-Recht (403), Test ergänzt |
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| G1 | Statische Dateien (JS, WASM) ohne `nosniff`, CSP und CORP, weil sie am Hook vorbei ausgeliefert werden | niedrig | bekannt als P10: setzt der Reverse-Proxy; Content-Type stimmt (`application/wasm`) |
+| G2 | Beladen schreibt nur den Verlauf des Teils, kein Protokoll | Info | gewollt: Teilbewegungen stehen im Verlauf mit Name und Zeit; das Protokoll bleibt für Sicherheitsereignisse |
+| G3 | Status setzen erlaubt auch „ausgesondert → im Bestand“ mit Bearbeiten | Info | gewollt: gleiches Recht wie im Formular des Teils; jeder Wechsel steht im Verlauf und im Protokoll |
+| G4 | `style-src 'unsafe-inline'` | Info | bekannt (Svelte-Übergänge); `script-src` mit Nonce |
+
+### Ohne Fund geprüft
+
+- Rechte je Rolle und Aufgabe (nur lesen 403, Admin ohne Rolle 404, Transport nur Ein- und Auslagern); Aktion einer Aufgabe über die Adresse einer anderen 404.
+- Bereichstrennung in beide Richtungen mit Fach-, Träger- und Teil-IDs und Codes, auch mit Rollen in beiden Bereichen; RLS für Beladen und Status als Transport (Datenbanktest).
+- Scan-Eingaben: SQL, Pfade, Nullbyte, Zeilenumbrüche, Richtungszeichen, Vollbreite (wird bewusst normalisiert), Überlänge (höchstens 40 Zeichen).
+- XSS über angezeigte Bezeichnungen; CSRF (fremder oder fehlender Origin 403).
+- Geschäftslogik: ausgesonderte Teile nicht beladbar, Überbelegung nur mit Bestätigung und unter Sperre je Fach, unzulässige Typen und gesperrte Fächer abgelehnt.
+- Header der Scan-Seiten (CSP mit Nonce, `Permissions-Policy camera=(self)`, `no-store`); Fehlerseiten ohne Interna; kein Service Worker registriert.
+- Kamerabild verlässt den Browser nicht; nur der erkannte Code wird gesendet.
+
+### Nicht geprüft
+
+- Kamera-Erkennung mit echtem Gerät und Etikett, echter Handscanner, Wake Lock am Tablet; Last und Zeitverhalten der Sperren.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
@@ -239,7 +272,7 @@ Neu: Teile mit Kennung, Merkmalen, Ort und Verlauf, Fotos (Upload, Neukodierung 
 - **Sitzungen:** Microsoft-Anmeldung 8 Stunden ohne Aktivität, höchstens 12 Stunden; Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden.
 - **Fehlversuche Notfallzugang:** 5 Versuche je Kennung und Adressbereich, 20 je Adressbereich, jeweils in 15 Minuten; im Arbeitsspeicher (eine Instanz).
 - **Rollen und Rechte:** `spec.md` Kapitel 3 mit Rechte-Tabelle der Routen. Rollen aus Entra-Gruppen bei der Anmeldung; entfernte Zuordnungen wirken sofort.
-- **Protokoll:** Anmeldungen, Fehlversuche, Abmelden, Notfallzugang einrichten und sperren, Bereiche anlegen und ändern, Zuordnungen anlegen und entfernen, Lager einrichten, Ein-/Auslagern, Einstellungen (mit geänderten Feldern). Aufbewahrung 365 Tage.
+- **Protokoll:** Anmeldungen, Fehlversuche, Abmelden, Notfallzugang einrichten und sperren, Bereiche anlegen und ändern, Zuordnungen anlegen und entfernen, Lager einrichten, Ein-/Auslagern, Status per Scan, Einstellungen (mit geänderten Feldern). Aufbewahrung 365 Tage.
 - **Datenbank:** Besitzer-Rolle ohne Superuser für Anmeldung und Verwaltung; App-Rolle `bestand_app` mit RLS für Bereichsdaten. Die Person in `app.person_id` setzt allein `scoped()` im Code.
 - **Erlaubte Dateien:** Fotos als JPEG, PNG, WebP (am Inhalt geprüft), höchstens 15 MB, 50 Mio. Bildpunkte, 8 je Teil; Anfragen höchstens 16 MB; je Person ein Upload gleichzeitig, 60 in 10 Minuten.
 - **Lager:** höchstens 2000 Fächer je Lagerblock, 200 Felder je Fläche, 1000 Träger je Serie; Fächer im Bereich eindeutig nach Suchschlüssel.
@@ -257,5 +290,5 @@ Neu: Teile mit Kennung, Merkmalen, Ort und Verlauf, Fotos (Upload, Neukodierung 
 - **Abgewiesene Zugriffe protokollieren** (S7): 403/404 gezählt und gedrosselt als Sicherheitsereignis, zusammen mit dem Abgleich mit Entra planen.
 - **Etiketten im Worker-Container** erzeugen, sobald es die Dateiablage gibt (Etappe 2).
 - **Verwechselbare Schriftzeichen** (S2): gemischte Schriften in einem Namen (z. B. lateinisch und kyrillisch) werden noch nicht abgelehnt; nur die Bereichsverwaltung kann solche Namen anlegen. Bei Bedarf Prüfung nach UTS #39.
-- **PWA und Service Worker** folgen mit Etappe 2 (Scannen); dann Prüfung „cacht nie API-Antworten“.
+- **PWA und Service Worker** fehlen noch (nicht Teil von 2b); mit ihnen Prüfung „cacht nie API-Antworten“.
 - Diese Prüfung ersetzt keinen externen Penetrationstest. Nach größeren Änderungen wiederholen; bei jeder Änderung an sicherheitskritischen Pfaden einen Abschnitt „Nachprüfung …“ ergänzen.
