@@ -29,7 +29,7 @@ COPY --from=build --chown=node:node /app/src/lib ./src/lib
 # /data/files: Dateiablage; ein neues Volume übernimmt Besitzer und Rechte dieses Ordners.
 RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
 	&& find ./src/lib -name '*.test.ts' -delete \
-	&& mkdir -p /data/files && chown node:node /data/files && chmod 0700 /data/files
+	&& mkdir -p /data/files /data/notfall && chown node:node /data/files /data/notfall && chmod 0700 /data/files && chmod 0750 /data/notfall
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

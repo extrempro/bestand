@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Export from '#lib/components/Export.svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { CONDITION_LABELS, ITEM_STATUS_LABELS, ITEM_STATUSES, PAGE_SIZE } from '#lib/teile.ts';
@@ -107,6 +108,19 @@
 	{/if}
 	<button class="knopf" type="submit">Anzeigen</button>
 </form>
+
+<Export
+	action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'teile' })}
+	params={{
+		q: f.q,
+		art: f.typeId,
+		status: f.status,
+		tag: f.tagId,
+		groesse: f.size,
+		merkmal: f.attr?.id,
+		wert: f.attr?.value
+	}}
+/>
 
 {#if data.rows.length === 0}
 	<p>Keine Teile gefunden.</p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Export from '#lib/components/Export.svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { halves } from '#lib/lager.ts';
@@ -64,6 +65,12 @@
 	</div>
 	<button class="knopf" type="submit">Anzeigen</button>
 </form>
+{#if data.gueltig}
+	<Export
+		action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'traeger' })}
+		params={{ q: data.q, wo: data.wo }}
+	/>
+{/if}
 {#if !data.gueltig}
 	<p class="meldung fehler" role="alert">Bitte nur Buchstaben, Ziffern und Bindestrich.</p>
 {:else if data.liste.length === 0}

@@ -4,6 +4,17 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.8.0] – 2026-12-14
+
+### Neu
+
+- Export der Listen Teile, Mengenartikel und Träger als CSV für Excel, mit den gewählten Filtern („Als CSV exportieren“).
+- Notfall-Export: täglich je Bereich eine CSV und ein PDF mit dem ganzen Bestand (Ort › Fach › Träger › Teil), 14 Tage aufbewahrt, ohne App lesbar. Verzeichnis auf dem Server über `NOTFALL_HOST_DIR`.
+
+### Geändert
+
+- `NOTFALL_EXPORT_DIR` in `.env.example` heißt jetzt `NOTFALL_HOST_DIR` (Verzeichnis auf dem Host).
+
 ## [0.7.0] – 2026-12-14
 
 ### Neu

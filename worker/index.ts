@@ -2,13 +2,18 @@
  * Hintergrund-Worker (pg-boss, eigener Container): wiederkehrende Aufgaben.
  * Etappe 1a: tägliches Aufräumen (Sitzungen, Protokoll nach Frist).
  * Etappe 1c: Terminplan alle 5 Minuten bzw. auf Anforderung (Prüfung jede Minute).
- * Mails, PDF, Bilder, Erinnerungen und Notfall-Export folgen in späteren Etappen.
+ * Etappe 2a: Fotos verarbeiten (Abfrage alle 2 Sekunden).
+ * Etappe 2c: Notfall-Export täglich 02:47 Uhr (und beim Start, wenn er für heute fehlt).
+ * Mails, Erinnerungen folgen in späteren Etappen.
  *
  *   node worker/index.ts
  */
 import { PgBoss } from 'pg-boss';
 import { closeDb } from '../src/lib/server/db/index.ts';
 import { runDue, runImport } from '../src/lib/server/terminplan/index.ts';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { runEmergencyExport } from '../src/lib/server/export/notfall.ts';
 import { aufraeumen } from './aufgaben.ts';
 import { processPending } from './bilder.ts';
 
@@ -43,6 +48,20 @@ if (terminplanUrl) {
 	});
 } else {
 	console.log('Terminplan: TERMINPLAN_URL nicht gesetzt, kein Abruf.');
+}
+const notfallDir = process.env.NOTFALL_DIR?.trim();
+if (notfallDir) {
+	const notfall = async () => {
+		const r = await runEmergencyExport(notfallDir);
+		console.log('Notfall-Export:', JSON.stringify(r));
+	};
+	await boss.createQueue('notfall', { policy: 'singleton' });
+	await boss.schedule('notfall', '47 2 * * *', null, { tz: 'Europe/Berlin' });
+	await boss.work('notfall', notfall);
+	const heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+	if (!existsSync(join(notfallDir, heute))) await boss.send('notfall', null);
+} else {
+	console.log('Notfall-Export: NOTFALL_DIR nicht gesetzt, kein Export.');
 }
 // Fotos: kurz nach dem Hochladen verarbeiten (Abfrage alle 2 Sekunden)
 let bilderLaufen = false;

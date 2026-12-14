@@ -49,6 +49,8 @@ services:
     read_only: true
     volumes:
       - files:/data/files
+      # Auf dem Host lesbar und getrennt von Datenbank und Sicherung (Besitzer 1000)
+      - ${NOTFALL_HOST_DIR:-./notfall}:/data/notfall
     tmpfs:
       - /tmp
     cap_drop:
@@ -69,6 +71,8 @@ services:
       TERMINPLAN_TOKEN: ${TERMINPLAN_TOKEN:-}
       # Speicher begrenzen (große Antworten der Schnittstelle)
       NODE_OPTIONS: --max-old-space-size=512
+      # Notfall-Export (täglich, ohne App lesbar); Verzeichnis auf dem Host siehe unten
+      NOTFALL_DIR: /data/notfall
     mem_limit: 768m
     depends_on:
       app:

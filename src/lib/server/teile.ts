@@ -393,7 +393,23 @@ export interface ItemFilter {
 	attr?: { id: string; value: string };
 }
 
-function filterWhere(areaId: string, f: ItemFilter): SQL | undefined {
+/** Filter der Teile-Liste aus den Suchparametern (Liste und Export). */
+export function filterFromParams(sp: URLSearchParams) {
+	const text = (k: string, max = 60) => (sp.get(k) ?? '').slice(0, max).trim();
+	return {
+		q: text('q'),
+		typeId: text('art', 40),
+		status: text('status', 10),
+		tagId: text('tag', 40),
+		size: text('groesse', 10),
+		attr:
+			text('merkmal', 40) && text('wert')
+				? { id: text('merkmal', 40), value: text('wert') }
+				: undefined
+	};
+}
+
+export function filterWhere(areaId: string, f: ItemFilter): SQL | undefined {
 	const key = f.q ? searchKey(f.q) : '';
 	const like = f.q ? `%${cleanLabel(f.q, 60).replace(/[\\%_]/g, (c) => `\\${c}`)}%` : '';
 	return and(

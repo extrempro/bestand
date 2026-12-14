@@ -4,6 +4,11 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 14.12.2026 | Export als CSV (UTF-8 mit BOM, Semikolon) statt .xlsx | kein weiteres Paket; Excel öffnet die Datei direkt | 0.8.0 |
+| 14.12.2026 | Zellen, die mit `=`, `+`, `-`, `@`, Tab oder Wagenrücklauf beginnen, bekommen ein führendes `'` | Schutz vor Formel-Injektion beim Öffnen in Excel (auch im Notfall-Export) | 0.8.0 |
+| 14.12.2026 | Export für alle Rollen des Bereichs, mit den Filtern der Liste; jeder Export im Protokoll; höchstens 50 000 Zeilen | wer die Liste sieht, darf sie mitnehmen; nachvollziehbar, wer Bestandsdaten exportiert | 0.8.0 |
+| 14.12.2026 | Notfall-Export im Worker täglich je Bereich als CSV und PDF in ein Host-Verzeichnis (Tagesordner, 14 Tage), ohne Namen von Personen | ohne App, Datenbank und Sicherung lesbar; Datensparsamkeit | 0.8.0 |
+| 14.12.2026 | Excel-Import zurückgestellt | Spalten der vorhandenen Listen stehen noch nicht fest | 0.8.0 |
 | 14.12.2026 | Code-Erkennung über die eingebaute `BarcodeDetector`-Schnittstelle; wo sie fehlt, `barcode-detector` 3.2.5 mit `zxing-wasm` 3.1.8 (Versionen fest), nur bei Bedarf geladen; die WASM-Datei liefert die App selbst aus | iOS und Firefox haben keine eingebaute Erkennung; kein Nachladen von fremden Servern (CSP bleibt `self`) | 0.7.0 |
 | 14.12.2026 | CSP `script-src` um `'wasm-unsafe-eval'` erweitert | nötig zum Übersetzen der WASM-Erkennung; erlaubt kein `eval` für JavaScript | 0.7.0 |
 | 14.12.2026 | Sitzungen auf geteilten Handscannern bleiben wie bisher (8 bzw. 12 Stunden); dafür „Person wechseln“ auf jeder Scan-Seite | Wunsch der Fachseite; Risiko: Buchungen unter dem Namen der vorherigen Person, wenn niemand wechselt | 0.7.0 |
