@@ -53,8 +53,8 @@ function pemBlock(pem: string, label: RegExp): string {
 
 /**
  * Schlüssel und Kopfzeile für die Client Assertion. Entra erkennt das
- * Zertifikat am Fingerabdruck (x5t, SHA-1, base64url) – das ist kein
- * Sicherheitsmerkmal, nur die Kennung des hochgeladenen Zertifikats.
+ * Zertifikat am SHA-256-Fingerabdruck (x5t#S256, base64url); signiert wird
+ * mit RSA-PSS (PS256), wie Microsoft es für x5t#S256 vorsieht.
  */
 export async function loadClientCertificate(pem: string) {
 	const keyPem = pemBlock(pem, /(?:RSA )?PRIVATE KEY/);
@@ -66,12 +66,12 @@ export async function loadClientCertificate(pem: string) {
 	const key = await globalThis.crypto.subtle.importKey(
 		'pkcs8',
 		der,
-		{ name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+		{ name: 'RSA-PSS', hash: 'SHA-256' },
 		false,
 		['sign']
 	);
-	const x5t = createHash('sha1').update(cert.raw).digest('base64url');
-	return { key, x5t, validTo: new Date(cert.validTo) };
+	const x5tS256 = createHash('sha256').update(cert.raw).digest('base64url');
+	return { key, x5tS256, validTo: new Date(cert.validTo) };
 }
 
 let cached: { key: string; config: oidc.Configuration } | null = null;
@@ -80,14 +80,14 @@ let cached: { key: string; config: oidc.Configuration } | null = null;
 export async function getOidcConfiguration(entra: EntraConfig): Promise<oidc.Configuration> {
 	const cacheKey = `${entra.tenantId}|${entra.clientId}|${entra.certPath}`;
 	if (cached?.key === cacheKey) return cached.config;
-	const { key, x5t } = await loadClientCertificate(readFileSync(entra.certPath, 'utf8'));
+	const { key, x5tS256 } = await loadClientCertificate(readFileSync(entra.certPath, 'utf8'));
 	const config = await oidc.discovery(
 		new URL(`https://login.microsoftonline.com/${entra.tenantId}/v2.0`),
 		entra.clientId,
 		undefined,
 		oidc.PrivateKeyJwt(key, {
 			[oidc.modifyAssertion]: (header) => {
-				header.x5t = x5t;
+				header['x5t#S256'] = x5tS256;
 			}
 		}),
 		{ timeout: 10 }
