@@ -23,7 +23,19 @@
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]/traeger', { slug })}>Träger</a> › <span>{t.code}</span>
 </nav>
-<h1>{t.code}</h1>
+<div class="kopfzeile">
+	<h1>{t.code}</h1>
+	{#if data.may.bearbeiten}
+		<form
+			method="get"
+			action={resolve('/(app)/bereich/[slug]/transporte/neu', { slug })}
+			class="aktionen"
+		>
+			<input type="hidden" name="k" value={t.code} />
+			<button class="knopf" type="submit">Transport anfragen</button>
+		</form>
+	{/if}
+</div>
 
 {#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
 {#if form && 'fehler' in form && form.fehler}<p class="meldung fehler" role="alert">

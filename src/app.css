@@ -270,8 +270,9 @@ td {
 	border-bottom: 1px solid var(--linie);
 }
 
-/* Ganze Zeile klickbar */
-.zeilen a.zeile {
+/* Ganze Zeile klickbar (Link oder Knopf in einem Formular) */
+.zeilen a.zeile,
+.zeilen button.zeile {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--abstand-1) var(--abstand-4);
@@ -282,7 +283,8 @@ td {
 	text-decoration: none;
 }
 
-.zeilen a.zeile:hover {
+.zeilen a.zeile:hover,
+.zeilen button.zeile:hover {
 	background: var(--bg);
 }
 

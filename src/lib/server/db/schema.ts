@@ -28,6 +28,7 @@ import type { NumberScheme } from '../../lager.ts';
 import { ATTRIBUTE_TYPES, CATALOGS, SIZE_KINDS, type Choice } from '../../bereich.ts';
 import { CONDITIONS, ITEM_STATUSES, type AttributeValue } from '../../teile.ts';
 import { AREA_ROLES } from '../../roles.ts';
+import { TRANSPORT_STATUSES } from '../../transporte.ts';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 
@@ -808,5 +809,146 @@ export const stockEvents = pgTable(
 		}),
 		check('stock_event_delta', sql`${t.delta} <> 0 and ${t.delta} between -1000000 and 1000000`),
 		index('stock_event_item_idx').on(t.stockItemId, t.at)
+	]
+);
+
+// ---------------------------------------------------------------------------
+// Transporte (Spec Kap. 6.4) und Benachrichtigungen (Kap. 7)
+// ---------------------------------------------------------------------------
+
+export const transportStatusEnum = pgEnum('transport_status', TRANSPORT_STATUSES);
+export const transportTargetEnum = pgEnum('transport_target', ['place', 'store']);
+
+/** Transportanfrage: Träger und/oder Teile nach einem Ort außerhalb oder ins Lager. */
+export const transports = pgTable(
+	'transport',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		/** fortlaufend je Bereich, für Hinweise („Transport 12“) */
+		number: integer('number').notNull(),
+		status: transportStatusEnum('status').notNull().default('requested'),
+		target: transportTargetEnum('target').notNull(),
+		targetPlaceId: uuid('target_place_id'),
+		startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+		/** gesetzt bei Zeitraum, leer bei festem Termin */
+		endsAt: timestamp('ends_at', { withTimezone: true }),
+		proposedStartsAt: timestamp('proposed_starts_at', { withTimezone: true }),
+		proposedEndsAt: timestamp('proposed_ends_at', { withTimezone: true }),
+		projectId: uuid('project_id').references(() => projects.id, { onDelete: 'set null' }),
+		note: text('note'),
+		answerNote: text('answer_note'),
+		requestedBy: uuid('requested_by').references(() => persons.id, { onDelete: 'set null' }),
+		createdAt: createdAt(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		unique('transport_id_area_key').on(t.id, t.areaId),
+		uniqueIndex('transport_number_key').on(t.areaId, t.number),
+		index('transport_starts_idx').on(t.areaId, t.startsAt),
+		foreignKey({
+			name: 'transport_place_fk',
+			columns: [t.targetPlaceId, t.areaId],
+			foreignColumns: [catalogEntries.id, catalogEntries.areaId]
+		}),
+		check('transport_number_pos', sql`${t.number} > 0`),
+		check(
+			'transport_target_place',
+			sql`(${t.target} = 'place') = (${t.targetPlaceId} is not null)`
+		),
+		check('transport_range', sql`${t.endsAt} is null or ${t.endsAt} > ${t.startsAt}`),
+		check(
+			'transport_proposed_range',
+			sql`${t.proposedEndsAt} is null or (${t.proposedStartsAt} is not null and ${t.proposedEndsAt} > ${t.proposedStartsAt})`
+		),
+		check('transport_note_len', sql`char_length(${t.note}) <= 500`),
+		check('transport_answer_len', sql`char_length(${t.answerNote}) <= 500`)
+	]
+);
+
+/** Träger oder Teil eines Transports; Herkunft als Text zum Zeitpunkt der Anfrage. */
+export const transportLines = pgTable(
+	'transport_line',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id').notNull(),
+		transportId: uuid('transport_id').notNull(),
+		carrierId: uuid('carrier_id'),
+		itemId: uuid('item_id'),
+		fromLabel: text('from_label'),
+		/** erledigt (Stapler-Auftrag, Etappe 3c) */
+		doneAt: timestamp('done_at', { withTimezone: true })
+	},
+	(t) => [
+		foreignKey({
+			name: 'transport_line_transport_fk',
+			columns: [t.transportId, t.areaId],
+			foreignColumns: [transports.id, transports.areaId]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'transport_line_carrier_fk',
+			columns: [t.carrierId, t.areaId],
+			foreignColumns: [carriers.id, carriers.areaId]
+		}),
+		foreignKey({
+			name: 'transport_line_item_fk',
+			columns: [t.itemId, t.areaId],
+			foreignColumns: [items.id, items.areaId]
+		}),
+		check('transport_line_one', sql`(${t.carrierId} is null) <> (${t.itemId} is null)`),
+		uniqueIndex('transport_line_carrier_key').on(t.transportId, t.carrierId),
+		uniqueIndex('transport_line_item_key').on(t.transportId, t.itemId),
+		index('transport_line_transport_idx').on(t.transportId)
+	]
+);
+
+/** Verlauf eines Transports (nur anfügen): angefragt, beantwortet, angenommen, zurückgezogen. */
+export const transportEvents = pgTable(
+	'transport_event',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		areaId: uuid('area_id').notNull(),
+		transportId: uuid('transport_id').notNull(),
+		kind: text('kind').notNull(),
+		status: transportStatusEnum('status').notNull(),
+		details: jsonb('details').$type<Record<string, unknown>>(),
+		personId: uuid('person_id').references(() => persons.id, { onDelete: 'set null' }),
+		at: timestamp('at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		foreignKey({
+			name: 'transport_event_transport_fk',
+			columns: [t.transportId, t.areaId],
+			foreignColumns: [transports.id, transports.areaId]
+		}).onDelete('cascade'),
+		index('transport_event_transport_idx').on(t.transportId, t.at)
+	]
+);
+
+/**
+ * Benachrichtigung in der App (Kap. 7): ohne fachliche Inhalte und ohne Namen
+ * anderer, nur „Es gibt Neuigkeiten zu …“ mit Link. Schreibt nur der Server
+ * (Besitzer-Verbindung); lesen und als gelesen markieren nur die Person selbst.
+ */
+export const notifications = pgTable(
+	'notification',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => persons.id, { onDelete: 'cascade' }),
+		areaId: uuid('area_id').references(() => areas.id, { onDelete: 'cascade' }),
+		kind: text('kind').notNull(),
+		label: text('label').notNull(),
+		link: text('link').notNull(),
+		createdAt: createdAt(),
+		readAt: timestamp('read_at', { withTimezone: true })
+	},
+	(t) => [
+		index('notification_person_idx').on(t.personId, t.createdAt),
+		check('notification_label_len', sql`char_length(${t.label}) between 1 and 80`),
+		check('notification_link', sql`${t.link} ~ '^/[a-z0-9/_-]{0,200}$'`)
 	]
 );

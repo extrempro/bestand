@@ -4,6 +4,15 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.10.0] – 2026-12-14
+
+### Neu
+
+- Transporte: Träger und Teile an einen Ort oder ins Lager anfragen, mit festem Termin oder Zeitraum; Antworten der Rolle „Transport“ (bestätigen, unter Vorbehalt, anderer Termin, erledigt); Vorschlag annehmen, Anfrage zurückziehen.
+- Transporte als Liste und als Woche zum Blättern.
+- „Transport anfragen“ auf der Seite eines Trägers bzw. Teils.
+- Benachrichtigungen in der App: Glocke mit Zahl ungelesener, Seite „Benachrichtigungen“.
+
 ## [0.9.0] – 2026-12-14
 
 ### Neu

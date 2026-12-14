@@ -12,7 +12,8 @@ export const load: LayoutServerLoad = async ({ params, locals }) => {
 		may: {
 			einrichten: rolesAllow(roles, 'einrichten'),
 			bearbeiten: rolesAllow(roles, 'bearbeiten'),
-			lagern: rolesAllow(roles, 'lagern')
+			lagern: rolesAllow(roles, 'lagern'),
+			transport: rolesAllow(roles, 'transport')
 		}
 	};
 };

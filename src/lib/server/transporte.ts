@@ -1,0 +1,626 @@
+/**
+ * Transporte (Spec Kap. 6.4): anfragen, beantworten, annehmen, zurückziehen,
+ * Liste und Woche. Alles über scoped() (RLS je Bereich); Übergänge prüft
+ * zusätzlich der Trigger bestand_check_transport. Benachrichtigungen ohne
+ * Inhalte und ohne Namen (Kap. 7) nach dem Speichern.
+ */
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { searchKey, validLookup } from '../lager.ts';
+import { berlinToUtc } from '../terminplan.ts';
+import {
+	acceptAllowed,
+	answerAllowed,
+	MAX_LINES,
+	MAX_NOTE,
+	OPEN_STATUSES,
+	parseLocal,
+	transportLabel,
+	withdrawAllowed,
+	type Answer,
+	type TransportStatus
+} from '../transporte.ts';
+import { audit } from './audit.ts';
+import { notify, peopleWithRole } from './benachrichtigungen.ts';
+import { scoped, type ScopedTx } from './db/index.ts';
+import {
+	carriers,
+	catalogEntries,
+	items,
+	locations,
+	projects,
+	transportEvents,
+	transportLines,
+	transports
+} from './db/schema.ts';
+import { isUuid, withNames, type Errors, type Result, type Who } from './lager.ts';
+
+export interface TransportInput {
+	/** Kennungen von Trägern und Teilen, wie getippt oder gescannt */
+	codes: string[];
+	target: string;
+	placeId: string;
+	date: string;
+	time: string;
+	/** Zeitraum: Ende (leer = fester Termin) */
+	endDate: string;
+	endTime: string;
+	projectId: string;
+	note: string;
+}
+
+const MAX_SPAN_DAYS = 31;
+
+function cleanNote(v: string): string {
+	return Array.from(v.replace(/[\p{Cc}\p{Cf}]/gu, (c) => (c === '\n' ? '\n' : ' ')))
+		.slice(0, MAX_NOTE)
+		.join('')
+		.trim();
+}
+
+/** Termin bzw. Zeitraum aus Ortszeit; Fehler unter `prefix`. */
+export function parseWhen(
+	date: string,
+	time: string,
+	endDate: string,
+	endTime: string,
+	errors: Errors,
+	prefix = ''
+): { start: Date; end: Date | null } | null {
+	const s = parseLocal(date.trim(), time.trim());
+	if (!s) {
+		errors[`${prefix}datum`] = 'Bitte Datum und Uhrzeit angeben.';
+		return null;
+	}
+	const start = berlinToUtc(s.y, s.mo, s.d, s.h, s.mi, 0);
+	let end: Date | null = null;
+	if (endDate.trim() || endTime.trim()) {
+		const e = parseLocal((endDate.trim() || date).trim(), endTime.trim());
+		if (!e) {
+			errors[`${prefix}bis`] = 'Bitte das Ende des Zeitraums mit Uhrzeit angeben.';
+			return null;
+		}
+		end = berlinToUtc(e.y, e.mo, e.d, e.h, e.mi, 0);
+		if (end <= start) {
+			errors[`${prefix}bis`] = 'Das Ende liegt vor dem Anfang.';
+			return null;
+		}
+		if (end.getTime() - start.getTime() > MAX_SPAN_DAYS * 86_400_000) {
+			errors[`${prefix}bis`] = `Ein Zeitraum ist höchstens ${MAX_SPAN_DAYS} Tage lang.`;
+			return null;
+		}
+	}
+	return { start, end };
+}
+
+/** Kennungen auflösen: Träger oder Teil im Bereich, mit Herkunft als Text. */
+async function resolveCodes(tx: ScopedTx, areaId: string, codes: string[], errors: Errors) {
+	const lines: {
+		carrierId: string | null;
+		itemId: string | null;
+		fromLabel: string;
+		code: string;
+	}[] = [];
+	const unknown: string[] = [];
+	const seen = new Set<string>();
+	const carrierSlot = alias(locations, 'carrier_slot');
+	const itemSlot = alias(locations, 'item_slot');
+	const place = alias(catalogEntries, 'place');
+	const itemCarrier = alias(carriers, 'item_carrier');
+	for (const raw of codes) {
+		if (!validLookup(raw)) {
+			unknown.push(raw.slice(0, 20));
+			continue;
+		}
+		const key = searchKey(raw);
+		if (seen.has(key)) continue;
+		seen.add(key);
+		const [c] = await tx
+			.select({
+				id: carriers.id,
+				code: carriers.code,
+				active: carriers.active,
+				slot: carrierSlot.label,
+				outside: sql<string | null>`coalesce(${place.label}, ${carriers.outsideNote})`
+			})
+			.from(carriers)
+			.leftJoin(carrierSlot, eq(carrierSlot.id, carriers.slotId))
+			.leftJoin(place, eq(place.id, carriers.outsidePlaceId))
+			.where(and(eq(carriers.areaId, areaId), eq(carriers.searchKey, key)));
+		if (c) {
+			if (!c.active) errors.kennungen = `${c.code} ist ausgemustert.`;
+			lines.push({
+				carrierId: c.id,
+				itemId: null,
+				code: c.code,
+				fromLabel: c.slot ? `Fach ${c.slot}` : (c.outside ?? 'Ort offen')
+			});
+			continue;
+		}
+		const [i] = await tx
+			.select({
+				id: items.id,
+				code: items.code,
+				status: items.status,
+				carrier: itemCarrier.code,
+				slot: itemSlot.label
+			})
+			.from(items)
+			.leftJoin(itemCarrier, eq(itemCarrier.id, items.carrierId))
+			.leftJoin(itemSlot, eq(itemSlot.id, items.slotId))
+			.where(and(eq(items.areaId, areaId), eq(items.searchKey, key)));
+		if (i) {
+			if (i.status === 'retired') errors.kennungen = `${i.code} ist ausgesondert.`;
+			lines.push({
+				carrierId: null,
+				itemId: i.id,
+				code: i.code,
+				fromLabel: i.carrier ? `auf ${i.carrier}` : i.slot ? `Fach ${i.slot}` : 'ohne Ort'
+			});
+			continue;
+		}
+		unknown.push(raw.slice(0, 20));
+	}
+	if (unknown.length)
+		errors.kennungen = `Nicht gefunden: ${unknown.slice(0, 5).join(', ')}${unknown.length > 5 ? ' …' : ''}`;
+	if (!lines.length && !errors.kennungen)
+		errors.kennungen = 'Bitte mindestens einen Träger oder ein Teil angeben.';
+	if (lines.length > MAX_LINES)
+		errors.kennungen = `Höchstens ${MAX_LINES} Träger bzw. Teile je Transport.`;
+	return lines;
+}
+
+/** Personen-ID entfernen, wenn Namen nicht gezeigt werden. */
+function omitPerson<T extends { personId: string | null }>(r: T): Omit<T, 'personId'> {
+	const copy: Partial<T> = { ...r };
+	delete copy.personId;
+	return copy as Omit<T, 'personId'>;
+}
+
+function link(slug: string, id: string): string {
+	return `/bereich/${slug}/transporte/${id}`;
+}
+
+/** Transport anfragen (Bearbeiten, Bereichsverwaltung). */
+export async function createTransport(
+	who: Who,
+	area: { id: string; slug: string },
+	input: TransportInput
+): Promise<Result<{ id: string; number: number }>> {
+	const errors: Errors = {};
+	if (input.codes.length > MAX_LINES * 2) {
+		return {
+			ok: false,
+			errors: { kennungen: `Höchstens ${MAX_LINES} Träger bzw. Teile je Transport.` }
+		};
+	}
+	const target = input.target === 'store' ? 'store' : input.target === 'place' ? 'place' : null;
+	if (!target) errors.ziel = 'Bitte ein Ziel wählen.';
+	if (target === 'place' && !isUuid(input.placeId)) errors.ziel = 'Bitte einen Ort wählen.';
+	if (input.projectId && !isUuid(input.projectId)) errors.projekt = 'Unbekanntes Projekt.';
+	const when = parseWhen(input.date, input.time, input.endDate, input.endTime, errors);
+	const note = cleanNote(input.note);
+
+	const r = await scoped(who.personId, async (tx) => {
+		if (target === 'place' && isUuid(input.placeId)) {
+			const [p] = await tx
+				.select({ id: catalogEntries.id })
+				.from(catalogEntries)
+				.where(
+					and(
+						eq(catalogEntries.id, input.placeId),
+						eq(catalogEntries.areaId, area.id),
+						eq(catalogEntries.catalog, 'place'),
+						eq(catalogEntries.active, true)
+					)
+				);
+			if (!p) errors.ziel = 'Unbekannter Ort.';
+		}
+		if (input.projectId && isUuid(input.projectId)) {
+			const [p] = await tx
+				.select({ id: projects.id })
+				.from(projects)
+				.where(and(eq(projects.id, input.projectId), isNull(projects.mergedIntoId)));
+			if (!p) errors.projekt = 'Unbekanntes Projekt.';
+		}
+		const lines = await resolveCodes(tx, area.id, input.codes, errors);
+		if (Object.keys(errors).length || !when || !target) return null;
+
+		// Fortlaufende Nummer je Bereich unter einer Sperre
+		await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'transport:' + area.id}))`);
+		const [{ next }] = await tx
+			.select({ next: sql<number>`coalesce(max(${transports.number}), 0)::int + 1` })
+			.from(transports)
+			.where(eq(transports.areaId, area.id));
+		const [t] = await tx
+			.insert(transports)
+			.values({
+				areaId: area.id,
+				number: next,
+				target,
+				targetPlaceId: target === 'place' ? input.placeId : null,
+				startsAt: when.start,
+				endsAt: when.end,
+				projectId: input.projectId || null,
+				note: note || null,
+				requestedBy: who.personId
+			})
+			.returning({ id: transports.id, number: transports.number });
+		await tx.insert(transportLines).values(
+			lines.map((l) => ({
+				areaId: area.id,
+				transportId: t.id,
+				carrierId: l.carrierId,
+				itemId: l.itemId,
+				fromLabel: l.fromLabel
+			}))
+		);
+		await tx.insert(transportEvents).values({
+			areaId: area.id,
+			transportId: t.id,
+			kind: 'requested',
+			status: 'requested',
+			details: { lines: lines.length },
+			personId: who.personId
+		});
+		return t;
+	});
+	if (!r) return { ok: false, errors };
+	await notify(
+		await peopleWithRole(area.id, ['transport']),
+		{
+			areaId: area.id,
+			kind: 'transport.requested',
+			label: `Neue Anfrage: ${transportLabel(r.number)}`,
+			link: link(area.slug, r.id)
+		},
+		who.personId
+	);
+	return { ok: true, id: r.id, number: r.number };
+}
+
+export interface ListFilter {
+	/** offen (Standard), erledigt (abgeschlossen), alle */
+	status?: 'offen' | 'erledigt' | 'alle';
+	mine?: boolean;
+	/** Zeitfenster für die Woche */
+	from?: Date;
+	to?: Date;
+}
+
+/**
+ * Transporte eines Bereichs. Namen der anfragenden Person nur für Rollen, die
+ * mit Transporten arbeiten (`names`).
+ */
+export async function listTransports(
+	personId: string,
+	areaId: string,
+	f: ListFilter,
+	names: boolean
+) {
+	const rows = await scoped(personId, (tx) => {
+		const place = alias(catalogEntries, 'place');
+		return tx
+			.select({
+				id: transports.id,
+				number: transports.number,
+				status: transports.status,
+				target: transports.target,
+				place: place.label,
+				startsAt: transports.startsAt,
+				endsAt: transports.endsAt,
+				proposedStartsAt: transports.proposedStartsAt,
+				personId: transports.requestedBy,
+				mine: sql<boolean>`${transports.requestedBy} = ${personId}`,
+				codes: sql<string>`(select string_agg(coalesce(c.code, i.code), ', ' order by coalesce(c.code, i.code)) from transport_line l left join carrier c on c.id = l.carrier_id left join item i on i.id = l.item_id where l.transport_id = ${transports.id})`,
+				lines: sql<number>`(select count(*)::int from transport_line l where l.transport_id = ${transports.id})`
+			})
+			.from(transports)
+			.leftJoin(place, eq(place.id, transports.targetPlaceId))
+			.where(
+				and(
+					eq(transports.areaId, areaId),
+					f.status === 'alle'
+						? undefined
+						: f.status === 'erledigt'
+							? inArray(transports.status, ['done', 'withdrawn'])
+							: inArray(transports.status, OPEN_STATUSES),
+					f.mine ? eq(transports.requestedBy, personId) : undefined,
+					// Woche: Termin, Zeitraum oder Vorschlag berührt das Fenster
+					f.from && f.to
+						? or(
+								and(
+									lt(transports.startsAt, f.to),
+									sql`coalesce(${transports.endsAt}, ${transports.startsAt}) >= ${f.from.toISOString()}::timestamptz`
+								),
+								and(lt(transports.proposedStartsAt, f.to), gte(transports.proposedStartsAt, f.from))
+							)
+						: undefined
+				)
+			)
+			.orderBy(f.status === 'erledigt' ? desc(transports.startsAt) : asc(transports.startsAt))
+			.limit(300);
+	});
+	const named = names ? await withNames(rows) : rows.map((r) => ({ ...omitPerson(r), person: '' }));
+	return named;
+}
+
+export async function getTransport(personId: string, areaId: string, id: string, names: boolean) {
+	if (!isUuid(id)) return null;
+	const data = await scoped(personId, async (tx) => {
+		const place = alias(catalogEntries, 'place');
+		const [t] = await tx
+			.select({
+				id: transports.id,
+				number: transports.number,
+				status: transports.status,
+				target: transports.target,
+				place: place.label,
+				startsAt: transports.startsAt,
+				endsAt: transports.endsAt,
+				proposedStartsAt: transports.proposedStartsAt,
+				proposedEndsAt: transports.proposedEndsAt,
+				note: transports.note,
+				answerNote: transports.answerNote,
+				projectId: transports.projectId,
+				project: projects.title,
+				requestedBy: transports.requestedBy,
+				createdAt: transports.createdAt
+			})
+			.from(transports)
+			.leftJoin(place, eq(place.id, transports.targetPlaceId))
+			.leftJoin(projects, eq(projects.id, transports.projectId))
+			.where(and(eq(transports.id, id), eq(transports.areaId, areaId)));
+		if (!t) return null;
+		const carrierSlot = alias(locations, 'carrier_slot');
+		const itemSlot = alias(locations, 'item_slot');
+		const itemCarrier = alias(carriers, 'item_carrier');
+		const lines = await tx
+			.select({
+				id: transportLines.id,
+				carrierId: transportLines.carrierId,
+				itemId: transportLines.itemId,
+				code: sql<string>`coalesce(${carriers.code}, ${items.code})`,
+				title: items.title,
+				fromLabel: transportLines.fromLabel,
+				// aktueller Ort
+				now: sql<string>`case
+					when ${carriers.id} is not null then coalesce('Fach ' || ${carrierSlot.label}, 'außerhalb')
+					when ${itemCarrier.code} is not null then 'auf ' || ${itemCarrier.code}
+					when ${itemSlot.label} is not null then 'Fach ' || ${itemSlot.label}
+					else 'ohne Ort' end`,
+				doneAt: transportLines.doneAt
+			})
+			.from(transportLines)
+			.leftJoin(carriers, eq(carriers.id, transportLines.carrierId))
+			.leftJoin(carrierSlot, eq(carrierSlot.id, carriers.slotId))
+			.leftJoin(items, eq(items.id, transportLines.itemId))
+			.leftJoin(itemCarrier, eq(itemCarrier.id, items.carrierId))
+			.leftJoin(itemSlot, eq(itemSlot.id, items.slotId))
+			.where(eq(transportLines.transportId, t.id))
+			.orderBy(asc(sql`coalesce(${carriers.code}, ${items.code})`));
+		const events = await tx
+			.select({
+				kind: transportEvents.kind,
+				status: transportEvents.status,
+				details: transportEvents.details,
+				personId: transportEvents.personId,
+				at: transportEvents.at
+			})
+			.from(transportEvents)
+			.where(eq(transportEvents.transportId, t.id))
+			.orderBy(asc(transportEvents.at), asc(transportEvents.id));
+		return { t, lines, events };
+	});
+	if (!data) return null;
+	const { requestedBy, ...t } = data.t;
+	const requester = names ? (await withNames([{ personId: requestedBy }]))[0].person : '';
+	const events = names
+		? await withNames(data.events)
+		: data.events.map((e) => ({ ...omitPerson(e), person: '' }));
+	return { ...t, requester, mine: requestedBy === personId, lines: data.lines, events };
+}
+
+type Change = {
+	status: TransportStatus;
+	set: Partial<typeof transports.$inferInsert>;
+	kind: string;
+	details?: Record<string, unknown>;
+};
+
+/** Eine Änderung speichern: Zeile sperren, Übergang prüfen, Verlauf schreiben. */
+async function change(
+	who: Who,
+	area: { id: string; slug: string },
+	id: string,
+	decide: (t: {
+		status: TransportStatus;
+		requestedBy: string | null;
+		proposedStartsAt: Date | null;
+		proposedEndsAt: Date | null;
+	}) => Change | string
+): Promise<Result<{ number: number; requestedBy: string | null; kind: string }>> {
+	if (!isUuid(id)) return { ok: false, errors: { form: 'Transport nicht gefunden.' } };
+	const r = await scoped(who.personId, async (tx) => {
+		const [t] = await tx
+			.select({
+				status: transports.status,
+				number: transports.number,
+				requestedBy: transports.requestedBy,
+				proposedStartsAt: transports.proposedStartsAt,
+				proposedEndsAt: transports.proposedEndsAt
+			})
+			.from(transports)
+			.where(and(eq(transports.id, id), eq(transports.areaId, area.id)))
+			.for('update');
+		if (!t) return 'Transport nicht gefunden.';
+		const c = decide(t);
+		if (typeof c === 'string') return c;
+		await tx
+			.update(transports)
+			.set({ ...c.set, status: c.status, updatedAt: new Date() })
+			.where(and(eq(transports.id, id), eq(transports.areaId, area.id)));
+		await tx.insert(transportEvents).values({
+			areaId: area.id,
+			transportId: id,
+			kind: c.kind,
+			status: c.status,
+			details: c.details ?? null,
+			personId: who.personId
+		});
+		return { number: t.number, requestedBy: t.requestedBy, kind: c.kind };
+	});
+	if (typeof r === 'string') return { ok: false, errors: { form: r } };
+	return { ok: true, ...r };
+}
+
+export interface AnswerInput {
+	answer: Answer;
+	note: string;
+	date: string;
+	time: string;
+	endDate: string;
+	endTime: string;
+}
+
+/** Antwort der Rolle „Transport“ (Rechte prüft der Aufrufer, zusätzlich der Trigger). */
+export async function answerTransport(
+	who: Who,
+	area: { id: string; slug: string },
+	id: string,
+	input: AnswerInput
+): Promise<Result> {
+	const errors: Errors = {};
+	const note = cleanNote(input.note);
+	let proposal: { start: Date; end: Date | null } | null = null;
+	if (input.answer === 'propose') {
+		proposal = parseWhen(input.date, input.time, input.endDate, input.endTime, errors);
+		if (!proposal) return { ok: false, errors };
+	}
+	const status: Record<Answer, TransportStatus> = {
+		confirm: 'confirmed',
+		tentative: 'tentative',
+		propose: 'proposed',
+		done: 'done'
+	};
+	const r = await change(who, area, id, (t) => {
+		if (!answerAllowed(t.status, input.answer)) return 'Diese Antwort ist jetzt nicht möglich.';
+		return {
+			status: status[input.answer],
+			kind: input.answer,
+			set: {
+				answerNote: note || null,
+				proposedStartsAt: proposal ? proposal.start : null,
+				proposedEndsAt: proposal ? proposal.end : null
+			},
+			details: proposal
+				? { start: proposal.start.toISOString(), end: proposal.end?.toISOString() ?? null }
+				: undefined
+		};
+	});
+	if (!r.ok) return r;
+	await audit({
+		category: 'admin',
+		action: `transport.${input.answer}`,
+		actorId: who.personId,
+		areaId: area.id,
+		entityType: 'transport',
+		entityId: id,
+		details: { number: r.number },
+		ip: who.ip
+	});
+	if (r.requestedBy)
+		await notify(
+			[r.requestedBy],
+			{
+				areaId: area.id,
+				kind: `transport.${input.answer}`,
+				label: `Neuigkeiten zu ${transportLabel(r.number)}`,
+				link: link(area.slug, id)
+			},
+			who.personId
+		);
+	return { ok: true };
+}
+
+/** Anfragende Person nimmt den vorgeschlagenen Termin an. */
+export async function acceptProposal(
+	who: Who,
+	area: { id: string; slug: string },
+	id: string
+): Promise<Result> {
+	const r = await change(who, area, id, (t) => {
+		if (t.requestedBy !== who.personId)
+			return 'Nur die anfragende Person nimmt einen Vorschlag an.';
+		if (!acceptAllowed(t.status) || !t.proposedStartsAt)
+			return 'Es gibt keinen Vorschlag zum Annehmen.';
+		return {
+			status: 'confirmed',
+			kind: 'accepted',
+			set: { startsAt: t.proposedStartsAt, endsAt: t.proposedEndsAt }
+		};
+	});
+	if (!r.ok) return r;
+	await notify(
+		await peopleWithRole(area.id, ['transport']),
+		{
+			areaId: area.id,
+			kind: 'transport.accepted',
+			label: `Neuigkeiten zu ${transportLabel(r.number)}`,
+			link: link(area.slug, id)
+		},
+		who.personId
+	);
+	return { ok: true };
+}
+
+/** Anfragende Person (oder Bereichsverwaltung, `areaAdmin`) zieht zurück. */
+export async function withdrawTransport(
+	who: Who,
+	area: { id: string; slug: string },
+	id: string,
+	areaAdmin: boolean
+): Promise<Result> {
+	const r = await change(who, area, id, (t) => {
+		if (t.requestedBy !== who.personId && !areaAdmin)
+			return 'Nur die anfragende Person zieht zurück.';
+		if (!withdrawAllowed(t.status)) return 'Dieser Transport ist schon abgeschlossen.';
+		return { status: 'withdrawn', kind: 'withdrawn', set: {} };
+	});
+	if (!r.ok) return r;
+	await notify(
+		await peopleWithRole(area.id, ['transport']),
+		{
+			areaId: area.id,
+			kind: 'transport.withdrawn',
+			label: `Neuigkeiten zu ${transportLabel(r.number)}`,
+			link: link(area.slug, id)
+		},
+		who.personId
+	);
+	return { ok: true };
+}
+
+/** Auswahl für das Formular: Orte außerhalb und offene Projekte. */
+export async function transportFormContext(personId: string, areaId: string) {
+	return scoped(personId, async (tx) => {
+		const places = await tx
+			.select({ id: catalogEntries.id, label: catalogEntries.label })
+			.from(catalogEntries)
+			.where(
+				and(
+					eq(catalogEntries.areaId, areaId),
+					eq(catalogEntries.catalog, 'place'),
+					eq(catalogEntries.active, true)
+				)
+			)
+			.orderBy(asc(catalogEntries.sort), asc(catalogEntries.label));
+		const open = await tx
+			.select({ id: projects.id, title: projects.title })
+			.from(projects)
+			.where(and(isNull(projects.mergedIntoId), eq(projects.ended, false)))
+			.orderBy(asc(projects.title))
+			.limit(300);
+		return { places, projects: open };
+	});
+}

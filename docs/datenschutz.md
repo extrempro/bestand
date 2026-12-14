@@ -16,6 +16,8 @@ Stand: Version 0.6.0 · 14.12.2026 (Etappe 2a: Teile, Fotos, Mengenartikel; kein
 | Verlauf der Teile und Mengenartikel (wer hat erfasst, umgelagert, gebucht; Name und Zeit) | Nachvollziehbarkeit | alle Rollen des Bereichs | Personenbezug nach 2 Geschäftsjahren entfernen (offen, siehe unten) |
 | Projekte und Termine aus dem Terminplan (ohne Personennamen: Leitung und Besetzung werden nicht übernommen) | Zuordnung, Reservierung | alle Rollen | solange das Projekt besteht |
 | Wer ein Projekt von Hand angelegt, geändert oder zusammengeführt hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
+| Transporte: wer angefragt, beantwortet, angenommen, zurückgezogen hat (Name und Zeit) | Rückfragen, Nachvollziehbarkeit | Bearbeiten, Transport, Bereichsverwaltung des Bereichs (nicht „Nur lesen“) | Personenbezug nach 2 Geschäftsjahren entfernen (offen, siehe unten) |
+| Benachrichtigungen (Empfänger, kurzer Hinweis ohne Inhalte und Namen, gelesen ja/nein) | Hinweis auf Neuigkeiten | nur die Person selbst | gelesen 90 Tage, sonst 365 Tage (Worker, täglich) |
 | Wer welche Liste mit welchen Filtern exportiert hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
 
 ## Maßnahmen
@@ -31,7 +33,7 @@ Stand: Version 0.6.0 · 14.12.2026 (Etappe 2a: Teile, Fotos, Mengenartikel; kein
 
 ## Offen
 
-- Personenbezug im Verlauf der Träger nach 2 Geschäftsjahren entfernen: Aufräumauftrag im Worker fehlt noch (vor dem Produktivbetrieb umsetzen).
+- Personenbezug im Verlauf der Träger, Teile und Transporte nach 2 Geschäftsjahren entfernen: Aufräumauftrag im Worker fehlt noch (vor dem Produktivbetrieb umsetzen).
 
 - Abstimmung mit der Mitbestimmung (Buchungsverlauf, Unterschrift, ggf. Anmeldung an geteilten Geräten).
 - Löschkonzept für die fachlichen Daten (Buchungsverlauf, Unterschriften, Adressbuch) mit den jeweiligen Etappen umsetzen; Sitzungen und Protokoll räumt der Worker seit Etappe 1a auf.
