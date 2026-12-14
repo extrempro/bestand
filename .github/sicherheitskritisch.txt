@@ -2,17 +2,26 @@
 # Ändert ein Pull Request eine dieser Dateien, muss er docs/sicherheit.md ergänzen
 # (Abschnitt „Nachprüfung …“ mit unabhängigem Prüfer und Angriffstests).
 # Glob-Muster, ein Muster pro Zeile; * passt auch über / hinweg.
-# Stand: geplant – mit dem Grundgerüst (Etappe 1) an die echten Pfade anpassen.
+# Keine eckigen Klammern (z. B. [slug]) verwenden: Sie wirken als Zeichenklasse.
+# Stand: Etappe 1a (Grundgerüst). Geplante Pfade späterer Etappen sind schon eingetragen.
 
-# Anmeldung, Sitzungen, Rechte, „Ansicht als …“
+# Anmeldung, Sitzungen, Rechte, Verwaltung
 src/hooks.server.ts
 src/app.html
 src/lib/server/auth/*
-src/lib/server/rights/*
+src/lib/server/public-paths.ts
+src/lib/server/verwaltung.ts
+src/lib/server/areas.ts
 src/lib/server/audit.ts
+src/lib/roles.ts
+src/lib/ziel.ts
 src/routes/(auth)/*
+src/routes/abmelden/*
 src/routes/(app)/+layout.server.ts
+src/routes/(app)/bereich/*
+src/routes/+error.svelte
 src/routes/(app)/verwaltung/*
+scripts/notfall-admin.ts
 
 # Bereichstrennung, Datenbank-Richtlinien (RLS)
 src/lib/server/db/*
@@ -20,9 +29,10 @@ drizzle/*
 
 # Kryptografie und Geheimnisse
 src/lib/server/crypto.ts
+src/lib/server/net.ts
 src/lib/server/files/crypto.ts
 
-# Uploads, Bildverarbeitung, Dateiauslieferung, Import, PDF
+# Uploads, Bildverarbeitung, Dateiauslieferung, Import, PDF (ab Etappe 2)
 src/lib/server/files/*
 src/lib/server/images/*
 src/lib/server/import/*
@@ -30,7 +40,7 @@ src/lib/server/pdf/*
 src/routes/(app)/dateien/*
 worker/*
 
-# Scan-Eingaben
+# Scan-Eingaben (ab Etappe 2)
 src/lib/server/scan/*
 
 # Ausgehende Verbindungen, Mailversand, Anbindungen
@@ -45,9 +55,14 @@ src/service-worker/*
 
 # Betrieb und Lieferkette
 Dockerfile
+.dockerignore
 docker-compose.yml
+docker-compose.build.yml
+package.json
+package-lock.json
 .npmrc
 .github/*
+scripts/*.sh
 
 # Arbeitsregeln und diese Prüfung
 CLAUDE.md

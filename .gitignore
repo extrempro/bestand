@@ -11,3 +11,11 @@ coverage/
 /data/
 # Zuordnung neutraler Begriffe zu Hausbegriffen gehört nie ins Repository
 *.lokal.md
+e2e/.notfall.json
+e2e/.secrets/
+secrets/
+e2e/node_modules/
+e2e/playwright-report/
+e2e/test-results/
+.ci-secrets/
+.env.ci

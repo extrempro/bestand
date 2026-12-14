@@ -1,0 +1,145 @@
+/**
+ * Bereichstrennung in PostgreSQL (Row Level Security) mit echter Datenbank.
+ * Läuft nur mit TEST_DATABASE_URL (CI: Postgres-Dienst).
+ */
+import { sql } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const url = process.env.TEST_DATABASE_URL;
+// In der CI nie still überspringen
+if (!url && process.env.CI) throw new Error('TEST_DATABASE_URL fehlt');
+const A = {
+	a: '00000000-0000-0000-0000-0000000000a1',
+	b: '00000000-0000-0000-0000-0000000000a2',
+	aus: '00000000-0000-0000-0000-0000000000a3'
+};
+const P = {
+	leserA: '00000000-0000-0000-0000-0000000000b1',
+	beide: '00000000-0000-0000-0000-0000000000b2',
+	gesperrt: '00000000-0000-0000-0000-0000000000b3',
+	ohne: '00000000-0000-0000-0000-0000000000b4'
+};
+const G = 'gruppe-test';
+
+/** Drizzle verpackt Fehler der Datenbank; geprüft wird die eigentliche Meldung. */
+async function denied(run: () => Promise<unknown>) {
+	const err = await run().then(
+		() => null,
+		(e: unknown) => e
+	);
+	expect(err).toBeInstanceOf(Error);
+	const cause = (err as Error & { cause?: Error }).cause;
+	expect(`${(err as Error).message} ${cause?.message ?? ''}`).toMatch(/permission denied/);
+}
+
+describe.skipIf(!url)('Row Level Security', () => {
+	let mod: typeof import('./index.ts');
+
+	beforeAll(async () => {
+		const { setupTestDatabase } = await import('./test-db.ts');
+		await setupTestDatabase('rls');
+		mod = await import('./index.ts');
+		const { db } = mod;
+		await db.execute(sql`
+			insert into area (id, slug, name, active) values
+				(${A.a}, 'bereich-a', 'Bereich A', true),
+				(${A.b}, 'bereich-b', 'Bereich B', true),
+				(${A.aus}, 'bereich-c', 'Bereich C', false)`);
+		await db.execute(sql`
+			insert into person (id, email, display_name, auth_source, status) values
+				(${P.leserA}, 'a@example.com', 'Ina Beispiel', 'entra', 'active'),
+				(${P.beide}, 'b@example.com', 'Max Muster', 'entra', 'active'),
+				(${P.gesperrt}, 'c@example.com', 'Gesperrt', 'entra', 'disabled'),
+				(${P.ohne}, 'd@example.com', 'Ohne Rolle', 'entra', 'active')`);
+		await db.execute(sql`
+			insert into person_area_role (person_id, area_id, role, group_id) values
+				(${P.leserA}, ${A.a}, 'lesen', ${G}),
+				(${P.beide}, ${A.a}, 'bearbeiten', ${G}),
+				(${P.beide}, ${A.b}, 'verwaltung', ${G}),
+				(${P.beide}, ${A.aus}, 'verwaltung', ${G}),
+				(${P.gesperrt}, ${A.a}, 'verwaltung', ${G})`);
+	});
+
+	afterAll(async () => {
+		await mod?.closeDb();
+	});
+
+	const slugs = (personId: string) =>
+		mod.scoped(personId, async (tx) =>
+			(await tx.execute<{ slug: string }>(sql`select slug from area order by slug`)).map(
+				(r) => r.slug
+			)
+		);
+
+	it('jede Person sieht nur Bereiche mit eigener Rolle, keine inaktiven', async () => {
+		expect(await slugs(P.leserA)).toEqual(['bereich-a']);
+		expect(await slugs(P.beide)).toEqual(['bereich-a', 'bereich-b']);
+		expect(await slugs(P.ohne)).toEqual([]);
+	});
+
+	it('gesperrte Personen sehen nichts', async () => {
+		expect(await slugs(P.gesperrt)).toEqual([]);
+	});
+
+	it('ohne Person in der Transaktion nichts', async () => {
+		const { appUrl } = mod;
+		const postgres = (await import('postgres')).default;
+		const raw = postgres(appUrl()!, { max: 1, onnotice: () => {} });
+		try {
+			expect(await raw`select slug from area`).toHaveLength(0);
+		} finally {
+			await raw.end();
+		}
+	});
+
+	it('Rollen-Prüfung in der Datenbank', async () => {
+		const may = (personId: string, area: string, roles: string) =>
+			mod.scoped(personId, async (tx) => {
+				const [r] = await tx.execute<{ ok: boolean }>(
+					sql`select bestand_may(${area}::uuid, ${roles}::area_role[]) as ok`
+				);
+				return r.ok;
+			});
+		expect(await may(P.leserA, A.a, '{bearbeiten,verwaltung}')).toBe(false);
+		expect(await may(P.beide, A.a, '{bearbeiten,verwaltung}')).toBe(true);
+		expect(await may(P.beide, A.b, '{lesen}')).toBe(false);
+	});
+
+	it('App-Rolle hat keinen Zugriff auf Konten, Sitzungen, Rollen und Protokoll', async () => {
+		for (const table of [
+			'person',
+			'local_credential',
+			'session',
+			'person_area_role',
+			'area_role_mapping',
+			'audit_log'
+		]) {
+			await denied(() =>
+				mod.scoped(P.beide, (tx) => tx.execute(sql.raw(`select 1 from ${table} limit 1`)))
+			);
+		}
+	});
+
+	it('App-Rolle kann Bereiche nicht anlegen, ändern oder löschen', async () => {
+		await denied(() =>
+			mod.scoped(P.beide, (tx) =>
+				tx.execute(sql`insert into area (slug, name) values ('neu', 'Neu')`)
+			)
+		);
+		await denied(() => mod.scoped(P.beide, (tx) => tx.execute(sql`update area set name = 'x'`)));
+		await denied(() => mod.scoped(P.beide, (tx) => tx.execute(sql`delete from area`)));
+	});
+
+	it('Person in der Transaktion geleert: nichts sichtbar', async () => {
+		// Die Person setzt allein scoped(); ohne gültige Person passt keine Richtlinie
+		const leer = await mod.scoped(P.leserA, async (tx) => {
+			await tx.execute(sql`select set_config('app.person_id', '', true)`);
+			return (await tx.execute(sql`select slug from area`)).length;
+		});
+		expect(leer).toBe(0);
+	});
+
+	it('App-Rolle darf im Schema nichts anlegen', async () => {
+		await denied(() => mod.scoped(P.beide, (tx) => tx.execute(sql`create table boese (id int)`)));
+	});
+});

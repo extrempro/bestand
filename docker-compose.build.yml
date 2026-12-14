@@ -1,0 +1,7 @@
+# Images selbst bauen statt aus der Registry (Entwicklung, CI, Browser-Tests)
+services:
+  app:
+    build: .
+    image: ghcr.io/extrempro/bestand:latest
+  worker:
+    image: ghcr.io/extrempro/bestand:latest

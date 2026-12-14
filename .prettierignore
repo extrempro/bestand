@@ -1,0 +1,12 @@
+package-lock.json
+build
+.svelte-kit
+drizzle
+e2e/playwright-report
+e2e/test-results
+e2e/package-lock.json
+# Markdown wird von Hand gepflegt (CLAUDE.md nur auf ausdrücklichen Auftrag ändern)
+*.md
+.github/pull_request_template.md
+.env.e2e
+.env.ci

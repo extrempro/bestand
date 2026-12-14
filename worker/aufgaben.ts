@@ -1,0 +1,20 @@
+/**
+ * Wiederkehrende Aufgaben des Workers (Löschfristen, Spec Kap. 11).
+ * Ohne Bezug zu SvelteKit, damit der Worker ohne Build läuft.
+ */
+import { lt, sql } from 'drizzle-orm';
+import { deleteExpiredSessions } from '../src/lib/server/auth/session.ts';
+import { db } from '../src/lib/server/db/index.ts';
+import { auditLog } from '../src/lib/server/db/schema.ts';
+
+/** Protokolleinträge werden nach dieser Zeit gelöscht (docs/datenschutz.md). */
+export const AUDIT_RETENTION_DAYS = 365;
+
+export async function aufraeumen(): Promise<{ sessions: number; audit: number }> {
+	const sessionCount = await deleteExpiredSessions();
+	const removed = await db
+		.delete(auditLog)
+		.where(lt(auditLog.at, sql`now() - ${`${AUDIT_RETENTION_DAYS} days`}::interval`))
+		.returning({ id: auditLog.id });
+	return { sessions: sessionCount, audit: removed.length };
+}

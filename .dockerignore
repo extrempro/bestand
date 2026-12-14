@@ -1,0 +1,16 @@
+node_modules
+build
+.svelte-kit
+.git
+.github
+.env
+.env.*
+!.env.example
+e2e
+docs
+coverage
+*.lokal.md
+secrets
+.ci-secrets
+*.pem
+*.key

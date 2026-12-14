@@ -1,23 +1,71 @@
 # Inbetriebnahme
 
-Stand: Version 0.1.0 · Planung. Wird mit Etappe 1 ausgefüllt.
+Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 
-## Vorgesehen
+## Server
 
-1. Server mit Docker, App über Arcane, Erreichbarkeit nur über den VPN-Reverse-Proxy.
-2. Entra-App-Registrierung (Anmeldung mit Zertifikat), Gruppen je Bereich und Rolle.
-3. Funktionspostfach für den Mailversand, Senderecht nur für dieses Postfach.
-4. Sicherung mit Wiederherstellungstest; Notfall-Export getrennt von der Sicherung.
-5. Einstellungen auf GitHub: Branch-Schutz für `main`, Actions nur lesend, Private Vulnerability Reporting, Secret Scanning mit Push Protection.
+1. Server mit Docker; die App läuft hinter dem VPN-Reverse-Proxy (TLS dort). Verwaltung über Arcane möglich.
+2. `docker-compose.yml` und `.env.example` auf den Server kopieren, `.env.example` als `.env` ausfüllen:
+   - `POSTGRES_PASSWORD`, `APP_DATABASE_PASSWORD`: je ein eigenes Passwort (`openssl rand -hex 24`).
+   - `ENCRYPTION_KEY`: `openssl rand -base64 32`. Sicher aufbewahren; ohne ihn ist der Notfallzugang nicht mehr nutzbar.
+   - `ORIGIN`: die Adresse, unter der die App über den Proxy erreichbar ist.
+   - `APP_BIND`: interne Adresse des Servers, auf der der Proxy die App erreicht (Standard `127.0.0.1`).
+   - `ADDRESS_HEADER`, `XFF_DEPTH`: wie der Proxy die echte Client-Adresse weitergibt (für Protokoll und Fehlversuche).
+3. Zertifikat für Entra ablegen (siehe unten) unter dem Pfad aus `ENTRA_CERT_FILE`, Besitzer `1000:1000`, Rechte `0400`. Ohne Microsoft-Anmeldung eine leere Datei anlegen.
+4. `docker compose up -d`. Die App spielt beim Start die Migrationen ein und setzt das Passwort der App-Rolle; der Worker startet danach.
+5. Notfallzugang für die IT einrichten:
+
+   ```
+   docker compose exec app node scripts/notfall-admin.ts einrichten <kennung> <e-mail> [Anzeigename]
+   ```
+
+   Passwort und TOTP-Schlüssel erscheinen einmal; sofort im Passwortmanager bzw. in der Authenticator-App speichern. Derselbe Befehl setzt den Zugang neu (alte Sitzungen enden). Sperren: `… notfall-admin.ts sperren <kennung>`.
+
+6. Anmelden (Notfallzugang oder Microsoft als Mitglied der Admin-Gruppe), unter **Verwaltung → Bereiche** die Bereiche anlegen, unter **Verwaltung → Rollen** die Entra-Gruppen zuordnen.
+
+## Entra ID
+
+1. App-Registrierung (Single Tenant), Plattform „Web“, Umleitungs-URI `ORIGIN` + `/anmelden/entra/callback`.
+2. Zertifikat statt Client-Secret: Schlüssel und selbst signiertes Zertifikat erzeugen, nur das Zertifikat (`.crt`/`.cer`) in der App-Registrierung hochladen. Die Datei für den Server enthält Schlüssel **und** Zertifikat:
+
+   ```
+   openssl req -x509 -newkey rsa:3072 -nodes -days 730 -subj "/CN=bestand" -keyout key.pem -out cert.pem
+   cat key.pem cert.pem > entra-cert.pem
+   ```
+
+   Ablaufdatum im Kalender vormerken; ein abgelaufenes Zertifikat lehnt die App ab.
+3. API-Berechtigungen (delegiert): `openid`, `profile`, `email`, `User.Read`, `GroupMember.Read.All` mit Administratorzustimmung. Keine Anwendungsberechtigungen.
+4. Gruppen: eine Admin-Gruppe (`ENTRA_ADMIN_GROUP_ID`) und je Bereich und Rolle eine Gruppe; deren Objekt-IDs in der Verwaltung zuordnen.
+5. `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_ADMIN_GROUP_ID`, `ENTRA_CLIENT_CERT_PATH` in `.env` setzen.
+
+## Updates
+
+`BESTAND_VERSION` in `.env` anheben, `docker compose pull && docker compose up -d`. Migrationen laufen beim Start.
+
+## Sicherung
+
+[OFFEN, Etappe 2] Funktionspostfach für den Mailversand (Senderecht nur für dieses Postfach) folgt mit Etappe 4. Tägliche Sicherung der Datenbank mit Wiederherstellungstest; Notfall-Export getrennt von der Sicherung. Bis dahin das Volume `db-data` mit den Mitteln des Servers sichern.
+
+## GitHub-Einstellungen
+
+Gesetzt (Stand 14.12.2026):
+
+- Ruleset für `main`: Löschen und Force-Push blockiert, Änderungen nur per Pull Request (0 Freigaben), keine Ausnahmenliste. Pflichtprüfungen nach dem ersten Lauf der Workflows eintragen: `check`, `docker`, `docs`, `e2e`, `sicherheitskritisch`, `Semgrep`, `Betterleaks`, `Trivy`, `CodeQL`.
+- Actions: Workflow-Rechte nur lesend, Actions dürfen keine Pull Requests anlegen oder freigeben.
+- Private Vulnerability Reporting an, Dependabot-Meldungen und -Sicherheitsupdates an.
+- Secret Scanning mit Push Protection an.
+- CodeQL: kein „Default setup“ (der Workflow `codeql.yml` ist das „Advanced setup“).
+- Head-Branches nach dem Merge automatisch löschen; Wiki aus.
+- GitHub-App für Claude nur für ausgewählte Repositorys.
 
 ## Geräte
 
 ### Handscanner
 
 - Scanner-Software so einstellen, dass Codes **als Tastatureingabe mit Enter am Ende** gesendet werden.
-- In der App unter „Mehr“ den Scanmodus „Handscanner“ wählen.
+- In der App unter „Mehr“ den Scanmodus „Handscanner“ wählen (ab Etappe 2).
 - [OFFEN] Modell, Betriebssystem, persönlich oder geteilt.
 
 ### Etikettendruck
 
-- [OFFEN] Drucker und Material: Traversen-Etiketten (groß), waschfeste Textiletiketten, Etiketten für Träger.
+- [OFFEN] Drucker und Material: große Etiketten, waschfeste Textiletiketten, Etiketten für Träger.

@@ -1,6 +1,6 @@
 # Bestand – Spezifikation
 
-Stand: Version 0.1.0 · 14.12.2026
+Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a umgesetzt)
 
 Diese Spezifikation beschreibt, **was** die App können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt. Einstellbare Werte stehen mit ihrem **Standardwert** dabei.
 
@@ -76,11 +76,28 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | Nur lesen | suchen, ansehen, Merk- und Anprobe-Listen, drucken |
 
 - **Muss** Rechte-Tabelle aller Routen in diesem Kapitel, sobald Routen entstehen.
+- **Muss** System-Admins sehen Bereichsdaten nur mit eigener Rolle im Bereich (Verwaltung ja, Inhalte nein).
+- **Muss** Ohne Rolle in einem Bereich (und ohne System-Admin) keine Anmeldung.
+- **Muss** Wird eine Zuordnung Gruppe → Rolle entfernt, endet die Rolle sofort; neue Zuordnungen gelten ab der nächsten Anmeldung.
+
+#### Rechte-Tabelle der Routen (Stand Etappe 1a)
+
+| Route | Ohne Anmeldung | Rolle im Bereich | System-Admin | Sonst |
+|---|---|---|---|---|
+| `/anmelden`, `/anmelden/entra`, `/anmelden/entra/callback`, `/anmelden/notfall` | ja | – | – | – |
+| `/health` | ja (nur „ok“) | – | – | – |
+| `/abmelden` (POST) | – | jede angemeldete Person | ja | 401 |
+| `/` | → Anmeldung | eigene Bereiche | ja | – |
+| `/bereich/[slug]` | → Anmeldung | jede Rolle in diesem Bereich | nur mit Rolle | 404 |
+| `/verwaltung`, `/verwaltung/bereiche`, `/verwaltung/rollen`, `/verwaltung/protokoll` (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
 - **[OFFEN]** Gibt es Bereiche, die einander sehen dürfen (z. B. Lesezugriff auf andere Bereiche)? Annahme: nein.
 
 ## 4. Anmeldung und Konten
 
 - **Muss** Entra ID (OIDC), Gruppenmitgliedschaft über Graph; lokaler Notfallzugang für System-Admins.
+- **Muss** Entra: Authorization Code Flow mit PKCE, Anmeldung der App mit Zertifikat (kein Client-Secret), delegierte Rechte `User.Read` und `GroupMember.Read.All`, Gruppen über `transitiveMemberOf` (auch verschachtelt). System-Admins über eine Admin-Gruppe (`ENTRA_ADMIN_GROUP_ID`).
+- **Muss** Notfallzugang: wird auf dem Server eingerichtet (`scripts/notfall-admin.ts`, zufälliges Passwort, TOTP), Anmeldung mit Kennung, Passwort und Code in einem Schritt; höchstens 5 Versuche je Kennung und Adressbereich und 20 Versuche je Adressbereich in 15 Minuten, gezählt vor der Prüfung. Sperren über dasselbe Skript.
+- **Muss** Sitzungen: Microsoft-Anmeldung 8 Stunden ohne Aktivität, höchstens 12 Stunden; Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden. Konto immer auswählen lassen (geteilte Geräte).
 - **[OFFEN]** Handscanner **persönlich oder geteilt**? Bei geteilten Geräten: gemeinsam genutzte Geräte über Intune (Shared Device Mode), jede Person meldet sich selbst an. Anmeldung per Ausweis-Scan nur nach Abstimmung mit der Mitbestimmung.
 - **[OFFEN]** Modell und Betriebssystem der Handscanner.
 
@@ -212,7 +229,13 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 
 | Tabelle | Wichtige Felder |
 |---|---|
-| `area` | Name, Profil(e), Einstellungen |
+| `person` | Entra-Objekt-ID, Mail, Anzeigename, Herkunft (Entra/lokal), Status, System-Admin, letzte Anmeldung |
+| `local_credential` | Notfallzugang: Kennung, Passwort-Hash (Argon2id), TOTP-Schlüssel verschlüsselt, Fehlversuche |
+| `session` | Hash des Tokens, Person, Art, Aktivität, Ablauf, gekürzte IP |
+| `area_role_mapping` | Entra-Gruppe → Rolle in einem Bereich |
+| `person_area_role` | Rollen je Person und Bereich mit Herkunftsgruppe (Grundlage der RLS) |
+| `audit_log` | Protokoll sicherheitsrelevanter Ereignisse |
+| `area` | Kurzname, Name, Profil(e), Einstellungen, aktiv |
 | `item_type` | Bereich, Name, Größenart, Kennungsaufbau |
 | `attribute_def` | Bereich, Name, Typ, Auswahlwerte, Pflicht |
 | `item` | Bereich, Art, Kennung, Bezeichnung, Merkmale (JSONB, gegen `attribute_def` geprüft), Größe, Zustand, Status, Wert, Ursprungsland, Gewicht, Träger oder Lagerort, Pflegezähler, Hygiene |
@@ -272,7 +295,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | Etappe | Inhalt | Abnahmekriterien | Status |
 |---|---|---|---|
 | 0 | Mengen erheben, Etikett und Drucker testen, Handscanner und Scanner mit Reichweite am echten Regal testen, klickbarer Entwurf abstimmen | Etikett hält, Scanner gewählt, Entwurf abgestimmt | Entwurf liegt vor |
-| 1 | Grundgerüst, Anmeldung, Rollen je Bereich, Bereiche und Merkmale, Lagerorte und Träger, Terminplan-Anbindung, CI | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | offen |
+| 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname), 1b und 1c offen |
 | 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | offen |
 | 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | offen |
 | 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | offen |

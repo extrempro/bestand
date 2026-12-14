@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test';
+import { anmelden, keineA11yFehler, nichtZuBreit, type Person } from './helpers';
+
+const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
+	{ wer: 'ina', pfad: '/', titel: 'Hallo Ina Beispiel' },
+	{ wer: 'ina', pfad: '/bereich/bereich-a', titel: 'Bereich A' },
+	{ wer: 'max', pfad: '/bereich/bereich-b', titel: 'Bereich B' },
+	{ wer: 'ada', pfad: '/', titel: 'Hallo Ada Admin' },
+	{ wer: 'ada', pfad: '/verwaltung', titel: 'Verwaltung' },
+	{ wer: 'ada', pfad: '/verwaltung/bereiche', titel: 'Bereiche' },
+	{ wer: 'ada', pfad: '/verwaltung/rollen', titel: 'Rollen' },
+	{ wer: 'ada', pfad: '/verwaltung/protokoll', titel: 'Protokoll' }
+];
+
+for (const schema of ['light', 'dark'] as const) {
+	test.describe(`Seiten (${schema === 'light' ? 'hell' : 'dunkel'})`, () => {
+		test.use({ colorScheme: schema });
+
+		for (const s of seiten) {
+			test(`${s.wer}: ${s.pfad}`, async ({ page }) => {
+				await anmelden(page, s.wer);
+				await page.goto(s.pfad);
+				await expect(page.getByRole('heading', { level: 1, name: s.titel })).toBeVisible();
+				await keineA11yFehler(page);
+				await nichtZuBreit(page);
+			});
+		}
+
+		test('Anmeldeseite und Notfallzugang', async ({ page }) => {
+			await page.goto('/anmelden');
+			await expect(page.getByRole('heading', { level: 1, name: 'Anmelden' })).toBeVisible();
+			await keineA11yFehler(page);
+			await nichtZuBreit(page);
+			await page.getByRole('link', { name: 'Notfallzugang' }).click();
+			await expect(page.getByRole('heading', { level: 1, name: 'Notfallzugang' })).toBeVisible();
+			await keineA11yFehler(page);
+			await nichtZuBreit(page);
+		});
+	});
+}
+
+test('Navigation: unter 1024 px unten, darüber als Seitenleiste', async ({ page }) => {
+	await anmelden(page, 'ada');
+	await page.goto('/');
+	const nav = page.getByRole('navigation', { name: 'Hauptmenü' });
+	await expect(nav.getByRole('link', { name: 'Verwaltung' })).toBeVisible();
+	const box = await nav.boundingBox();
+	const breite = page.viewportSize()!.width;
+	if (breite < 1024) expect(box!.y + box!.height).toBeGreaterThan(page.viewportSize()!.height - 2);
+	else expect(box!.x).toBeLessThan(5);
+});
+
+test('Bereichswahl wechselt den Bereich', async ({ page }) => {
+	await anmelden(page, 'max');
+	await page.goto('/bereich/bereich-a');
+	await page.getByText('Bereich: Bereich A').click();
+	await page.getByRole('link', { name: 'Bereich B' }).click();
+	await expect(page).toHaveURL(/\/bereich\/bereich-b$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Bereich B' })).toBeVisible();
+	await expect(page.getByText('Deine Rollen in diesem Bereich: Bereichsverwaltung.')).toBeVisible();
+});
