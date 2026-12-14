@@ -2,6 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { areaFor, formText } from '#lib/server/bereich.ts';
 import { bookStock, getStock } from '#lib/server/mengen.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const { area, who } = await areaFor(locals, params.slug, 'lesen');
@@ -14,7 +15,7 @@ export const actions: Actions = {
 	buchen: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
 		if (!(await getStock(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
-		const f = await request.formData();
+		const f = await readForm(request);
 		const input = {
 			place: formText(f, 'fach', 60),
 			qty: formText(f, 'menge', 12),

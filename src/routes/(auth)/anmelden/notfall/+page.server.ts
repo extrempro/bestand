@@ -6,6 +6,7 @@ import { createSession, setSessionCookie } from '#lib/server/auth/session.ts';
 import { ipPrefix } from '#lib/server/net.ts';
 import { emergencyAccountLimiter, emergencyIpLimiter } from '#lib/server/rate-limit.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ url, locals }) => {
 	const ziel = safeReturnTo(url.searchParams.get('ziel'));
@@ -20,7 +21,7 @@ export const actions: Actions = {
 		const ip = getClientAddress();
 		// Je Adressbereich (/24 bzw. /48), damit wechselnde Adressen im selben Netz nicht helfen
 		const absender = ipPrefix(ip) ?? ip;
-		const form = await request.formData();
+		const form = await readForm(request);
 		const text = (name: string, max: number) => {
 			const v = form.get(name);
 			return typeof v === 'string' ? v.slice(0, max) : '';

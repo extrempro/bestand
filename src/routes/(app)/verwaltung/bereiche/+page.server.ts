@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { requireSystemAdmin } from '#lib/server/auth/access.ts';
 import { createArea, listAreas, updateArea } from '#lib/server/verwaltung.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	requireSystemAdmin(locals);
@@ -11,7 +12,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 export const actions: Actions = {
 	anlegen: async ({ request, locals, getClientAddress }) => {
 		const p = requireSystemAdmin(locals);
-		const form = await request.formData();
+		const form = await readForm(request);
 		const name = String(form.get('name') ?? '').slice(0, 100);
 		const slug = String(form.get('slug') ?? '').slice(0, 100);
 		const result = await createArea(
@@ -23,7 +24,7 @@ export const actions: Actions = {
 	},
 	aendern: async ({ request, locals, getClientAddress }) => {
 		const p = requireSystemAdmin(locals);
-		const form = await request.formData();
+		const form = await readForm(request);
 		const id = String(form.get('id') ?? '').slice(0, 40);
 		const result = await updateArea(
 			id,

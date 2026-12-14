@@ -28,6 +28,7 @@ import {
 	type ItemStatus
 } from '../teile.ts';
 import { audit } from './audit.ts';
+import { AttemptLimiter } from './rate-limit.ts';
 import { scoped, type ScopedTx } from './db/index.ts';
 import {
 	attributeDefs,
@@ -38,8 +39,7 @@ import {
 	itemPhotos,
 	items,
 	itemTypes,
-	locations,
-	stockItems
+	locations
 } from './db/schema.ts';
 import { isUuid, withNames, type Errors, type Result, type Who } from './lager.ts';
 
@@ -220,15 +220,26 @@ export async function createItem(
 ): Promise<Result<{ id: string; code: string }>> {
 	if (!isUuid(typeId)) return { ok: false, errors: { type: 'Bitte eine Art wählen.' } };
 	const own = ownCode.trim();
-	if (own && (!validLookup(own) || own.length > 20)) {
+	if (own && !OWN_CODE.test(own)) {
 		return {
 			ok: false,
-			errors: { code: 'Kennung: Buchstaben und Ziffern, höchstens 20 Zeichen.' }
+			errors: {
+				code: 'Kennung: Buchstaben A–Z, Ziffern, Leerzeichen, Punkt oder Bindestrich, höchstens 20 Zeichen.'
+			}
 		};
 	}
 	const ctx = await formContext(who.personId, areaId);
 	const type = ctx.types.find((t) => t.id === typeId);
 	if (!type) return { ok: false, errors: { type: 'Bitte eine Art wählen.' } };
+	// Eigene Kennung im Schema einer Art (z. B. „TL-0900“) würde die fortlaufende Vergabe stören
+	if (own && ctx.types.some((t) => new RegExp(`^${t.prefix}[0-9]+$`).test(searchKey(own)))) {
+		return {
+			ok: false,
+			errors: {
+				code: 'Diese Kennung sieht aus wie eine fortlaufende Kennung einer Art; bitte leer lassen.'
+			}
+		};
+	}
 	const c = checkInput(input, type.sizeKind, ctx.attrs, {
 		tags: ctx.tags.map((t) => t.id),
 		checks: ctx.checks.map((t) => t.id)
@@ -241,21 +252,18 @@ export async function createItem(
 		let code: string;
 		if (own) {
 			code = cleanLabel(own, 20);
-			const key = searchKey(code);
-			const [clash] = await tx
-				.select({ id: carriers.id })
-				.from(carriers)
-				.where(and(eq(carriers.areaId, areaId), eq(carriers.searchKey, key)));
-			const [clash2] = await tx
-				.select({ id: stockItems.id })
-				.from(stockItems)
-				.where(and(eq(stockItems.areaId, areaId), eq(stockItems.searchKey, key)));
-			if (clash || clash2) return { errors: { code: 'Diese Kennung gibt es schon.' } as Errors };
+			if (await codeTaken(tx, areaId, searchKey(code))) {
+				return {
+					errors: {
+						code: 'Diese Kennung gibt es im Bereich schon (Träger, Fach oder Teil).'
+					} as Errors
+				};
+			}
 		} else {
-			const [{ n }] = (await tx.execute(
-				sql`select bestand_next_number(${typeId}) as n`
-			)) as unknown as { n: number }[];
-			code = itemCode(type.prefix, type.separator as '' | '-', type.digits, n);
+			const free = await nextFreeCode(tx, areaId, type);
+			if (!free)
+				return { errors: { type: 'Für diese Art ist gerade keine Kennung frei.' } as Errors };
+			code = free;
 		}
 		const [row] = await tx
 			.insert(items)
@@ -278,8 +286,13 @@ export async function createItem(
 		});
 		return { id: row.id, code };
 	}).catch((err) => {
-		if (isUniqueViolation(err))
-			return { errors: { code: 'Diese Kennung gibt es schon.' } as Errors };
+		if (isUniqueViolation(err)) {
+			return {
+				errors: (own
+					? { code: 'Diese Kennung gibt es im Bereich schon.' }
+					: { type: 'Kennung wurde gerade vergeben; bitte noch einmal erfassen.' }) as Errors
+			};
+		}
 		throw err;
 	});
 	if ('errors' in res) return { ok: false, errors: res.errors ?? {} };
@@ -386,7 +399,9 @@ function filterWhere(areaId: string, f: ItemFilter): SQL | undefined {
 	return and(
 		eq(items.areaId, areaId),
 		f.q
-			? sql`(${items.searchKey} like ${`${key}%`} or ${items.title} ilike ${like} or exists (select 1 from carrier c where c.id = ${items.carrierId} and c.search_key = ${key}))`
+			? key
+				? sql`(${items.searchKey} like ${`${key}%`} or ${items.title} ilike ${like} or exists (select 1 from carrier c where c.id = ${items.carrierId} and c.search_key = ${key}))`
+				: sql`${items.title} ilike ${like}`
 			: undefined,
 		f.typeId && isUuid(f.typeId) ? eq(items.itemTypeId, f.typeId) : undefined,
 		f.status && ITEM_STATUSES.includes(f.status as ItemStatus)
@@ -538,6 +553,34 @@ export async function addPhoto(
 			errors: { photo: 'Nur Fotos als JPEG, PNG oder WebP (kein HEIC, kein SVG).' }
 		};
 	}
+	// Uploads begrenzen: je Person einer gleichzeitig, 60 in 10 Minuten
+	if (uploading.has(who.personId)) {
+		return { ok: false, errors: { photo: 'Es läuft schon ein Upload. Bitte kurz warten.' } };
+	}
+	if (uploadLimiter.acquire(who.personId) > 0) {
+		return {
+			ok: false,
+			errors: { photo: 'Zu viele Fotos in kurzer Zeit. Bitte später noch einmal.' }
+		};
+	}
+	uploading.add(who.personId);
+	try {
+		return await storePhoto(who, areaId, itemId, bytes, kind);
+	} finally {
+		uploading.delete(who.personId);
+	}
+}
+
+const uploading = new Set<string>();
+const uploadLimiter = new AttemptLimiter({ limit: 60, windowMs: 10 * 60_000 });
+
+async function storePhoto(
+	who: Who,
+	areaId: string,
+	itemId: string,
+	bytes: Uint8Array,
+	kind: 'jpeg' | 'png' | 'webp'
+): Promise<Result> {
 	const fileId = randomUUID();
 	const incoming = join(filesDir(), 'incoming');
 	await mkdir(incoming, { recursive: true, mode: 0o700 });
@@ -547,7 +590,8 @@ export async function addPhoto(
 		const [it] = await tx
 			.select({ id: items.id })
 			.from(items)
-			.where(and(eq(items.id, itemId), eq(items.areaId, areaId)));
+			.where(and(eq(items.id, itemId), eq(items.areaId, areaId)))
+			.for('update');
 		if (!it) return 'Teil nicht gefunden.';
 		const [{ n }] = await tx
 			.select({ n: count() })
@@ -568,6 +612,9 @@ export async function addPhoto(
 		return null;
 	}).catch(async (e) => {
 		await rm(tmp, { force: true });
+		const err = e as { code?: string; cause?: { code?: string } };
+		// Höchstzahl in der Datenbank (gleichzeitige Uploads)
+		if ((err.cause?.code ?? err.code) === '23514') return `Höchstens ${MAX_PHOTOS} Fotos je Teil.`;
 		throw e;
 	});
 	if (res) {
@@ -644,3 +691,36 @@ export async function fileForServe(personId: string, fileId: string) {
 		return f && f.status === 'ready' && f.sha256 ? { sha256: f.sha256 } : null;
 	});
 }
+
+/** Ist ein Suchschlüssel im Bereich schon vergeben (Träger, Fach, Teil, Mengenartikel)? */
+export async function codeTaken(tx: ScopedTx, areaId: string, key: string): Promise<boolean> {
+	const rows = (await tx.execute(sql`
+		select 1 from carrier where area_id = ${areaId} and search_key = ${key}
+		union all select 1 from item where area_id = ${areaId} and search_key = ${key}
+		union all select 1 from stock_item where area_id = ${areaId} and search_key = ${key}
+		union all select 1 from location where area_id = ${areaId} and kind = 'slot' and search_key = ${key}
+		limit 1`)) as unknown as unknown[];
+	return rows.length > 0;
+}
+
+/**
+ * Nächste freie Kennung einer Art: belegte Nummern (z. B. durch ein vorhandenes
+ * Etikett) werden übersprungen, damit die Vergabe nie hängen bleibt.
+ */
+export async function nextFreeCode(
+	tx: ScopedTx,
+	areaId: string,
+	type: { id: string; prefix: string; separator: string; digits: number }
+): Promise<string | null> {
+	for (let i = 0; i < 50; i++) {
+		const [{ n }] = (await tx.execute(
+			sql`select bestand_next_number(${type.id}) as n`
+		)) as unknown as { n: number }[];
+		const code = itemCode(type.prefix, type.separator as '' | '-', type.digits, n);
+		if (!(await codeTaken(tx, areaId, searchKey(code)))) return code;
+	}
+	return null;
+}
+
+/** Eigene Kennung (vorhandenes Etikett): nur ASCII, damit Doppelgänger ausgeschlossen sind. */
+export const OWN_CODE = /^[A-Za-z0-9][A-Za-z0-9 .-]{0,19}$/;

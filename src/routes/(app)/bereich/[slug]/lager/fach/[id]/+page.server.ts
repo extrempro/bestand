@@ -11,6 +11,7 @@ import {
 	updateSlots
 } from '#lib/server/lager.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ parent, locals, params }) => {
 	const { area } = await parent();
@@ -39,7 +40,7 @@ export const actions: Actions = {
 	einlagern: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
 		if (!(await getSlot(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
-		const form = await request.formData();
+		const form = await readForm(request);
 		const code = formText(form, 'traeger', 40).trim();
 		if (!validLookup(code))
 			return fail(400, {
@@ -57,7 +58,7 @@ export const actions: Actions = {
 	},
 	auslagern: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
-		const form = await request.formData();
+		const form = await readForm(request);
 		const id = formText(form, 'id', 40);
 		const slot = await getSlot(who.personId, area.id, params.id);
 		if (!slot || !isUuid(id) || !slot.inSlot.some((c) => c.id === id))
@@ -69,7 +70,7 @@ export const actions: Actions = {
 	bearbeiten: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
 		if (!(await getSlot(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
-		const form = await request.formData();
+		const form = await readForm(request);
 		const art = formText(form, 'art', 20) as SlotKind;
 		if (!SLOT_KINDS.includes(art)) return fail(400, { fehler: 'Ungültige Art.' });
 		const alle = formText(form, 'typen_alle', 1) === '1';
@@ -90,7 +91,7 @@ export const actions: Actions = {
 	umbenennen: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
 		if (!(await getSlot(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
-		const form = await request.formData();
+		const form = await readForm(request);
 		const r = await renameField(who, area.id, params.id, formText(form, 'name', 40));
 		if (!r.ok) return fail(400, { fehler: Object.values(r.errors).join(' ') });
 		return { meldung: 'Umbenannt. Der alte Name findet das Feld noch 90 Tage.' };

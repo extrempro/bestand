@@ -4,6 +4,8 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 14.12.2026 | Kennungen (Suchschlüssel) im Bereich eindeutig über Träger, Fächer, Teile und Mengenartikel, geprüft per Trigger unter einer Sperre je Bereich; eigene Kennungen nur ASCII und nicht im Schema einer Art | ein Scan findet genau eines; keine Doppelgänger; fortlaufende Vergabe bleibt frei | 0.6.0 |
+| 14.12.2026 | Mengenartikel buchen nur über `bestand_book_stock` (Bestand und Verlauf gemeinsam) | Bestand ohne Buchung oder Buchung ohne Bestand ist ausgeschlossen, auch für Transport | 0.6.0 |
 | 14.12.2026 | Bildverarbeitung mit `sharp` 0.35.6 (feste Version); die mitgelieferte libvips steht unter LGPL-3.0 und bleibt eine austauschbare Bibliothek | Standard in Node, schnell, entfernt Metadaten; Lizenzhinweis im README | 0.6.0 |
 | 14.12.2026 | Fotos: Upload unter zufälliger ID in `incoming/`, Worker kodiert neu (WebP) und legt nach SHA-256 ab; Original wird gelöscht; nur JPEG, PNG, WebP (am Inhalt geprüft) | keine Metadaten, kein Pfad aus der Anfrage, Bildbomben begrenzt (50 Mio. Bildpunkte) | 0.6.0 |
 | 14.12.2026 | Worker fragt wartende Fotos alle 2 Sekunden ab (statt Warteschlange) | die App braucht dafür keinen pg-boss-Zugang; Fotos erscheinen nach wenigen Sekunden | 0.6.0 |

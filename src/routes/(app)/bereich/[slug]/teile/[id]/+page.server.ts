@@ -4,6 +4,7 @@ import { addPhoto, formContext, getItem, removePhoto, updateItem } from '#lib/se
 import { formEcho, formErrors, readItemForm } from '#lib/server/teile-form.ts';
 import { isUuid } from '#lib/server/lager.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { area, who } = await areaFor(locals, params.slug, 'lesen');
@@ -31,7 +32,7 @@ async function guard(locals: App.Locals, slug: string, id: string, ip: string) {
 export const actions: Actions = {
 	aendern: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await guard(locals, params.slug, params.id, getClientAddress());
-		const f = await request.formData();
+		const f = await readForm(request);
 		const r = await updateItem(who, area.id, params.id, readItemForm(f));
 		if (!r.ok)
 			return fail(400, { bereich: 'aendern', werte: formEcho(f), fehler: formErrors(r.errors) });
@@ -39,7 +40,7 @@ export const actions: Actions = {
 	},
 	foto: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await guard(locals, params.slug, params.id, getClientAddress());
-		const f = await request.formData();
+		const f = await readForm(request);
 		const foto = f.get('foto');
 		if (!(foto instanceof File) || foto.size === 0) {
 			return fail(400, { bereich: 'foto', fehler: { foto: 'Bitte ein Foto wählen.' } });
@@ -50,7 +51,7 @@ export const actions: Actions = {
 	},
 	foto_entfernen: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await guard(locals, params.slug, params.id, getClientAddress());
-		const f = await request.formData();
+		const f = await readForm(request);
 		const r = await removePhoto(who, area.id, params.id, formText(f, 'datei', 40));
 		if (!r.ok) return fail(400, { bereich: 'foto', fehler: formErrors(r.errors) });
 		return { bereich: 'foto', meldung: 'Foto entfernt.' };

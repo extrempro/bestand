@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { and, eq, lt, sql } from 'drizzle-orm';
+import { and, eq, lt, notInArray, sql } from 'drizzle-orm';
 import sharp from 'sharp';
 import { db } from '../src/lib/server/db/index.ts';
 import { files } from '../src/lib/server/db/schema.ts';
@@ -44,12 +44,17 @@ async function encode(input: Buffer) {
 /** Wartende Fotos verarbeiten; gibt die Anzahl verarbeiteter Dateien zurück. */
 export async function processPending(limit = 5): Promise<number> {
 	let done = 0;
-	for (let i = 0; i < limit; i++) {
+	// Dateien ohne Eingang (Upload noch nicht fertig) in dieser Runde überspringen
+	const skip: string[] = [];
+	for (let i = 0; i < limit + 20; i++) {
+		if (done >= limit) break;
 		const handled = await db.transaction(async (tx) => {
 			const [f] = await tx
 				.select({ id: files.id, createdAt: files.createdAt })
 				.from(files)
-				.where(eq(files.status, 'pending'))
+				.where(
+					and(eq(files.status, 'pending'), skip.length ? notInArray(files.id, skip) : undefined)
+				)
 				.orderBy(files.createdAt)
 				.limit(1)
 				.for('update', { skipLocked: true });
@@ -64,7 +69,8 @@ export async function processPending(limit = 5): Promise<number> {
 					await tx.update(files).set({ status: 'failed' }).where(eq(files.id, f.id));
 					return true;
 				}
-				return false;
+				skip.push(f.id);
+				return 'skip' as const;
 			}
 			try {
 				const { big, small } = await encode(input);
@@ -95,7 +101,7 @@ export async function processPending(limit = 5): Promise<number> {
 			return true;
 		});
 		if (!handled) break;
-		done++;
+		if (handled === true) done++;
 	}
 	return done;
 }

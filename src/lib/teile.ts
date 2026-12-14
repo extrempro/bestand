@@ -108,13 +108,32 @@ export function checkSize(kind: SizeKind, raw: string): { size: string | null; e
 		: { size: null, error: 'Größe: höchstens 10 Zeichen, z. B. 48 oder XL.' };
 }
 
+/** Höchster Wert (20 Mio. Euro) und höchstes Gewicht (100 t) */
+export const MAX_VALUE_CENTS = 2_000_000_000;
+export const MAX_WEIGHT_GRAMS = 100_000_000;
+
+/** ISO-3166-1-Alpha-2-Codes (offiziell vergeben). */
+export const COUNTRIES = new Set(
+	(
+		'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ ' +
+		'CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR ' +
+		'GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP ' +
+		'KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT ' +
+		'MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW ' +
+		'SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG ' +
+		'UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'
+	).split(' ')
+);
+
 /** Wert in Euro (Text mit Komma) → Cent. */
 export function parseEuro(raw: string): number | null | 'invalid' {
 	const v = raw.trim().replace(/\s|€/g, '');
 	if (!v) return null;
-	const m = /^(\d{1,9})(?:[.,](\d{1,2}))?$/.exec(v);
+	const m = /^(\d{1,8})(?:[.,](\d{1,2}))?$/.exec(v);
 	if (!m) return 'invalid';
-	return Number(m[1]) * 100 + Number((m[2] ?? '0').padEnd(2, '0'));
+	const cents = Number(m[1]) * 100 + Number((m[2] ?? '0').padEnd(2, '0'));
+	// Spalte integer: höchstens 20 Mio. Euro
+	return cents <= MAX_VALUE_CENTS ? cents : 'invalid';
 }
 
 export function formatEuro(cents: number | null): string {
@@ -127,14 +146,15 @@ export function parseKg(raw: string): number | null | 'invalid' {
 	const v = raw.trim();
 	if (!v) return null;
 	if (!/^\d{1,6}([.,]\d{1,3})?$/.test(v)) return 'invalid';
-	return Math.round(Number(v.replace(',', '.')) * 1000);
+	const g = Math.round(Number(v.replace(',', '.')) * 1000);
+	return g <= MAX_WEIGHT_GRAMS ? g : 'invalid';
 }
 
 /** Ursprungsland als ISO-3166-Code (zwei Buchstaben). */
 export function parseCountry(raw: string): string | null | 'invalid' {
 	const v = raw.trim().toUpperCase();
 	if (!v) return null;
-	return /^[A-Z]{2}$/.test(v) ? v : 'invalid';
+	return COUNTRIES.has(v) ? v : 'invalid';
 }
 
 /** Bildtyp am Inhalt erkennen (nur JPEG, PNG, WebP). */

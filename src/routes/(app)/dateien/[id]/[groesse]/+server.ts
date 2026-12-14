@@ -24,7 +24,7 @@ export const GET: RequestHandler = async ({ locals, params }) => {
 		headers: {
 			'content-type': 'image/webp',
 			'content-disposition': 'inline',
-			'cache-control': 'private, max-age=3600',
+			'cache-control': 'private, no-store',
 			'x-content-type-options': 'nosniff',
 			'content-security-policy': "default-src 'none'; sandbox",
 			'cross-origin-resource-policy': 'same-origin'

@@ -8,6 +8,7 @@ import {
 	listCarriers
 } from '#lib/server/lager.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const { area } = await parent();
@@ -26,7 +27,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 export const actions: Actions = {
 	typ: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
-		const form = await request.formData();
+		const form = await readForm(request);
 		const last = formText(form, 'last', 7).trim();
 		const r = await createCarrierType(who, area.id, {
 			name: formText(form, 'name', 40),
@@ -40,7 +41,7 @@ export const actions: Actions = {
 	},
 	serie: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
-		const form = await request.formData();
+		const form = await readForm(request);
 		const r = await createCarrierSeries(who, area.id, {
 			typeId: formText(form, 'typ', 40),
 			prefix: formText(form, 'vorsilbe', 5),

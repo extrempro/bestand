@@ -1,6 +1,6 @@
 # Sicherheit – Nachweis OWASP ASVS 5.0 Level 2
 
-Stand: 14.12.2026 · Version 0.5.0 (Etappe 1a, 1b-1, 1b-2, 1b-3 und 1c). Grundlage: OWASP ASVS 5.0.0, Level 2.
+Stand: 14.12.2026 · Version 0.6.0 (Etappe 1a bis 1c und 2a). Grundlage: OWASP ASVS 5.0.0, Level 2.
 
 Schutzbedarf: **normal** (nur intern, keine Schreibrechte in anderen Systemen). Anforderungen: [`spec.md`](spec.md), Kapitel 12. Sicherheitskritische Pfade: [`.github/sicherheitskritisch.txt`](../.github/sicherheitskritisch.txt).
 
@@ -177,6 +177,41 @@ Neu: Abruf der Terminplan-Schnittstelle durch den Worker mit Feldzuordnung als E
 
 - Last mit vielen tausend Projekten und Terminen in der Datenbank; mehrere Worker gleichzeitig (Warteschlange als Singleton); die echte Schnittstelle mit der echten Feldzuordnung.
 
+## Nachprüfung Etappe 2a – Teile, Fotos, Mengenartikel (14.12.2026)
+
+Neu: Teile mit Kennung, Merkmalen, Ort und Verlauf, Fotos (Upload, Neukodierung im Worker, Auslieferung), Mengenartikel (`src/lib/teile.ts`, `src/lib/server/teile.ts`, `src/lib/server/mengen.ts`, `worker/bilder.ts`, `src/routes/(app)/bereich/[slug]/teile/*`, `…/mengen/*`, `src/routes/(app)/dateien/*`, `drizzle/0010_*`–`0012_*`, Dockerfile, docker-compose.yml); neue Abhängigkeit `sharp` 0.35.6. Unabhängiger Prüfer nur mit Adresse, Testzugängen und Code (ohne diese Datei); Funde nachgestellt, behoben und live erneut angegriffen.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| F1 | Eine eigene Kennung im Schema einer Art (z. B. „TL-0900“) blockierte die fortlaufende Vergabe dauerhaft | mittel | behoben: solche Kennungen werden abgelehnt; die Vergabe überspringt belegte Nummern; Meldung im automatischen Fall nicht mehr „Kennung gibt es schon“ |
+| F2 | Kennungen nicht im ganzen Bereich eindeutig (Teil wie Fach, Teil wie Mengenartikel, Doppelgänger in anderer Schrift, Pfadzeichen) | niedrig bis mittel | behoben: Trigger prüft Träger, Fächer, Teile und Mengenartikel unter einer Sperre je Bereich; eigene Kennungen nur ASCII |
+| F3 | Fehler 500 bei sehr großem Wert oder Gewicht | niedrig | behoben: Grenzen 20 Mio. Euro und 100 t als Feldfehler |
+| F4 | Höchstzahl von 8 Fotos mit gleichzeitigen Uploads überschreitbar | niedrig | behoben: Trigger mit Sperre je Teil, Zeile beim Hochladen gesperrt |
+| F5 | Richtlinien weiter als die App: Transport konnte Teile-Verlauf schreiben und Bestand direkt setzen | niedrig | behoben: Verlauf nur Bearbeiten und Bereichsverwaltung; Bestand nur über `bestand_book_stock` (Bestand und Buchung zusammen), keine direkten Rechte mehr |
+| F6 | Uploads ohne Mengenbegrenzung, App ohne Speichergrenze | niedrig | behoben: je Person ein Upload gleichzeitig, 60 in 10 Minuten; App mit `mem_limit` 1 GB. Kontingent je Bereich offen |
+| F7 | Falscher Content-Type an Form-Actions ergab 500 | Info | behoben: `readForm` antwortet mit 400, in allen Aktionen |
+| F8 | Suche nur aus Sonderzeichen fand alles | Info | behoben |
+| F9 | Ursprungsland nur auf das Format geprüft | Info | behoben: Liste ISO 3166 |
+| F10 | Cache-Header der Fotos weichen vom Code ab (Hook setzt `no-store`) | Info | angeglichen: `private, no-store` |
+| F11 | Verweigerte Zugriffe nicht im Protokoll; Bestandsbuchungen nur im eigenen Verlauf | Info | offen (bekannt seit 1b-2) bzw. gewollt |
+| F12 | Bildverarbeitung wartete bis zu 10 Minuten, wenn die älteste Datei keinen Eingang hatte | Info | behoben: solche Dateien werden in der Runde übersprungen |
+| F13 | Möglicher Überlauf der Summe in der Mengenliste | Info | behoben: Summe als bigint |
+
+### Ohne Fund geprüft
+
+- Rechte je Rolle und Bereich für alle neuen Seiten, Aktionen und Fotos; IDs aus fremden Bereichen in Art, Ort, Tags, Prüfstatus, Datei und Teil.
+- RLS, Spaltenrechte und Trigger direkt als App-Rolle; `bestand_next_number` nur mit Recht; 20 gleichzeitige Erfassungen ohne doppelte Kennung.
+- Uploads: SVG (auch als .jpg), GIF, TIFF, HEIC abgelehnt; kaputte und Polyglot-Dateien neu kodiert oder als nicht lesbar markiert, nie ausgeliefert; 15 MB + 1 Byte abgelehnt, größere Anfragen 413; Bildbombe (30 000 × 30 000) abgelehnt.
+- Metadaten (EXIF mit GPS, XMP, Kommentare, ICC mit Text, PNG-Texte) in allen Ergebnissen entfernt; Ablage mit Rechten 0700/0600, Namen nur aus UUID bzw. SHA-256.
+- Auslieferung: fremde, erfundene, wartende und entfernte Dateien 404; Größe nur „gross“/„klein“; Header mit nosniff, CSP `sandbox`, CORP.
+- Merkmale, Tags, Filter, SQL-Versuche, XSS über alle Texte; Mengen: 20 gleichzeitige Abgänge nie unter 0.
+
+### Nicht geprüft
+
+- Echte Fotos von Handys (HEIC, nahe 15 MB), Speichergrenzen unter Docker, das Aufräumen nach 24 Stunden.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
@@ -185,7 +220,7 @@ Neu: Abruf der Terminplan-Schnittstelle durch den Worker mit Feldzuordnung als E
 | V2 Validierung und Geschäftslogik | erfüllt | Längen und Formate serverseitig (Slug, GUID, Kennung, Code, Nummernschema, Platz- und Trägereingaben, Vorsilben, Auswahlwerte); Bezeichnungen bereinigt; Höchstmengen je Bereich; Vorsilben unter Sperre vergeben; Fassung, Sperren und zulässige Typen in Code und Transaktion geprüft |
 | V3 Web-Frontend | erfüllt | CSP mit Nonce, `frame-ancestors 'none'`, Cookies `__Host-`, keine Daten im Browser-Speicher |
 | V4 API und Web-Services | teilweise | Nur Form Actions und Datenendpunkte von SvelteKit; eigene APIs ab späteren Etappen |
-| V5 Dateien | nicht zutreffend | Uploads ab Etappe 2 |
+| V5 Dateien | erfüllt | Fotos: Typ am Inhalt, Größe begrenzt, Neukodierung ohne Metadaten im Worker, Ablage nach SHA-256 außerhalb des Webroots, Auslieferung nur nach Rechteprüfung mit nosniff und CSP `sandbox` |
 | V6 Authentifizierung | erfüllt | Entra (Mehrfaktor nach Richtlinie des Tenants); Notfallzugang mit Argon2id und TOTP, Begrenzung vor der Prüfung |
 | V7 Sitzungen | erfüllt | eigene Sitzungen in der DB, Ablauf nach Inaktivität und Höchstdauer, Abmelden serverseitig |
 | V8 Autorisierung | erfüllt | Prüfung je Route und Aktion (`access.ts`, `bereich.ts`), Bereichstrennung zusätzlich per RLS mit Spaltenrechten, Prüfregeln und Trigger für Orte |
@@ -206,7 +241,7 @@ Neu: Abruf der Terminplan-Schnittstelle durch den Worker mit Feldzuordnung als E
 - **Rollen und Rechte:** `spec.md` Kapitel 3 mit Rechte-Tabelle der Routen. Rollen aus Entra-Gruppen bei der Anmeldung; entfernte Zuordnungen wirken sofort.
 - **Protokoll:** Anmeldungen, Fehlversuche, Abmelden, Notfallzugang einrichten und sperren, Bereiche anlegen und ändern, Zuordnungen anlegen und entfernen, Lager einrichten, Ein-/Auslagern, Einstellungen (mit geänderten Feldern). Aufbewahrung 365 Tage.
 - **Datenbank:** Besitzer-Rolle ohne Superuser für Anmeldung und Verwaltung; App-Rolle `bestand_app` mit RLS für Bereichsdaten. Die Person in `app.person_id` setzt allein `scoped()` im Code.
-- **Erlaubte Dateien:** keine Uploads bis Etappe 2; Anfragen höchstens 1 MB.
+- **Erlaubte Dateien:** Fotos als JPEG, PNG, WebP (am Inhalt geprüft), höchstens 15 MB, 50 Mio. Bildpunkte, 8 je Teil; Anfragen höchstens 16 MB; je Person ein Upload gleichzeitig, 60 in 10 Minuten.
 - **Lager:** höchstens 2000 Fächer je Lagerblock, 200 Felder je Fläche, 1000 Träger je Serie; Fächer im Bereich eindeutig nach Suchschlüssel.
 - **Terminplan:** Adresse und Zugang nur in der Konfiguration des Workers; nur https, keine Weiterleitungen, höchstens 10 MB und 30 s; höchstens 5000 Projekte und 50 000 Termine; Plausibilität nach Projekten und Terminen; keine Personennamen.
 - **Etiketten:** höchstens 2000 je PDF; je Person ein Auftrag, in der App höchstens drei; Zeitgrenze 30 s; nur von der App selbst (`Sec-Fetch-Site`).

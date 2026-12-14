@@ -3,12 +3,12 @@
  * Verlauf. Anlegen Bearbeiten und Bereichsverwaltung; buchen auch Transport.
  */
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
-import { itemCode } from '../bereich.ts';
 import { cleanLabel, searchKey, validLookup } from '../lager.ts';
 import { audit } from './audit.ts';
 import { scoped } from './db/index.ts';
 import { itemTypes, locations, stockEvents, stockItems, stockLevels } from './db/schema.ts';
 import { isUuid, withNames, type Errors, type Result, type Who } from './lager.ts';
+import { nextFreeCode } from './teile.ts';
 
 const MAX_QTY = 1_000_000;
 
@@ -32,6 +32,7 @@ export async function createStockItem(
 	const res = await scoped(who.personId, async (tx) => {
 		const [type] = await tx
 			.select({
+				id: itemTypes.id,
 				prefix: itemTypes.codePrefix,
 				separator: itemTypes.codeSeparator,
 				digits: itemTypes.codeDigits
@@ -45,10 +46,8 @@ export async function createStockItem(
 				)
 			);
 		if (!type) return null;
-		const [{ n }] = (await tx.execute(
-			sql`select bestand_next_number(${input.typeId}) as n`
-		)) as unknown as { n: number }[];
-		const code = itemCode(type.prefix, type.separator as '' | '-', type.digits, n);
+		const code = await nextFreeCode(tx, areaId, type);
+		if (!code) return null;
 		const [row] = await tx
 			.insert(stockItems)
 			.values({
@@ -87,7 +86,10 @@ export async function listStock(personId: string, areaId: string, q: string) {
 				title: stockItems.title,
 				unit: stockItems.unit,
 				min: stockItems.minQty,
-				total: sql<number>`coalesce((select sum(l.qty) from stock_level l where l.stock_item_id = ${stockItems.id}), 0)::int`
+				total:
+					sql<string>`coalesce((select sum(l.qty) from stock_level l where l.stock_item_id = ${stockItems.id}), 0)::bigint`.mapWith(
+						Number
+					)
 			})
 			.from(stockItems)
 			.where(
@@ -95,7 +97,9 @@ export async function listStock(personId: string, areaId: string, q: string) {
 					eq(stockItems.areaId, areaId),
 					eq(stockItems.active, true),
 					q
-						? sql`(${stockItems.searchKey} like ${`${key}%`} or ${stockItems.title} ilike ${like})`
+						? key
+							? sql`(${stockItems.searchKey} like ${`${key}%`} or ${stockItems.title} ilike ${like})`
+							: sql`${stockItems.title} ilike ${like}`
 						: undefined
 				)
 			)
@@ -183,36 +187,14 @@ export async function bookStock(
 		if (!slot.active || !['stock', 'mixed'].includes(slot.kind ?? '')) {
 			return { errors: { place: `Fach „${place}“ nimmt keine Mengenartikel auf.` } as Errors };
 		}
-		if (delta > 0) {
-			await tx
-				.insert(stockLevels)
-				.values({ areaId, stockItemId: id, slotId: slot.id, qty: delta })
-				.onConflictDoUpdate({
-					target: [stockLevels.stockItemId, stockLevels.slotId],
-					set: { qty: sql`${stockLevels.qty} + ${delta}` }
-				});
-		} else {
-			const rows = await tx
-				.update(stockLevels)
-				.set({ qty: sql`${stockLevels.qty} + ${delta}` })
-				.where(
-					and(
-						eq(stockLevels.stockItemId, id),
-						eq(stockLevels.slotId, slot.id),
-						sql`${stockLevels.qty} + ${delta} >= 0`
-					)
-				)
-				.returning({ qty: stockLevels.qty });
-			if (!rows.length) return { errors: { qty: 'So viel liegt in diesem Fach nicht.' } as Errors };
-		}
-		await tx
-			.insert(stockEvents)
-			.values({ areaId, stockItemId: id, slotId: slot.id, delta, note, personId: who.personId });
+		await tx.execute(sql`select bestand_book_stock(${id}, ${slot.id}, ${delta}, ${note})`);
 		return {};
 	}).catch((err) => {
 		const e = err as { code?: string; cause?: { code?: string } };
-		if ((e.cause?.code ?? e.code) === '23514')
-			return { errors: { qty: 'Bestand zu groß.' } as Errors };
+		const code = e.cause?.code ?? e.code;
+		if (code === 'P0001')
+			return { errors: { qty: 'So viel liegt in diesem Fach nicht.' } as Errors };
+		if (code === '23514') return { errors: { qty: 'Bestand zu groß.' } as Errors };
 		throw err;
 	});
 	if ('errors' in res && res.errors) return { ok: false, errors: res.errors };

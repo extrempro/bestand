@@ -4,6 +4,7 @@ import { areaFor, formText } from '#lib/server/bereich.ts';
 import { createStockItem, listStock } from '#lib/server/mengen.ts';
 import { formContext } from '#lib/server/teile.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 /** Mengenartikel (Spec Kap. 1.2): Liste, Bestand gesamt, Mindestbestand. */
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -19,7 +20,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 export const actions: Actions = {
 	anlegen: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'bearbeiten', getClientAddress());
-		const f = await request.formData();
+		const f = await readForm(request);
 		const input = {
 			typeId: formText(f, 'art', 40),
 			title: formText(f, 'titel', 300),

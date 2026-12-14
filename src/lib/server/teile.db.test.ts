@@ -221,9 +221,10 @@ describe.skipIf(!url)('Teile', () => {
 	it('Fotos: Inhalt geprüft, Worker kodiert neu ohne Metadaten, Auslieferung nur im Bereich', async () => {
 		const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>');
 		expect((await T.addPhoto(who(P.bearbeiten), A, itemId, svg)).ok).toBe(false);
-		await expect(
-			T.addPhoto(who(P.leser), A, itemId, new Uint8Array([0xff, 0xd8, 0xff, 0]))
-		).rejects.toThrow();
+		// Nur lesen: das Teil ist zum Ändern nicht sichtbar (RLS), es entsteht nichts
+		expect(
+			(await T.addPhoto(who(P.leser), A, itemId, new Uint8Array([0xff, 0xd8, 0xff, 0]))).ok
+		).toBe(false);
 		const jpeg = await sharp({
 			create: { width: 2400, height: 1200, channels: 3, background: '#808080' }
 		})
@@ -284,5 +285,126 @@ describe.skipIf(!url)('Teile', () => {
 			dbm.scoped(P.bearbeiten, (tx) => tx.execute(sql`update stock_level set qty = -1`))
 		).rejects.toThrow();
 		expect((await L.lookup(P.leser, A, 'Feld 3'))[0].kind).toBe('slot');
+	});
+
+	it('Nachprüfung P1/P2: Kennungen im Bereich eindeutig, belegte Nummern übersprungen', async () => {
+		// Kennung im Schema der Art wird abgelehnt
+		const schema = await T.createItem(who(P.bearbeiten), A, TYP, 'TL-0900', input());
+		expect(schema).toMatchObject({
+			ok: false,
+			errors: { code: expect.stringContaining('fortlaufende') }
+		});
+		// Fach- und Doppelgänger-Kennungen abgelehnt
+		for (const k of ['Feld 2', 'ТL-0001', 'TL-٠٠٠١', 'a/../b']) {
+			expect((await T.createItem(who(P.bearbeiten), A, TYP, k, input())).ok, k).toBe(false);
+		}
+		// eine belegte Nummer (direkt in der DB als Altbestand) wird übersprungen
+		const { db } = dbm;
+		const [{ next }] = (await db.execute(
+			sql`select next_number as next from item_type where id = ${TYP}`
+		)) as unknown as { next: number }[];
+		const blocked = `TL-${String(next).padStart(4, '0')}`;
+		await db.execute(sql`insert into item (area_id, item_type_id, code, search_key, title)
+			values (${A}, ${TYP}, ${blocked}, ${'TL' + next}, 'Altbestand')`);
+		const r = await T.createItem(who(P.bearbeiten), A, TYP, '', input());
+		expect(r).toMatchObject({ ok: true, code: `TL-${String(next + 1).padStart(4, '0')}` });
+		// Datenbank: gleiche Kennung als Mengenartikel, Träger oder Fach abgelehnt
+		await expect(
+			db.execute(sql`insert into stock_item (area_id, item_type_id, code, search_key, title)
+				values (${A}, ${TYP}, 'X', ${'TL' + next}, 'Doppelt')`)
+		).rejects.toThrow();
+		await expect(
+			db.execute(sql`insert into carrier (area_id, code, search_key, carrier_type_id)
+				values (${A}, 'X', 'TL1', '00000000-0000-4000-8000-0000000000f2')`)
+		).rejects.toThrow();
+		await expect(
+			db.execute(sql`update location set search_key = 'TL1' where id = ${feldTeile}`)
+		).rejects.toThrow();
+	});
+
+	it('Nachprüfung P3: zu großer Wert oder zu großes Gewicht ist ein Feldfehler', async () => {
+		const w = await T.createItem(who(P.bearbeiten), A, TYP, '', input({ value: '99999999,99' }));
+		expect(w).toMatchObject({ ok: false, errors: { value: expect.any(String) } });
+		const g = await T.createItem(who(P.bearbeiten), A, TYP, '', input({ weight: '100000,001' }));
+		expect(g).toMatchObject({ ok: false, errors: { weight: expect.any(String) } });
+		const l = await T.createItem(who(P.bearbeiten), A, TYP, '', input({ origin: 'ZZ' }));
+		expect(l).toMatchObject({ ok: false, errors: { origin: expect.any(String) } });
+	});
+
+	it('Nachprüfung P4: höchstens 8 Fotos, auch gleichzeitig', async () => {
+		const r = await T.createItem(who(P.bearbeiten), A, TYP, '', input({ title: 'Viele Fotos' }));
+		const id = (r as { id: string }).id;
+		const png = new Uint8Array(
+			await sharp({ create: { width: 4, height: 4, channels: 3, background: '#fff' } })
+				.png()
+				.toBuffer()
+		);
+		// verschiedene Personen, damit die Begrenzung je Person nicht greift
+		const { db } = dbm;
+		const extra = Array.from(
+			{ length: 12 },
+			(_, i) => `00000000-0000-4000-8000-00000000099${i.toString(16)}`
+		);
+		for (const pid of extra) {
+			await db.execute(
+				sql`insert into person (id, email, display_name, auth_source) values (${pid}, ${pid + '@example.com'}, 'Test', 'entra')`
+			);
+			await db.execute(
+				sql`insert into person_area_role (person_id, area_id, role, group_id) values (${pid}, ${A}, 'bearbeiten', 'gx')`
+			);
+		}
+		const res = await Promise.all(extra.map((pid) => T.addPhoto(who(pid), A, id, png)));
+		expect(res.filter((x) => x.ok)).toHaveLength(8);
+		const [{ n }] = (await db.execute(
+			sql`select count(*)::int as n from item_photo where item_id = ${id}`
+		)) as unknown as { n: number }[];
+		expect(n).toBe(8);
+		// je Person nur ein Upload gleichzeitig
+		const r2 = await T.createItem(
+			who(P.bearbeiten),
+			A,
+			TYP,
+			'',
+			input({ title: 'Zwei gleichzeitig' })
+		);
+		const id2 = (r2 as { id: string }).id;
+		const both = await Promise.all([
+			T.addPhoto(who(P.bearbeiten), A, id2, png),
+			T.addPhoto(who(P.bearbeiten), A, id2, png)
+		]);
+		expect(both.filter((x) => x.ok)).toHaveLength(1);
+	});
+
+	it('Nachprüfung P5: Transport schreibt keinen Teile-Verlauf und setzt Bestand nicht direkt', async () => {
+		const { scoped } = dbm;
+		await expect(
+			scoped(P.transport, (tx) =>
+				tx.execute(
+					sql`insert into item_event (area_id, item_id, kind, person_id) values (${A}, ${itemId}, 'moved', ${P.transport})`
+				)
+			)
+		).rejects.toThrow();
+		await expect(
+			scoped(P.transport, (tx) => tx.execute(sql`update stock_level set qty = 1000`))
+		).rejects.toThrow();
+		await expect(
+			scoped(P.transport, (tx) =>
+				tx.execute(sql`insert into stock_event (area_id, stock_item_id, slot_id, delta, person_id)
+					select area_id, id, ${feldMengen}, 5, ${P.transport} from stock_item limit 1`)
+			)
+		).rejects.toThrow();
+		await expect(
+			scoped(P.leser, (tx) =>
+				tx.execute(
+					sql`select bestand_book_stock((select id from stock_item limit 1), ${feldMengen}, 5, null)`
+				)
+			)
+		).rejects.toThrow();
+	});
+
+	it('Nachprüfung P8: Suche nur aus Sonderzeichen findet nichts', async () => {
+		expect((await T.listItems(P.leser, A, { q: '%' })).total).toBe(0);
+		expect((await T.listItems(P.leser, A, { q: '-' })).total).toBe(0);
+		expect(await M.listStock(P.leser, A, '_')).toEqual([]);
 	});
 });

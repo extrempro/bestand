@@ -4,6 +4,7 @@ import { hasAnyRole, requireAnyRole } from '#lib/server/auth/access.ts';
 import { formText } from '#lib/server/bereich.ts';
 import { createManualProject, listProjects } from '#lib/server/terminplan/projekte.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { readForm } from '#lib/server/form.ts';
 
 /** Projekte aus dem Terminplan und von Hand (Spec Kap. 6.5); jede Rolle liest. */
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -21,7 +22,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 export const actions: Actions = {
 	anlegen: async ({ request, locals, getClientAddress }) => {
 		const p = requireAnyRole(locals, 'verwaltung');
-		const f = await request.formData();
+		const f = await readForm(request);
 		const input = {
 			title: formText(f, 'titel', 200),
 			subtitle: formText(f, 'untertitel', 300),

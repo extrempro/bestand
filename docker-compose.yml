@@ -27,6 +27,7 @@ services:
       ORIGIN: ${ORIGIN:?ORIGIN fehlt in .env}
       # Fotos bis 15 MB (Etappe 2a); andere Anfragen sind viel kleiner
       BODY_SIZE_LIMIT: ${BODY_SIZE_LIMIT:-16M}
+      NODE_OPTIONS: --max-old-space-size=768
       # Echte Client-Adresse hinter dem Reverse Proxy (siehe .env.example)
       ADDRESS_HEADER: ${ADDRESS_HEADER:-}
       XFF_DEPTH: ${XFF_DEPTH:-}
@@ -35,6 +36,8 @@ services:
       ENTRA_ADMIN_GROUP_ID: ${ENTRA_ADMIN_GROUP_ID:-}
       # Zertifikat mit privatem Schlüssel als Docker-Secret (nicht im Image, nicht in .env)
       ENTRA_CLIENT_CERT_PATH: ${ENTRA_CLIENT_CERT_PATH:-}
+    # Speicher begrenzen (Uploads)
+    mem_limit: 1g
     secrets:
       - source: entra-cert
         target: entra-cert.pem
