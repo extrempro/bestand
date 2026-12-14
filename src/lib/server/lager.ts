@@ -9,6 +9,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import {
 	acceptsCarriers,
 	checkScheme,
+	cleanLabel,
 	LIMITS,
 	searchKey,
 	slotLabel,
@@ -44,15 +45,12 @@ export const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID
 
 const ALIAS_DAYS = 90;
 
-function cleanText(v: string, max: number): string {
-	return (
-		v
-			// eslint-disable-next-line no-control-regex -- Steuerzeichen entfernen
-			.replace(/[\u0000-\u001f\u007f]/g, ' ')
-			.replace(/\s+/g, ' ')
-			.trim()
-			.slice(0, max)
-	);
+const cleanText = (v: string, max: number) => cleanLabel(v, max);
+
+/** Verletzung eines eindeutigen Index (gleichzeitige Anfragen) */
+function isUniqueViolation(err: unknown): boolean {
+	const e = err as { code?: string; cause?: { code?: string } };
+	return e?.code === '23505' || e?.cause?.code === '23505';
 }
 
 /**
@@ -279,14 +277,22 @@ export async function createBlock(
 	const s = input.scheme;
 	const slots: (typeof locations.$inferInsert)[] = [];
 	const labels = new Set<string>();
+	const keySet = new Map<string, string>();
 	let sort = 0;
 	for (let r = 1; r <= s.rows; r++) {
 		for (let l = 1; l <= s.levels; l++) {
 			for (let p = 1; p <= s.places; p++) {
 				const slot = slotLabel(s, r, l, p);
-				if (labels.has(slot)) {
-					return { ok: false, errors: { scheme: `Bezeichnung „${slot}“ käme doppelt vor.` } };
+				const key = searchKey(slot);
+				if (keySet.has(key)) {
+					return {
+						ok: false,
+						errors: {
+							scheme: `„${slot}“ wäre beim Scannen nicht von „${keySet.get(key)}“ zu unterscheiden. Bitte mehr Stellen oder Trennzeichen wählen.`
+						}
+					};
 				}
+				keySet.set(key, slot);
 				labels.add(slot);
 				slots.push({
 					areaId,
@@ -304,7 +310,7 @@ export async function createBlock(
 		}
 	}
 	const id = await scoped(who.personId, async (tx) => {
-		const clash = await existingKeys(tx, areaId, [...labels].map(searchKey));
+		const clash = await existingKeys(tx, areaId, [...keySet.keys()]);
 		if (clash.length) return { clash } as const;
 		const [block] = await tx
 			.insert(locations)
@@ -323,6 +329,9 @@ export async function createBlock(
 				.values(slots.slice(i, i + 500).map((x) => ({ ...x, parentId: block.id })));
 		}
 		return { id: block.id } as const;
+	}).catch((err) => {
+		if (isUniqueViolation(err)) return { clash: ['(gerade gleichzeitig angelegt)'] } as const;
+		throw err;
 	});
 	if (id.clash) {
 		return {
@@ -345,8 +354,16 @@ export async function createBlock(
 	return { ok: true, id: id.id };
 }
 
-/** Bezeichnungen, die es im Bereich als Fach schon gibt (eindeutig zum Scannen). */
-async function existingKeys(tx: ScopedTx, areaId: string, keys: string[]): Promise<string[]> {
+/**
+ * Bezeichnungen, die es im Bereich als Fach oder als noch gültiger alter
+ * Name schon gibt (Scan und Suche sollen genau ein Fach finden).
+ */
+async function existingKeys(
+	tx: ScopedTx,
+	areaId: string,
+	keys: string[],
+	exceptSlotId?: string
+): Promise<string[]> {
 	if (!keys.length) return [];
 	const rows = await tx
 		.select({ label: locations.label })
@@ -358,7 +375,18 @@ async function existingKeys(tx: ScopedTx, areaId: string, keys: string[]): Promi
 				inArray(locations.searchKey, keys)
 			)
 		);
-	return rows.map((r) => r.label);
+	const old = await tx
+		.select({ label: locationAliases.label })
+		.from(locationAliases)
+		.where(
+			and(
+				eq(locationAliases.areaId, areaId),
+				inArray(locationAliases.searchKey, keys),
+				gt(locationAliases.validUntil, sql`now()`),
+				exceptSlotId ? sql`${locationAliases.locationId} <> ${exceptSlotId}` : undefined
+			)
+		);
+	return [...rows.map((r) => r.label), ...old.map((r) => `${r.label} (früherer Name)`)];
 }
 
 export async function createSurface(
@@ -418,6 +446,9 @@ export async function createSurface(
 			}))
 		);
 		return { id: surface.id } as const;
+	}).catch((err) => {
+		if (isUniqueViolation(err)) return { clash: ['(gerade gleichzeitig angelegt)'] } as const;
+		throw err;
 	});
 	if (res.clash) {
 		return {
@@ -614,16 +645,43 @@ export async function updateSlots(
 			);
 		if (found.length !== ids.length) return { error: 'Einige Fächer gibt es nicht (mehr).' };
 		const busy = await tx
-			.select({ label: locations.label })
+			.select({
+				label: locations.label,
+				typeId: carriers.carrierTypeId,
+				size: carrierTypes.sizeHalves,
+				slotId: carriers.slotId
+			})
 			.from(carriers)
 			.innerJoin(locations, eq(locations.id, carriers.slotId))
+			.innerJoin(carrierTypes, eq(carrierTypes.id, carriers.carrierTypeId))
 			.where(and(inArray(carriers.slotId, ids), eq(carriers.active, true)));
+		const labelsOf = (rows: typeof busy) =>
+			[...new Set(rows.map((b) => b.label))].slice(0, 5).join(', ');
+		// Fassung nicht unter die Belegung senken (sonst überbelegt ohne Rückfrage)
+		if (change.capacityHalves !== undefined) {
+			const used = new Map<string, number>();
+			for (const b of busy) used.set(b.slotId!, (used.get(b.slotId!) ?? 0) + b.size);
+			const zuKlein = busy.filter((b) => (used.get(b.slotId!) ?? 0) > change.capacityHalves!);
+			if (zuKlein.length) {
+				return {
+					error: `Diese Fächer sind dafür zu voll belegt: ${labelsOf(zuKlein)}. Erst Träger auslagern.`
+				};
+			}
+		}
+		// Keine Typen ausschließen, die gerade im Fach stehen
+		if (change.allowedTypeIds && change.allowedTypeIds.length) {
+			const passt = new Set(change.allowedTypeIds);
+			const ausgeschlossen = busy.filter((b) => !passt.has(b.typeId));
+			if (ausgeschlossen.length) {
+				return {
+					error: `In diesen Fächern stehen Träger eines anderen Typs: ${labelsOf(ausgeschlossen)}.`
+				};
+			}
+		}
 		const noCarriers =
 			(change.slotKind && !acceptsCarriers(change.slotKind)) || change.active === false;
 		if (noCarriers && busy.length) {
-			return {
-				error: `In diesen Fächern stehen noch Träger: ${[...new Set(busy.map((b) => b.label))].slice(0, 5).join(', ')}`
-			};
+			return { error: `In diesen Fächern stehen noch Träger: ${labelsOf(busy)}` };
 		}
 		if (change.allowedTypeIds && change.allowedTypeIds.length) {
 			const types = await tx
@@ -695,7 +753,7 @@ export async function renameField(
 		if (!slot) return 'Fach nicht gefunden.';
 		if (slot.parentKind !== 'surface') return 'Nur Felder einer Fläche lassen sich umbenennen.';
 		if (slot.searchKey === key) return 'Der Name ist unverändert.';
-		const clash = await existingKeys(tx, areaId, [key]);
+		const clash = await existingKeys(tx, areaId, [key], slot.id);
 		if (clash.length) return `„${clash[0]}“ gibt es im Bereich schon.`;
 		await tx.insert(locationAliases).values({
 			areaId,
@@ -706,6 +764,9 @@ export async function renameField(
 		});
 		await tx.update(locations).set({ label, searchKey: key }).where(eq(locations.id, slot.id));
 		return null;
+	}).catch((err) => {
+		if (isUniqueViolation(err)) return 'Diesen Namen gibt es im Bereich schon.';
+		throw err;
 	});
 	if (res) return { ok: false, errors: { label: res } };
 	await audit({
@@ -834,6 +895,13 @@ export async function createCarrierSeries(
 				codes.map((code, i) => ({ areaId, code, searchKey: keys[i], carrierTypeId: type.id }))
 			);
 		return { count: codes.length };
+	}).catch((err) => {
+		if (isUniqueViolation(err)) {
+			return {
+				error: { range: 'Einige Kennungen wurden gerade gleichzeitig angelegt.' } as Errors
+			};
+		}
+		throw err;
 	});
 	if ('error' in res && res.error) return { ok: false, errors: res.error };
 	await audit({
@@ -1172,5 +1240,15 @@ export async function setReady(
 			.where(and(eq(carriers.id, carrierId), eq(carriers.areaId, areaId), isNull(carriers.slotId)))
 			.returning({ id: carriers.id })
 	);
-	return rows.length === 1;
+	if (rows.length !== 1) return false;
+	await audit({
+		category: 'admin',
+		action: ready ? 'storage.carrier_ready' : 'storage.carrier_not_ready',
+		actorId: who.personId,
+		areaId,
+		entityType: 'carrier',
+		entityId: carrierId,
+		ip: who.ip
+	});
+	return true;
 }

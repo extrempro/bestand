@@ -71,6 +71,10 @@ export const actions: Actions = {
 		if (!SLOT_KINDS.includes(art)) return fail(400, { fehler: 'Ungültige Art.' });
 		const alle = formText(form, 'typen_alle', 1) === '1';
 		const typen = form.getAll('typ').map(String).filter(isUuid);
+		// Ohne „alle Typen“ und ohne Auswahl nicht still auf „alle“ zurücksetzen
+		if (!alle && !typen.length) {
+			return fail(400, { fehler: 'Bitte „alle Typen“ oder mindestens einen Trägertyp wählen.' });
+		}
 		const r = await updateSlots(who, area.id, [params.id], {
 			slotKind: art,
 			capacityHalves: formInt(form, 'fassung'),

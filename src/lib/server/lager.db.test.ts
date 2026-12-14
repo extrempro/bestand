@@ -418,6 +418,117 @@ describe.skipIf(!url)('Lagermodell', () => {
 		expect(surfaceId).toBeTruthy();
 	});
 
+	it('Nachprüfung: Schema mit gleichen Suchschlüsseln wird abgelehnt', async () => {
+		const r = await L.createBlock(who(P.verwaltungA), A, {
+			label: 'Kollision',
+			site: '',
+			scheme: {
+				rows: 11,
+				levels: 1,
+				places: 11,
+				steps: [
+					{ part: 'row', style: 'number', digits: 2 },
+					{ part: 'place', style: 'number', digits: 1 }
+				],
+				separator: '',
+				prefix: 'K',
+				levelFromBottom: true
+			},
+			capacityHalves: 2,
+			slotKind: 'carrier',
+			bottomKind: null
+		});
+		expect(r).toMatchObject({
+			ok: false,
+			errors: { scheme: expect.stringContaining('beim Scannen nicht von') }
+		});
+	});
+
+	it('Nachprüfung: gleichzeitige Flächen mit gleichem Feld – eine gewinnt, kein Fehler 500', async () => {
+		const results = await Promise.all(
+			[1, 2, 3].map((i) =>
+				L.createSurface(who(P.verwaltungA), A, {
+					label: `Par ${i}`,
+					site: '',
+					fields: ['Doppel 1'],
+					capacityHalves: 2,
+					slotKind: 'parts'
+				})
+			)
+		);
+		expect(results.filter((r) => r.ok)).toHaveLength(1);
+		const series = await Promise.all(
+			[1, 2].map(async () =>
+				L.createCarrierSeries(who(P.verwaltungA), A, {
+					typeId: await typeId('Wagen halb'),
+					prefix: 'PX',
+					from: 1,
+					to: 50,
+					digits: 4
+				})
+			)
+		);
+		expect(series.filter((r) => r.ok)).toHaveLength(1);
+	});
+
+	it('Nachprüfung: Fassung nicht unter Belegung, keine Typen ausschließen, die im Fach stehen', async () => {
+		const f = await slotId('07 B 04');
+		expect(await L.updateSlots(who(P.verwaltungA), A, [f], { capacityHalves: 1 })).toMatchObject({
+			ok: false,
+			errors: { auswahl: expect.stringContaining('zu voll') }
+		});
+		expect(
+			await L.updateSlots(who(P.verwaltungA), A, [f], {
+				allowedTypeIds: [await typeId('Wagen groß')]
+			})
+		).toMatchObject({ ok: false, errors: { auswahl: expect.stringContaining('anderen Typs') } });
+	});
+
+	it('Nachprüfung: Feld darf seinen eigenen früheren Namen zurückbekommen, nicht den eines anderen', async () => {
+		const id = (await L.lookup(P.verwaltungA, A, 'Feld 3'))[0].id;
+		expect((await L.renameField(who(P.verwaltungA), A, id, 'Feld 1')).ok).toBe(true);
+		const andere = (await L.lookup(P.verwaltungA, A, 'Feld 2'))[0].id;
+		expect((await L.renameField(who(P.verwaltungA), A, andere, 'Feld 3')).ok).toBe(false);
+	});
+
+	it('Nachprüfung: Datenbank verhindert Bereichswechsel, Ändern der Kennung, Löschen und fremde Fächer im Verlauf', async () => {
+		const denied = (q: ReturnType<typeof sql>, person = P.transportA) =>
+			dbm
+				.scoped(person, (tx) => tx.execute(q))
+				.then(
+					() => null,
+					(e: Error & { cause?: Error }) => `${e.message} ${e.cause?.message}`
+				);
+		expect(await denied(sql`update carrier set area_id = ${B} where code = 'WG-0003'`)).toMatch(
+			/permission denied/
+		);
+		expect(
+			await denied(sql`update carrier set code = 'X', search_key = 'X' where code = 'WG-0003'`)
+		).toMatch(/permission denied/);
+		expect(await denied(sql`update location set area_id = ${B}`, P.verwaltungA)).toMatch(
+			/permission denied/
+		);
+		expect(await denied(sql`delete from location where kind = 'slot'`, P.verwaltungA)).toMatch(
+			/permission denied/
+		);
+		expect(await denied(sql`delete from carrier_type`, P.verwaltungA)).toMatch(/permission denied/);
+		const fremd = (await L.lookup(P.verwaltungB, B, '01 A 01'))[0].id;
+		expect(
+			await denied(sql`insert into carrier_movement (area_id, carrier_id, from_slot_id, person_id)
+				select area_id, id, ${fremd}, ${P.transportA} from carrier where code = 'WG-0004'`)
+		).toMatch(/violates foreign key|permission denied|row-level security/);
+	});
+
+	it('Nachprüfung: abgeschalteter Bereich ist auch in der Datenbank nicht lesbar', async () => {
+		await dbm.db.execute(sql`update area set active = false where id = ${A}`);
+		try {
+			expect(await L.lookup(P.verwaltungA, A, '07 B 03')).toEqual([]);
+			expect((await L.listStorage(P.verwaltungA, A)).summaries).toEqual([]);
+		} finally {
+			await dbm.db.execute(sql`update area set active = true where id = ${A}`);
+		}
+	});
+
 	it('Verlauf lässt sich mit der App-Rolle nicht ändern oder löschen', async () => {
 		const err = await dbm
 			.scoped(P.verwaltungA, (tx) => tx.execute(sql`delete from carrier_movement`))

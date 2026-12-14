@@ -111,14 +111,27 @@ export const PART_LABELS: Record<SchemePart, string> = {
  * ohne führende Nullen. „07 B 03“, „7b3“ und „7-B-3“ ergeben „7B3“.
  */
 export function searchKey(input: string): string {
-	return input
-		.normalize('NFKC')
+	return cleanLabel(input)
 		.toUpperCase()
 		.replace(/[\s\-_./·]+/g, '|')
-		.replace(/[^0-9A-ZÄÖÜ|]/g, '')
+		.replace(/[^\p{L}\p{N}|]/gu, '')
 		.split('|')
-		.map((part) => part.replace(/\d+/g, (d) => String(Number(d))))
+		.map((part) => part.replace(/\d+/g, (d) => d.replace(/^0+(?=\d)/, '')))
 		.join('');
+}
+
+/**
+ * Bezeichnung bereinigen: Unicode vereinheitlichen (NFKC), unsichtbare und
+ * Steuerzeichen entfernen (auch Richtungs- und Null-Breite-Zeichen),
+ * Leerraum zusammenfassen. Verhindert Bezeichnungen, die anders aussehen als sie sind.
+ */
+export function cleanLabel(v: string, max = 200): string {
+	return v
+		.normalize('NFKC')
+		.replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Zl}\p{Zp}]/gu, ' ')
+		.replace(/\s+/g, ' ')
+		.trim()
+		.slice(0, max);
 }
 
 /** Eingabe für Platz oder Träger prüfen: Länge und Zeichen (Scan-Eingaben sind Nutzereingaben). */

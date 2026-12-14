@@ -1,6 +1,6 @@
 # Sicherheit – Nachweis OWASP ASVS 5.0 Level 2
 
-Stand: 14.12.2026 · Version 0.1.0 (Etappe 1a). Grundlage: OWASP ASVS 5.0.0, Level 2.
+Stand: 14.12.2026 · Version 0.2.0 (Etappe 1a und 1b-1). Grundlage: OWASP ASVS 5.0.0, Level 2.
 
 Schutzbedarf: **normal** (nur intern, keine Schreibrechte in anderen Systemen). Anforderungen: [`spec.md`](spec.md), Kapitel 12. Sicherheitskritische Pfade: [`.github/sicherheitskritisch.txt`](../.github/sicherheitskritisch.txt).
 
@@ -57,18 +57,46 @@ Hinweis zur Prüfung: Die Testinstanz lief beim Prüfer versehentlich mit einem 
 - Lokal lief PostgreSQL 16 statt 18; CI testet mit 18.
 - Inaktivitäts-Abläufe live (nur DB-Tests).
 
+## Nachprüfung Etappe 1b-1 – Lager (14.12.2026)
+
+Neu: Lager einrichten, Fächer ändern, Trägertypen und Serien, Ein- und Auslagern, Suche, Auslastung (`src/lib/server/lager.ts`, `src/lib/server/bereich.ts`, `src/lib/lager.ts`, `src/routes/(app)/bereich/**`, `drizzle/0002_lager.sql`, `drizzle/0003_lager_rls.sql`). Geprüft mit Produktions-Build, zwei Bereichen und fünf Personen (Nur lesen, Bearbeiten, Transport, Bereichsverwaltung, System-Admin ohne Bereichsrolle). Eigene Prüfung und unabhängiger Prüfer (nur Adresse, Testzugänge, Code); alle Funde nachgestellt, behoben und erneut angegriffen.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| L1 | RLS für Träger erlaubte jede Spalte (auch Bereich, Kennung, Typ); Bewegungen konnten auf Fächer anderer Bereiche zeigen; ungenutzte DELETE-Rechte; Rollen galten in der Datenbank auch in abgeschalteten Bereichen | mittel | behoben: Spaltenrechte (Träger nur Fach, Ort außerhalb, bereit; Fächer nur Bezeichnung, Art, Fassung, Sperre), kein DELETE außer zulässigen Typen, Fremdschlüssel der Bewegungen mit Bereich, `bestand_area_roles` prüft `area.active`; DB-Tests und live wiederholt |
+| L2 | Ein Lagerblock konnte Fächer mit gleichem Suchschlüssel bekommen (z. B. „K0111“ und „K111“) | niedrig | behoben: Prüfung im Schema und eindeutiger Index je Bereich für Fächer |
+| L3 | Gleichzeitige Anfragen umgingen die Prüfung auf doppelte Namen; Serien gaben dann 500 | niedrig | behoben: eindeutiger Index, Fehler abgefangen mit verständlicher Meldung (Test mit parallelen Anfragen) |
+| L4 | Fassung ließ sich unter die Belegung senken, zulässige Typen konnten eingelagerte Träger ausschließen; Formular ohne Typauswahl setzte still „alle Typen“ | niedrig | behoben: beides abgelehnt mit Hinweis; ohne Auswahl Fehlermeldung |
+| L5 | Bezeichnungen mit Richtungs- und Null-Breite-Zeichen; Suchschlüssel verlor Buchstaben außerhalb A–Z und rechnete lange Zahlen ungenau; Feldname konnte einem gültigen früheren Namen entsprechen | niedrig | behoben: `cleanLabel` (NFKC, unsichtbare und Steuerzeichen entfernt), Suchschlüssel mit allen Buchstaben und führenden Nullen als Text; frühere Namen zählen bei der Prüfung mit (außer die eigenen) |
+| L6 | Aktionen auf fremde Träger antworteten mit 400 statt 404 | Info | behoben: 404 vor jeder Aktion |
+| L7 | „Bereit zum Einlagern“ ohne Protokoll; Namen im Verlauf auch für „Nur lesen“ | Info | Protokoll ergänzt; Namen im Verlauf laut Spec gewollt, in `docs/datenschutz.md` vermerkt |
+
+### Ohne Fund geprüft
+
+- Alle neuen Seiten und 13 Formular-Aktionen je Rolle: Nur lesen 403 bei jeder Aktion, Transport und Bearbeiten 403 beim Einrichten, System-Admin ohne Rolle und fremde Bereiche 404.
+- Bereichstrennung im Code: Fächer, Träger und Typen anderer Bereiche über Adressen, Formularfelder und Mehrfachauswahl.
+- Ein- und Auslagern: gesperrt, nur Teile, nicht zulässig (auch mit Bestätigung), Rückfrage; 7 parallele Buchungen in ein Fach: eine erfolgreich, die anderen mit Rückfrage (Sperre je Fach).
+- Gespeichertes XSS über Bezeichnungen, Feldnamen, Ort, Typname, Maße und Hinweise; Injection; CSRF; Weiterleitung bei einem Suchtreffer nur innerhalb der App; Header; Fehlerseiten.
+- Ressourcen: 2000 Fächer anlegen 0,27 s, Ansicht 0,17 s, gemeinsames Ändern 0,54 s (nur Bereichsverwaltung, Obergrenzen im Code).
+
+### Nicht geprüft
+
+- Etikettendruck (noch nicht gebaut), lose Teile (ab Etappe 2).
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
 |---|---|---|
 | V1 Encoding und Sanitization | erfüllt | Svelte kodiert Ausgaben; kein `{@html}`; Protokoll-Details als JSON-Text |
-| V2 Validierung und Geschäftslogik | erfüllt | Längen und Formate serverseitig (Slug, GUID, Kennung, Code); Rolle nur aus fester Liste |
+| V2 Validierung und Geschäftslogik | erfüllt | Längen und Formate serverseitig (Slug, GUID, Kennung, Code, Nummernschema, Platz- und Trägereingaben); Bezeichnungen bereinigt; Fassung, Sperren und zulässige Typen in Code und Transaktion geprüft |
 | V3 Web-Frontend | erfüllt | CSP mit Nonce, `frame-ancestors 'none'`, Cookies `__Host-`, keine Daten im Browser-Speicher |
 | V4 API und Web-Services | teilweise | Nur Form Actions und Datenendpunkte von SvelteKit; eigene APIs ab späteren Etappen |
 | V5 Dateien | nicht zutreffend | Uploads ab Etappe 2 |
 | V6 Authentifizierung | erfüllt | Entra (Mehrfaktor nach Richtlinie des Tenants); Notfallzugang mit Argon2id und TOTP, Begrenzung vor der Prüfung |
 | V7 Sitzungen | erfüllt | eigene Sitzungen in der DB, Ablauf nach Inaktivität und Höchstdauer, Abmelden serverseitig |
-| V8 Autorisierung | erfüllt | Prüfung je Route und Aktion (`access.ts`), Bereichstrennung zusätzlich per RLS |
+| V8 Autorisierung | erfüllt | Prüfung je Route und Aktion (`access.ts`, `bereich.ts`), Bereichstrennung zusätzlich per RLS mit Spaltenrechten |
 | V9 Self-contained Tokens | erfüllt | ID-Token nur serverseitig geprüft (openid-client), keine eigenen Tokens |
 | V10 OAuth und OIDC | erfüllt | Code Flow mit PKCE, state, nonce, private_key_jwt, feste Umleitungs-URI |
 | V11 Kryptografie | erfüllt | Argon2id (OWASP-Werte), AES-256-GCM für TOTP-Schlüssel, Zufall aus `crypto` |
@@ -86,7 +114,8 @@ Hinweis zur Prüfung: Die Testinstanz lief beim Prüfer versehentlich mit einem 
 - **Rollen und Rechte:** `spec.md` Kapitel 3 mit Rechte-Tabelle der Routen. Rollen aus Entra-Gruppen bei der Anmeldung; entfernte Zuordnungen wirken sofort.
 - **Protokoll:** Anmeldungen, Fehlversuche, Abmelden, Notfallzugang einrichten und sperren, Bereiche anlegen, Zuordnungen anlegen und entfernen. Aufbewahrung 365 Tage.
 - **Datenbank:** Besitzer-Rolle ohne Superuser für Anmeldung und Verwaltung; App-Rolle `bestand_app` mit RLS für Bereichsdaten. Die Person in `app.person_id` setzt allein `scoped()` im Code.
-- **Erlaubte Dateien:** keine Uploads in Etappe 1a; Anfragen höchstens 1 MB.
+- **Erlaubte Dateien:** keine Uploads bis Etappe 2; Anfragen höchstens 1 MB.
+- **Lager:** höchstens 2000 Fächer je Lagerblock, 200 Felder je Fläche, 1000 Träger je Serie; Fächer im Bereich eindeutig nach Suchschlüssel.
 
 ## Offene Punkte
 

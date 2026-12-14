@@ -14,6 +14,7 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 export const actions: Actions = {
 	einlagern: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
+		if (!(await getCarrier(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
 		const form = await request.formData();
 		const platz = formText(form, 'fach', 40).trim();
 		const bestaetigt = formText(form, 'bestaetigt', 1) === '1';
@@ -38,6 +39,7 @@ export const actions: Actions = {
 	},
 	auslagern: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
+		if (!(await getCarrier(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
 		const form = await request.formData();
 		const r = await removeCarrier(who, area.id, params.id, formText(form, 'ort', 60));
 		if (!r.ok) return fail(400, { fehler: Object.values(r.errors).join(' ') });
@@ -45,6 +47,7 @@ export const actions: Actions = {
 	},
 	bereit: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
+		if (!(await getCarrier(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
 		const form = await request.formData();
 		const ok = await setReady(who, area.id, params.id, formText(form, 'wert', 1) === '1');
 		if (!ok)

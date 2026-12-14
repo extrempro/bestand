@@ -9,7 +9,7 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a). Grundlage: [`spec.md`](spec.md),
 | Name, Mail, Entra-Objekt-ID, Rollen je Bereich, letzte Anmeldung | Anmeldung, Rechte | System-Admins (Protokoll), die Person selbst | solange das Konto aktiv ist |
 | Sitzungen (Hash des Tokens, Browserkennung, IP gekürzt auf /24 bzw. /48) | Sicherheit | niemand in der App | bis Ablauf bzw. Inaktivität, danach gelöscht (Worker, täglich) |
 | Protokoll (Anmeldungen, Fehlversuche, Änderungen an Rechten, IP gekürzt) | Sicherheit, Nachvollziehbarkeit | System-Admins | 365 Tage, danach gelöscht (Worker, täglich) |
-| Wer hat was gebucht, gepackt, beantwortet (ab 0.2.0: Ein- und Auslagern von Trägern mit Name und Zeit) | Nachvollziehbarkeit | Rollen des Bereichs | Personenbezug nach 2 Geschäftsjahren entfernen |
+| Wer hat was gebucht, gepackt, beantwortet (ab 0.2.0: Ein- und Auslagern von Trägern mit Name und Zeit) | Nachvollziehbarkeit | alle Rollen des Bereichs, auch „Nur lesen“ (Spec Kap. 11) | Personenbezug nach 2 Geschäftsjahren entfernen |
 | Unterschrift bei der Übergabe an Externe (Name + Bild) | Nachweis | Bearbeiten, Bereichsverwaltung | Abschluss der Lieferung + 1 Jahr |
 | Adressbuch externer Empfänger (Ansprechperson, Funktionsadresse) | Versand | Bearbeiten, Bereichsverwaltung | bis Widerruf bzw. 2 Jahre ohne Nutzung |
 | Fotos von Teilen | Erkennen, Schäden, Pflege | Rollen des Bereichs | mit dem Teil |

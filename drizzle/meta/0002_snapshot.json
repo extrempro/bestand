@@ -1,5 +1,5 @@
 {
-  "id": "60d54940-473d-4036-a950-2fe0d5111d0a",
+  "id": "a4f338d4-d7bf-42cc-bbae-9de43d7e6260",
   "prevId": "2ec451de-9fb7-41f0-9098-7813c9710a3f",
   "version": "7",
   "dialect": "postgresql",
@@ -375,32 +375,6 @@
         }
       },
       "foreignKeys": {
-        "carrier_movement_from_slot_id_location_id_fk": {
-          "name": "carrier_movement_from_slot_id_location_id_fk",
-          "tableFrom": "carrier_movement",
-          "tableTo": "location",
-          "columnsFrom": [
-            "from_slot_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "carrier_movement_to_slot_id_location_id_fk": {
-          "name": "carrier_movement_to_slot_id_location_id_fk",
-          "tableFrom": "carrier_movement",
-          "tableTo": "location",
-          "columnsFrom": [
-            "to_slot_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
         "carrier_movement_person_id_person_id_fk": {
           "name": "carrier_movement_person_id_person_id_fk",
           "tableFrom": "carrier_movement",
@@ -427,6 +401,36 @@
             "area_id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "carrier_movement_from_fk": {
+          "name": "carrier_movement_from_fk",
+          "tableFrom": "carrier_movement",
+          "tableTo": "location",
+          "columnsFrom": [
+            "from_slot_id",
+            "area_id"
+          ],
+          "columnsTo": [
+            "id",
+            "area_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "carrier_movement_to_fk": {
+          "name": "carrier_movement_to_fk",
+          "tableFrom": "carrier_movement",
+          "tableTo": "location",
+          "columnsFrom": [
+            "to_slot_id",
+            "area_id"
+          ],
+          "columnsTo": [
+            "id",
+            "area_id"
+          ],
+          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
@@ -1008,6 +1012,28 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "location_slot_search_key": {
+          "name": "location_slot_search_key",
+          "columns": [
+            {
+              "expression": "area_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "search_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"location\".\"kind\" = 'slot'",
           "concurrently": false,
           "method": "btree",
           "with": {}

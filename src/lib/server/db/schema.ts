@@ -210,6 +210,10 @@ export const locations = pgTable(
 			foreignColumns: [t.id, t.areaId]
 		}).onDelete('cascade'),
 		index('location_area_search_idx').on(t.areaId, t.searchKey),
+		// Fächer im Bereich eindeutig nach Suchschlüssel (Scan findet genau ein Fach)
+		uniqueIndex('location_slot_search_key')
+			.on(t.areaId, t.searchKey)
+			.where(sql`${t.kind} = 'slot'`),
 		index('location_parent_idx').on(t.parentId, t.sort),
 		check(
 			'location_slot_fields',
@@ -331,8 +335,8 @@ export const carrierMovements = pgTable(
 		id: bigserial('id', { mode: 'number' }).primaryKey(),
 		areaId: uuid('area_id').notNull(),
 		carrierId: uuid('carrier_id').notNull(),
-		fromSlotId: uuid('from_slot_id').references(() => locations.id, { onDelete: 'set null' }),
-		toSlotId: uuid('to_slot_id').references(() => locations.id, { onDelete: 'set null' }),
+		fromSlotId: uuid('from_slot_id'),
+		toSlotId: uuid('to_slot_id'),
 		note: text('note'),
 		personId: uuid('person_id').references(() => persons.id, { onDelete: 'set null' }),
 		at: timestamp('at', { withTimezone: true }).notNull().defaultNow()
@@ -343,6 +347,17 @@ export const carrierMovements = pgTable(
 			columns: [t.carrierId, t.areaId],
 			foreignColumns: [carriers.id, carriers.areaId]
 		}).onDelete('cascade'),
+		// Von und nach immer im selben Bereich wie die Bewegung (Fächer werden nie gelöscht, nur gesperrt)
+		foreignKey({
+			name: 'carrier_movement_from_fk',
+			columns: [t.fromSlotId, t.areaId],
+			foreignColumns: [locations.id, locations.areaId]
+		}),
+		foreignKey({
+			name: 'carrier_movement_to_fk',
+			columns: [t.toSlotId, t.areaId],
+			foreignColumns: [locations.id, locations.areaId]
+		}),
 		index('carrier_movement_carrier_idx').on(t.carrierId, t.at)
 	]
 );

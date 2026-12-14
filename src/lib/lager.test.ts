@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { checkScheme, searchKey, slotLabel, validLookup, type NumberScheme } from './lager.ts';
+import {
+	checkScheme,
+	cleanLabel,
+	searchKey,
+	slotLabel,
+	validLookup,
+	type NumberScheme
+} from './lager.ts';
 
 const reihe: NumberScheme = {
 	rows: 18,
@@ -67,8 +74,19 @@ describe('Suchschlüssel', () => {
 		['01 B 02', '1B2'],
 		['Feld 1', 'FELD1'],
 		['WG-0104', 'WG104'],
-		['<script>', 'SCRIPT']
+		['<script>', 'SCRIPT'],
+		['Café 1', 'CAFÉ1'],
+		['Caf 1', 'CAF1'],
+		['9007199254740993', '9007199254740993'],
+		['000', '0'],
+		['\u202e1-GW', '1GW'],
+		['WG\u200b-1', 'WG1']
 	])('%s → %s', (a, b) => expect(searchKey(a)).toBe(b));
+	it('Bezeichnungen ohne unsichtbare Zeichen', () => {
+		expect(cleanLabel('\u202e1-GW')).toBe('1-GW');
+		expect(cleanLabel('Wagen\u200b groß')).toBe('Wagen groß');
+		expect(cleanLabel('  a \u0007 b  ')).toBe('a b');
+	});
 	it('Eingaben werden auf Länge und Zeichen geprüft', () => {
 		expect(validLookup('07 B 03')).toBe(true);
 		expect(validLookup('x'.repeat(41))).toBe(false);

@@ -77,10 +77,10 @@ CREATE TABLE "slot_carrier_type" (
 	CONSTRAINT "slot_carrier_type_slot_id_carrier_type_id_pk" PRIMARY KEY("slot_id","carrier_type_id")
 );
 --> statement-breakpoint
-ALTER TABLE "carrier_movement" ADD CONSTRAINT "carrier_movement_from_slot_id_location_id_fk" FOREIGN KEY ("from_slot_id") REFERENCES "public"."location"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "carrier_movement" ADD CONSTRAINT "carrier_movement_to_slot_id_location_id_fk" FOREIGN KEY ("to_slot_id") REFERENCES "public"."location"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "carrier_movement" ADD CONSTRAINT "carrier_movement_person_id_person_id_fk" FOREIGN KEY ("person_id") REFERENCES "public"."person"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "carrier_movement" ADD CONSTRAINT "carrier_movement_carrier_fk" FOREIGN KEY ("carrier_id","area_id") REFERENCES "public"."carrier"("id","area_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "carrier_movement" ADD CONSTRAINT "carrier_movement_from_fk" FOREIGN KEY ("from_slot_id","area_id") REFERENCES "public"."location"("id","area_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "carrier_movement" ADD CONSTRAINT "carrier_movement_to_fk" FOREIGN KEY ("to_slot_id","area_id") REFERENCES "public"."location"("id","area_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "carrier_type" ADD CONSTRAINT "carrier_type_area_id_area_id_fk" FOREIGN KEY ("area_id") REFERENCES "public"."area"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "carrier" ADD CONSTRAINT "carrier_area_id_area_id_fk" FOREIGN KEY ("area_id") REFERENCES "public"."area"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "carrier" ADD CONSTRAINT "carrier_type_fk" FOREIGN KEY ("carrier_type_id","area_id") REFERENCES "public"."carrier_type"("id","area_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -96,4 +96,5 @@ CREATE UNIQUE INDEX "carrier_code_key" ON "carrier" USING btree ("area_id","sear
 CREATE INDEX "carrier_slot_idx" ON "carrier" USING btree ("slot_id");--> statement-breakpoint
 CREATE INDEX "location_alias_search_idx" ON "location_alias" USING btree ("area_id","search_key");--> statement-breakpoint
 CREATE INDEX "location_area_search_idx" ON "location" USING btree ("area_id","search_key");--> statement-breakpoint
+CREATE UNIQUE INDEX "location_slot_search_key" ON "location" USING btree ("area_id","search_key") WHERE "location"."kind" = 'slot';--> statement-breakpoint
 CREATE INDEX "location_parent_idx" ON "location" USING btree ("parent_id","sort");
