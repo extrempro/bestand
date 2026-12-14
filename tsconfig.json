@@ -19,5 +19,5 @@
 		".svelte-kit/non-ambient.d.ts",
 		".svelte-kit/types/**/$types.d.ts"
 	],
-	"exclude": ["node_modules", "build", "e2e"]
+	"exclude": ["node_modules", "build", "e2e", "src/service-worker"]
 }

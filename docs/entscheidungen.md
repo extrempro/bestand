@@ -4,6 +4,9 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 14.12.2026 | Service Worker speichert nur Build-Dateien und die Offline-Seite; kein Arbeiten ohne Verbindung | keine Bestandsdaten auf geteilten Geräten; Buchungen ohne aktuellen Stand würden zu Doppelbelegungen führen | 0.9.0 |
+| 14.12.2026 | Neue Version: Service Worker sofort aktiv (`skipWaiting`), Hinweis „Neu laden“ statt automatischem Neuladen | keine alten Dateien nach dem Ausrollen; niemand verliert mitten im Scannen oder Erfassen Eingaben | 0.9.0 |
+| 14.12.2026 | Kein `Clear-Site-Data` beim Abmelden | der Cache enthält keine Daten; der gemerkte Scanmodus des Geräts soll beim Personenwechsel bleiben | 0.9.0 |
 | 14.12.2026 | Export als CSV (UTF-8 mit BOM, Semikolon) statt .xlsx | kein weiteres Paket; Excel öffnet die Datei direkt | 0.8.0 |
 | 14.12.2026 | Zellen, die mit `=`, `+`, `-`, `@`, Tab oder Wagenrücklauf beginnen, bekommen ein führendes `'` | Schutz vor Formel-Injektion beim Öffnen in Excel (auch im Notfall-Export) | 0.8.0 |
 | 14.12.2026 | Export für alle Rollen des Bereichs, mit den Filtern der Liste; jeder Export im Protokoll; höchstens 50 000 Zeilen | wer die Liste sieht, darf sie mitnehmen; nachvollziehbar, wer Bestandsdaten exportiert | 0.8.0 |

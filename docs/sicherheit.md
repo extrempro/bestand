@@ -1,6 +1,6 @@
 # Sicherheit – Nachweis OWASP ASVS 5.0 Level 2
 
-Stand: 14.12.2026 · Version 0.8.0 (Etappe 1a bis 1c und 2a bis 2c). Grundlage: OWASP ASVS 5.0.0, Level 2.
+Stand: 14.12.2026 · Version 0.9.0 (Etappe 1a bis 1c, 2a bis 2c und PWA). Grundlage: OWASP ASVS 5.0.0, Level 2.
 
 Schutzbedarf: **normal** (nur intern, keine Schreibrechte in anderen Systemen). Anforderungen: [`spec.md`](spec.md), Kapitel 12. Sicherheitskritische Pfade: [`.github/sicherheitskritisch.txt`](../.github/sicherheitskritisch.txt).
 
@@ -276,6 +276,31 @@ Neu: Export der Listen als CSV (`src/routes/(app)/bereich/[slug]/export/*`, `src
 
 - Öffnen in echtem Excel bzw. LibreOffice; Worker im Container mit Bind-Mount (prüft die CI); Wiederholungsverhalten von pg-boss.
 
+## Nachprüfung PWA (14.12.2026)
+
+Neu: Manifest, Icons, Service Worker (`src/service-worker/*`), Offline-Seite (`static/offline.*`), Hinweis auf neue Version (`src/lib/components/NeueVersion.svelte`), Fehlerbehandlung im Browser (`src/hooks.client.ts`, `src/routes/+error.svelte`), öffentliche Dateien (`src/lib/server/public-paths.ts`). Unabhängiger Prüfer nur mit Adresse, Testzugängen und Code (ohne diese Datei); Funde nachgestellt, behoben und erneut geprüft.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| W1 | Statische Dateien (auch Offline-Seite, Service Worker) ohne Sicherheits-Header | niedrig | bekannt als P10 (setzt der Reverse-Proxy); die Offline-Seite aus dem Cache liefert der Service Worker jetzt mit eigener CSP (`script-src 'none'`, `frame-ancestors 'none'`), `nosniff`, `no-store` |
+| W2 | `/_app/` war ganz von der Anmeldung ausgenommen (Remote Functions wären ohne Sitzung erreichbar) | niedrig | behoben: nur `/_app/immutable/`, `/_app/version.json`, `/_app/env.js`; Unit- und E2E-Test |
+| W3 | Seitenwechsel ohne Verbindung zeigte „Internal Error“ | niedrig | behoben: deutsche Meldung „Keine Verbindung“ mit „Erneut versuchen“ (`handleError` im Browser), Test |
+| W4 | Nach fehlgeschlagener Installation blieb ein leerer Cache | Info | behoben: Cache wird gelöscht, alter Service Worker bleibt aktiv |
+| W5 | Vorab-Cache prüfte weder Weiterleitung noch Inhaltstyp | Info | behoben: jede Datei einzeln ohne Weiterleitung, nur 200 und passender Inhaltstyp, sonst keine Installation |
+
+### Ohne Fund geprüft
+
+- Cache enthält nur Build-Dateien und die Offline-Seite, auch nach Seiten, Suchen, Detailseiten, Seitenwechseln, Export und `version.json`; Formulare, fremde Herkunft und Suchparameter gehen am Service Worker vorbei.
+- Abmelden und Anmelden einer anderen Person im selben Browser: keine fremden Daten aus Cache oder Verlauf; im Gerätespeicher nur der Scanmodus.
+- Pfadtricks gegen die öffentlichen Ausnahmen (Kodierung, Groß/Klein, doppelte Schrägstriche, `..`); Weiterleitung nach der Anmeldung; Offline-Seite ohne Skript und ohne Parameter.
+- Scope und Registrierung, Manifest (`start_url`, `scope`), Update: neuer Service Worker aktiv, alter Cache gelöscht, Hinweis „Neu laden“.
+
+### Nicht geprüft
+
+- Header und Weiterleitungen des echten Reverse-Proxys; Safari/iOS und Firefox; ein echtes Ausrollen mit offenem altem Tab; Fotos über den Service Worker (keine Testdaten mit Foto, laut Code nicht abgefangen).
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
@@ -323,5 +348,5 @@ Neu: Export der Listen als CSV (`src/routes/(app)/bereich/[slug]/export/*`, `src
 - **Abgewiesene Zugriffe protokollieren** (S7): 403/404 gezählt und gedrosselt als Sicherheitsereignis, zusammen mit dem Abgleich mit Entra planen.
 - **Etiketten im Worker-Container** erzeugen, sobald es die Dateiablage gibt (Etappe 2).
 - **Verwechselbare Schriftzeichen** (S2): gemischte Schriften in einem Namen (z. B. lateinisch und kyrillisch) werden noch nicht abgelehnt; nur die Bereichsverwaltung kann solche Namen anlegen. Bei Bedarf Prüfung nach UTS #39.
-- **PWA und Service Worker** fehlen noch (nicht Teil von 2b); mit ihnen Prüfung „cacht nie API-Antworten“.
+- **Reverse-Proxy (P10):** setzt die Sicherheits-Header auch für statische Dateien (`/_app/immutable/`, `static/`, `service-worker.js` mit `Cache-Control: no-cache`); beim Einrichten nachweisen.
 - Diese Prüfung ersetzt keinen externen Penetrationstest. Nach größeren Änderungen wiederholen; bei jeder Änderung an sicherheitskritischen Pfaden einen Abschnitt „Nachprüfung …“ ergänzen.
