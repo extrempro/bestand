@@ -72,7 +72,7 @@ test('Einlagern mit Rückfrage und Auslagern (Transport)', async ({ page }, info
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(page.getByRole('link', { name: /WG-0006/ })).toHaveCount(0);
 	await nichtZuBreit(page);
-	await page.getByLabel(`Wohin (optional) für ${traeger}`).fill('Bereitstellung');
+	await page.getByLabel(`Wohin für ${traeger}`).selectOption({ label: 'Bereitstellung' });
 	await page.getByRole('button', { name: 'Auslagern' }).click();
 	await expect(page.getByRole('status')).toContainText('Ausgelagert');
 	await expect(page.getByText(`${traeger} ausgelagert · Bereitstellung`)).toBeVisible();

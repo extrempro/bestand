@@ -4,6 +4,9 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 14.12.2026 | Arten, Merkmale und Kataloge pflegt die Bereichsverwaltung; Profile und Aktiv-Schalter der Bereiche der System-Admin | Fachwissen liegt im Bereich; Freischalten von Funktionen bleibt zentral | 0.3.0 |
+| 14.12.2026 | Kennung der Teile = Vorsilbe je Art + fortlaufende Nummer; Vorsilbe nach dem Anlegen fest und nicht gleich einer Trägervorsilbe | Scan eindeutig, gedruckte Etiketten bleiben gültig | 0.3.0 |
+| 14.12.2026 | Orte außerhalb des Lagers als Katalog statt Freitext; Einstellungen werden ausgeblendet, nie gelöscht | Auswertbar (wo stehen Träger), keine Tippvarianten; Verlauf bleibt lesbar | 0.3.0 |
 | 14.12.2026 | Einlagern sperrt das Fach mit einer Advisory-Sperre je Fach (statt Zeilensperre) | Die App-Rolle darf Fächer nicht ändern; zwei gleichzeitige Buchungen dürfen die Fassung nicht ohne Rückfrage überschreiten | 0.2.0 |
 | 14.12.2026 | Bezeichnungen von Fächern sind im Bereich eindeutig nach Suchschlüssel (ohne Trennzeichen und führende Nullen) | Scan und Tippen finden genau ein Fach; Doppelte werden beim Anlegen abgelehnt | 0.2.0 |
 | 14.12.2026 | Namen im Verlauf liest die Besitzer-Verbindung nach Personen-ID nach; die App-Rolle hat keinen Zugriff auf Personen | Personen bleiben außerhalb der RLS-Rolle, nur angezeigte Namen werden verknüpft | 0.2.0 |

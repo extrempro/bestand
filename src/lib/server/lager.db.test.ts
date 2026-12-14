@@ -402,8 +402,8 @@ describe.skipIf(!url)('Lagermodell', () => {
 
 	it('Auslagern und Auslastung', async () => {
 		const c = (await L.listCarriers(P.leserA, A, { q: 'WG-0001' }))[0];
-		expect((await L.removeCarrier(who(P.transportA), A, c.id, 'Bereitstellung')).ok).toBe(true);
-		expect((await L.removeCarrier(who(P.transportA), A, c.id, '')).ok).toBe(false);
+		expect((await L.removeCarrier(who(P.transportA), A, c.id, null)).ok).toBe(true);
+		expect((await L.removeCarrier(who(P.transportA), A, c.id, null)).ok).toBe(false);
 		expect(await L.setReady(who(P.transportA), A, c.id, true)).toBe(true);
 		const { total, summaries } = await L.listStorage(P.leserA, A);
 		const block = summaries.find((x) => x.id === blockId)!;

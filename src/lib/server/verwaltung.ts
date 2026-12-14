@@ -4,6 +4,7 @@
  * das Recht prüft die Route (requireSystemAdmin) vor jedem Aufruf.
  */
 import { and, asc, desc, eq, lt } from 'drizzle-orm';
+import { PROFILES, type Profile } from '../bereich.ts';
 import { isAreaRole, type AreaRole } from '../roles.ts';
 import { audit } from './audit.ts';
 import { guidOrNull } from './auth/entra.ts';
@@ -14,7 +15,13 @@ export const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
 export function listAreas() {
 	return db
-		.select({ id: areas.id, slug: areas.slug, name: areas.name, active: areas.active })
+		.select({
+			id: areas.id,
+			slug: areas.slug,
+			name: areas.name,
+			profiles: areas.profiles,
+			active: areas.active
+		})
 		.from(areas)
 		.orderBy(asc(areas.name));
 }
@@ -45,6 +52,44 @@ export async function createArea(
 		ip: actor.ip
 	});
 	return { ok: true, id: row.id };
+}
+
+/**
+ * Name, Profile und Aktiv-Schalter ändern. Der Kurzname bleibt, damit Adressen
+ * und Etiketten gültig bleiben. Ein inaktiver Bereich ist für niemanden sichtbar
+ * (bestand_area_roles prüft area.active).
+ */
+export async function updateArea(
+	id: string,
+	input: { name: string; profiles: string[]; active: boolean },
+	actor: { personId: string; ip: string }
+): Promise<{ ok: true } | { ok: false; errors: FieldErrors }> {
+	if (!/^[0-9a-f-]{36}$/i.test(id))
+		return { ok: false, errors: { name: 'Bereich nicht gefunden.' } };
+	const name = input.name.trim();
+	if (name.length < 2 || name.length > 60)
+		return { ok: false, errors: { name: 'Bitte 2 bis 60 Zeichen.' } };
+	const profiles = [...new Set(input.profiles)];
+	if (profiles.some((p) => !PROFILES.includes(p as Profile))) {
+		return { ok: false, errors: { profiles: 'Unbekanntes Profil.' } };
+	}
+	const rows = await db
+		.update(areas)
+		.set({ name, profiles, active: input.active })
+		.where(eq(areas.id, id))
+		.returning({ id: areas.id });
+	if (!rows.length) return { ok: false, errors: { name: 'Bereich nicht gefunden.' } };
+	await audit({
+		category: 'admin',
+		action: 'area.changed',
+		actorId: actor.personId,
+		areaId: id,
+		entityType: 'area',
+		entityId: id,
+		details: { profiles, active: input.active },
+		ip: actor.ip
+	});
+	return { ok: true };
 }
 
 export function listMappings() {

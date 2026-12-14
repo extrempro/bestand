@@ -24,6 +24,7 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	{ wer: 'eva', pfad: '/bereich/bereich-a/lager/einrichten', titel: 'Lager einrichten' },
 	{ wer: 'eva', pfad: '/bereich/bereich-a/auslastung', titel: 'Auslastung' },
 	{ wer: 'eva', pfad: '/bereich/bereich-a/traeger', titel: 'Träger' },
+	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen', titel: 'Einstellungen' },
 	{ wer: 'tom', pfad: '/bereich/bereich-a/lager?q=2b2', titel: 'Fach 02 B 02' },
 	{ wer: 'tom', pfad: '/bereich/bereich-a/lager?q=wg2', titel: 'WG-0002' }
 ];

@@ -57,8 +57,14 @@
 		<h2>Auslagern</h2>
 		<form method="post" action="?/auslagern" use:enhance class="formular">
 			<div class="feld">
-				<label for="ort">Wohin (optional)</label>
-				<input id="ort" name="ort" maxlength="60" />
+				<label for="ort">Wohin</label>
+				<select id="ort" name="ort" aria-describedby="ort-hilfe">
+					<option value="">Ort offen</option>
+					{#each data.orte as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
+				</select>
+				<p class="hilfe" id="ort-hilfe">
+					Orte pflegt die Bereichsverwaltung unter „Einstellungen“.
+				</p>
 			</div>
 			<button class="knopf haupt" type="submit">Auslagern</button>
 		</form>
@@ -113,7 +119,9 @@
 		{#each data.moves as m, i (i)}
 			<li class="verlauf">
 				<span>{zeit.format(new Date(m.at))}</span>
-				<span>{m.from ?? 'außerhalb'} → {m.to ?? 'außerhalb'}{m.note ? ` · ${m.note}` : ''}</span>
+				<span>
+					{m.from ?? 'außerhalb'} → {m.to ?? m.place ?? 'außerhalb'}{m.note ? ` · ${m.note}` : ''}
+				</span>
 				<span class="leise">{m.person}</span>
 			</li>
 		{/each}

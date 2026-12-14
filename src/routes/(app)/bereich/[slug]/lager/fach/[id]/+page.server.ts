@@ -1,6 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { SLOT_KINDS, validLookup, type SlotKind } from '#lib/lager.ts';
 import { areaFor, formInt, formText } from '#lib/server/bereich.ts';
+import { listPlaces } from '#lib/server/einstellungen.ts';
 import {
 	getSlot,
 	isUuid,
@@ -15,7 +16,9 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 	const { area } = await parent();
 	const slot = await getSlot(locals.principal!.personId, area.id, params.id);
 	if (!slot) error(404, 'Nicht gefunden.');
+	const orte = await listPlaces(locals.principal!.personId, area.id);
 	return {
+		orte,
 		fach: {
 			id: slot.slot.id,
 			label: slot.slot.label,
@@ -59,7 +62,7 @@ export const actions: Actions = {
 		const slot = await getSlot(who.personId, area.id, params.id);
 		if (!slot || !isUuid(id) || !slot.inSlot.some((c) => c.id === id))
 			return fail(404, { fehler: 'Dieser Träger steht nicht in diesem Fach.' });
-		const r = await removeCarrier(who, area.id, id, formText(form, 'ort', 60));
+		const r = await removeCarrier(who, area.id, id, formText(form, 'ort', 40) || null);
 		if (!r.ok) return fail(400, { fehler: Object.values(r.errors).join(' ') });
 		return { meldung: 'Ausgelagert.' };
 	},

@@ -22,6 +22,10 @@
 			liste.push({ href: ausl, label: 'Auslastung', aktiv: p.startsWith(ausl) });
 			const tr = resolve('/(app)/bereich/[slug]/traeger', { slug });
 			liste.push({ href: tr, label: 'Träger', aktiv: p.startsWith(tr) });
+			if (page.data.may?.einrichten) {
+				const es = resolve('/(app)/bereich/[slug]/einstellungen', { slug });
+				liste.push({ href: es, label: 'Einstellungen', aktiv: p.startsWith(es) });
+			}
 		}
 		if (data.systemAdmin) {
 			liste.push({
