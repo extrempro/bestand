@@ -1,5 +1,5 @@
 {
-  "id": "d6e145ec-e322-484b-bd89-46e7c0f50c3f",
+  "id": "1529811d-3f6e-4d26-94df-67e1155dc49b",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -328,19 +328,6 @@
         "totp_last_step": {
           "name": "totp_last_step",
           "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "failed_attempts": {
-          "name": "failed_attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "last_failed_at": {
-          "name": "last_failed_at",
-          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },

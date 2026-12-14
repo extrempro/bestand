@@ -4,8 +4,8 @@
  * (scripts/notfall-admin.ts), angemeldet wird mit Kennung, Passwort und
  * Code aus einer Authenticator-App (TOTP) in einem Schritt.
  *
- * Gegen Erraten: wachsende Wartezeit nach Fehlversuchen je Konto
- * (throttle.ts), gleiche Rechenzeit für unbekannte Kennungen, eine
+ * Gegen Erraten: begrenzte Versuche je Absender und je Kennung (rate-limit.ts,
+ * vor der Prüfung gezählt), gleiche Rechenzeit für unbekannte Kennungen, eine
  * gemeinsame Fehlermeldung für alle Fehler.
  */
 import { randomBytes } from 'node:crypto';
@@ -14,7 +14,6 @@ import { decryptSecret, encryptSecret } from '../crypto.ts';
 import { db } from '../db/index.ts';
 import { localCredentials, persons, sessions } from '../db/schema.ts';
 import { burnPasswordTime, hashPassword, verifyPassword } from './password.ts';
-import { remainingWaitMs } from './throttle.ts';
 import { generateTotpKey, totpUri, verifyTotpStep } from './totp.ts';
 import { encodeBase32NoPadding } from '@oslojs/encoding';
 
@@ -23,14 +22,18 @@ export const LOGIN_NAME = /^[a-z0-9][a-z0-9._-]{2,39}$/;
 export type LocalLoginResult =
 	| { ok: true; personId: string }
 	| { ok: false; reason: 'invalid' }
-	| { ok: false; reason: 'wait'; waitMs: number };
+	| { ok: false; reason: 'key_unreadable' };
 
+/**
+ * Prüft Kennung, Passwort und Code. Die Begrenzung der Versuche erledigt der
+ * Aufrufer vorher (rate-limit.ts), unabhängig davon, ob es die Kennung gibt.
+ */
 export async function localLogin(input: {
 	loginName: string;
 	password: string;
 	code: string;
 }): Promise<LocalLoginResult> {
-	const loginName = input.loginName.trim().toLowerCase();
+	const loginName = normalizeLoginName(input.loginName);
 	const password = input.password.slice(0, 200);
 	if (!LOGIN_NAME.test(loginName)) {
 		await burnPasswordTime(password);
@@ -46,38 +49,53 @@ export async function localLogin(input: {
 		return { ok: false, reason: 'invalid' };
 	}
 	const { cred } = row;
-	const waitMs = remainingWaitMs(cred.failedAttempts, cred.lastFailedAt);
-	if (waitMs > 0) return { ok: false, reason: 'wait', waitMs };
-
-	const passwordOk = await verifyPassword(cred.passwordHash, password);
-	let step: number | null = null;
-	if (passwordOk) {
-		try {
-			step = verifyTotpStep(decryptSecret(cred.totpKeyEnc), input.code, cred.totpLastStep);
-		} catch (err) {
-			console.error('TOTP-Schlüssel nicht lesbar (ENCRYPTION_KEY geändert?):', err);
-		}
+	if (!(await verifyPassword(cred.passwordHash, password))) return { ok: false, reason: 'invalid' };
+	let key: Uint8Array;
+	try {
+		key = decryptSecret(cred.totpKeyEnc);
+	} catch {
+		console.error('TOTP-Schlüssel nicht lesbar: ENCRYPTION_KEY passt nicht zum Notfallzugang.');
+		return { ok: false, reason: 'key_unreadable' };
 	}
-	if (!passwordOk || step === null || row.status !== 'active' || !row.admin) {
-		await db
-			.update(localCredentials)
-			.set({
-				failedAttempts: sql`${localCredentials.failedAttempts} + 1`,
-				lastFailedAt: new Date()
-			})
-			.where(eq(localCredentials.personId, cred.personId));
+	const step = verifyTotpStep(key, input.code, cred.totpLastStep);
+	if (step === null || row.status !== 'active' || !row.admin) {
 		return { ok: false, reason: 'invalid' };
 	}
-	// Zeitschritt nur weiterzählen, wenn er größer ist (zwei Anfragen gleichzeitig)
+	// Zeitschritt nur weiterzählen, wenn er größer ist: derselbe Code gilt auch
+	// bei zwei gleichzeitigen Anfragen nur einmal
 	const updated = await db
 		.update(localCredentials)
-		.set({ failedAttempts: 0, lastFailedAt: null, totpLastStep: step })
+		.set({ totpLastStep: step })
 		.where(
 			sql`${localCredentials.personId} = ${cred.personId} and (${localCredentials.totpLastStep} is null or ${localCredentials.totpLastStep} < ${step})`
 		)
 		.returning({ id: localCredentials.personId });
 	if (updated.length !== 1) return { ok: false, reason: 'invalid' };
 	return { ok: true, personId: cred.personId };
+}
+
+export function normalizeLoginName(value: string): string {
+	return value.trim().toLowerCase().slice(0, 60);
+}
+
+/**
+ * Beim Start prüfen, ob ENCRYPTION_KEY zu den gespeicherten TOTP-Schlüsseln
+ * passt. Sonst schlägt jede Notfall-Anmeldung fehl – das soll im Log stehen,
+ * bevor es gebraucht wird.
+ */
+export async function checkEmergencyKeys(): Promise<boolean> {
+	const rows = await db.select({ enc: localCredentials.totpKeyEnc }).from(localCredentials);
+	for (const r of rows) {
+		try {
+			decryptSecret(r.enc);
+		} catch {
+			console.error(
+				'ENCRYPTION_KEY passt nicht zum Notfallzugang. Schlüssel prüfen oder Zugang neu einrichten (scripts/notfall-admin.ts).'
+			);
+			return false;
+		}
+	}
+	return true;
 }
 
 /** Zufälliges Passwort für den Notfallzugang (24 Zeichen, ≈ 140 Bit). */
@@ -135,8 +153,6 @@ export async function setupEmergencyAdmin(input: {
 					passwordHash,
 					totpKeyEnc,
 					totpLastStep: null,
-					failedAttempts: 0,
-					lastFailedAt: null,
 					updatedAt: new Date()
 				})
 				.where(eq(localCredentials.personId, id));

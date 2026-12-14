@@ -66,8 +66,6 @@ export const localCredentials = pgTable('local_credential', {
 	totpKeyEnc: text('totp_key_enc').notNull(),
 	/** Zuletzt angenommener Zeitschritt: derselbe Code gilt nur einmal */
 	totpLastStep: integer('totp_last_step'),
-	failedAttempts: integer('failed_attempts').notNull().default(0),
-	lastFailedAt: timestamp('last_failed_at', { withTimezone: true }),
 	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 });
 

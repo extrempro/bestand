@@ -44,6 +44,22 @@ export async function finishEntraLogin(oid: string, graphToken: string): Promise
 	if (!decision.ok) return { ok: false, reason: decision.reason };
 
 	const displayName = (me.displayName?.trim() || decision.email).slice(0, 200);
+	try {
+		return await savePerson(oid, decision, displayName);
+	} catch (err) {
+		// Adresse gehört inzwischen einem anderen Konto (eindeutiger Index)
+		if ((err as { cause?: { code?: string } }).cause?.code === '23505') {
+			return { ok: false, reason: 'conflict' };
+		}
+		throw err;
+	}
+}
+
+function savePerson(
+	oid: string,
+	decision: Extract<ReturnType<typeof resolveEntraLogin>, { ok: true }>,
+	displayName: string
+): Promise<EntraFinish> {
 	return db.transaction(async (tx) => {
 		const [byOid] = await tx.select().from(persons).where(eq(persons.entraOid, oid));
 		let personId: string;

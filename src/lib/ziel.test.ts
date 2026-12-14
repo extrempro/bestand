@@ -10,7 +10,11 @@ describe('Rücksprungziele (kein Open Redirect)', () => {
 		['/\\fremd.example', '/'],
 		['bereich', '/'],
 		[null, '/'],
-		['/' + 'a'.repeat(3000), '/']
+		['/' + 'a'.repeat(3000), '/'],
+		['/.//fremd.example', '/'],
+		['/a/..//fremd.example', '/'],
+		['/%2e%2e/%2e%2e//fremd.example', '/'],
+		['/./bereich/a', '/bereich/a']
 	])('%s → %s', (input, expected) => {
 		expect(safeTarget(input, 2000)).toBe(expected);
 	});

@@ -1,6 +1,7 @@
 import { redirect, type RequestHandler } from '@sveltejs/kit';
 import * as oidc from 'openid-client';
-import { audit } from '#lib/server/audit.ts';
+import { audit, protokollOhneAnmeldung } from '#lib/server/audit.ts';
+import { ipPrefix } from '#lib/server/net.ts';
 import {
 	getEntraConfig,
 	getOidcConfiguration,
@@ -40,12 +41,12 @@ export const GET: RequestHandler = async ({ url, cookies, request, getClientAddr
 	cookies.delete(OIDC_COOKIE, { path: '/', httpOnly: true, secure: true, sameSite: 'lax' });
 
 	const deny = async (reason: string, details: Record<string, unknown> = {}): Promise<never> => {
-		await audit({
-			category: 'security',
-			action: 'login.entra.denied',
-			details: { reason, ...details },
+		await protokollOhneAnmeldung(
+			ipPrefix(ip) ?? ip,
+			'login.entra.denied',
+			{ reason, ...details },
 			ip
-		});
+		);
 		redirect(303, `/anmelden?fehler=${encodeURIComponent(reason)}`);
 	};
 

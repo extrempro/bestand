@@ -12,6 +12,8 @@ export const init: ServerInit = async () => {
 	if (process.env.MIGRATE_ON_START === 'false') return;
 	const { runMigrations } = await import('#lib/server/db/migrate.ts');
 	await runMigrations();
+	const { checkEmergencyKeys } = await import('#lib/server/auth/local.ts');
+	await checkEmergencyKeys();
 };
 
 /**

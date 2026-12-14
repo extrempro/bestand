@@ -83,20 +83,7 @@ describe.skipIf(!url)('Notfallzugang', () => {
 		).toEqual({ ok: false, reason: 'invalid' });
 	});
 
-	it('nach fünf Fehlversuchen Wartezeit, auch mit richtigen Angaben', async () => {
-		for (let i = 0; i < 5; i++) {
-			await local.localLogin({ loginName: 'notfall-a', password: 'falsch', code: '123456' });
-		}
-		const r = await local.localLogin({
-			loginName: 'notfall-a',
-			password: zugang.password,
-			code: code(1)
-		});
-		expect(r.ok).toBe(false);
-		expect(r.ok === false && r.reason).toBe('wait');
-	});
-
-	it('neu einrichten setzt Zähler zurück, beendet Sitzungen; altes Passwort gilt nicht mehr', async () => {
+	it('neu einrichten beendet Sitzungen; altes Passwort gilt nicht mehr', async () => {
 		const alt = zugang;
 		const { createSession } = await import('./session.ts');
 		await createSession(alt.personId, 'local', {});
@@ -115,12 +102,25 @@ describe.skipIf(!url)('Notfallzugang', () => {
 		).toBe(false);
 	});
 
+	it('falscher ENCRYPTION_KEY: Anmeldung schlägt fehl und der Start meldet es', async () => {
+		expect(await local.checkEmergencyKeys()).toBe(true);
+		const richtig = process.env.ENCRYPTION_KEY;
+		process.env.ENCRYPTION_KEY = Buffer.alloc(32, 9).toString('base64');
+		try {
+			expect(await local.checkEmergencyKeys()).toBe(false);
+			expect(
+				await local.localLogin({ loginName: 'notfall-a', password: zugang.password, code: code() })
+			).toEqual({ ok: false, reason: 'key_unreadable' });
+		} finally {
+			process.env.ENCRYPTION_KEY = richtig;
+		}
+	});
+
 	it('gesperrte Konten melden nicht an', async () => {
 		await dbm.db
 			.update(schema.persons)
 			.set({ status: 'disabled' })
 			.where(eq(schema.persons.id, zugang.personId));
-		await dbm.db.update(schema.localCredentials).set({ failedAttempts: 0, lastFailedAt: null });
 		expect(
 			(await local.localLogin({ loginName: 'notfall-a', password: zugang.password, code: code() }))
 				.ok

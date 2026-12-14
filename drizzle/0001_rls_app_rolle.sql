@@ -8,6 +8,12 @@ BEGIN
 	END IF;
 END
 $$;--> statement-breakpoint
+-- Verbinden ausdrücklich erlauben: Der Betrieb entzieht PUBLIC das Recht CONNECT
+DO $$
+BEGIN
+	EXECUTE format('GRANT CONNECT ON DATABASE %I TO bestand_app', current_database());
+END
+$$;--> statement-breakpoint
 GRANT USAGE ON SCHEMA public TO bestand_app;--> statement-breakpoint
 -- Schema nur für den Besitzer beschreibbar
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;--> statement-breakpoint

@@ -10,9 +10,8 @@ ENV=.env.ci
 mkdir -p .ci-secrets
 : >.ci-secrets/entra-cert.pem
 cat >"$ENV" <<ENVDATEI
-POSTGRES_USER=bestand
-POSTGRES_PASSWORD=ci-$(openssl rand -hex 12)
-POSTGRES_DB=bestand
+POSTGRES_ADMIN_PASSWORD=ci-admin-$(openssl rand -hex 12)
+DB_PASSWORD=ci-$(openssl rand -hex 12)
 APP_DATABASE_PASSWORD=ci-app-$(openssl rand -hex 12)
 ENCRYPTION_KEY=$(openssl rand -base64 32)
 ORIGIN=http://localhost:3998
@@ -55,7 +54,10 @@ dc logs worker | grep -q 'Worker bereit' || fehler "Worker nicht bereit"
 dc exec -T app node scripts/notfall-admin.ts 2>&1 | grep -q 'Aufruf' || fehler "Notfall-Skript läuft nicht"
 
 # App-Rolle existiert und darf sich anmelden, ist aber kein Superuser
-dc exec -T db psql -U bestand -d bestand -tAc "select rolsuper, rolbypassrls, rolcanlogin from pg_roles where rolname = 'bestand_app'" | grep -qx 'f|f|t' \
+dc exec -T db psql -U postgres -d bestand -tAc "select rolsuper, rolbypassrls, rolcanlogin from pg_roles where rolname = 'bestand_app'" | grep -qx 'f|f|t' \
 	|| fehler "App-Rolle fehlt oder hat zu viele Rechte"
+# Besitzer, mit dem die Anwendung arbeitet: kein Superuser, umgeht keine RLS
+dc exec -T db psql -U postgres -d bestand -tAc "select rolsuper, rolbypassrls from pg_roles where rolname = 'bestand'" | grep -qx 'f|f' \
+	|| fehler "Besitzer-Rolle der Anwendung hat zu viele Rechte"
 
 echo "Container-Rauchtest bestanden."

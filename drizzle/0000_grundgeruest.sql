@@ -41,8 +41,6 @@ CREATE TABLE "local_credential" (
 	"password_hash" text NOT NULL,
 	"totp_key_enc" text NOT NULL,
 	"totp_last_step" integer,
-	"failed_attempts" integer DEFAULT 0 NOT NULL,
-	"last_failed_at" timestamp with time zone,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "local_credential_login_name_unique" UNIQUE("login_name")
 );

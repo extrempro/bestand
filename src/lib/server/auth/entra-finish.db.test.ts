@@ -143,6 +143,11 @@ describe.skipIf(!url)('Anmeldung über Entra: Person und Rollen', () => {
 		});
 	});
 
+	it('Adresse wechselt auf die eines anderen Kontos: abgelehnt statt Fehler', async () => {
+		graph({ ...me, mail: 'admin@example.com' }, [GROUP_ADMIN]);
+		expect(await finish.finishEntraLogin(OID, 'token')).toEqual({ ok: false, reason: 'conflict' });
+	});
+
 	it('gesperrte Person meldet nicht an', async () => {
 		await dbm.db
 			.update(schema.persons)

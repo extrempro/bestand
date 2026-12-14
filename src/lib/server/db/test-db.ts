@@ -14,6 +14,8 @@ export async function freshDatabase(baseUrl: string, suffix: string): Promise<st
 	try {
 		await admin.unsafe(`drop database if exists "${name}" with (force)`);
 		await admin.unsafe(`create database "${name}"`);
+		// Wie im Betrieb (docker-compose.yml): PUBLIC darf nicht verbinden
+		await admin.unsafe(`revoke all on database "${name}" from public`);
 	} finally {
 		await admin.end();
 	}

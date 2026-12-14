@@ -9,8 +9,9 @@ x-logging: &logging
     max-size: 10m
     max-file: '3'
 
+# DATABASE_URL: Besitzer der Datenbank ohne Superuser- und BYPASSRLS-Recht (Init-Skript unten)
 x-app-env: &app-env
-  DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+  DATABASE_URL: postgres://${DB_USER:-bestand}:${DB_PASSWORD:?DB_PASSWORD fehlt in .env}@db:5432/${DB_NAME:-bestand}
   APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD:?APP_DATABASE_PASSWORD fehlt in .env}
   ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY fehlt in .env}
 
@@ -22,7 +23,7 @@ services:
     environment:
       <<: *app-env
       ORIGIN: ${ORIGIN:?ORIGIN fehlt in .env}
-      BODY_SIZE_LIMIT: ${BODY_SIZE_LIMIT:-16M}
+      BODY_SIZE_LIMIT: ${BODY_SIZE_LIMIT:-1M} # mit den Uploads (Etappe 2) anheben
       # Echte Client-Adresse hinter dem Reverse Proxy (siehe .env.example)
       ADDRESS_HEADER: ${ADDRESS_HEADER:-}
       XFF_DEPTH: ${XFF_DEPTH:-}
@@ -39,55 +40,46 @@ services:
       - '${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000'
     depends_on:
       db:
-        condition: service_healthy
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-
-  # Hintergrundaufträge (pg-boss): Aufräumen nach Löschfristen, später Mails, PDF, Bilder
-  worker:
-    image: ghcr.io/extrempro/bestand:${BESTAND_VERSION:-latest}
-    command: ['node', 'worker/index.ts']
-    logging: *logging
-    restart: unless-stopped
-    environment:
-      <<: *app-env
-    depends_on:
-      app:
-        condition: service_healthy
-    healthcheck:
-      disable: true
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-
-  db:
     image: postgres:18-alpine
     logging: *logging
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt in .env}
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=scram-sha-256
+      # Superuser nur für die Verwaltung der Datenbank, nie für die Anwendung
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD fehlt in .env}
+      # Netzwerk nur mit scram-sha-256; der Unix-Socket im Container bleibt für die Verwaltung (docker compose exec)
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      DB_USER: ${DB_USER:-bestand}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt in .env}
+      DB_NAME: ${DB_NAME:-bestand}
+    configs:
+      # Läuft nur beim ersten Start mit leerem Datenverzeichnis
+      - source: db-init
+        target: /docker-entrypoint-initdb.d/10-bestand.sh
     volumes:
       # PostgreSQL 18: Daten unter /var/lib/postgresql/18/docker
       - db-data:/var/lib/postgresql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d postgres']
       interval: 10s
       timeout: 5s
       retries: 5
     security_opt:
       - no-new-privileges:true
+
+configs:
+  db-init:
+    # Besitzer-Rolle der Anwendung: darf die App-Rolle anlegen (CREATEROLE),
+    # ist aber kein Superuser und umgeht keine Row Level Security.
+    content: |
+      #!/bin/sh
+      set -eu
+      psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d postgres \
+        -v owner="$$DB_USER" -v pw="$$DB_PASSWORD" -v db="$$DB_NAME" <<'SQL'
+      CREATE ROLE :"owner" LOGIN CREATEROLE NOSUPERUSER NOBYPASSRLS NOCREATEDB PASSWORD :'pw';
+      CREATE DATABASE :"db" OWNER :"owner";
+      REVOKE ALL ON DATABASE :"db" FROM PUBLIC;
+      SQL
 
 secrets:
   entra-cert:

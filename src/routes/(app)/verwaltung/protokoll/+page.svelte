@@ -14,7 +14,10 @@
 	<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Protokoll</span>
 </nav>
 <h1>Protokoll</h1>
-<p class="hilfe">Die letzten 200 Einträge. IP-Adressen sind gekürzt.</p>
+<p class="hilfe">
+	{data.vor ? 'Ältere Einträge' : 'Die neuesten Einträge'}, je Seite 200. IP-Adressen sind gekürzt.
+	Einträge werden nach 365 Tagen gelöscht.
+</p>
 
 {#if data.eintraege.length === 0}
 	<p>Noch keine Einträge.</p>
@@ -45,10 +48,27 @@
 	</div>
 {/if}
 
+<p class="blaettern">
+	{#if data.vor}
+		<a class="knopf" href={resolve('/(app)/verwaltung/protokoll')}>Neueste Einträge</a>
+	{/if}
+	{#if data.aelter}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), nur eine Zahl als Parameter -->
+		<a class="knopf" href={`${resolve('/(app)/verwaltung/protokoll')}?vor=${data.aelter}`}>
+			Ältere Einträge
+		</a>
+	{/if}
+</p>
+
 <style>
 	.pfad {
 		margin-bottom: var(--abstand-3);
 		color: var(--text-leise);
+	}
+	.blaettern {
+		display: flex;
+		gap: var(--abstand-3);
+		margin-top: var(--abstand-4);
 	}
 	.details {
 		font-size: var(--text-s);

@@ -17,5 +17,9 @@ export function safeTarget(value: string | null | undefined, max: number): strin
 		return '/';
 	}
 	if (u.origin !== BASIS) return '/';
-	return u.pathname + u.search + u.hash;
+	const result = u.pathname + u.search + u.hash;
+	// Nach dem Auflösen von „.“ und „..“ kann wieder „//“ am Anfang stehen
+	// (z. B. „/.//fremd.example“): das wäre eine Adresse auf einem anderen Host
+	if (!result.startsWith('/') || result.startsWith('//') || result.includes('\\')) return '/';
+	return result;
 }

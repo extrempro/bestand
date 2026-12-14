@@ -27,9 +27,8 @@ esac
 mkdir -p e2e/.secrets
 : >e2e/.secrets/entra-cert.pem
 cat >"$ENV" <<ENVDATEI
-POSTGRES_USER=bestand
-POSTGRES_PASSWORD=e2e-$(openssl rand -hex 12)
-POSTGRES_DB=bestand
+POSTGRES_ADMIN_PASSWORD=e2e-admin-$(openssl rand -hex 12)
+DB_PASSWORD=e2e-$(openssl rand -hex 12)
 APP_DATABASE_PASSWORD=e2e-app-$(openssl rand -hex 12)
 ENCRYPTION_KEY=$(openssl rand -base64 32)
 ORIGIN=http://localhost:3999
@@ -44,7 +43,7 @@ echo "== Datenbank, Anwendung und Worker starten"
 dc up -d --wait --wait-timeout 180 db app worker
 echo "== Testdaten einspielen"
 for versuch in $(seq 1 10); do
-	dc exec -T db psql -X -q -1 -v ON_ERROR_STOP=1 -U bestand -d bestand <e2e/seed.sql && break
+	dc exec -T db psql -X -q -1 -v ON_ERROR_STOP=1 -U postgres -d bestand <e2e/seed.sql && break
 	[ "$versuch" -eq 10 ] && exit 1
 	sleep 3
 done

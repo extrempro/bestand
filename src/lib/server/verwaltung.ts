@@ -3,7 +3,7 @@
  * Entra-Gruppe → Rolle je Bereich. Läuft über den Besitzer der Datenbank;
  * das Recht prüft die Route (requireSystemAdmin) vor jedem Aufruf.
  */
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, lt } from 'drizzle-orm';
 import { isAreaRole, type AreaRole } from '../roles.ts';
 import { audit } from './audit.ts';
 import { guidOrNull } from './auth/entra.ts';
@@ -139,8 +139,8 @@ export async function deleteMapping(
 	return true;
 }
 
-/** Letzte Einträge des Protokolls, mit Namen der handelnden Person. */
-export function listAudit(limit = 200) {
+/** Einträge des Protokolls, neueste zuerst, mit Namen der handelnden Person; optional vor einer ID. */
+export function listAudit(limit = 200, beforeId?: number) {
 	return db
 		.select({
 			id: auditLog.id,
@@ -155,6 +155,7 @@ export function listAudit(limit = 200) {
 		.from(auditLog)
 		.leftJoin(persons, eq(persons.id, auditLog.actorId))
 		.leftJoin(areas, eq(areas.id, auditLog.areaId))
+		.where(beforeId ? lt(auditLog.id, beforeId) : undefined)
 		.orderBy(desc(auditLog.id))
 		.limit(limit);
 }
