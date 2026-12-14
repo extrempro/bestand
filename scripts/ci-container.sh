@@ -51,7 +51,9 @@ sleep 5
 dc logs worker | grep -q 'Worker bereit' || fehler "Worker nicht bereit"
 
 # Notfall-Skript läuft im Image (ohne Build, direkt aus TypeScript)
-dc exec -T app node scripts/notfall-admin.ts 2>&1 | grep -q 'Aufruf' || fehler "Notfall-Skript läuft nicht"
+# Ohne Argumente zeigt es die Hilfe und endet mit Code 2 – darum Ausgabe getrennt prüfen
+hilfe=$(dc exec -T app node scripts/notfall-admin.ts 2>&1 || true)
+printf '%s' "$hilfe" | grep -q 'Aufruf' || fehler "Notfall-Skript läuft nicht"
 
 # App-Rolle existiert und darf sich anmelden, ist aber kein Superuser
 dc exec -T db psql -U postgres -d bestand -tAc "select rolsuper, rolbypassrls, rolcanlogin from pg_roles where rolname = 'bestand_app'" | grep -qx 'f|f|t' \
