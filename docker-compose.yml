@@ -40,6 +40,37 @@ services:
       - '${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000'
     depends_on:
       db:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  # Hintergrundaufträge (pg-boss): Aufräumen nach Löschfristen, später Mails, PDF, Bilder
+  worker:
+    image: ghcr.io/extrempro/bestand:${BESTAND_VERSION:-latest}
+    command: ['node', 'worker/index.ts']
+    logging: *logging
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  db:
     image: postgres:18-alpine
     logging: *logging
     restart: unless-stopped
