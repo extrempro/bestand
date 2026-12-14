@@ -21,3 +21,16 @@ updates:
     groups:
       basis-images:
         patterns: ['*']
+  # npm: keine regelmäßigen Updates (open-pull-requests-limit 0), nur
+  # Sicherheitsupdates. esbuild steckt nur in drizzle-kit (Entwicklung) und lässt
+  # sich dort nicht ohne Bruch anheben – Sicherheitsupdate dafür ignorieren,
+  # bis drizzle-kit eine neuere Version mitbringt (docs/sicherheit.md).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: esbuild
