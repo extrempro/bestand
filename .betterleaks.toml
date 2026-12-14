@@ -11,4 +11,15 @@ regexTarget = "secret"
 regexes = [
   '''^bitte-ein-langes-zufaelliges-passwort$''',
   '''^bitte-einen-zufaelligen-schluessel-erzeugen$''',
+  '''^bitte-ein-anderes-langes-zufaelliges-passwort$''',
+  '''^bitte-ein-drittes-langes-zufaelliges-passwort$''',
+]
+
+[[allowlists]]
+description = "Testwerte der CI-Datenbank und falsche Passwörter in Tests"
+regexTarget = "secret"
+regexes = [
+  '''^ci-nur-zum-testen$''',
+  '''^ci-app-nur-zum-testen$''',
+  '''^falsch$''',
 ]
