@@ -28,7 +28,7 @@ Erstprüfung des Grundgerüsts. Geprüft wurde ein Produktions-Build mit eigener
 | P8 | Pflichtprüfung „sicherheitskritisch“ lief mit dem Skript aus dem Pull Request; Lücken in der Pfadliste | niedrig | behoben: Skript aus dem Basis-Commit; Bereichsseiten, Fehlerseite und `net.ts` ergänzt. Rest akzeptiert: Wer Workflows ändern und selbst mergen darf, kann die Prüfung abschalten (eine Person pflegt das Repo; die Prüfung ist Erinnerung, keine Zugriffskontrolle) |
 | P9 | `.dockerignore` schloss `secrets/` nicht aus (Entra-Schlüssel im Build-Kontext beim Selbstbauen) | niedrig | behoben: `secrets`, `.ci-secrets`, `*.pem`, `*.key` ausgeschlossen |
 | P10 | Sicherheits-Header fehlen bei statischen Dateien, CSRF-Ablehnung und Weiterleitung aus `handle` | Info | akzeptiert: statische Dateien liefert der Adapter vor `handle` aus (nur eigene Dateien, keine Nutzerinhalte). Der Reverse-Proxy setzt die Header zusätzlich (offener Punkt Betrieb) |
-| P11 | Rechte aus Entra gelten bis zum Ende der Sitzung (höchstens 7 Tage); Adresswechsel auf die eines anderen Kontos führte zu Fehler 500 | Info/niedrig | Adresskonflikt behoben (Ablehnung „conflict“, Test). Sitzungsdauer: offen, siehe „Offene Punkte“ |
+| P11 | Rechte aus Entra gelten bis zum Ende der Sitzung (höchstens 7 Tage); Adresswechsel auf die eines anderen Kontos führte zu Fehler 500 | Info/niedrig | Adresskonflikt behoben (Ablehnung „conflict“, Test). Sitzungsdauer: Höchstdauer auf 12 Stunden gesenkt (Entscheidung 14.12.2026); Sperren und Gruppen aus Entra wirken spätestens dann |
 | P12 | Basis-Images nicht per Digest festgelegt, `BODY_SIZE_LIMIT` 16 MB auch ohne Uploads | Info | `BODY_SIZE_LIMIT` auf 1 MB bis zu den Uploads (Etappe 2). Digests: offen |
 | P13 | Falscher `ENCRYPTION_KEY` zählte als Fehlversuch, ohne Hinweis | Info | behoben: Prüfung beim Start mit Meldung im Log; eigener Grund `key_unreadable` im Protokoll (Test) |
 
@@ -81,7 +81,7 @@ Hinweis zur Prüfung: Die Testinstanz lief beim Prüfer versehentlich mit einem 
 
 ## Dokumentierte Sicherheitsentscheidungen
 
-- **Sitzungen:** Microsoft-Anmeldung 8 Stunden ohne Aktivität, höchstens 7 Tage; Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden.
+- **Sitzungen:** Microsoft-Anmeldung 8 Stunden ohne Aktivität, höchstens 12 Stunden; Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden.
 - **Fehlversuche Notfallzugang:** 5 Versuche je Kennung und Adressbereich, 20 je Adressbereich, jeweils in 15 Minuten; im Arbeitsspeicher (eine Instanz).
 - **Rollen und Rechte:** `spec.md` Kapitel 3 mit Rechte-Tabelle der Routen. Rollen aus Entra-Gruppen bei der Anmeldung; entfernte Zuordnungen wirken sofort.
 - **Protokoll:** Anmeldungen, Fehlversuche, Abmelden, Notfallzugang einrichten und sperren, Bereiche anlegen, Zuordnungen anlegen und entfernen. Aufbewahrung 365 Tage.
@@ -91,7 +91,7 @@ Hinweis zur Prüfung: Die Testinstanz lief beim Prüfer versehentlich mit einem 
 ## Offene Punkte
 
 - **Betrieb:** Der Reverse-Proxy setzt die Sicherheits-Header zusätzlich auch für statische Dateien (P10), `ADDRESS_HEADER`/`XFF_DEPTH` passend zum Proxy setzen.
-- **Sitzungsdauer Microsoft-Anmeldung** (P11): Gruppen und Sperren aus Entra wirken erst bei der nächsten Anmeldung. Zur Entscheidung: Höchstdauer z. B. 12 Stunden statt 7 Tagen oder ein späterer Abgleich mit Entra.
+- **Abgleich mit Entra** (P11): Sperren wirken bisher erst nach höchstens 12 Stunden; ein Abgleich (z. B. nächtlich) kann das später verkürzen.
 - **Basis-Images per Digest** festlegen und von Dependabot aktualisieren lassen.
 - **Update von Abhängigkeiten** (npm) per Workflow wie in den anderen Projekten.
 - **PWA und Service Worker** folgen mit Etappe 2 (Scannen); dann Prüfung „cacht nie API-Antworten“.

@@ -4,6 +4,7 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 14.12.2026 | Microsoft-Sitzung höchstens 12 Stunden (8 Stunden ohne Aktivität) | Sperren und Gruppenänderungen in Entra wirken spätestens am nächsten Arbeitstag; geteilte Handscanner | 0.1.0 |
 | 14.12.2026 | Notfallzugang wird nur auf dem Server eingerichtet (Skript), Passwort zufällig, TOTP; kein Einrichtungslink in der App | kleinste Angriffsfläche, nur für die IT gebraucht | 0.1.0 |
 | 14.12.2026 | Entra-Anmeldung der App mit Zertifikat statt Client-Secret | kein geteiltes Geheimnis in Umgebungsvariablen, Zertifikat als Docker-Secret | 0.1.0 |
 | 14.12.2026 | Zugang nur mit Rolle in einem Bereich oder Admin-Gruppe; keine eigene Zugangsgruppe | eine Stelle für Rechte (Zuordnung Gruppe → Rolle) | 0.1.0 |

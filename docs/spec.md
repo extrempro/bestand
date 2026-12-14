@@ -97,7 +97,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Entra ID (OIDC), Gruppenmitgliedschaft über Graph; lokaler Notfallzugang für System-Admins.
 - **Muss** Entra: Authorization Code Flow mit PKCE, Anmeldung der App mit Zertifikat (kein Client-Secret), delegierte Rechte `User.Read` und `GroupMember.Read.All`, Gruppen über `transitiveMemberOf` (auch verschachtelt). System-Admins über eine Admin-Gruppe (`ENTRA_ADMIN_GROUP_ID`).
 - **Muss** Notfallzugang: wird auf dem Server eingerichtet (`scripts/notfall-admin.ts`, zufälliges Passwort, TOTP), Anmeldung mit Kennung, Passwort und Code in einem Schritt; höchstens 5 Versuche je Kennung und Adressbereich und 20 Versuche je Adressbereich in 15 Minuten, gezählt vor der Prüfung. Sperren über dasselbe Skript.
-- **Muss** Sitzungen: Microsoft-Anmeldung 8 Stunden ohne Aktivität, höchstens 7 Tage; Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden. Konto immer auswählen lassen (geteilte Geräte).
+- **Muss** Sitzungen: Microsoft-Anmeldung 8 Stunden ohne Aktivität, höchstens 12 Stunden; Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden. Konto immer auswählen lassen (geteilte Geräte).
 - **[OFFEN]** Handscanner **persönlich oder geteilt**? Bei geteilten Geräten: gemeinsam genutzte Geräte über Intune (Shared Device Mode), jede Person meldet sich selbst an. Anmeldung per Ausweis-Scan nur nach Abstimmung mit der Mitbestimmung.
 - **[OFFEN]** Modell und Betriebssystem der Handscanner.
 

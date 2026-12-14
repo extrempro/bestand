@@ -57,6 +57,12 @@ describe.skipIf(!url)('Sitzungen', () => {
 		expect(left).toHaveLength(0);
 	});
 
+	it('Microsoft-Sitzung endet nach höchstens 12 Stunden', async () => {
+		const vorher = Date.now();
+		const { expiresAt } = await s.createSession(personId, 'entra', {});
+		expect(expiresAt.getTime() - vorher).toBeLessThanOrEqual(12 * 60 * 60 * 1000 + 1000);
+	});
+
 	it('gesperrte Person: Sitzung gilt nicht mehr', async () => {
 		const { token } = await s.createSession(personId, 'entra', {});
 		await dbm.db

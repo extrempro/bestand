@@ -2,7 +2,8 @@
  * Eigene Sitzungen in PostgreSQL (Spec Kap. 4, ASVS V7).
  * Im Cookie steht ein zufälliges Token, in der Datenbank nur sein SHA-256.
  *
- * Grenzen: Microsoft-Anmeldung 8 Stunden ohne Aktivität, höchstens 7 Tage;
+ * Grenzen: Microsoft-Anmeldung 8 Stunden ohne Aktivität, höchstens 12 Stunden
+ * (Sperren und Gruppen aus Entra wirken spätestens am nächsten Arbeitstag);
  * Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden.
  */
 import { createHash, randomBytes } from 'node:crypto';
@@ -16,7 +17,7 @@ export const SESSION_COOKIE = '__Host-bestand-sitzung';
 
 const HOUR = 60 * 60 * 1000;
 export const LIMITS = {
-	entra: { idleMs: 8 * HOUR, maxMs: 7 * 24 * HOUR },
+	entra: { idleMs: 8 * HOUR, maxMs: 12 * HOUR },
 	local: { idleMs: 30 * 60 * 1000, maxMs: 12 * HOUR }
 } as const;
 /** lastActiveAt nur schreiben, wenn älter als das – spart Schreibzugriffe. */
