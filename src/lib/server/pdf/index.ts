@@ -86,39 +86,101 @@ export async function carrierLabels(
 }
 
 const WORKER = resolve(process.cwd(), 'src/lib/server/pdf/render-worker.ts');
-const MAX_WAITING = 3;
-let running: Promise<unknown> = Promise.resolve();
-let waiting = 0;
+/** Aufträge in der App insgesamt (laufend und wartend) */
+const MAX_JOBS = 3;
+const TIMEOUT_MS = 30_000;
 
 export class BusyError extends Error {}
 
-/** PDF im eigenen Thread erzeugen; Aufträge laufen nacheinander. */
-export function renderLabels(labels: Label[], format: LabelFormat): Promise<Buffer> {
-	if (waiting >= MAX_WAITING) return Promise.reject(new BusyError('busy'));
-	waiting++;
-	const job = running.then(
-		() =>
-			new Promise<Buffer>((ok, fail) => {
-				const w = new Worker(WORKER, {
-					workerData: { labels, format },
-					resourceLimits: { maxOldGenerationSizeMb: 256 }
-				});
-				const timer = setTimeout(() => {
-					void w.terminate();
-					fail(new Error('Zeitüberschreitung beim Etikettendruck'));
-				}, 60_000);
-				w.once('message', (m: { ok: boolean; pdf?: Uint8Array; error?: string }) => {
-					clearTimeout(timer);
-					void w.terminate();
-					if (m.ok && m.pdf) ok(Buffer.from(m.pdf));
-					else fail(new Error(m.error ?? 'Etikettendruck fehlgeschlagen'));
-				});
-				w.once('error', (e) => {
-					clearTimeout(timer);
-					fail(e);
-				});
-			})
+interface Job {
+	personId: string;
+	labels: Label[];
+	format: LabelFormat;
+	signal?: AbortSignal;
+	ok: (pdf: Buffer) => void;
+	fail: (err: unknown) => void;
+}
+
+const queue: Job[] = [];
+const active = new Set<string>();
+let busy = false;
+
+function next(): void {
+	if (busy) return;
+	const job = queue.shift();
+	if (!job) return;
+	busy = true;
+	const done = () => {
+		busy = false;
+		active.delete(job.personId);
+		next();
+	};
+	if (job.signal?.aborted) {
+		job.fail(new Error('abgebrochen'));
+		done();
+		return;
+	}
+	const w = new Worker(WORKER, {
+		workerData: { labels: job.labels, format: job.format },
+		resourceLimits: { maxOldGenerationSizeMb: 256 }
+	});
+	let finished = false;
+	const finish = (err: unknown, pdf?: Buffer) => {
+		if (finished) return;
+		finished = true;
+		clearTimeout(timer);
+		job.signal?.removeEventListener('abort', onAbort);
+		void w.terminate();
+		if (pdf) job.ok(pdf);
+		else job.fail(err);
+		done();
+	};
+	// Verbindung abgebrochen: Thread sofort beenden
+	const onAbort = () => finish(new Error('abgebrochen'));
+	job.signal?.addEventListener('abort', onAbort, { once: true });
+	const timer = setTimeout(
+		() => finish(new Error('Zeitüberschreitung beim Etikettendruck')),
+		TIMEOUT_MS
 	);
-	running = job.catch(() => undefined).finally(() => waiting--);
-	return job;
+	w.once('message', (m: { ok: boolean; pdf?: Uint8Array; error?: string }) =>
+		m.ok && m.pdf
+			? finish(null, Buffer.from(m.pdf))
+			: finish(new Error(m.error ?? 'Etikettendruck fehlgeschlagen'))
+	);
+	w.once('error', (e) => finish(e));
+	w.once('exit', () => finish(new Error('Etikettendruck beendet')));
+}
+
+/**
+ * PDF im eigenen Thread erzeugen. Aufträge laufen nacheinander; je Person
+ * höchstens einer, in der App höchstens drei. Bricht die Verbindung ab, endet
+ * der Auftrag (wartend oder laufend).
+ */
+export function renderLabels(
+	personId: string,
+	labels: Label[],
+	format: LabelFormat,
+	signal?: AbortSignal
+): Promise<Buffer> {
+	if (active.has(personId) || active.size >= MAX_JOBS) {
+		return Promise.reject(new BusyError('busy'));
+	}
+	active.add(personId);
+	return new Promise<Buffer>((ok, fail) => {
+		const job: Job = { personId, labels, format, signal, ok, fail };
+		queue.push(job);
+		signal?.addEventListener(
+			'abort',
+			() => {
+				const i = queue.indexOf(job);
+				if (i >= 0) {
+					queue.splice(i, 1);
+					active.delete(personId);
+					fail(new Error('abgebrochen'));
+				}
+			},
+			{ once: true }
+		);
+		next();
+	});
 }

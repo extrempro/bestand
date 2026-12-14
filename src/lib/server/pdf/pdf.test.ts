@@ -24,3 +24,29 @@ describe('Etiketten', () => {
 		}
 	});
 });
+
+describe('Etiketten: Nachprüfung 1b-3', () => {
+	it('Format nur aus eigenen Schlüsseln (P2)', async () => {
+		const { isLabelFormat } = await import('../../etiketten.ts');
+		expect(isLabelFormat('gross')).toBe(true);
+		for (const v of ['__proto__', 'toString', 'constructor', 'hasOwnProperty']) {
+			expect(isLabelFormat(v), v).toBe(false);
+		}
+	});
+
+	it('je Person ein Auftrag; abgebrochene Aufträge geben den Platz frei (P1)', async () => {
+		const { BusyError, renderLabels } = await import('./index.ts');
+		const labels = Array.from({ length: 200 }, (_, i) => ({ text: `T-${i}`, note: '' }));
+		const erster = renderLabels('p1', labels, 'klein');
+		await expect(renderLabels('p1', labels, 'klein')).rejects.toBeInstanceOf(BusyError);
+		const ab = new AbortController();
+		const zweiter = renderLabels('p2', labels, 'klein', ab.signal);
+		ab.abort();
+		await expect(zweiter).rejects.toThrow('abgebrochen');
+		const pdf = await erster;
+		expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+		// Platz wieder frei
+		const dritter = await renderLabels('p2', labels.slice(0, 2), 'gross');
+		expect(dritter.subarray(0, 5).toString()).toBe('%PDF-');
+	}, 30_000);
+});

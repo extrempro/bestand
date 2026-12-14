@@ -47,3 +47,19 @@ test('Bearbeiten druckt Etiketten eines Lagerblocks', async ({ page }) => {
 	expect(antwort.url()).toContain('reihe=1');
 	expect(antwort.headers()['content-type']).toBe('application/pdf');
 });
+
+test('Nachprüfung: fremde Herkunft, HEAD und Prototyp-Formate werden abgewiesen', async ({
+	request
+}) => {
+	const cookie = `__Host-bestand-sitzung=${token('max')}`;
+	const url = `${A}/etiketten?ort=${BLOCK}&reihe=1`;
+	expect(
+		(await request.get(url, { headers: { cookie, 'sec-fetch-site': 'cross-site' } })).status()
+	).toBe(403);
+	expect((await request.head(url, { headers: { cookie } })).status()).toBe(405);
+	for (const f of ['__proto__', 'toString', 'constructor']) {
+		expect((await request.get(`${url}&format=${f}`, { headers: { cookie } })).status(), f).toBe(
+			400
+		);
+	}
+});

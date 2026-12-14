@@ -4,7 +4,8 @@ export const LABEL_FORMATS = {
 	klein: { label: 'Klein 62 × 29 mm', width: 62, height: 29 }
 } as const;
 export type LabelFormat = keyof typeof LABEL_FORMATS;
-export const isLabelFormat = (v: string): v is LabelFormat => v in LABEL_FORMATS;
+/** Nur eigene Schlüssel (nicht „__proto__“, „toString“ …). */
+export const isLabelFormat = (v: string): v is LabelFormat => Object.hasOwn(LABEL_FORMATS, v);
 
 /** Höchstzahl Etiketten je Druck (größter Lagerblock bzw. Serie). */
 export const MAX_LABELS = 2000;
