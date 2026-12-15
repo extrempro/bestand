@@ -53,6 +53,8 @@ src/lib/server/stapler.ts
 src/lib/server/loeschfrist.ts
 src/lib/server/mail.ts
 src/lib/server/mindestbestand.ts
+src/lib/server/aenderungen.ts
+src/lib/server/belege.ts
 src/lib/server/benachrichtigungen.ts
 src/lib/server/push.ts
 src/lib/transporte.ts
