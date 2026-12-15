@@ -26,13 +26,15 @@ from person where auth_source = 'entra';
 -- Weitere Personen in Bereich A: Bereichsverwaltung (Eva) und Transport (Tom)
 insert into person (id, entra_oid, email, display_name, auth_source) values
 	('00000000-0000-4000-8000-0000000000c4', '00000000-0000-4000-8000-0000000000e4', 'eva@example.com', 'Eva Beispiel', 'entra'),
-	('00000000-0000-4000-8000-0000000000c5', '00000000-0000-4000-8000-0000000000e5', 'tom@example.com', 'Tom Muster', 'entra');
+	('00000000-0000-4000-8000-0000000000c5', '00000000-0000-4000-8000-0000000000e5', 'tom@example.com', 'Tom Muster', 'entra'),
+	('00000000-0000-4000-8000-0000000000c6', '00000000-0000-4000-8000-0000000000e6', 'uwe@example.com', 'Uwe Beispiel', 'entra');
 insert into person_area_role (person_id, area_id, role, group_id) values
 	('00000000-0000-4000-8000-0000000000c4', '00000000-0000-4000-8000-0000000000a1', 'verwaltung', '00000000-0000-4000-8000-0000000000f4'),
-	('00000000-0000-4000-8000-0000000000c5', '00000000-0000-4000-8000-0000000000a1', 'transport', '00000000-0000-4000-8000-0000000000f5');
+	('00000000-0000-4000-8000-0000000000c5', '00000000-0000-4000-8000-0000000000a1', 'transport', '00000000-0000-4000-8000-0000000000f5'),
+	('00000000-0000-4000-8000-0000000000c6', '00000000-0000-4000-8000-0000000000a1', 'werkstatt', '00000000-0000-4000-8000-0000000000f6');
 insert into session (id, person_id, auth_method, expires_at)
 select encode(sha256(convert_to(rpad('e2e-' || split_part(email, '@', 1), 43, '0'), 'UTF8')), 'hex'), id, 'entra', now() + interval '1 day'
-from person where email in ('eva@example.com', 'tom@example.com');
+from person where email in ('eva@example.com', 'tom@example.com', 'uwe@example.com');
 
 -- Lager in Bereich A: Lagerblock 3 Reihen × 2 Ebenen × 3 Plätze, Fläche mit zwei Feldern
 insert into location (id, area_id, kind, label, search_key, site, scheme) values

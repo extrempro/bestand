@@ -108,6 +108,32 @@
 </div>
 <Merken {slug} kind="teil" targetId={it.id} lists={data.merklisten} />
 
+{#if data.aenderungen.length || data.may.bearbeiten}
+	<section class="aenderungen" aria-labelledby="aenderungen-titel">
+		<h2 id="aenderungen-titel">Änderungsscheine</h2>
+		{#if data.aenderungen.length}
+			<ul class="zeilen">
+				{#each data.aenderungen as a (a.id)}
+					<li>
+						<a
+							class="zeile"
+							href={resolve('/(app)/bereich/[slug]/aenderungen/[id]', { slug, id: a.id })}
+						>
+							Nr. {a.number} · {a.status === 'in_arbeit' ? 'in Arbeit' : a.status}
+						</a>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		{#if data.may.bearbeiten}
+			<form method="get" action={resolve('/(app)/bereich/[slug]/aenderungen/neu', { slug })}>
+				<input type="hidden" name="teil" value={it.id} />
+				<button class="knopf" type="submit">Änderungsschein anlegen</button>
+			</form>
+		{/if}
+	</section>
+{/if}
+
 {#if data.neu}<p class="meldung ok" role="status">Teil erfasst.</p>{/if}
 {#if data.fotoFehler}<p class="meldung fehler" role="alert">
 		Das Foto konnte nicht übernommen werden. Bitte unten erneut hochladen.

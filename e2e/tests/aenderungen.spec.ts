@@ -1,0 +1,126 @@
+import { deflateSync, crc32 } from 'node:zlib';
+import { expect, test, type Page } from '@playwright/test';
+import { anmelden, BASE, keineA11yFehler, nichtZuBreit, token } from './helpers';
+
+const A = '/bereich/bereich-a';
+const TEIL = '00000000-0000-4000-8000-000000000211';
+
+/** Einfarbiges PNG w × h (ohne weitere Pakete). */
+function png(w: number, h: number): Buffer {
+	const chunk = (type: string, data: Buffer) => {
+		const len = Buffer.alloc(4);
+		len.writeUInt32BE(data.length);
+		const td = Buffer.concat([Buffer.from(type), data]);
+		const crc = Buffer.alloc(4);
+		crc.writeUInt32BE(crc32(td) >>> 0);
+		return Buffer.concat([len, td, crc]);
+	};
+	const ihdr = Buffer.alloc(13);
+	ihdr.writeUInt32BE(w, 0);
+	ihdr.writeUInt32BE(h, 4);
+	ihdr.set([8, 2, 0, 0, 0], 8);
+	const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(w * 3, 0xa0)]);
+	const raw = Buffer.concat(Array.from({ length: h }, () => row));
+	return Buffer.concat([
+		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+		chunk('IHDR', ihdr),
+		chunk('IDAT', deflateSync(raw)),
+		chunk('IEND', Buffer.alloc(0))
+	]);
+}
+
+async function tippen(page: Page, fx: number, fy: number) {
+	await page.getByLabel('Zeichenfläche über dem Foto').scrollIntoViewIfNeeded();
+	const box = (await page.getByLabel('Zeichenfläche über dem Foto').boundingBox())!;
+	await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+}
+
+test('Änderungsschein: anlegen mit Foto und Nummern, Werkstatt setzt Status, Rechte', async ({
+	page,
+	browser,
+	request
+}, info) => {
+	const text = `Kante ausbessern (${info.project.name})`;
+	await anmelden(page, 'max');
+	await page.goto(`${A}/teile/${TEIL}`);
+	await page.getByRole('button', { name: 'Änderungsschein anlegen' }).click();
+	await expect(
+		page.getByRole('heading', { level: 1, name: /Änderungsschein für TL-0001/ })
+	).toBeVisible();
+	await page.getByLabel('Was ist zu tun?').fill(text);
+	await page.getByLabel('eilig').check();
+	await page
+		.getByLabel('Foto (optional)')
+		.setInputFiles({ name: 'teil.png', mimeType: 'image/png', buffer: png(400, 300) });
+	await expect(page.getByRole('toolbar', { name: 'Markieren' })).toBeVisible();
+	await expect
+		.poll(() =>
+			page
+				.getByAltText('Foto zum Markieren')
+				.evaluate((i: HTMLImageElement) => i.complete && i.clientWidth)
+		)
+		.toBeGreaterThan(100);
+	// Nummern per Tippen (ohne Ziehen)
+	await tippen(page, 0.3, 0.3);
+	await tippen(page, 0.7, 0.6);
+	await page.getByLabel('Nummer 1').fill('hier abgebrochen');
+	await expect(page.getByLabel('Nummer 2')).toBeVisible();
+	// Kreis ziehen und zurücknehmen
+	await page.getByRole('button', { name: 'Kreis' }).click();
+	await page.getByLabel('Zeichenfläche über dem Foto').scrollIntoViewIfNeeded();
+	const box = (await page.getByLabel('Zeichenfläche über dem Foto').boundingBox())!;
+	await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5, { steps: 4 });
+	await page.mouse.up();
+	await expect(page.getByText('3 Markierungen.')).toBeVisible();
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.getByText('2 Markierungen.')).toBeVisible();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	await page.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(
+		page.getByRole('heading', { level: 1, name: /^Änderungsschein \d+$/ })
+	).toBeVisible();
+	const schein = page.url();
+	await expect(page.getByText(text)).toBeVisible();
+	await expect(page.getByText('hier abgebrochen')).toBeVisible();
+	await expect(page.getByText(/angelegt · Max Muster/)).toBeVisible();
+	await expect(page.getByText('Das Foto wird verarbeitet.', { exact: false })).toBeVisible();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+
+	// Werkstatt: Hinweis, Status setzen, nicht anlegen
+	const uwe = await (await browser.newContext()).newPage();
+	await anmelden(uwe, 'uwe');
+	await uwe.goto('/benachrichtigungen');
+	await expect(
+		uwe.getByRole('button', { name: /Neuigkeiten zu Änderungsschein \d+/ }).first()
+	).toBeVisible();
+	await uwe.goto(schein);
+	await uwe.getByRole('button', { name: 'in Arbeit' }).click();
+	await expect(uwe.getByRole('status').filter({ hasText: 'Status gespeichert.' })).toBeVisible();
+	await expect(uwe.getByText(/in Arbeit · Uwe Beispiel/)).toBeVisible();
+	expect((await uwe.goto(`${A}/aenderungen/neu?teil=${TEIL}`))!.status()).toBe(403);
+	await uwe.goto(`${A}/aenderungen`);
+	await expect(
+		uwe.getByRole('link', { name: new RegExp(`TL-0001.*in Arbeit`) }).first()
+	).toBeVisible();
+	await uwe.close();
+
+	// „Nur lesen“: sieht, setzt keinen Status
+	await anmelden(page, 'ina');
+	await page.goto(schein);
+	await expect(page.getByRole('button', { name: 'erledigt' })).toHaveCount(0);
+	const post = await request.post(`${schein}?/status`, {
+		headers: {
+			cookie: `__Host-bestand-sitzung=${token('ina')}`,
+			origin: BASE.origin,
+			'content-type': 'application/x-www-form-urlencoded'
+		},
+		data: 'status=erledigt',
+		maxRedirects: 0
+	});
+	expect(post.status()).toBe(403);
+	expect((await page.goto(schein.replace('bereich-a', 'bereich-b')))!.status()).toBe(404);
+});

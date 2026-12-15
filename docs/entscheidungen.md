@@ -4,6 +4,9 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 15.12.2026 | Neue Rolle „Werkstatt“ je Bereich: lesen und Status von Änderungsscheinen setzen | Werkstatt arbeitet in der App mit; Mail enthält nur einen Link | 0.18.0 |
+| 15.12.2026 | Markierungen als Daten, markierte Fassung zeichnet der Worker (Ziffern als Pfade, ohne Schriftart) | kein fremdes Bild als „markierte Fassung“; Markierungen bleiben auswertbar; keine Schrift im Container nötig | 0.18.0 |
+| 15.12.2026 | Änderungsschein nach dem Anlegen unveränderlich (nur Status) | Nachvollziehbarkeit für die Werkstatt; Korrektur über neuen Schein | 0.18.0 |
 | 15.12.2026 | Belege aus einer Merkliste statt aus Transport oder Projekt | beweglich, ohne Grenze von 50 Positionen, ohne vorherige Zuordnung Teil → Projekt; dieselbe Vorlage später für Lieferungen | 0.17.0 |
 | 15.12.2026 | Zoll-Warenliste ohne Träger und ohne Mengenartikel: Träger mit ihrer Ladung, Mengenartikel mit Hinweis ausgelassen | Wagen gehören nicht auf die Liste (Fachbereich); Mengenartikel haben weder Menge in der Liste noch Zollangaben | 0.17.0 |
 | 15.12.2026 | Beleg per POST, PDF nicht gespeichert | freie Texte (Empfänger, Zweck) nicht in Adressen, Logs oder Datenbank | 0.17.0 |

@@ -113,7 +113,9 @@ export async function removeOrphans(): Promise<number> {
 		.where(
 			and(
 				lt(files.createdAt, sql`now() - interval '1 day'`),
-				sql`not exists (select 1 from item_photo p where p.file_id = ${files.id})`
+				sql`not exists (select 1 from item_photo p where p.file_id = ${files.id})`,
+				// Fotos von Änderungsscheinen (Original und markierte Fassung) bleiben
+				sql`not exists (select 1 from repair_order r where r.photo_file_id = ${files.id} or r.marked_file_id = ${files.id})`
 			)
 		)
 		.returning({ sha: files.sha256 });

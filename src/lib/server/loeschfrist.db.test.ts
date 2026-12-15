@@ -96,7 +96,9 @@ describe.skipIf(!url)('Löschfrist im Verlauf', () => {
 			itemEvents: 1,
 			stockEvents: 1,
 			transports: 2,
-			transportEvents: 2
+			transportEvents: 2,
+			repairs: 0,
+			repairEvents: 0
 		});
 		for (const t of ['carrier_movement', 'item_event', 'stock_event']) {
 			const x = await rows<{ at: string; person_id: string | null }>(
@@ -151,7 +153,9 @@ describe.skipIf(!url)('Löschfrist im Verlauf', () => {
 			itemEvents: 0,
 			stockEvents: 0,
 			transports: 0,
-			transportEvents: 0
+			transportEvents: 0,
+			repairs: 0,
+			repairEvents: 0
 		});
 		const [nachher] = await rows<{ n: number }>(
 			sql`select count(*)::int as n from transport_event`
@@ -169,7 +173,9 @@ describe.skipIf(!url)('Löschfrist im Verlauf', () => {
 			itemEvents: 0,
 			stockEvents: 0,
 			transports: 0,
-			transportEvents: 0
+			transportEvents: 0,
+			repairs: 0,
+			repairEvents: 0
 		});
 		const r = await L.applyRetention(new Date('2026-06-01T10:00:00Z'), '01-01');
 		expect(r.before.toISOString()).toBe('2023-12-31T23:00:00.000Z');

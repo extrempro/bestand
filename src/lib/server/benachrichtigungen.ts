@@ -70,7 +70,10 @@ export async function notify(personIds: string[], n: Notice, actorId?: string): 
 }
 
 /** Aktive Personen mit einer der Rollen im Bereich. */
-export async function peopleWithRole(areaId: string, roles: ('transport' | 'verwaltung')[]) {
+export async function peopleWithRole(
+	areaId: string,
+	roles: ('transport' | 'verwaltung' | 'werkstatt')[]
+) {
 	const rows = await db
 		.selectDistinct({ id: personAreaRoles.personId })
 		.from(personAreaRoles)

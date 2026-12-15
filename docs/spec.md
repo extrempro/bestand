@@ -77,6 +77,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | Bearbeiten | erfassen, beladen, ein- und auslagern, reservieren, Lieferungen packen und ausgeben, Transporte anfragen, Änderungsscheine, Etiketten |
 | Transport | Transportanfragen beantworten, Stapler-Aufträge abarbeiten, ein- und auslagern |
 | Nur lesen | suchen, ansehen, Merk- und Anprobe-Listen, drucken |
+| Werkstatt | wie „Nur lesen“, dazu den Status von Änderungsscheinen setzen (seit 0.18.0) |
 
 - **Muss** Rechte-Tabelle aller Routen in diesem Kapitel, sobald Routen entstehen.
 - **Muss** System-Admins sehen Bereichsdaten nur mit eigener Rolle im Bereich (Verwaltung ja, Inhalte nein).
@@ -106,6 +107,10 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/bereich/[slug]/merklisten` (Seite, `?/anlegen`, `?/merken`) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/merklisten/[id]` (Seite; `?/umbenennen`, `?/teilen`, `?/entfernen`, `?/loeschen`) | → Anmeldung | Besitzerin; geteilte Listen lesen alle Rollen des Bereichs | nur mit Rolle | 404 (nicht sichtbar), 403 (ändern ohne Besitz) |
 | `…/merklisten/[id]/beleg` (POST, PDF) | → Anmeldung | Bereichsverwaltung, Bearbeiten (Liste sichtbar) | nur mit Rolle | 403 (fremder Bereich bzw. Liste 404) |
+| `/bereich/[slug]/aenderungen`, `…/aenderungen/[id]` (ansehen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
+| `…/aenderungen/neu` (Seite und `?/anlegen`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404) |
+| `…/aenderungen/[id]?/status` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Werkstatt | nur mit Rolle | 403 (fremder Bereich 404) |
+| `…/einstellungen?/werkstatt` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/einstellungen?/absender` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/stapler`, `…/stapler/[auftrag]` (Seite und `?/traeger`, `?/holen`, `?/bringen`) | → Anmeldung | Transport | nur mit Rolle | 403 (fremder Bereich bzw. fremder Auftrag 404) |
 | `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`, `?/push_an`, `?/push_status`, `?/push_aus`, `?/push_alle_aus`, `?/push_test`) | → Anmeldung | jede angemeldete Person, nur eigene Hinweise und Geräte | ja | fremde ID 404; fremdes Gerät ohne Wirkung; unbekannter Push-Dienst 400; 10 Anmeldungen bzw. Testhinweise in 15 Minuten |
@@ -279,6 +284,14 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Beschreibung (Pflicht), Dringlichkeit, optional Foto mit Markierungen (Stift, Pfeil, Kreis, **Nummern per Tippen** als Alternative ohne Ziehen, Rot/Gelb, Rückgängig), Nummern mit eigener Beschreibung; Original und markierte Fassung werden gespeichert.
 - **Muss** Versand per Mail an die zuständige Werkstatt des Bereichs (einstellbar).
 - **Muss** Werkzeugleiste unter dem Foto; am Handy Vollbild; erste Fassung ohne Zoom beim Zeichnen.
+- **Umgesetzt (0.18.0, Etappe 4d):**
+  - Anlegen auf der Seite eines Teils (Bearbeiten, Bereichsverwaltung): Beschreibung (3–2000 Zeichen), Dringlichkeit (normal, eilig, sofort), optional ein Foto (JPEG, PNG, WebP bis 15 MB) mit Markierungen – Nummer per Tippen, Kreis, Pfeil, Stift, Rot/Gelb, Rückgängig, Vollbild – und einem Text je Nummer. Fortlaufende Nummer je Bereich.
+  - Markierungen werden als Daten gespeichert (höchstens 200, Koordinaten relativ zum Bild); die markierte Fassung zeichnet der Worker aus dem neu kodierten Original (nicht das Gerät). Beides wird wie andere Fotos ohne Metadaten abgelegt und nur nach Anmeldung mit Leserecht ausgeliefert.
+  - Wer nicht zeichnen kann, beschreibt alles im Text; das Foto ist eine Ergänzung (Barrierefreiheit).
+  - Status offen, in Arbeit, erledigt: setzen Bearbeiten, Bereichsverwaltung und die neue Rolle **Werkstatt**. Verlauf mit Person und Zeit schreibt die Datenbank. Beschreibung, Foto und Markierungen ändern sich nach dem Anlegen nicht.
+  - Hinweis in der App an alle mit Rolle Werkstatt im Bereich; Mail an das Postfach der Werkstatt (Einstellungen › Belege und Werkstatt) – beides nur „Neuigkeiten zu Änderungsschein N“ mit Link. Statusänderungen: Hinweis an die anlegende Person.
+  - Liste „Änderungsscheine“ im Bereich (offene zuerst, nach Dringlichkeit) und je Teil.
+  - **Zurückgestellt:** Zoom beim Zeichnen, Bearbeiten nach dem Anlegen, Status „In Änderung“ am Teil (kommt mit Lieferungen).
 
 ### 6.9 Merk- und Anprobe-Listen
 
@@ -432,7 +445,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale, Kataloge umgesetzt (Profile schalten noch keine Funktionen); 1b-3 Etikettendruck umgesetzt; 1c Terminplan umgesetzt (Projekte von Hand, Feldzuordnung als Einstellung) |
 | 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | 2a Teile, Fotos, Mengenartikel, 2b Scannen, 2c Export (CSV) und Notfall-Export umgesetzt; Import zurückgestellt |
 | 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | 3a Transporte, Woche, Benachrichtigungen in der App, 3b Web-Push und 3c Stapler-Aufträge umgesetzt |
-| 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | 4a Mail und Mindestbestand, 4b Merklisten, 4c Belege umgesetzt; 4d Änderungsscheine offen |
+| 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | 4a Mail und Mindestbestand, 4b Merklisten, 4c Belege, 4d Änderungsscheine umgesetzt; Abnahme der Belege durch die Fachleute offen |
 | 5 | Profil Textil: Galerie, Größenarten, Schnellerfassung, Zusammenstellungen, Reservierungen, Lieferungen inkl. Reinigung | erste echte Leihe und Reinigung abgewickelt | offen |
 | 6 | Profil Pflege: Warnmerkmal, Formträger, Vorbereitungsliste, Pflegezähler, Hygiene, Pflege-Dokumentation | nach Gespräch mit dem Fachbereich festgelegt | offen |
 

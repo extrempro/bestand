@@ -35,6 +35,8 @@
 				const st = resolve('/(app)/bereich/[slug]/stapler', { slug });
 				liste.push({ href: st, label: 'Stapler', aktiv: p.startsWith(st) });
 			}
+			const ae = resolve('/(app)/bereich/[slug]/aenderungen', { slug });
+			liste.push({ href: ae, label: 'Änderungen', aktiv: p.startsWith(ae) });
 			const ml = resolve('/(app)/bereich/[slug]/merklisten', { slug });
 			liste.push({ href: ml, label: 'Merklisten', aktiv: p.startsWith(ml) });
 			const lager = resolve('/(app)/bereich/[slug]/lager', { slug });

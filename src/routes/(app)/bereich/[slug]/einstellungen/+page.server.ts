@@ -10,18 +10,21 @@ import {
 	updateItemType
 } from '#lib/server/einstellungen.ts';
 import { loadSender, saveSender } from '#lib/server/belege.ts';
+import { loadWorkshopMail, saveWorkshopMail } from '#lib/server/aenderungen.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
 /** Nur die Bereichsverwaltung pflegt Arten, Merkmale und Kataloge. */
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const { area, who } = await areaFor(locals, params.slug, 'einrichten');
-	const [s, absender] = await Promise.all([
+	const [s, absender, werkstatt] = await Promise.all([
 		loadSettings(who.personId, area.id),
-		loadSender(who.personId, area.id)
+		loadSender(who.personId, area.id),
+		loadWorkshopMail(who.personId, area.id)
 	]);
 	return {
 		absender,
+		werkstatt,
 		types: s.types.map((t) => ({
 			id: t.id,
 			name: t.name,
@@ -58,6 +61,17 @@ export const actions: Actions = {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
 		const r = await saveSender(who, area.id, formText(await readForm(request), 'absender', 1000));
 		if (!r.ok) return fehler('belege', { absender: r.message });
+		return { bereich: 'belege', meldung: 'Gespeichert.' };
+	},
+	/** Postfach der Werkstatt für Änderungsscheine (Mail nur mit Link) */
+	werkstatt: async ({ request, locals, params, getClientAddress }) => {
+		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
+		const r = await saveWorkshopMail(
+			who,
+			area.id,
+			formText(await readForm(request), 'werkstatt', 300)
+		);
+		if (!r.ok) return fehler('belege', { werkstatt: r.message });
 		return { bereich: 'belege', meldung: 'Gespeichert.' };
 	},
 	art_neu: async ({ request, locals, params, getClientAddress }) => {

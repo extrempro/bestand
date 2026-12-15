@@ -155,6 +155,13 @@
       "when": 1797354933039,
       "tag": "0021_belege",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797358913384,
+      "tag": "0022_aenderungsscheine",
+      "breakpoints": true
     }
   ]
 }

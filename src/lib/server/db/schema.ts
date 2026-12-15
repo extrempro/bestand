@@ -1126,7 +1126,102 @@ export const areaDocuments = pgTable(
 			.primaryKey()
 			.references(() => areas.id, { onDelete: 'cascade' }),
 		sender: text('sender').notNull().default(''),
+		/** Postfach der zuständigen Werkstatt für Änderungsscheine (nur ein Link in der Mail) */
+		workshopMail: text('workshop_mail').notNull().default(''),
 		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 	},
 	(t) => [check('area_document_sender_len', sql`char_length(${t.sender}) <= 400`)]
+);
+
+export const REPAIR_URGENCIES = ['normal', 'eilig', 'sofort'] as const;
+export const REPAIR_STATUSES = ['offen', 'in_arbeit', 'erledigt'] as const;
+export const repairUrgencyEnum = pgEnum('repair_urgency', REPAIR_URGENCIES);
+export const repairStatusEnum = pgEnum('repair_status', REPAIR_STATUSES);
+
+/** Markierung auf dem Foto (Koordinaten 0–1, relativ zum Bild). */
+export interface RepairMark {
+	kind: 'stift' | 'pfeil' | 'kreis' | 'nummer';
+	color: 'rot' | 'gelb';
+	/** Stift: Punkte; Pfeil: Anfang und Spitze; Kreis: Mitte und Rand; Nummer: Ort */
+	points: [number, number][];
+	/** nur Nummer */
+	n?: number;
+}
+
+/**
+ * Änderungsscheine (Etappe 4d, Spec Kap. 6.8): für ein Teil, mit Beschreibung,
+ * Dringlichkeit, optional einem Foto mit Markierungen und Texten je Nummer.
+ * Anlegen Bearbeiten und Bereichsverwaltung; Status setzen auch die Werkstatt.
+ */
+export const repairOrders = pgTable(
+	'repair_order',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		number: integer('number').notNull(),
+		itemId: uuid('item_id').notNull(),
+		description: text('description').notNull(),
+		urgency: repairUrgencyEnum('urgency').notNull().default('normal'),
+		status: repairStatusEnum('status').notNull().default('offen'),
+		/** Foto: Original und markierte Fassung (vom Worker gezeichnet) */
+		photoFileId: uuid('photo_file_id'),
+		markedFileId: uuid('marked_file_id'),
+		marks: jsonb('marks').$type<RepairMark[]>().notNull().default([]),
+		/** Texte je Nummer der Markierung */
+		notes: jsonb('notes').$type<{ n: number; text: string }[]>().notNull().default([]),
+		/** markierte Fassung muss (neu) gezeichnet werden */
+		renderPending: boolean('render_pending').notNull().default(false),
+		createdBy: uuid('created_by').references(() => persons.id, { onDelete: 'set null' }),
+		createdAt: createdAt(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		unique('repair_order_id_area_key').on(t.id, t.areaId),
+		uniqueIndex('repair_order_number_key').on(t.areaId, t.number),
+		foreignKey({
+			name: 'repair_order_item_fk',
+			columns: [t.itemId, t.areaId],
+			foreignColumns: [items.id, items.areaId]
+		}),
+		foreignKey({
+			name: 'repair_order_photo_fk',
+			columns: [t.photoFileId, t.areaId],
+			foreignColumns: [files.id, files.areaId]
+		}),
+		foreignKey({
+			name: 'repair_order_marked_fk',
+			columns: [t.markedFileId, t.areaId],
+			foreignColumns: [files.id, files.areaId]
+		}),
+		index('repair_order_item_idx').on(t.itemId),
+		index('repair_order_render_idx')
+			.on(t.renderPending)
+			.where(sql`render_pending`),
+		check('repair_order_description_len', sql`char_length(${t.description}) between 3 and 2000`),
+		check('repair_order_marks_size', sql`pg_column_size(${t.marks}) <= 65536`),
+		check('repair_order_notes_size', sql`pg_column_size(${t.notes}) <= 16384`)
+	]
+);
+
+/** Verlauf eines Änderungsscheins (angelegt, Status) – schreibt nur ein Trigger. */
+export const repairEvents = pgTable(
+	'repair_event',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		areaId: uuid('area_id').notNull(),
+		repairId: uuid('repair_id').notNull(),
+		status: repairStatusEnum('status').notNull(),
+		personId: uuid('person_id').references(() => persons.id, { onDelete: 'set null' }),
+		at: timestamp('at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		foreignKey({
+			name: 'repair_event_repair_fk',
+			columns: [t.repairId, t.areaId],
+			foreignColumns: [repairOrders.id, repairOrders.areaId]
+		}).onDelete('cascade'),
+		index('repair_event_repair_idx').on(t.repairId)
+	]
 );
