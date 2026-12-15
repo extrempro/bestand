@@ -105,6 +105,8 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `…/transporte/[id]?/annehmen`, `?/zurueckziehen` | → Anmeldung | anfragende Person (zurückziehen auch Bereichsverwaltung) | nur mit Rolle | 400 (fremder Bereich 404) |
 | `/bereich/[slug]/merklisten` (Seite, `?/anlegen`, `?/merken`) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/merklisten/[id]` (Seite; `?/umbenennen`, `?/teilen`, `?/entfernen`, `?/loeschen`) | → Anmeldung | Besitzerin; geteilte Listen lesen alle Rollen des Bereichs | nur mit Rolle | 404 (nicht sichtbar), 403 (ändern ohne Besitz) |
+| `…/merklisten/[id]/beleg` (POST, PDF) | → Anmeldung | Bereichsverwaltung, Bearbeiten (Liste sichtbar) | nur mit Rolle | 403 (fremder Bereich bzw. Liste 404) |
+| `…/einstellungen?/absender` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/stapler`, `…/stapler/[auftrag]` (Seite und `?/traeger`, `?/holen`, `?/bringen`) | → Anmeldung | Transport | nur mit Rolle | 403 (fremder Bereich bzw. fremder Auftrag 404) |
 | `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`, `?/push_an`, `?/push_status`, `?/push_aus`, `?/push_alle_aus`, `?/push_test`) | → Anmeldung | jede angemeldete Person, nur eigene Hinweise und Geräte | ja | fremde ID 404; fremdes Gerät ohne Wirkung; unbekannter Push-Dienst 400; 10 Anmeldungen bzw. Testhinweise in 15 Minuten |
 | `/dateien/[id]/[groesse]` (Fotos) | → Anmeldung | jede Rolle im Bereich des Teils | nur mit Rolle | 404 |
@@ -246,6 +248,12 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
   - **Feldzuordnung** als Einstellung der IT (Verwaltung › Terminplan): welches Feld der Antwort Kennung, Titel, Termine usw. ist. Die Feldnamen der echten Schnittstelle stehen nicht im Repository. Adresse und Zugang nur in der Konfiguration des Servers (`TERMINPLAN_URL`, `TERMINPLAN_TOKEN`), nur https, keine Weiterleitungen, höchstens 20 MB und 30 s.
 - **Muss** Projektseite: Träger, Teile nach Zusammenstellung, Mengenartikel, Gesamtzahl.
 - **Muss** Belege als PDF: Lieferschein, **Zoll-Warenliste** (für ein Carnet: Wert, Gewicht, Ursprungsland je Position; das Carnet selbst stellt die Kammer aus).
+- **Umgesetzt (0.17.0, Etappe 4c): Belege aus einer Merkliste** (Bearbeiten, Bereichsverwaltung; für Listen, die sie sehen).
+  - Auf der Seite der Merkliste „Beleg erstellen (PDF)“: Art (Lieferschein oder Zoll-Warenliste), Empfänger (bis 6 Zeilen), Zweck, Datum. Absender im Kopf pflegt die Bereichsverwaltung unter „Einstellungen › Belege“ (bis 6 Zeilen); er steht nur in der Datenbank.
+  - **Lieferschein:** Positionen wie in der Liste; Träger mit Anzahl der Teile und danach ihre Teile; Mengenartikel mit leerer Menge (von Hand eintragen); Spalte „zurück“, Felder für Übergabe und Übernahme.
+  - **Zoll-Warenliste:** nur Teile – Träger nicht selbst, sondern ihre Ladung; ausgesonderte Teile stehen auf keinem Beleg; laufende Nummer, Kennung, Bezeichnung (mit Größe), Stück, Gewicht in kg, Wert in EUR, Ursprungsland; Summen; Zeile für die Carnet-Nummer und Unterschrift. Fehlende Angaben stehen als „fehlt“ im Beleg und werden vorher angezeigt; Mengenartikel stehen nicht auf der Warenliste (keine Menge und keine Zollangaben in der Liste).
+  - Höchstens 1000 Positionen je Beleg (Hinweis vorab, sonst Abbruch mit Meldung). Das PDF entsteht in der Anfrage (POST, damit Empfänger und Zweck nicht in Adressen und Logs stehen) und wird nicht gespeichert; je Person ein Beleg gleichzeitig und 30 in 10 Minuten, zusammen 2 gleichzeitig; jeder Beleg im Protokoll (Art, Anzahl, fehlende Angaben, ohne Texte).
+  - **Offen:** Abnahme der Muster durch die Fachleute; Mengen und Zollangaben für Mengenartikel.
 
 ### 6.6 Reservierungen
 
@@ -424,7 +432,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale, Kataloge umgesetzt (Profile schalten noch keine Funktionen); 1b-3 Etikettendruck umgesetzt; 1c Terminplan umgesetzt (Projekte von Hand, Feldzuordnung als Einstellung) |
 | 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | 2a Teile, Fotos, Mengenartikel, 2b Scannen, 2c Export (CSV) und Notfall-Export umgesetzt; Import zurückgestellt |
 | 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | 3a Transporte, Woche, Benachrichtigungen in der App, 3b Web-Push und 3c Stapler-Aufträge umgesetzt |
-| 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | offen |
+| 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | 4a Mail und Mindestbestand, 4b Merklisten, 4c Belege umgesetzt; 4d Änderungsscheine offen |
 | 5 | Profil Textil: Galerie, Größenarten, Schnellerfassung, Zusammenstellungen, Reservierungen, Lieferungen inkl. Reinigung | erste echte Leihe und Reinigung abgewickelt | offen |
 | 6 | Profil Pflege: Warnmerkmal, Formträger, Vorbereitungsliste, Pflegezähler, Hygiene, Pflege-Dokumentation | nach Gespräch mit dem Fachbereich festgelegt | offen |
 

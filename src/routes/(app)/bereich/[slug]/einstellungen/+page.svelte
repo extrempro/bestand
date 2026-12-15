@@ -39,6 +39,29 @@
 		</p>{/if}
 {/snippet}
 
+<details class="abschnitt" open={offen('belege')}>
+	<summary>Belege</summary>
+	{@render rueckmeldung('belege')}
+	<form method="post" action="?/absender" use:enhance class="formular">
+		<div class="feld">
+			<label for="absender">Absender im Kopf von Lieferschein und Zoll-Warenliste</label>
+			<textarea
+				id="absender"
+				name="absender"
+				rows="6"
+				maxlength="400"
+				aria-describedby="absender-hilfe"
+				aria-invalid={form?.bereich === 'belege' && 'fehler' in form ? 'true' : undefined}
+				>{data.absender}</textarea
+			>
+			<p class="hilfe" id="absender-hilfe">
+				Höchstens 6 Zeilen zu je 60 Zeichen, z. B. Name und Anschrift.
+			</p>
+		</div>
+		<button class="knopf haupt" type="submit">Speichern</button>
+	</form>
+</details>
+
 <details class="abschnitt" open={offen('arten') || data.types.length === 0}>
 	<summary>Arten ({data.types.length})</summary>
 	{@render rueckmeldung('arten')}

@@ -9,14 +9,19 @@ import {
 	updateCatalogEntry,
 	updateItemType
 } from '#lib/server/einstellungen.ts';
+import { loadSender, saveSender } from '#lib/server/belege.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
 /** Nur die Bereichsverwaltung pflegt Arten, Merkmale und Kataloge. */
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const { area, who } = await areaFor(locals, params.slug, 'einrichten');
-	const s = await loadSettings(who.personId, area.id);
+	const [s, absender] = await Promise.all([
+		loadSettings(who.personId, area.id),
+		loadSender(who.personId, area.id)
+	]);
 	return {
+		absender,
 		types: s.types.map((t) => ({
 			id: t.id,
 			name: t.name,
@@ -48,6 +53,13 @@ const fehler = (bereich: string, errors: Record<string, string>) =>
 	fail(400, { bereich, fehler: Object.values(errors).join(' ') });
 
 export const actions: Actions = {
+	/** Absender im Kopf von Lieferschein und Zoll-Warenliste */
+	absender: async ({ request, locals, params, getClientAddress }) => {
+		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
+		const r = await saveSender(who, area.id, formText(await readForm(request), 'absender', 1000));
+		if (!r.ok) return fehler('belege', { absender: r.message });
+		return { bereich: 'belege', meldung: 'Gespeichert.' };
+	},
 	art_neu: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
 		const f = await readForm(request);

@@ -479,6 +479,27 @@ Neu: `src/lib/server/merklisten.ts`, Seiten und Aktionen unter `/bereich/[slug]/
 
 - Worker-Lauf selbst (nur das gleichwertige SQL); Oberfläche im Browser durch den Prüfer (E2E-Tests decken sie ab).
 
+## Nachprüfung Etappe 4c – Belege (15.12.2026)
+
+Neu: `src/lib/server/belege.ts`, `POST …/merklisten/[id]/beleg` (PDF), Vorschau auf der Merkliste, `einstellungen?/absender`, `drizzle/0021_belege.sql` (`area_document` mit RLS). Unabhängiger Prüfer mit Code (ohne diese Datei), laufender Instanz und Datenbankzugang.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| P4c-1 | Großer Beleg (Träger mit tausenden Teilen) blockierte die App für alle für Sekunden (PDF synchron in der Anfrage) | mittel | behoben: höchstens 1000 Positionen je Beleg (Hinweis vorab, sonst 400), Bezeichnung je Zelle auf 200 Zeichen; zusätzlich je Person 1 gleichzeitig und 30 in 10 Minuten, zusammen 2 |
+| P4c-2 | `art` nahm Schlüssel der Prototyp-Kette an (`constructor` …) | niedrig | behoben: nur eigene Schlüssel, Test ergänzt |
+| P4c-3 | Direkt gemerkte ausgesonderte Teile standen auf der Warenliste | Info | behoben: ausgesonderte Teile auf keinem Beleg |
+| P4c-4 | Zeichen außerhalb von Latin-1 werden zu „?“; große Summen brachen in der Spalte um; Grenzen nur im Speicher | Info | Spalte verbreitert; übrige hingenommen (Standardschrift des PDF; eine Instanz) |
+
+### Ohne Fund geprüft
+
+- Zugriff: fremde private Liste 404, Rollen „lesen“ und „transport“ 403, ohne Rolle 404, Slug-Tausch; Ladung nur aus dem eigenen Bereich; CSRF für alle Inhaltstypen; Injection ins PDF (PDF-Syntax, Steuer- und Richtungszeichen, Zeilen); Antwort-Header; Protokoll ohne freie Texte; RLS auf `area_document`; Absender (Längen, XSS); Vorschau ohne Texte.
+
+### Nicht geprüft
+
+- Grenze „zusammen 2 gleichzeitig“ mit drei Personen; Darstellung in PDF-Programmen; mehrere Instanzen.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
@@ -521,6 +542,7 @@ Neu: `src/lib/server/merklisten.ts`, Seiten und Aktionen unter `/bereich/[slug]/
 
 ## Offene Punkte
 
+- **Belege:** PDF entsteht synchron in der App (bis 1000 Positionen); bei Bedarf in den Worker verlegen.
 - **Mail:** App und Worker nutzen dieselbe App-Registrierung; zusätzlich in Exchange externe Empfänger für das Funktionspostfach sperren (Transportregel) oder dem Worker eine eigene Registrierung geben (P4a-7).
 - **Betrieb:** Der Reverse-Proxy setzt die Sicherheits-Header zusätzlich auch für statische Dateien (P10), `ADDRESS_HEADER`/`XFF_DEPTH` passend zum Proxy setzen.
 - **Abgleich mit Entra** (P11): Sperren wirken bisher erst nach höchstens 12 Stunden; ein Abgleich (z. B. nächtlich) kann das später verkürzen.

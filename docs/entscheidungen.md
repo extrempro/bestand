@@ -4,6 +4,9 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 15.12.2026 | Belege aus einer Merkliste statt aus Transport oder Projekt | beweglich, ohne Grenze von 50 Positionen, ohne vorherige Zuordnung Teil → Projekt; dieselbe Vorlage später für Lieferungen | 0.17.0 |
+| 15.12.2026 | Zoll-Warenliste ohne Träger und ohne Mengenartikel: Träger mit ihrer Ladung, Mengenartikel mit Hinweis ausgelassen | Wagen gehören nicht auf die Liste (Fachbereich); Mengenartikel haben weder Menge in der Liste noch Zollangaben | 0.17.0 |
+| 15.12.2026 | Beleg per POST, PDF nicht gespeichert | freie Texte (Empfänger, Zweck) nicht in Adressen, Logs oder Datenbank | 0.17.0 |
 | 15.12.2026 | Merklisten drucken über die Druckansicht des Browsers statt PDF | kein zusätzlicher Code auf dem Server; PDF-Belege kommen mit Etappe 4c | 0.16.0 |
 | 15.12.2026 | Merklisten je Bereich, teilen nur mit dem ganzen Bereich, Löschen nach 12 Monaten ohne Änderung | einfach, passt zu den Rollen; persönliche Sammlungen bleiben nicht unbegrenzt liegen | 0.16.0 |
 | 15.12.2026 | Mail über eine Ablage-Tabelle, die der Worker abarbeitet (wie Push), statt direkt aus der Anfrage | Wiederholung mit Wartezeit, kein Warten in der Oberfläche, ein Ort für Fristen und Protokoll | 0.15.0 |

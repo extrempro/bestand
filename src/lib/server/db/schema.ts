@@ -1114,3 +1114,19 @@ export const watchlistEntries = pgTable(
 		index('watchlist_entry_list_idx').on(t.watchlistId)
 	]
 );
+
+/**
+ * Angaben für Belege je Bereich (Etappe 4c): Absender im Kopf von Lieferschein
+ * und Zoll-Warenliste. Pflegt die Bereichsverwaltung; nichts davon steht im Repo.
+ */
+export const areaDocuments = pgTable(
+	'area_document',
+	{
+		areaId: uuid('area_id')
+			.primaryKey()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		sender: text('sender').notNull().default(''),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [check('area_document_sender_len', sql`char_length(${t.sender}) <= 400`)]
+);
