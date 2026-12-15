@@ -6,7 +6,11 @@
 	const slug = $derived(data.area.slug);
 	const erlaubt = (t: Task) =>
 		TASKS[t].action === 'lagern' ? data.may.lagern : data.may.bearbeiten;
-	const aufgaben = $derived((Object.keys(TASKS) as Task[]).filter(erlaubt));
+	const aufgaben = $derived(
+		(Object.keys(TASKS) as Task[]).filter(
+			(t) => erlaubt(t) && (!TASKS[t].feature || data.features[TASKS[t].feature])
+		)
+	);
 </script>
 
 <svelte:head><title>Scannen · {data.area.name} · Bestand</title></svelte:head>

@@ -2,6 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { loadPrincipal } from '#lib/server/auth/access.ts';
 import { deleteSessionCookie, SESSION_COOKIE, validateSession } from '#lib/server/auth/session.ts';
+import { featureForRoute } from '#lib/server/funktionen.ts';
 import { isAsset, isPublic } from '#lib/server/public-paths.ts';
 
 /** Beim Start ausstehende Migrationen einspielen (abschaltbar mit MIGRATE_ON_START=false). */
@@ -35,6 +36,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.person = null;
 	event.locals.session = null;
 	event.locals.principal = null;
+	event.locals.feature = featureForRoute(event.route.id);
 
 	const token = event.cookies.get(SESSION_COOKIE);
 	if (token) {

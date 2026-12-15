@@ -7,6 +7,7 @@ import { error } from '@sveltejs/kit';
 import type { AreaAction } from '../roles.ts';
 import { requireArea, requirePrincipal } from './auth/access.ts';
 import { visibleAreaBySlug, type AreaSummary } from './areas.ts';
+import { featuresOf } from '#lib/bereich.ts';
 import type { Who } from './lager.ts';
 
 export async function areaFor(
@@ -19,6 +20,8 @@ export async function areaFor(
 	const area = await visibleAreaBySlug(p.personId, slug);
 	if (!area) error(404, 'Nicht gefunden.');
 	requireArea(locals, area.id, action);
+	// Funktion des Profils (Spec Kap. 6.10): ohne sie gibt es die Seite nicht
+	if (locals.feature && !featuresOf(area.profiles)[locals.feature]) error(404, 'Nicht gefunden.');
 	return { area, who: { personId: p.personId, ip } };
 }
 

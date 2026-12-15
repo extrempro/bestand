@@ -67,7 +67,7 @@ describe.skipIf(!url)('Teile', () => {
 		dbm = await import('./db/index.ts');
 		const { db } = dbm;
 		await db.execute(
-			sql`insert into area (id, slug, name) values (${A}, 'bereich-a', 'Bereich A'), (${B}, 'bereich-b', 'Bereich B')`
+			sql`insert into area (id, slug, name, profiles) values (${A}, 'bereich-a', 'Bereich A', '{carrier}'), (${B}, 'bereich-b', 'Bereich B', '{carrier}')`
 		);
 		await db.execute(sql`
 			insert into person (id, email, display_name, auth_source) values
@@ -406,5 +406,32 @@ describe.skipIf(!url)('Teile', () => {
 		expect((await T.listItems(P.leser, A, { q: '%' })).total).toBe(0);
 		expect((await T.listItems(P.leser, A, { q: '-' })).total).toBe(0);
 		expect(await M.listStock(P.leser, A, '_')).toEqual([]);
+	});
+
+	it('Ohne Profil „Träger“: Ort nur Fach, Kennung eines Trägers wird nicht angenommen', async () => {
+		await dbm.db.execute(sql`update area set profiles = '{textile}' where id = ${A}`);
+		try {
+			const r = await T.createItem(
+				who(P.bearbeiten),
+				A,
+				TYP,
+				'',
+				input({ title: 'Ohne Träger', place: 'wg 1' })
+			);
+			expect(r).toMatchObject({
+				ok: false,
+				errors: { place: expect.stringContaining('kein Fach') }
+			});
+			const f = await T.createItem(
+				who(P.bearbeiten),
+				A,
+				TYP,
+				'',
+				input({ title: 'Im Fach', place: 'feld 1' })
+			);
+			expect(f.ok).toBe(true);
+		} finally {
+			await dbm.db.execute(sql`update area set profiles = '{carrier}' where id = ${A}`);
+		}
 	});
 });

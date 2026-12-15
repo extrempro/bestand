@@ -13,6 +13,32 @@ export const PROFILE_LABELS: Record<Profile, string> = {
 	care: 'Pflege'
 };
 
+/**
+ * Funktionen, die ein Profil einschaltet (Spec Kap. 6.10). Alles andere
+ * (Teile, Mengenartikel, Lager, Merklisten, Lieferschein, Änderungsscheine,
+ * Etiketten, Export, Scan „Status setzen“) hat jeder Bereich.
+ */
+export const FEATURES = ['carriers', 'transports', 'customs'] as const;
+export type Feature = (typeof FEATURES)[number];
+const PROFILE_FEATURES: Record<Profile, readonly Feature[]> = {
+	carrier: ['carriers', 'transports', 'customs'],
+	textile: [],
+	care: []
+};
+
+/** Eingeschaltete Funktionen aus den Profilen eines Bereichs. */
+export function featuresOf(profiles: readonly string[]): Record<Feature, boolean> {
+	const on = new Set<Feature>();
+	for (const p of profiles)
+		if (Object.hasOwn(PROFILE_FEATURES, p))
+			for (const f of PROFILE_FEATURES[p as Profile]) on.add(f);
+	return {
+		carriers: on.has('carriers'),
+		transports: on.has('transports'),
+		customs: on.has('customs')
+	};
+}
+
 export const SIZE_KINDS = ['none', 'clothing', 'head', 'shoe'] as const;
 export type SizeKind = (typeof SIZE_KINDS)[number];
 export const SIZE_KIND_LABELS: Record<SizeKind, string> = {

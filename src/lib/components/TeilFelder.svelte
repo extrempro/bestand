@@ -18,7 +18,8 @@
 		checks,
 		sizeKind,
 		werte = {},
-		fehler = {}
+		fehler = {},
+		mitTraegern = true
 	}: {
 		attrs: AttributeDef[];
 		tags: { id: string; label: string }[];
@@ -26,6 +27,8 @@
 		sizeKind: SizeKind;
 		werte?: Record<string, string | string[] | boolean>;
 		fehler?: Record<string, string>;
+		/** Profil „Träger“: Ort ist Träger oder Fach, sonst nur Fach */
+		mitTraegern?: boolean;
 	} = $props();
 
 	const w = (k: string) => (typeof werte[k] === 'string' ? (werte[k] as string) : '');
@@ -69,10 +72,14 @@
 {#if sizeKind !== 'none'}
 	{@render feld('groesse', 'Größe', { max: 10, hilfe: groesseHilfe[sizeKind] })}
 {/if}
-{@render feld('ort', 'Ort: Träger oder Fach', {
-	max: 40,
-	hilfe: 'Kennung des Trägers oder Fach für lose Teile, z. B. WG-0001 oder Feld 1'
-})}
+{#if mitTraegern}
+	{@render feld('ort', 'Ort: Träger oder Fach', {
+		max: 40,
+		hilfe: 'Kennung des Trägers oder Fach für lose Teile, z. B. WG-0001 oder Feld 1'
+	})}
+{:else}
+	{@render feld('ort', 'Ort: Fach', { max: 40, hilfe: 'Fach, z. B. Feld 1' })}
+{/if}
 
 <div class="zwei">
 	<div class="feld">

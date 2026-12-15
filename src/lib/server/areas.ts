@@ -10,12 +10,13 @@ export interface AreaSummary {
 	id: string;
 	slug: string;
 	name: string;
+	profiles: string[];
 }
 
 export function visibleAreas(personId: string): Promise<AreaSummary[]> {
 	return scoped(personId, (tx) =>
 		tx
-			.select({ id: areas.id, slug: areas.slug, name: areas.name })
+			.select({ id: areas.id, slug: areas.slug, name: areas.name, profiles: areas.profiles })
 			.from(areas)
 			.orderBy(asc(areas.name))
 	);
@@ -28,7 +29,7 @@ export async function visibleAreaBySlug(
 	if (!/^[a-z0-9-]{1,40}$/.test(slug)) return null;
 	const [row] = await scoped(personId, (tx) =>
 		tx
-			.select({ id: areas.id, slug: areas.slug, name: areas.name })
+			.select({ id: areas.id, slug: areas.slug, name: areas.name, profiles: areas.profiles })
 			.from(areas)
 			.where(eq(areas.slug, slug))
 	);

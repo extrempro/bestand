@@ -1,8 +1,8 @@
 -- Testdaten für die Browser-Tests (nur neutrale Beispiele).
 -- Sitzungen: Das Cookie enthält das Token rpad('e2e-<name>', 43, '0') (tests/helpers.ts).
-insert into area (id, slug, name) values
-	('00000000-0000-4000-8000-0000000000a1', 'bereich-a', 'Bereich A'),
-	('00000000-0000-4000-8000-0000000000a2', 'bereich-b', 'Bereich B');
+insert into area (id, slug, name, profiles) values
+	('00000000-0000-4000-8000-0000000000a1', 'bereich-a', 'Bereich A', '{carrier}'),
+	('00000000-0000-4000-8000-0000000000a2', 'bereich-b', 'Bereich B', '{carrier}');
 
 insert into person (id, entra_oid, email, display_name, auth_source, system_admin) values
 	('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000e1', 'ina@example.com', 'Ina Beispiel', 'entra', false),
@@ -123,3 +123,18 @@ insert into stock_item (id, area_id, item_type_id, code, search_key, title, unit
 insert into stock_level (area_id, stock_item_id, slot_id, qty)
 select '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-000000000221', id, 40
 from location where search_key = 'FELD9' and area_id = '00000000-0000-4000-8000-0000000000a1';
+
+-- Bereich C ohne Träger (Profil Textil) mit Ida (Bearbeiten): Profile schalten Funktionen
+insert into area (id, slug, name, profiles) values
+	('00000000-0000-4000-8000-0000000000a3', 'bereich-c', 'Bereich C', '{textile}');
+insert into area_role_mapping (group_id, area_id, role) values
+	('00000000-0000-4000-8000-0000000000f7', '00000000-0000-4000-8000-0000000000a3', 'bearbeiten');
+insert into person (id, entra_oid, email, display_name, auth_source) values
+	('00000000-0000-4000-8000-0000000000c7', '00000000-0000-4000-8000-0000000000e7', 'ida@example.com', 'Ida Beispiel', 'entra');
+insert into person_area_role (person_id, area_id, role, group_id) values
+	('00000000-0000-4000-8000-0000000000c7', '00000000-0000-4000-8000-0000000000a3', 'bearbeiten', '00000000-0000-4000-8000-0000000000f7');
+insert into session (id, person_id, auth_method, expires_at)
+select encode(sha256(convert_to(rpad('e2e-' || split_part(email, '@', 1), 43, '0'), 'UTF8')), 'hex'), id, 'entra', now() + interval '1 day'
+from person where email = 'ida@example.com';
+insert into item_type (area_id, name, size_kind, code_prefix, code_separator, code_digits) values
+	('00000000-0000-4000-8000-0000000000a3', 'Teil', 'none', 'TC', '-', 4);

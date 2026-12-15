@@ -1,4 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
+import { featuresOf } from '#lib/bereich.ts';
 import { SLOT_KINDS, validLookup, type SlotKind } from '#lib/lager.ts';
 import { areaFor, formInt, formText } from '#lib/server/bereich.ts';
 import { listPlaces } from '#lib/server/einstellungen.ts';
@@ -39,6 +40,7 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 export const actions: Actions = {
 	einlagern: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
+		if (!featuresOf(area.profiles).carriers) error(404, 'Nicht gefunden.');
 		if (!(await getSlot(who.personId, area.id, params.id))) error(404, 'Nicht gefunden.');
 		const form = await readForm(request);
 		const code = formText(form, 'traeger', 40).trim();
@@ -58,6 +60,7 @@ export const actions: Actions = {
 	},
 	auslagern: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'lagern', getClientAddress());
+		if (!featuresOf(area.profiles).carriers) error(404, 'Nicht gefunden.');
 		const form = await readForm(request);
 		const id = formText(form, 'id', 40);
 		const slot = await getSlot(who.personId, area.id, params.id);

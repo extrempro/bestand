@@ -55,6 +55,11 @@
 									{PROFILE_LABELS[p]}
 								</label>
 							{/each}
+							<p class="hilfe">
+								„Träger“ schaltet Träger, Auslastung, Transporte, Stapler-Aufträge, Zoll-Warenliste
+								und die Scan-Aufgaben mit Trägern ein. Teile, Lager, Merklisten, Lieferschein und
+								Änderungsscheine hat jeder Bereich. Abschalten blendet nur aus, die Daten bleiben.
+							</p>
 						</fieldset>
 						<label class="ankreuzen">
 							<input type="checkbox" name="aktiv" value="1" checked={a.active} /> aktiv

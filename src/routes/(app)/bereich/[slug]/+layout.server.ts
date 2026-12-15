@@ -1,3 +1,4 @@
+import { featuresOf } from '#lib/bereich.ts';
 import { rolesAllow, ROLE_LABELS } from '#lib/roles.ts';
 import { areaFor } from '#lib/server/bereich.ts';
 import type { LayoutServerLoad } from './$types';
@@ -8,6 +9,7 @@ export const load: LayoutServerLoad = async ({ params, locals }) => {
 	const roles = locals.principal!.roles.get(area.id);
 	return {
 		area,
+		features: featuresOf(area.profiles),
 		roles: [...(roles ?? [])].map((r) => ROLE_LABELS[r]),
 		may: {
 			einrichten: rolesAllow(roles, 'einrichten'),

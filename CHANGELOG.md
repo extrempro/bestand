@@ -4,6 +4,19 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.19.0] – 2026-12-15
+
+### Neu
+
+- Profile schalten Funktionen: Nur Bereiche mit dem Profil „Träger“ haben Träger, Auslastung, Transporte, Stapler-Aufträge, die Zoll-Warenliste und die Scan-Aufgaben mit Trägern. Teile, Mengenartikel, Lager, Merklisten, Lieferschein, Änderungsscheine, Etiketten, Export und „Status setzen“ hat jeder Bereich.
+- Bereiche ohne Träger: Ort eines Teils ist nur ein Fach.
+
+### Geändert
+
+- Vorhandene Bereiche ohne Profil bekommen beim Update das Profil „Träger“, damit nichts verschwindet.
+- Abschalten eines Profils blendet die Funktionen aus; die Daten bleiben und sind nach dem Wiedereinschalten wieder da.
+- Übersicht eines Bereichs mit Kachel „Teile“; veralteter Hinweis entfernt.
+
 ## [0.18.0] – 2026-12-15
 
 ### Neu

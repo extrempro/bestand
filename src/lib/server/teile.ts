@@ -8,7 +8,7 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { itemCode, type SizeKind } from '../bereich.ts';
+import { featuresOf, itemCode, type SizeKind } from '../bereich.ts';
 import { cleanLabel, searchKey, validLookup } from '../lager.ts';
 import {
 	checkAttributes,
@@ -31,6 +31,7 @@ import { audit } from './audit.ts';
 import { AttemptLimiter } from './rate-limit.ts';
 import { scoped, type ScopedTx } from './db/index.ts';
 import {
+	areas,
 	attributeDefs,
 	carriers,
 	catalogEntries,
@@ -172,7 +173,10 @@ function checkInput(
 	};
 }
 
-/** Ort auflösen: Träger (beliebig) oder Fach für lose Teile; leer = ohne Ort. */
+/**
+ * Ort auflösen: Träger (beliebig) oder Fach für lose Teile; leer = ohne Ort.
+ * Ohne Profil „Träger“ nur Fächer (Spec Kap. 6.10).
+ */
 async function resolvePlace(
 	tx: ScopedTx,
 	areaId: string,
@@ -180,14 +184,21 @@ async function resolvePlace(
 ): Promise<{ carrierId: string | null; slotId: string | null } | string> {
 	const v = raw.trim();
 	if (!v) return { carrierId: null, slotId: null };
-	if (!validLookup(v)) return 'Ort: bitte Kennung des Trägers oder Fach angeben.';
+	const [a] = await tx.select({ profiles: areas.profiles }).from(areas).where(eq(areas.id, areaId));
+	const mitTraegern = featuresOf(a?.profiles ?? []).carriers;
+	if (!validLookup(v))
+		return mitTraegern
+			? 'Ort: bitte Kennung des Trägers oder Fach angeben.'
+			: 'Ort: bitte Fach angeben.';
 	const key = searchKey(v);
-	const [c] = await tx
-		.select({ id: carriers.id })
-		.from(carriers)
-		.where(
-			and(eq(carriers.areaId, areaId), eq(carriers.searchKey, key), eq(carriers.active, true))
-		);
+	const [c] = mitTraegern
+		? await tx
+				.select({ id: carriers.id })
+				.from(carriers)
+				.where(
+					and(eq(carriers.areaId, areaId), eq(carriers.searchKey, key), eq(carriers.active, true))
+				)
+		: [];
 	const [s] = await tx
 		.select({ id: locations.id, kind: locations.slotKind, active: locations.active })
 		.from(locations)
@@ -202,7 +213,7 @@ async function resolvePlace(
 		}
 		return { carrierId: null, slotId: s.id };
 	}
-	return `„${v}“ ist weder Träger noch Fach.`;
+	return mitTraegern ? `„${v}“ ist weder Träger noch Fach.` : `„${v}“ ist kein Fach.`;
 }
 
 function isUniqueViolation(err: unknown): boolean {

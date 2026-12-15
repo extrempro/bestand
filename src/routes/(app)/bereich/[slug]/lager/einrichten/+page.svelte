@@ -242,13 +242,15 @@
 	</form>
 </details>
 
-<p class="hilfe">
-	Trägertypen und Träger legst du unter <a
-		href={resolve('/(app)/bereich/[slug]/traeger', { slug })}
-	>
-		Träger
-	</a> an.
-</p>
+{#if data.features.carriers}
+	<p class="hilfe">
+		Trägertypen und Träger legst du unter <a
+			href={resolve('/(app)/bereich/[slug]/traeger', { slug })}
+		>
+			Träger
+		</a> an.
+	</p>
+{/if}
 
 <style>
 	.drei {

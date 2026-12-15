@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { audit } from '#lib/server/audit.ts';
+import { featuresOf } from '#lib/bereich.ts';
 import { areaFor } from '#lib/server/bereich.ts';
 import {
 	belegPdf,
@@ -40,6 +41,8 @@ export const POST: RequestHandler = async ({ locals, params, request, getClientA
 		datum: text(f, 'datum', 10)
 	});
 	if (!p.ok) error(400, Object.values(p.errors).join(' '));
+	// Zoll-Warenliste nur mit dem Profil „Träger“ (Spec Kap. 6.10)
+	if (p.art === 'warenliste' && !featuresOf(area.profiles).customs) error(404, 'Nicht gefunden.');
 	if (running.has(who.personId)) error(429, 'Es wird schon ein Beleg erstellt. Bitte kurz warten.');
 	if (running.size >= MAX_RUNNING)
 		error(429, 'Gerade werden andere Belege erstellt. Bitte gleich noch einmal.');
