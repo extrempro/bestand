@@ -17,7 +17,7 @@ Stand: Version 0.6.0 · 14.12.2026 (Etappe 2a: Teile, Fotos, Mengenartikel; kein
 | Projekte und Termine aus dem Terminplan (ohne Personennamen: Leitung und Besetzung werden nicht übernommen) | Zuordnung, Reservierung | alle Rollen | solange das Projekt besteht |
 | Wer ein Projekt von Hand angelegt, geändert oder zusammengeführt hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
 | Transporte: wer angefragt, beantwortet, angenommen, zurückgezogen hat (Name und Zeit) | Rückfragen, Nachvollziehbarkeit | Bearbeiten, Transport, Bereichsverwaltung des Bereichs (nicht „Nur lesen“) | Personenbezug nach 2 Geschäftsjahren entfernen (offen, siehe unten) |
-| Push-Anmeldungen der Geräte (Adresse beim Push-Dienst, Schlüssel, Person, ggf. Sitzung, letzter Erfolg) | Push auf das Gerät | nur der Server; die Person sieht die Zahl ihrer Geräte | bis zum Abmelden bzw. Ausschalten; entfernt, wenn das Gerät Push abmeldet oder fünfmal scheitert |
+| Push-Anmeldungen der Geräte (Adresse beim Push-Dienst, Schlüssel, Person, ggf. Sitzung, letzter Erfolg) | Push auf das Gerät | nur der Server; die Person sieht die Zahl ihrer Geräte | bis zum Abmelden bzw. Ablauf der Sitzung oder Ausschalten; entfernt, wenn das Gerät Push abmeldet, fünfmal scheitert, die Person gesperrt ist oder seit 180 Tagen kein Push ankam |
 | Benachrichtigungen (Empfänger, kurzer Hinweis ohne Inhalte und Namen, gelesen ja/nein) | Hinweis auf Neuigkeiten | nur die Person selbst | gelesen 90 Tage, sonst 365 Tage (Worker, täglich) |
 | Wer welche Liste mit welchen Filtern exportiert hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
 

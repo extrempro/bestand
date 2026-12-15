@@ -140,8 +140,12 @@ sw.addEventListener('push', (event) => {
 		/* kein JSON: allgemeiner Hinweis */
 	}
 	const n = data.notification ?? {};
-	const body = typeof n.body === 'string' ? n.body.slice(0, 120) : 'Es gibt Neuigkeiten.';
-	const url = sameOrigin(n.navigate) ?? `${sw.location.origin}/benachrichtigungen`;
+	// nach Zeichen kürzen (keine halben Emoji)
+	const body =
+		typeof n.body === 'string' ? Array.from(n.body).slice(0, 120).join('') : 'Es gibt Neuigkeiten.';
+	const nav = sameOrigin(n.navigate);
+	// zu lange Links nicht kürzen (anderer Pfad), sondern auf die Übersicht
+	const url = nav && nav.length <= 2000 ? nav : `${sw.location.origin}/benachrichtigungen`;
 	event.waitUntil(
 		sw.registration.showNotification('Bestand', {
 			body,
@@ -161,10 +165,15 @@ sw.addEventListener('notificationclick', (event) => {
 		sw.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
 			const offen = list.find((c) => new URL(c.url).origin === sw.location.origin);
 			if (offen) {
-				await offen.focus();
-				return offen.navigate(url);
+				try {
+					await offen.focus();
+					// navigate geht nur bei Fenstern, die dieser Service Worker steuert
+					if (await offen.navigate(url)) return;
+				} catch {
+					/* weiter mit neuem Fenster */
+				}
 			}
-			return sw.clients.openWindow(url);
+			await sw.clients.openWindow(url);
 		})
 	);
 });

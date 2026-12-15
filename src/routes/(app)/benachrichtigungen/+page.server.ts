@@ -20,7 +20,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const p = requirePrincipal(locals);
 	return {
 		liste: await listNotifications(p.personId),
-		push: { publicKey: (await vapidKeys()).publicKey, geraete: (await devices(p.personId)).count }
+		push: {
+			// Fehlt der Schlüssel (z. B. falscher ENCRYPTION_KEY), nur Push nicht anbieten
+			publicKey: await vapidKeys()
+				.then((v) => v.publicKey)
+				.catch(() => null),
+			geraete: (await devices(p.personId)).count
+		}
 	};
 };
 
@@ -53,13 +59,18 @@ export const actions: Actions = {
 		// „nur bis zum Abmelden“: an die Sitzung binden (geteilte Geräte)
 		const sessionId = dauer === 'sitzung' ? (locals.session?.id ?? null) : null;
 		if (dauer === 'sitzung' && !sessionId) return fail(400, { fehler: 'Keine Sitzung.' });
-		const ok = await subscribe(w, sessionId, {
+		const r = await subscribe(w, sessionId, {
 			endpoint: formText(f, 'endpoint', 1001),
 			p256dh: formText(f, 'p256dh', 200),
 			auth: formText(f, 'auth', 100)
 		});
-		if (!ok)
+		if (r === 'ungueltig')
 			return fail(400, { fehler: 'Dieses Gerät bzw. dieser Push-Dienst wird nicht unterstützt.' });
+		if (r === 'fremd')
+			return fail(409, {
+				fehler:
+					'Push ließ sich auf diesem Gerät nicht einschalten. Bitte im Browser Push für diese Seite zurücksetzen.'
+			});
 		return {
 			meldung:
 				dauer === 'sitzung'
@@ -74,10 +85,9 @@ export const actions: Actions = {
 		const d = await devices(p.personId, formText(f, 'endpoint', 1001));
 		return { aktiv: d.thisDevice };
 	},
-	push_aus: async ({ request, locals }) => {
-		const p = requirePrincipal(locals);
+	push_aus: async ({ request, locals, getClientAddress }) => {
 		const f = await readForm(request);
-		await unsubscribe(p.personId, formText(f, 'endpoint', 1001));
+		await unsubscribe(who(locals, getClientAddress()), formText(f, 'endpoint', 1001));
 		return { meldung: 'Push ist auf diesem Gerät ausgeschaltet.' };
 	},
 	push_alle_aus: async ({ locals, getClientAddress }) => {

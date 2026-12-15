@@ -82,7 +82,7 @@
 				(await reg.pushManager.getSubscription()) ??
 				(await reg.pushManager.subscribe({
 					userVisibleOnly: true,
-					applicationServerKey: schluessel(data.push.publicKey)
+					applicationServerKey: schluessel(data.push.publicKey!)
 				}));
 			const j = neu.toJSON();
 			const ok = await senden('push_an', {
@@ -145,7 +145,9 @@
 		{#if pushMeldung}<p class="meldung ok">{pushMeldung}</p>{/if}
 	</div>
 	{#if pushFehler}<p class="meldung fehler" role="alert">{pushFehler}</p>{/if}
-	{#if !unterstuetzt}
+	{#if !data.push.publicKey}
+		<p>Push ist gerade nicht verfügbar. Hinweise erscheinen weiter hier in der App.</p>
+	{:else if !unterstuetzt}
 		<p>
 			Dieses Gerät bzw. dieser Browser unterstützt keine Push-Hinweise. Auf iPhone und iPad geht
 			Push nur, wenn Bestand als App installiert ist („Zum Home-Bildschirm“).

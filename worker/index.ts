@@ -80,7 +80,9 @@ const bilderTimer = setInterval(() => {
 }, 2000);
 
 // Push: ausstehende Benachrichtigungen senden (braucht ORIGIN für Links und VAPID)
-const origin = process.env.ORIGIN?.trim();
+// VAPID verlangt https (bzw. mailto); ohne https kein Push, statt Fehler beim Senden
+const rawOrigin = process.env.ORIGIN?.trim();
+const origin = rawOrigin?.startsWith('https://') ? rawOrigin : undefined;
 let pushLaufen = false;
 const pushTimer = origin
 	? setInterval(() => {
@@ -94,7 +96,7 @@ const pushTimer = origin
 				.finally(() => (pushLaufen = false));
 		}, 5000)
 	: undefined;
-if (!origin) console.log('Push: ORIGIN nicht gesetzt, kein Versand.');
+if (!origin) console.log('Push: ORIGIN fehlt oder ist nicht https, kein Versand.');
 console.log('Worker bereit.');
 
 async function stop() {

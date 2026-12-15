@@ -58,6 +58,17 @@ describe.skipIf(!url)('Push', () => {
 			'https://localhost/x',
 			'https://evil.notify.windows.com.example.com/x',
 			'https://a.b.push.apple.com/x',
+			'https://api.push.apple.com/x',
+			'https://xn--pple-43d.notify.windows.com/x',
+			'https://-.notify.windows.com/x',
+			// Varianten derselben Adresse (nur Normalform zählt)
+			'https://FCM.googleapis.com/fcm/send/abc',
+			'https://fcm.googleapis.com:443/fcm/send/abc',
+			'https://fcm.googleapis.com/fcm/../fcm/send/abc',
+			'https:fcm.googleapis.com/fcm/send/abc',
+			' https://fcm.googleapis.com/fcm/send/abc',
+			'https://fcm.googleapis.com/fcm/send/a\nbc',
+			'https://ｆｃｍ.googleapis.com/fcm/send/abc',
 			'not a url',
 			`https://fcm.googleapis.com/${'x'.repeat(1000)}`
 		])
@@ -87,16 +98,22 @@ describe.skipIf(!url)('Push', () => {
 	it('„bis zum Abmelden“ verschwindet mit der Sitzung; dasselbe Gerät geht an die neue Person über; höchstens 10', async () => {
 		expect(
 			await X.subscribe(who(P1), 'sitzung-1', sub('https://fcm.googleapis.com/fcm/send/geteilt'))
-		).toBe(true);
+		).toBe('ok');
 		expect(await X.devices(P1, 'https://fcm.googleapis.com/fcm/send/geteilt')).toEqual({
 			count: 1,
 			thisDevice: 'sitzung'
 		});
 		await dbm.db.execute(sql`delete from session where id = 'sitzung-1'`);
 		expect(await count(P1)).toBe(0);
-		// Gerät meldet sich für P1 dauerhaft an, dann für P2: gehört danach P2
-		await X.subscribe(who(P1), null, sub('https://fcm.googleapis.com/fcm/send/handy'));
-		await X.subscribe(who(P2), null, sub('https://fcm.googleapis.com/fcm/send/handy'));
+		// Gerät meldet sich für P1 dauerhaft an, dann am selben Gerät (gleiche Schlüssel) für P2
+		const handy = sub('https://fcm.googleapis.com/fcm/send/handy');
+		await X.subscribe(who(P1), null, handy);
+		// nur die Adresse zu kennen reicht nicht für eine Übernahme
+		expect(await X.subscribe(who(P2), null, sub('https://fcm.googleapis.com/fcm/send/handy'))).toBe(
+			'fremd'
+		);
+		expect(await count(P1)).toBe(1);
+		expect(await X.subscribe(who(P2), null, handy)).toBe('ok');
 		expect(await count(P1)).toBe(0);
 		expect(await X.devices(P2, 'https://fcm.googleapis.com/fcm/send/handy')).toEqual({
 			count: 1,
@@ -105,9 +122,9 @@ describe.skipIf(!url)('Push', () => {
 		for (let i = 0; i < 12; i++)
 			await X.subscribe(who(P1), null, sub(`https://fcm.googleapis.com/fcm/send/g${i}`));
 		expect(await count(P1)).toBe(X.MAX_DEVICES);
-		expect(await X.subscribe(who(P1), null, sub('https://example.com/x'))).toBe(false);
+		expect(await X.subscribe(who(P1), null, sub('https://example.com/x'))).toBe('ungueltig');
 		// Abmelden nur eigene Geräte
-		await X.unsubscribe(P1, 'https://fcm.googleapis.com/fcm/send/handy');
+		await X.unsubscribe(who(P1), 'https://fcm.googleapis.com/fcm/send/handy');
 		expect(await count(P2)).toBe(1);
 		expect(await X.unsubscribeAll(who(P1))).toBe(X.MAX_DEVICES);
 	});
@@ -179,5 +196,62 @@ describe.skipIf(!url)('Push', () => {
 		await expect(
 			dbm.scoped(P1, (tx) => tx.execute(sql`select * from push_subscription`))
 		).rejects.toThrow();
+	});
+
+	it('Nachprüfung 3b: abgelaufene Sitzung, gesperrte Person, eigene Fehler, gelöschtes Gerät im Stapel', async () => {
+		await dbm.db.execute(sql`delete from push_subscription`);
+		await N.markAllRead(P1);
+		await N.markAllRead(P2);
+		const gesendet: string[] = [];
+		const ok = async (s: { endpoint: string }) => {
+			gesendet.push(s.endpoint);
+		};
+		// „bis zum Abmelden“ endet mit Ablauf der Sitzung (ohne Abmelden)
+		await dbm.db.execute(sql`insert into session (id, person_id, auth_method, expires_at) values
+			('sitzung-2', ${P2}, 'entra', now() + interval '4 hours')`);
+		await X.subscribe(who(P2), 'sitzung-2', sub('https://fcm.googleapis.com/fcm/send/abgelaufen'));
+		await dbm.db.execute(
+			sql`update session set last_active_at = now() - interval '9 hours' where id = 'sitzung-2'`
+		);
+		await N.notify([P2], { areaId: null, kind: 'x', label: 'A', link: '/bereich/a1' });
+		expect(await X.sendPending(ORIGIN, ok)).toEqual({ sent: 0, removed: 0 });
+		expect(await count(P2)).toBe(0);
+		// gesperrte Person bekommt nichts; Aufräumen entfernt ihre Geräte
+		await X.subscribe(who(P2), null, sub('https://fcm.googleapis.com/fcm/send/gesperrt'));
+		await dbm.db.execute(sql`update person set status = 'disabled' where id = ${P2}`);
+		await N.notify([P2], { areaId: null, kind: 'x', label: 'B', link: '/bereich/a2' });
+		expect((await X.sendPending(ORIGIN, ok)).sent).toBe(0);
+		expect(await X.deleteStaleSubscriptions()).toBe(1);
+		await dbm.db.execute(sql`update person set status = 'active' where id = ${P2}`);
+		// eigener Fehler (ohne Antwort des Dienstes): Gerät bleibt, Hinweis bleibt ausstehend
+		await X.subscribe(who(P1), null, sub('https://fcm.googleapis.com/fcm/send/netz'));
+		await N.notify([P1], { areaId: null, kind: 'x', label: 'C', link: '/bereich/a3' });
+		const netz = async () => {
+			throw new Error('getaddrinfo ENOTFOUND');
+		};
+		expect(await X.sendPending(ORIGIN, netz)).toEqual({ sent: 0, removed: 0 });
+		const [f] = (await dbm.db.execute(sql`select failures from push_subscription`)) as unknown as {
+			failures: number;
+		}[];
+		expect(f.failures).toBe(0);
+		expect((await X.sendPending(ORIGIN, ok)).sent).toBe(1);
+		// gelöschtes Gerät wird im selben Stapel nicht weiter beschickt
+		await dbm.db.execute(sql`update push_subscription set failures = 4`);
+		for (const l of ['/bereich/a4', '/bereich/a5', '/bereich/a6'])
+			await N.notify([P1], { areaId: null, kind: 'x', label: 'D', link: l });
+		let versuche = 0;
+		const kaputt = async () => {
+			versuche++;
+			throw Object.assign(new Error('Server'), { statusCode: 500 });
+		};
+		expect(await X.sendPending(ORIGIN, kaputt)).toEqual({ sent: 0, removed: 1 });
+		expect(versuche).toBe(1);
+		expect(await count(P1)).toBe(0);
+		// lange ohne Erfolg: Aufräumen
+		await X.subscribe(who(P1), null, sub('https://fcm.googleapis.com/fcm/send/alt'));
+		await dbm.db.execute(
+			sql`update push_subscription set created_at = now() - interval '200 days'`
+		);
+		expect(await X.deleteStaleSubscriptions()).toBe(1);
 	});
 });

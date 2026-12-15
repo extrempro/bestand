@@ -1,6 +1,6 @@
 # Sicherheit – Nachweis OWASP ASVS 5.0 Level 2
 
-Stand: 14.12.2026 · Version 0.10.0 (Etappe 1a bis 1c, 2a bis 2c, PWA und 3a). Grundlage: OWASP ASVS 5.0.0, Level 2.
+Stand: 15.12.2026 · Version 0.11.0 (Etappe 1a bis 1c, 2a bis 2c, PWA, 3a und 3b). Grundlage: OWASP ASVS 5.0.0, Level 2.
 
 Schutzbedarf: **normal** (nur intern, keine Schreibrechte in anderen Systemen). Anforderungen: [`spec.md`](spec.md), Kapitel 12. Sicherheitskritische Pfade: [`.github/sicherheitskritisch.txt`](../.github/sicherheitskritisch.txt).
 
@@ -330,6 +330,38 @@ Neu: Transporte (`src/lib/server/transporte.ts`, `src/lib/transporte.ts`, `src/r
 
 - Mehrdeutige Uhrzeit bei der Umstellung im Oktober (gilt die erste); Aufräumen im Worker nur im Code; Notfallzugang.
 
+## Nachprüfung Etappe 3b – Web-Push (15.12.2026)
+
+Neu: `src/lib/server/push.ts` (Anmeldung, Prüfung der Adresse, VAPID, Versand), Aktionen auf `/benachrichtigungen`, Ereignisse `push` und `notificationclick` im Service Worker, Versand im Worker, `drizzle/0016_push.sql`; Abhängigkeit `web-push` 4.0.0 (MPL-2.0). Unabhängiger Prüfer nur mit Adresse, Testzugängen, Datenbankzugang und Code (ohne diese Datei), ohne echte Push-Dienste; Funde nachgestellt, behoben und als Tests in `push.db.test.ts` ergänzt.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| P3b-1 | „Nur bis zum Abmelden“ endete nicht beim Ablauf der Sitzung (nur beim Abmelden bzw. nächtlichen Aufräumen); auf geteilten Geräten Hinweise der vorigen Person | mittel | behoben: vor jedem Versand werden abgelaufene Sitzungen gelöscht (gleiche Regeln wie bei der Anmeldung), gebundene Anmeldungen fallen weg |
+| P3b-2 | Gesperrte Personen bekamen weiter Push | niedrig | behoben: nur aktive Personen; Aufräumen entfernt ihre Geräte |
+| P3b-3 | Fremde Geräte ließen sich mit der Adresse allein übernehmen | niedrig | behoben: Übernahme nur mit denselben Schlüsseln (dasselbe Browser-Abo); Übernahme steht im Protokoll |
+| P3b-4 | Adresse nicht normalisiert (Groß/Klein, Vollbreite, Port, `..`): Eindeutigkeit umgehbar, Doppelversand | niedrig | behoben: nur ASCII in Normalform |
+| P3b-5 | Eigene Fehler (Netz, Proxy, http-`ORIGIN`) zählten als Gerätefehler und löschten nach und nach alle Geräte | niedrig | behoben: nur Antworten des Dienstes zählen; sonst bleibt der Hinweis ausstehend; Worker sendet nur mit https-`ORIGIN` |
+| P3b-6 | Im selben Stapel wurde an schon gelöschte Geräte weitergesendet | Info | behoben |
+| P3b-7 | Hinweise gingen bei Fehler des Schlüssels still verloren | Info | behoben: Schlüssel vor dem Markieren laden |
+| P3b-8 | Platzhalter für Apple und Microsoft erlaubten beliebige Subdomains | Info | eingeengt: Apple nur `web.push.apple.com`, Microsoft eine Ebene ohne Punycode |
+| P3b-9 | Klick auf den Hinweis bei nicht gesteuertem Fenster ohne Wirkung; Kürzen mitten im Zeichen; Länge des Links | Info | behoben |
+| P3b-10 | Ausschalten nicht im Protokoll | Info | behoben |
+| P3b-11 | Geräte ohne Erfolg blieben unbegrenzt | Info | behoben: 180 Tage |
+| P3b-12 | Häufige Änderungen lösen häufige Pushes aus (je Seite ersetzt) | Info | hingenommen: je Seite ein Hinweis, Grenze beim Anfragen und Antworten |
+| P3b-13 | Falscher `ENCRYPTION_KEY` legte die ganze Seite lahm; Schlüssel je Prozess zwischengespeichert | Info | Seite zeigt dann nur „Push nicht verfügbar“; Zwischenspeicher bis Neustart (dokumentiert) |
+
+### Ohne Fund geprüft
+
+- CSRF; fremde Geräte auslesen bzw. abmelden; App-Rolle ohne Zugriff auf Anmeldungen und Einstellungen; SSRF über Schemata, Ports, IPs, `localhost`, Zugangsdaten, `@`/`#`/`\`, Kodierungen, fremden Punycode; `web-push` nutzt dieselbe URL-Auswertung, folgt keinen Weiterleitungen, Zeitgrenze 10 s.
+- Grenzen (10 Anmeldungen bzw. Testhinweise in 15 Minuten, höchstens 10 Geräte); Abmelden löscht gebundene Anmeldungen; VAPID-Wettlauf ergibt einen Schlüssel, privat verschlüsselt, nicht im Protokoll.
+- Inhalt ohne Namen, Titel fest, Links nur auf `ORIGIN`; Service Worker mit fremden, `javascript:`- und `data:`-Links, ungültigen Daten und sehr langen Texten.
+
+### Nicht geprüft
+
+- Echte Browser und Push-Dienste (Zustellung, deklaratives Web-Push in Safari, `tag`), Netz und Proxy des Workers, Rate-Limit über mehrere App-Instanzen.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
@@ -363,6 +395,7 @@ Neu: Transporte (`src/lib/server/transporte.ts`, `src/lib/transporte.ts`, `src/r
 - **Lager:** höchstens 2000 Fächer je Lagerblock, 200 Felder je Fläche, 1000 Träger je Serie; Fächer im Bereich eindeutig nach Suchschlüssel.
 - **Export:** CSV mit Formel-Schutz; höchstens 50 000 Zeilen; je Person 1 gleichzeitig und 30 in 10 Minuten, insgesamt 2 gleichzeitig, 2 Minuten; alle Rollen des Bereichs; jeder Export im Protokoll.
 - **Transporte:** je Person 30 Anfragen bzw. Antworten in 15 Minuten; höchstens 50 Zeilen; Zeitraum höchstens 31 Tage; Übergänge, Nummer, Verlauf und Zeilen in der Datenbank erzwungen.
+- **Web-Push:** nur bekannte Dienste in Normalform; 10 Anmeldungen bzw. Testhinweise je Person in 15 Minuten; höchstens 10 Geräte; Übernahme nur mit demselben Abo; „nur bis zum Abmelden“ an die Sitzung gebunden; Geräte ohne Erfolg 180 Tage.
 - **Benachrichtigungen:** schreibt nur der Server; je Person und Seite ein ungelesener Hinweis; gelesen 90 Tage, sonst 365 Tage.
 - **Notfall-Export:** nur der Worker schreibt (Besitzer-Rolle, alle Bereiche), Host-Verzeichnis getrennt von Sicherung, Dateien 0640, 14 Tage, keine Namen von Personen.
 - **Terminplan:** Adresse und Zugang nur in der Konfiguration des Workers; nur https, keine Weiterleitungen, höchstens 10 MB und 30 s; höchstens 5000 Projekte und 50 000 Termine; Plausibilität nach Projekten und Terminen; keine Personennamen.
