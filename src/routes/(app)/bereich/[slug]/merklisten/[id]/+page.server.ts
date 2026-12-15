@@ -2,7 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import { areaFor, formText } from '#lib/server/bereich.ts';
 import { readForm } from '#lib/server/form.ts';
-import { positions } from '#lib/server/belege.ts';
+import { MAX_POSITIONS, positions } from '#lib/server/belege.ts';
 import { deleteList, getList, ownerName, removeEntry, updateList } from '#lib/server/merklisten.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -19,7 +19,12 @@ export const load: PageServerLoad = async ({ locals, params, parent }) => {
 		liste: { ...rest, updatedAt: updatedAt.toISOString() },
 		owner: l.mine ? null : await ownerName(ownerId),
 		zoll: zoll
-			? { positionen: zoll.positions.length, fehlend: zoll.missing, mengen: zoll.skippedStock }
+			? {
+					positionen: zoll.positions.length,
+					fehlend: zoll.missing,
+					mengen: zoll.skippedStock,
+					max: MAX_POSITIONS
+				}
 			: null,
 		heute: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' })
 	};

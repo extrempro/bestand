@@ -1,7 +1,13 @@
 import { error } from '@sveltejs/kit';
 import { audit } from '#lib/server/audit.ts';
 import { areaFor } from '#lib/server/bereich.ts';
-import { belegPdf, loadSender, parseBelegForm, positions } from '#lib/server/belege.ts';
+import {
+	belegPdf,
+	loadSender,
+	MAX_POSITIONS,
+	parseBelegForm,
+	positions
+} from '#lib/server/belege.ts';
 import { readForm } from '#lib/server/form.ts';
 import { getList } from '#lib/server/merklisten.ts';
 import { AttemptLimiter } from '#lib/server/rate-limit.ts';
@@ -44,6 +50,11 @@ export const POST: RequestHandler = async ({ locals, params, request, getClientA
 			positions(who.personId, area.id, list, p.art),
 			loadSender(who.personId, area.id)
 		]);
+		if (pos.positions.length > MAX_POSITIONS)
+			error(
+				400,
+				`Zu viele Positionen (${pos.positions.length}). Höchstens ${MAX_POSITIONS} je Beleg – bitte die Liste aufteilen.`
+			);
 		const pdf = await belegPdf(
 			{
 				art: p.art,

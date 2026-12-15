@@ -30,6 +30,10 @@ describe('Belege: Eingaben', () => {
 		expect(
 			parseBelegForm({ art: 'pdf', empfaenger: '', zweck: '', datum: '2030-02-28' })
 		).toMatchObject({ ok: false });
+		for (const art of ['constructor', '__proto__', 'toString', 'hasOwnProperty'])
+			expect(parseBelegForm({ art, empfaenger: '', zweck: '', datum: '2030-02-28' })).toMatchObject(
+				{ ok: false }
+			);
 		expect(
 			parseBelegForm({
 				art: 'lieferschein',
@@ -135,6 +139,16 @@ describe.skipIf(!url)('Belege', () => {
 			writeFileSync(`${process.env.BELEG_MUSTER}/lieferschein.pdf`, pdf1);
 			writeFileSync(`${process.env.BELEG_MUSTER}/warenliste.pdf`, pdf2);
 		}
+		// direkt gemerktes ausgesondertes Teil steht auf keinem Beleg
+		const [{ id: item4 }] = (await dbm.db.execute(
+			sql`select id from item where code = 'TL-0004'`
+		)) as unknown as { id: string }[];
+		await L.addEntry(who(P.bearb), A, { listId: r.listId, kind: 'teil', targetId: item4 });
+		const list2 = (await L.getList(P.bearb, A, r.listId))!;
+		for (const art of ['lieferschein', 'warenliste'] as const)
+			expect(
+				(await B.positions(P.bearb, A, list2, art)).positions.map((p) => p.code)
+			).not.toContain('TL-0004');
 		// viele Positionen: mehrere Seiten ohne Fehler
 		const viele = Array.from({ length: 120 }, (_, i) => ({
 			...wl.positions[i % 3],

@@ -20,6 +20,8 @@ export const BELEG_ARTEN: Record<BelegArt, string> = {
 	lieferschein: 'Lieferschein',
 	warenliste: 'Zoll-Warenliste'
 };
+/** Höchstzahl an Positionen je Beleg (Laufzeit der PDF-Erzeugung in der Anfrage) */
+export const MAX_POSITIONS = 1000;
 export const SENDER_MAX_LINES = 6;
 export const SENDER_MAX_LINE = 60;
 
@@ -126,7 +128,9 @@ export async function positions(
 			? await tx
 					.select(sel)
 					.from(items)
-					.where(and(eq(items.areaId, areaId), inArray(items.id, itemIds)))
+					.where(
+						and(eq(items.areaId, areaId), inArray(items.id, itemIds), ne(items.status, 'retired'))
+					)
 			: [];
 		const loaded = carrierIds.length
 			? await tx
@@ -145,7 +149,8 @@ export async function positions(
 	const byId = new Map([...rows.direct, ...rows.loaded].map((r) => [r.id, r]));
 	const toPos = (r: (typeof rows.direct)[number]): Position => ({
 		code: r.code,
-		title: r.size ? `${r.title}, Größe ${r.size}` : r.title,
+		// Bezeichnung für die Zelle begrenzen (Laufzeit, Lesbarkeit)
+		title: (r.size ? `${r.title}, Größe ${r.size}` : r.title).slice(0, 200),
 		qty: 1,
 		unit: 'Stück',
 		valueCents: r.valueCents,
@@ -248,10 +253,10 @@ export function belegPdf(kopf: BelegKopf, pos: Position[]): Promise<Buffer> {
 			? [
 					{ t: 'Nr.', w: 28, r: true },
 					{ t: 'Kennung', w: 72 },
-					{ t: 'Bezeichnung', w: 175 },
+					{ t: 'Bezeichnung', w: 155 },
 					{ t: 'Stück', w: 40, r: true },
 					{ t: 'Gewicht kg', w: 60, r: true },
-					{ t: 'Wert EUR', w: 75, r: true },
+					{ t: 'Wert EUR', w: 95, r: true },
 					{ t: 'Ursprung', w: 61 }
 				]
 			: [
@@ -426,7 +431,8 @@ export function parseBelegForm(f: {
 	datum: string;
 }) {
 	const errors: Record<string, string> = {};
-	const art = (f.art in BELEG_ARTEN ? f.art : null) as BelegArt | null;
+	// nur eigene Schlüssel (nicht „constructor“, „__proto__“ …)
+	const art = (Object.hasOwn(BELEG_ARTEN, f.art) ? f.art : null) as BelegArt | null;
 	if (!art) errors.art = 'Bitte die Art wählen.';
 	const recipient = cleanLines(f.empfaenger, 6, 80);
 	if (recipient === null) errors.empfaenger = 'Höchstens 6 Zeilen zu je 80 Zeichen.';

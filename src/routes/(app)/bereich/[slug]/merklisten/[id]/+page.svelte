@@ -117,7 +117,10 @@
 				Warenliste: {data.zoll.positionen}
 				{data.zoll.positionen === 1 ? 'Position' : 'Positionen'} (Träger mit ihrer Ladung){#if data.zoll.fehlend},
 					davon {data.zoll.fehlend} ohne Wert, Gewicht oder Ursprungsland (im Beleg „fehlt“){/if}.{#if data.zoll.mengen}
-					Mengenartikel ({data.zoll.mengen}) stehen nicht auf der Warenliste.{/if}
+					Mengenartikel ({data.zoll.mengen}) stehen nicht auf der Warenliste.{/if}{#if data.zoll.positionen > data.zoll.max}
+					<strong>
+						Zu viele Positionen: höchstens {data.zoll.max} je Beleg, bitte die Liste aufteilen.
+					</strong>{/if}
 			</p>
 			<div class="feld">
 				<label for="empfaenger">Empfänger (optional)</label>
