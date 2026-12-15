@@ -398,6 +398,10 @@ Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Ver
 
 Übernahme von Dependabot #5: `actions/setup-node` 7.1.0 → 7.2.0, `github/codeql-action` 4.39.3 → 4.39.5, `actions/attest` 4.2.1 → 4.2.2. Weiter auf Commit gepinnt; die Commits wurden mit den Tags der offiziellen Repos abgeglichen (`git ls-remote`), Abklingzeit von 7 Tagen über Dependabot. Keine Änderung an Rechten oder Abläufen der Workflows.
 
+## Liste der sicherheitskritischen Pfade ergänzt (15.12.2026)
+
+Auf Auftrag aufgenommen: `src/lib/server/aenderungen.ts` (Änderungsscheine mit Fotos und Markierungen) und `src/lib/server/belege.ts` (Belege als PDF). Beide waren schon in den Nachprüfungen der Etappen 4c und 4d enthalten; künftige Änderungen daran brauchen ebenfalls eine Nachprüfung. Keine Änderung am Code.
+
 ## Nachprüfung Löschfrist im Verlauf (0.14.0, 15.12.2026)
 
 Neu: `src/lib/server/loeschfrist.ts`, Aufräumen im Worker (`worker/aufgaben.ts`, `worker/index.ts`), `GESCHAEFTSJAHR_BEGINN` in `docker-compose.yml`, Teilindizes (`drizzle/0018_verlauf_frist_index.sql`). Unabhängiger Prüfer nur mit Code (ohne diese Datei) und Testdatenbank; Stichtag mit eigener Vergleichsrechnung geprüft, Rechte mit einer Besitzer-Rolle wie im Betrieb (ohne Superuser).
