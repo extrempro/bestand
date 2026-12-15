@@ -381,7 +381,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 
 | Daten | Zweck | Frist (Standard) |
 |---|---|---|
-| Wer hat was gebucht, gepackt, beantwortet | Nachvollziehbarkeit | Personenbezug im Verlauf nach 2 Geschäftsjahren entfernen |
+| Wer hat was gebucht, gepackt, beantwortet | Nachvollziehbarkeit | Personenbezug im Verlauf nach 2 Geschäftsjahren entfernen – **umgesetzt (0.14.0):** wenn nach dem Geschäftsjahr des Eintrags zwei weitere volle Geschäftsjahre vorbei sind; Beginn per `GESCHAEFTSJAHR_BEGINN`; abgeschlossene Transporte, offene behalten die anfragende Person |
 | Unterschrift der Übergabe (Name + Bild) | Nachweis gegenüber Externen | mit Abschluss der Lieferung + 1 Jahr |
 | Adressbuch extern (Ansprechperson, Mail) | Versand | bis Widerruf bzw. 2 Jahre ohne Nutzung |
 | Fotos | Teile erkennen, Schäden, Pflege | mit dem Teil; Hinweis „nur das Teil fotografieren“ |

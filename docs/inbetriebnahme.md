@@ -54,6 +54,12 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 - Inhalt: je Tag ein Ordner `JJJJ-MM-TT` mit `<kurzname>.csv` und `<kurzname>.pdf` je Bereich und zuletzt der Marke `.fertig` (fehlt sie, ist der Lauf nicht vollständig); gelöscht wird nach 14 Tagen. Der Worker schreibt täglich um 02:47 Uhr und beim Start, wenn der Ordner des Tages fehlt; das Protokoll des Workers zeigt „Notfall-Export: …“.
 - Im Notfall: PDF ausdrucken oder CSV in Excel öffnen (Daten › Aus Text/CSV, falls Umlaute falsch erscheinen).
 
+## Löschfrist im Verlauf
+
+- In `.env` `GESCHAEFTSJAHR_BEGINN` auf den Beginn des Geschäftsjahres setzen (MM-TT, z. B. `01-01`; der 29.02. ist nicht erlaubt). Ein falscher Wert lässt den Worker beim Start abbrechen.
+- Der Worker entfernt beim täglichen Aufräumen (03:17 Uhr) die Namen aus dem Verlauf, wenn nach dem Geschäftsjahr des Eintrags zwei volle Geschäftsjahre vorbei sind; die Zahl steht im Log unter `history`.
+- Sicherungen enthalten die Namen weiter, bis sie nach ihrer eigenen Frist gelöscht werden.
+
 ## Web-Push
 
 - Der Worker braucht ausgehend https (443) zu den Push-Diensten: `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `web.push.apple.com`, `*.notify.windows.com`. Sonst bleibt es bei Hinweisen in der App.

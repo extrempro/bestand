@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: Version 0.6.0 · 14.12.2026 (Etappe 2a: Teile, Fotos, Mengenartikel; keine neuen Daten über Personen außer dem Verlauf, wer gebucht hat). Grundlage: [`spec.md`](spec.md), Kapitel 11.
+Stand: Version 0.14.0 · 15.12.2026 (Löschfrist im Verlauf umgesetzt). Grundlage: [`spec.md`](spec.md), Kapitel 11.
 
 ## Verarbeitung
 
@@ -13,10 +13,10 @@ Stand: Version 0.6.0 · 14.12.2026 (Etappe 2a: Teile, Fotos, Mengenartikel; kein
 | Unterschrift bei der Übergabe an Externe (Name + Bild) | Nachweis | Bearbeiten, Bereichsverwaltung | Abschluss der Lieferung + 1 Jahr |
 | Adressbuch externer Empfänger (Ansprechperson, Funktionsadresse) | Versand | Bearbeiten, Bereichsverwaltung | bis Widerruf bzw. 2 Jahre ohne Nutzung |
 | Fotos von Teilen (neu kodiert, ohne Metadaten wie EXIF und GPS; Hinweis „nur das Teil fotografieren“) | Erkennen, Schäden, Pflege | Rollen des Bereichs | mit dem Teil; entfernte Fotos löscht der Worker nach einem Tag |
-| Verlauf der Teile und Mengenartikel (wer hat erfasst, umgelagert, gebucht; Name und Zeit) | Nachvollziehbarkeit | alle Rollen des Bereichs | Personenbezug nach 2 Geschäftsjahren entfernen (offen, siehe unten) |
+| Verlauf der Teile und Mengenartikel (wer hat erfasst, umgelagert, gebucht; Name und Zeit) | Nachvollziehbarkeit | alle Rollen des Bereichs | Personenbezug nach 2 Geschäftsjahren entfernen (Worker, täglich; siehe unten) |
 | Projekte und Termine aus dem Terminplan (ohne Personennamen: Leitung und Besetzung werden nicht übernommen) | Zuordnung, Reservierung | alle Rollen | solange das Projekt besteht |
 | Wer ein Projekt von Hand angelegt, geändert oder zusammengeführt hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
-| Transporte: wer angefragt, beantwortet, angenommen, zurückgezogen hat (Name und Zeit) | Rückfragen, Nachvollziehbarkeit | Bearbeiten, Transport, Bereichsverwaltung des Bereichs (nicht „Nur lesen“) | Personenbezug nach 2 Geschäftsjahren entfernen (offen, siehe unten) |
+| Transporte: wer angefragt, beantwortet, angenommen, zurückgezogen hat (Name und Zeit) | Rückfragen, Nachvollziehbarkeit | Bearbeiten, Transport, Bereichsverwaltung des Bereichs (nicht „Nur lesen“) | Personenbezug nach 2 Geschäftsjahren entfernen (Worker, täglich; siehe unten) |
 | Push-Anmeldungen der Geräte (Adresse beim Push-Dienst, Schlüssel, Person, ggf. Sitzung, letzter Erfolg) | Push auf das Gerät | nur der Server; die Person sieht die Zahl ihrer Geräte | bis zum Abmelden bzw. Ablauf der Sitzung oder Ausschalten; entfernt, wenn das Gerät Push abmeldet, fünfmal scheitert, die Person gesperrt ist oder seit 180 Tagen kein Push ankam |
 | Benachrichtigungen (Empfänger, kurzer Hinweis ohne Inhalte und Namen, gelesen ja/nein) | Hinweis auf Neuigkeiten | nur die Person selbst | gelesen 90 Tage, sonst 365 Tage (Worker, täglich) |
 | Wer welche Liste mit welchen Filtern exportiert hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
@@ -33,9 +33,15 @@ Stand: Version 0.6.0 · 14.12.2026 (Etappe 2a: Teile, Fotos, Mengenartikel; kein
 - Kamera beim Scannen: Bilder werden nur im Browser ausgewertet, nicht gespeichert und nicht gesendet; an den Server geht nur der erkannte Code. Die Kamera läuft nur, solange die Scan-Seite im Kameramodus offen ist.
 - Scans (Beladen, Status setzen, Ein- und Auslagern) stehen wie andere Buchungen mit Name und Zeit im Verlauf.
 
+## Löschfrist im Verlauf (seit 0.14.0)
+
+- Der Worker entfernt täglich den Namen aus dem Verlauf, wenn nach dem Geschäftsjahr des Eintrags zwei weitere volle Geschäftsjahre vorbei sind (also nach zwei bis drei Jahren). Der Eintrag selbst bleibt, angezeigt wird „–“.
+- Betrifft: Bewegungen der Träger, Verlauf der Teile und Mengenartikel, abgeschlossene Transporte (erledigt, zurückgezogen) mit anfragender Person und Verlauf. Offene Transporte behalten die anfragende Person.
+- Der Beginn des Geschäftsjahres kommt aus `GESCHAEFTSJAHR_BEGINN` (MM-TT, Standard 01-01).
+- Nicht erfasst: freie Texte (Bemerkungen, Notizen). Wer dort Namen einträgt, sollte das vermeiden; eine Prüfung freier Texte gibt es nicht.
+
 ## Offen
 
-- Personenbezug im Verlauf der Träger, Teile und Transporte nach 2 Geschäftsjahren entfernen: Aufräumauftrag im Worker fehlt noch (vor dem Produktivbetrieb umsetzen).
 
 - Abstimmung mit der Mitbestimmung (Buchungsverlauf, Unterschrift, ggf. Anmeldung an geteilten Geräten).
 - Löschkonzept für die fachlichen Daten (Buchungsverlauf, Unterschriften, Adressbuch) mit den jeweiligen Etappen umsetzen; Sitzungen und Protokoll räumt der Worker seit Etappe 1a auf.
