@@ -4,6 +4,10 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 15.12.2026 | Push je Gerät mit Wahl „nur bis zum Abmelden“ (Standard, an die Sitzung gebunden) oder „bleibt eingeschaltet“ | geteilte Handscanner: keine Hinweise der vorigen Person; eigenes Diensthandy ohne tägliches Neueinschalten | 0.11.0 |
+| 15.12.2026 | Push nur an bekannte Push-Dienste (Google, Mozilla, Apple, Microsoft) über https, ohne Weiterleitung | sonst könnte der Server beliebige Adressen aufrufen (SSRF) | 0.11.0 |
+| 15.12.2026 | Versand im Worker aus der Tabelle der Benachrichtigungen (Spalte „Push ausstehend“) statt eigener Warteschlange | ein Weg für App und Push; Auffrischen sendet neu, kein Fluten | 0.11.0 |
+| 15.12.2026 | VAPID-Schlüssel erzeugt die App selbst, privat mit `ENCRYPTION_KEY` verschlüsselt in `app_setting` | kein weiteres Geheimnis im Betrieb; ein Wechsel von `ENCRYPTION_KEY` erfordert neues Einschalten von Push | 0.11.0 |
 | 14.12.2026 | Transport-Termine nicht in der Vergangenheit; je Person und Seite ein ungelesener Hinweis; 30 Anfragen bzw. Antworten je Person in 15 Minuten | Eingabefehler vermeiden; kein Fluten anderer Personen | 0.10.0 |
 | 14.12.2026 | Transportziel aus dem Katalog „Orte außerhalb“ oder „ins Lager“; „von“ aus dem aktuellen Ort, bei der Anfrage als Text festgehalten | auswertbar, keine Tippvarianten; Herkunft bleibt nachvollziehbar, auch wenn sich der Ort ändert | 0.10.0 |
 | 14.12.2026 | Antworten nur Rolle „Transport“, anfragen Bearbeiten und Bereichsverwaltung, annehmen nur die anfragende Person, zurückziehen sie oder die Bereichsverwaltung; Übergänge zusätzlich per Trigger | Rollentabelle der Spec; Regeln gelten auch bei Fehlern im Code | 0.10.0 |

@@ -5,6 +5,7 @@
 import { lt, sql } from 'drizzle-orm';
 import { deleteExpiredSessions } from '../src/lib/server/auth/session.ts';
 import { deleteOldNotifications } from '../src/lib/server/benachrichtigungen.ts';
+import { deleteStaleSubscriptions } from '../src/lib/server/push.ts';
 import { db } from '../src/lib/server/db/index.ts';
 import { auditLog } from '../src/lib/server/db/schema.ts';
 import { removeOrphans } from './bilder.ts';
@@ -17,6 +18,7 @@ export async function aufraeumen(): Promise<{
 	audit: number;
 	files: number;
 	notifications: number;
+	push: number;
 }> {
 	const sessionCount = await deleteExpiredSessions();
 	const removed = await db
@@ -25,10 +27,12 @@ export async function aufraeumen(): Promise<{
 		.returning({ id: auditLog.id });
 	const fileCount = await removeOrphans();
 	const notificationCount = await deleteOldNotifications();
+	const pushCount = await deleteStaleSubscriptions();
 	return {
 		sessions: sessionCount,
 		audit: removed.length,
 		files: fileCount,
-		notifications: notificationCount
+		notifications: notificationCount,
+		push: pushCount
 	};
 }

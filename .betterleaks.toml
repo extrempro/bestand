@@ -23,3 +23,10 @@ regexes = [
   '''^ci-app-nur-zum-testen$''',
   '''^falsch$''',
 ]
+
+[[allowlists]]
+description = "Test-Adresse mit Zugangsdaten, die die Prüfung der Push-Adresse ablehnen muss (push.db.test.ts)"
+regexTarget = "match"
+regexes = [
+  '''^https://user:pw@fcm\.googleapis\.com/x'?$''',
+]

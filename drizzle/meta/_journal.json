@@ -113,6 +113,13 @@
       "when": 1797282929342,
       "tag": "0015_benachrichtigungen_einmal",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797317120616,
+      "tag": "0016_push",
+      "breakpoints": true
     }
   ]
 }

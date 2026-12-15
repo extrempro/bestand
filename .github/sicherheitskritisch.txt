@@ -3,7 +3,7 @@
 # (Abschnitt „Nachprüfung …“ mit unabhängigem Prüfer und Angriffstests).
 # Glob-Muster, ein Muster pro Zeile; * passt auch über / hinweg.
 # Keine eckigen Klammern (z. B. [slug]) verwenden: Sie wirken als Zeichenklasse.
-# Stand: Etappe 3a. Geplante Pfade späterer Etappen sind schon eingetragen.
+# Stand: Etappe 3b. Geplante Pfade späterer Etappen sind schon eingetragen.
 
 # Anmeldung, Sitzungen, Rechte, Verwaltung
 src/hooks.server.ts
@@ -50,6 +50,7 @@ src/lib/server/export/*
 src/lib/csv.ts
 src/lib/server/transporte.ts
 src/lib/server/benachrichtigungen.ts
+src/lib/server/push.ts
 src/lib/transporte.ts
 src/routes/(app)/benachrichtigungen/*
 src/routes/(app)/dateien/*

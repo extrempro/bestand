@@ -83,7 +83,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Ohne Rolle in einem Bereich (und ohne System-Admin) keine Anmeldung.
 - **Muss** Wird eine Zuordnung Gruppe → Rolle entfernt, endet die Rolle sofort; neue Zuordnungen gelten ab der nächsten Anmeldung.
 
-#### Rechte-Tabelle der Routen (Stand Etappe 3a)
+#### Rechte-Tabelle der Routen (Stand Etappe 3b)
 
 | Route | Ohne Anmeldung | Rolle im Bereich | System-Admin | Sonst |
 |---|---|---|---|---|
@@ -103,7 +103,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `…/transporte/neu` (Seite und `?/anlegen`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/transporte/[id]?/antworten` | → Anmeldung | Transport | nur mit Rolle | 403 (fremder Bereich bzw. fremder Transport 404) |
 | `…/transporte/[id]?/annehmen`, `?/zurueckziehen` | → Anmeldung | anfragende Person (zurückziehen auch Bereichsverwaltung) | nur mit Rolle | 400 (fremder Bereich 404) |
-| `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`) | → Anmeldung | jede angemeldete Person, nur eigene | ja | fremde ID 404 |
+| `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`, `?/push_an`, `?/push_status`, `?/push_aus`, `?/push_alle_aus`, `?/push_test`) | → Anmeldung | jede angemeldete Person, nur eigene Hinweise und Geräte | ja | fremde ID 404; fremdes Gerät ohne Wirkung; unbekannter Push-Dienst 400; 10 Anmeldungen bzw. Testhinweise in 15 Minuten |
 | `/dateien/[id]/[groesse]` (Fotos) | → Anmeldung | jede Rolle im Bereich des Teils | nur mit Rolle | 404 |
 | `/projekte`, `/projekte/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle in irgendeinem Bereich | nur mit Rolle | 403 (unbekanntes Projekt 404) |
 | `/projekte?/anlegen`, `/projekte/[id]?/aendern`, `?/zusammenfuehren` (nur Projekte von Hand) | → Anmeldung | Bereichsverwaltung in irgendeinem Bereich | nur mit Rolle | 403 (geliefertes Projekt: 400) |
@@ -300,7 +300,13 @@ Profil **Pflege** im Einzelnen:
 
 Benachrichtigungen enthalten keine fachlichen Inhalte und keine Namen anderer, nur „Es gibt Neuigkeiten zu T-0032“ mit Link.
 
-- **Umgesetzt (0.10.0):** Benachrichtigungen in der App für Transporte: neue Anfrage an alle mit Rolle „Transport“ im Bereich; Antwort an die anfragende Person; angenommener Vorschlag und Zurückziehen an „Transport“. Die auslösende Person selbst bekommt nichts. Je Person und Seite gibt es höchstens einen ungelesenen Hinweis; ein neuer frischt ihn auf. Glocke mit Zahl ungelesener im Kopf, Seite „Benachrichtigungen“: Öffnen markiert als gelesen und führt zur Seite; „Alle als gelesen markieren“. Gelesene werden nach 90 Tagen gelöscht, alle nach 365 Tagen. Push folgt mit Etappe 3b.
+- **Umgesetzt (0.10.0):** Benachrichtigungen in der App für Transporte: neue Anfrage an alle mit Rolle „Transport“ im Bereich; Antwort an die anfragende Person; angenommener Vorschlag und Zurückziehen an „Transport“. Die auslösende Person selbst bekommt nichts. Je Person und Seite gibt es höchstens einen ungelesenen Hinweis; ein neuer frischt ihn auf. Glocke mit Zahl ungelesener im Kopf, Seite „Benachrichtigungen“: Öffnen markiert als gelesen und führt zur Seite; „Alle als gelesen markieren“. Gelesene werden nach 90 Tagen gelöscht, alle nach 365 Tagen.
+- **Umgesetzt (0.11.0, Etappe 3b): Web-Push.**
+  - Einschalten je Gerät auf der Seite „Benachrichtigungen“, mit Wahl: „nur bis zum Abmelden“ (Standard, geteilte Geräte; die Anmeldung hängt an der Sitzung und verschwindet mit ihr, auch bei „Person wechseln“) oder „bleibt eingeschaltet“ (eigenes Gerät). Meldet sich am selben Gerät eine andere Person an und schaltet Push ein, gehört das Gerät danach ihr (nur mit demselben Browser-Abo, nicht mit der Adresse allein). Abgelaufene Sitzungen beenden „nur bis zum Abmelden“ vor jedem Versand. Gesperrte Personen bekommen keinen Push. Ausschalten für dieses Gerät oder alle eigenen Geräte; Testhinweis. Höchstens 10 Geräte je Person.
+  - Push zeigt denselben Text wie in der App („Neuigkeiten zu …“), ohne Inhalte und Namen; Klick öffnet die Seite (nur Links auf die eigene App). Deklaratives Format (`web_push: 8030`); Browser ohne dieses Format zeigt der Service Worker an.
+  - Versand im Worker (alle 5 Sekunden) für ungelesene Hinweise; je Auffrischung einmal; nach 24 Stunden nicht mehr. Ende-zu-Ende verschlüsselt (RFC 8291), VAPID-Schlüssel erzeugt die App selbst und speichert ihn verschlüsselt. Geräte, die Push abgemeldet haben (404/410) oder fünfmal mit einer Antwort des Dienstes scheitern, werden entfernt; eigene Fehler (Netz, DNS) zählen nicht, der Hinweis bleibt ausstehend. Geräte ohne Erfolg seit 180 Tagen und Geräte gesperrter Personen entfernt das tägliche Aufräumen. `ORIGIN` muss https sein.
+  - Nur bekannte Push-Dienste (Google, Mozilla, Apple, Microsoft) über https, nur Adressen in Normalform, keine Weiterleitungen (Schutz vor SSRF).
+  - iPhone und iPad: Push nur, wenn Bestand als App installiert ist.
 
 ## 8. Verwaltung
 
@@ -401,7 +407,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | 0 | Mengen erheben, Etikett und Drucker testen, Handscanner und Scanner mit Reichweite am echten Regal testen, klickbarer Entwurf abstimmen | Etikett hält, Scanner gewählt, Entwurf abgestimmt | Entwurf liegt vor |
 | 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale, Kataloge umgesetzt (Profile schalten noch keine Funktionen); 1b-3 Etikettendruck umgesetzt; 1c Terminplan umgesetzt (Projekte von Hand, Feldzuordnung als Einstellung) |
 | 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | 2a Teile, Fotos, Mengenartikel, 2b Scannen, 2c Export (CSV) und Notfall-Export umgesetzt; Import zurückgestellt |
-| 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | 3a Transporte, Woche, Benachrichtigungen in der App umgesetzt; 3b Push und 3c Stapler-Aufträge offen |
+| 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | 3a Transporte, Woche, Benachrichtigungen in der App und 3b Web-Push umgesetzt; 3c Stapler-Aufträge offen |
 | 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | offen |
 | 5 | Profil Textil: Galerie, Größenarten, Schnellerfassung, Zusammenstellungen, Reservierungen, Lieferungen inkl. Reinigung | erste echte Leihe und Reinigung abgewickelt | offen |
 | 6 | Profil Pflege: Warnmerkmal, Formträger, Vorbereitungsliste, Pflegezähler, Hygiene, Pflege-Dokumentation | nach Gespräch mit dem Fachbereich festgelegt | offen |

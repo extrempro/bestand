@@ -944,7 +944,9 @@ export const notifications = pgTable(
 		label: text('label').notNull(),
 		link: text('link').notNull(),
 		createdAt: createdAt(),
-		readAt: timestamp('read_at', { withTimezone: true })
+		readAt: timestamp('read_at', { withTimezone: true }),
+		/** Push noch zu senden (Worker); beim Auffrischen wieder gesetzt */
+		pushPending: boolean('push_pending').notNull().default(true)
 	},
 	(t) => [
 		index('notification_person_idx').on(t.personId, t.createdAt),
@@ -954,5 +956,33 @@ export const notifications = pgTable(
 			.where(sql`${t.readAt} is null`),
 		check('notification_label_len', sql`char_length(${t.label}) between 1 and 80`),
 		check('notification_link', sql`${t.link} ~ '^/[a-z0-9/_-]{0,200}$'`)
+	]
+);
+
+/**
+ * Push-Anmeldung eines Geräts (Spec Kap. 7, Etappe 3b). Gehört einer Person;
+ * mit Sitzung („nur bis zum Abmelden“) wird sie mit der Sitzung gelöscht.
+ * Nur der Server liest und schreibt (Besitzer-Verbindung), die App-Rolle hat
+ * keinen Zugriff.
+ */
+export const pushSubscriptions = pgTable(
+	'push_subscription',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => persons.id, { onDelete: 'cascade' }),
+		sessionId: text('session_id').references(() => sessions.id, { onDelete: 'cascade' }),
+		endpoint: text('endpoint').notNull(),
+		p256dh: text('p256dh').notNull(),
+		auth: text('auth').notNull(),
+		createdAt: createdAt(),
+		lastSuccessAt: timestamp('last_success_at', { withTimezone: true }),
+		failures: integer('failures').notNull().default(0)
+	},
+	(t) => [
+		uniqueIndex('push_subscription_endpoint_key').on(t.endpoint),
+		index('push_subscription_person_idx').on(t.personId),
+		check('push_subscription_endpoint_len', sql`char_length(${t.endpoint}) <= 1000`)
 	]
 );
