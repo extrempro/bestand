@@ -46,7 +46,8 @@ export const actions: Actions = {
 		if (!sameCarrier(code, o.code))
 			return fail(400, { message: `Falscher Träger. Erwartet ${o.code}.` });
 		const now = await carrierPlace(who.personId, area.id, o.carrierId);
-		if (!now || !atGoal(o, now)) {
+		if (!now) error(404, 'Nicht gefunden.');
+		if (!atGoal(o, now)) {
 			const r = await removeCarrier(who, area.id, o.carrierId, o.targetPlaceId);
 			if (!r.ok) return fail(400, { message: Object.values(r.errors).join(' ') });
 		}
@@ -68,22 +69,29 @@ export const actions: Actions = {
 		const hit = await identify(who.personId, area.id, formText(f, 'fach', 40));
 		if (!hit || hit.kind !== 'slot')
 			return fail(400, { message: 'Das ist kein Fach. Bitte das Fach scannen.' });
-		const r = await storeCarrier(who, area.id, {
-			carrierId: o.carrierId,
-			slotId: hit.id,
-			confirm: formText(f, 'bestaetigt', 1) === '1'
-		});
-		if (!r.ok)
-			return fail(r.reason === 'confirm' ? 409 : 400, {
-				message: r.message,
-				confirm: r.reason === 'confirm'
+		const now = await carrierPlace(who.personId, area.id, o.carrierId);
+		if (!now) error(404, 'Nicht gefunden.');
+		// Steht der Träger schon in diesem Fach, ist er am Ziel: nur abschließen
+		let label = `${o.code} → ${hit.label}`;
+		if (now.slotId !== hit.id) {
+			const r = await storeCarrier(who, area.id, {
+				carrierId: o.carrierId,
+				slotId: hit.id,
+				confirm: formText(f, 'bestaetigt', 1) === '1'
 			});
+			if (!r.ok)
+				return fail(r.reason === 'confirm' ? 409 : 400, {
+					message: r.message,
+					confirm: r.reason === 'confirm'
+				});
+			label = r.label;
+		}
 		const d = await finishOrder(who, area, o.lineId);
 		if (!d.ok) return fail(400, { message: d.message });
 		return {
 			done: true,
 			transportDone: d.transportDone,
-			message: `${o.code} eingelagert in ${r.label}.`
+			message: `Eingelagert: ${label}.`
 		};
 	}
 };

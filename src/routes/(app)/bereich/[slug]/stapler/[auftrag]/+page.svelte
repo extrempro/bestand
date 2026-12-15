@@ -116,6 +116,9 @@
 		{transportLabel(o.number)}
 	</a>
 </p>
+{#if o.atTarget}
+	<p>Der Träger steht schon in {o.from}. Träger und dieses Fach scannen, um abzuschließen.</p>
+{/if}
 <p class="schritt" aria-live="polite">{ziel}</p>
 
 {#if rueckfrage}

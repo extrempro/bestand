@@ -23,11 +23,26 @@ export interface Notice {
 
 /** An Personen senden; die auslösende Person selbst bekommt nichts. */
 export async function notify(personIds: string[], n: Notice, actorId?: string): Promise<number> {
-	const ids = [...new Set(personIds)].filter((id) => id !== actorId);
+	let ids = [...new Set(personIds)].filter((id) => id !== actorId);
 	if (!ids.length) return 0;
 	if (!LINK.test(n.link) || n.label.length < 1 || n.label.length > 80)
 		throw new Error('Ungültige Benachrichtigung');
 	try {
+		// Nur aktive Personen; zu einem Bereich nur, wer dort noch eine Rolle hat
+		const ok = await db
+			.selectDistinct({ id: persons.id })
+			.from(persons)
+			.where(
+				and(
+					inArray(persons.id, ids),
+					eq(persons.status, 'active'),
+					n.areaId
+						? sql`exists (select 1 from ${personAreaRoles} r where r.person_id = ${persons.id} and r.area_id = ${n.areaId})`
+						: undefined
+				)
+			);
+		ids = ok.map((r) => r.id);
+		if (!ids.length) return 0;
 		// Gibt es zur selben Seite schon einen ungelesenen Hinweis, wird er nur
 		// aufgefrischt: kein Fluten, ältere Hinweise werden nicht verdrängt.
 		await db

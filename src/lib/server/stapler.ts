@@ -84,6 +84,8 @@ function shape(r: Row) {
 		kind: k,
 		// „WG-… aus Fach … → Ziel“ bzw. „WG-… von … → ins Lager“
 		from: r.slotId ? `Fach ${r.slot}` : (r.outside ?? 'Ort offen'),
+		/** Einlagern: Träger steht schon in einem Fach (Fach scannen schließt ab) */
+		atTarget: k === 'bringen' && r.slotId !== null,
 		to: k === 'holen' ? (r.targetLabel ?? '–') : 'ins Lager'
 	};
 }
@@ -130,11 +132,12 @@ export async function finishOrder(
 ): Promise<{ ok: true; transportDone: boolean } | { ok: false; message: string }> {
 	if (!isUuid(lineId)) return { ok: false, message: 'Auftrag nicht gefunden.' };
 	const r = await scoped(who.personId, async (tx) => {
-		const [line] = await tx
-			.select({ transportId: transportLines.transportId, doneAt: transportLines.doneAt })
+		const [ref] = await tx
+			.select({ transportId: transportLines.transportId })
 			.from(transportLines)
 			.where(and(eq(transportLines.id, lineId), eq(transportLines.areaId, area.id)));
-		if (!line) return 'Auftrag nicht gefunden.';
+		if (!ref) return 'Auftrag nicht gefunden.';
+		// Erst den Transport, dann die Zeile sperren: parallele Abschlüsse warten
 		const [t] = await tx
 			.select({
 				status: transports.status,
@@ -142,15 +145,25 @@ export async function finishOrder(
 				requestedBy: transports.requestedBy
 			})
 			.from(transports)
-			.where(eq(transports.id, line.transportId))
+			.where(eq(transports.id, ref.transportId))
 			.for('update');
 		if (!t || !(ACTIVE as readonly string[]).includes(t.status))
 			return 'Der Transport ist nicht mehr bestätigt.';
+		const [line] = await tx
+			.select({
+				transportId: transportLines.transportId,
+				doneAt: transportLines.doneAt,
+				carrierId: transportLines.carrierId
+			})
+			.from(transportLines)
+			.where(eq(transportLines.id, lineId))
+			.for('update');
+		if (!line || !line.carrierId) return 'Auftrag nicht gefunden.';
 		if (line.doneAt) return 'Dieser Auftrag ist schon erledigt.';
 		const done = await tx
 			.update(transportLines)
 			.set({ doneAt: sql`now()` })
-			.where(eq(transportLines.id, lineId))
+			.where(and(eq(transportLines.id, lineId), isNull(transportLines.doneAt)))
 			.returning({ id: transportLines.id });
 		// RLS ohne Recht ändert still nichts: dann nicht weitermachen
 		if (!done.length) return 'Kein Recht für diesen Auftrag.';

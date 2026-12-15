@@ -162,6 +162,50 @@ describe.skipIf(!url)('Stapler-Aufträge', () => {
 		});
 	});
 
+	it('Parallel abschließen: genau einmal ok, sonst Meldung statt Fehler', async () => {
+		await dbm.db.execute(
+			sql`update carrier set slot_id = null, outside_place_id = ${ORT} where code = 'WG-0001'`
+		);
+		const t = await anfragen(['WG-0001'], { target: 'store', placeId: '', date: '2030-03-13' });
+		await T.answerTransport(who(P.tr), A, t, confirm);
+		const [o] = (await alle()).filter((x) => x.transportId === t);
+		expect(o.atTarget).toBe(false);
+		const r = await Promise.all(
+			Array.from({ length: 6 }, () => S.finishOrder(who(P.tr), A, o.lineId))
+		);
+		expect(r.filter((x) => x.ok)).toHaveLength(1);
+		expect(r.filter((x) => !x.ok)).toHaveLength(5);
+		const [n] = (await dbm.db.execute(
+			sql`select count(*)::int as n from transport_event where transport_id = ${t} and kind = 'done'`
+		)) as unknown as { n: number }[];
+		expect(n.n).toBe(1);
+	});
+
+	it('Datenbank: „erledigt“ nur für Träger-Zeilen', async () => {
+		const t = (await T.listTransports(P.tr, A.id, { status: 'offen' }, true)).find(
+			(x) => x.number === 3
+		)!.id;
+		await expect(
+			dbm.scoped(P.tr, (tx) =>
+				tx.execute(
+					sql`update transport_line set done_at = now() where transport_id = ${t} and item_id is not null`
+				)
+			)
+		).rejects.toThrow();
+	});
+
+	it('Hinweis „erledigt“ nur an Personen mit Rolle im Bereich', async () => {
+		const B2 = await import('./benachrichtigungen.ts');
+		const n = {
+			areaId: A.id,
+			kind: 'transport.done',
+			label: 'Neuigkeiten zu Transport 9',
+			link: '/bereich/bereich-a/transporte/x9'
+		};
+		expect(await B2.notify([P.req, P.fremd], n)).toBe(1);
+		expect(await B2.notify([P.fremd], { ...n, areaId: null, link: '/x9' })).toBe(1);
+	});
+
 	it('Ziel erreicht erkennen (nach abgebrochenem Versuch)', async () => {
 		const o = { kind: 'holen' as const, targetPlaceId: ORT };
 		expect(S.atGoal(o as never, { slotId: null, outsidePlaceId: ORT })).toBe(true);

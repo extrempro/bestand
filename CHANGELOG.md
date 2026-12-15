@@ -12,6 +12,10 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 - Sind alle Träger eines Transports erledigt, ist der Transport erledigt und die anfragende Person bekommt einen Hinweis.
 - Hinweis, wenn ein Träger oder Teil in einem weiteren offenen Transport steht.
 
+### Geändert
+
+- Hinweise in der App und per Push gehen nur noch an Personen, die im Bereich eine Rolle haben.
+
 ## [0.11.0] – 2026-12-15
 
 ### Neu

@@ -86,11 +86,26 @@ test('Einlagern und Holen über Stapler-Aufträge bis „erledigt“', async ({
 	await scan(page, code.toLowerCase());
 	await expect(page.locator('.letzter')).toContainText(`${code} erkannt`);
 	await scan(page, fach);
-	await expect(page.getByText(/eingelagert in/)).toBeVisible();
+	await expect(page.getByText(`Eingelagert: ${code} → `)).toBeVisible();
 	await expect(page.getByText('Der Transport ist damit erledigt')).toBeVisible();
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
 	await page.goto(t1);
+	await expect(page.getByText('erledigt', { exact: true }).first()).toBeVisible();
+
+	// Steht schon im Fach: „ins Lager“ schließt mit dem Scan desselben Fachs ab, ohne Bewegung
+	const tf = await bestaetigterTransport(browser, code, 'lager');
+	await page.goto(tf);
+	await page.getByLabel('Bestätigen').check();
+	await page.getByRole('button', { name: 'Antwort senden' }).click();
+	await page.goto(`${A}/stapler`);
+	await page.getByRole('link', { name: `Start: ${code} einlagern` }).click();
+	await expect(page.getByText(/steht schon in Fach/)).toBeVisible();
+	await handscanner(page);
+	await scan(page, code);
+	await scan(page, fach);
+	await expect(page.getByText(`Eingelagert: ${code} → `)).toBeVisible();
+	await page.goto(tf);
 	await expect(page.getByText('erledigt', { exact: true }).first()).toBeVisible();
 
 	// 2. wieder holen; Hinweis auf weiteren offenen Transport
