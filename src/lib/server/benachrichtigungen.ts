@@ -44,7 +44,7 @@ export async function notify(personIds: string[], n: Notice, actorId?: string): 
 			.onConflictDoUpdate({
 				target: [notifications.personId, notifications.link],
 				targetWhere: sql`${notifications.readAt} is null`,
-				set: { kind: n.kind, label: n.label, createdAt: sql`now()` }
+				set: { kind: n.kind, label: n.label, createdAt: sql`now()`, pushPending: true }
 			});
 		return ids.length;
 	} catch (err) {

@@ -3,6 +3,7 @@
  * Etappe 1a: tägliches Aufräumen (Sitzungen, Protokoll nach Frist).
  * Etappe 1c: Terminplan alle 5 Minuten bzw. auf Anforderung (Prüfung jede Minute).
  * Etappe 2a: Fotos verarbeiten (Abfrage alle 2 Sekunden).
+ * Etappe 3b: Push für neue Benachrichtigungen senden (Abfrage alle 5 Sekunden).
  * Etappe 2c: Notfall-Export täglich 02:47 Uhr (und beim Start, wenn er für heute fehlt).
  * Mails, Erinnerungen folgen in späteren Etappen.
  *
@@ -14,6 +15,7 @@ import { runDue, runImport } from '../src/lib/server/terminplan/index.ts';
 import { existsSync } from 'node:fs';
 import { emergencyDoneToday, runEmergencyExport } from '../src/lib/server/export/notfall.ts';
 import { aufraeumen } from './aufgaben.ts';
+import { sendPending } from '../src/lib/server/push.ts';
 import { processPending } from './bilder.ts';
 
 const url = process.env.DATABASE_URL;
@@ -76,10 +78,28 @@ const bilderTimer = setInterval(() => {
 		.catch((e: unknown) => console.error('Bilder:', e instanceof Error ? e.name : ''))
 		.finally(() => (bilderLaufen = false));
 }, 2000);
+
+// Push: ausstehende Benachrichtigungen senden (braucht ORIGIN für Links und VAPID)
+const origin = process.env.ORIGIN?.trim();
+let pushLaufen = false;
+const pushTimer = origin
+	? setInterval(() => {
+			if (pushLaufen) return;
+			pushLaufen = true;
+			sendPending(origin)
+				.then((r) => {
+					if (r.sent || r.removed) console.log('Push:', JSON.stringify(r));
+				})
+				.catch((e: unknown) => console.error('Push:', e instanceof Error ? e.name : ''))
+				.finally(() => (pushLaufen = false));
+		}, 5000)
+	: undefined;
+if (!origin) console.log('Push: ORIGIN nicht gesetzt, kein Versand.');
 console.log('Worker bereit.');
 
 async function stop() {
 	clearInterval(bilderTimer);
+	clearInterval(pushTimer);
 	await boss.stop({ graceful: true, timeout: 20_000 });
 	await closeDb();
 	process.exit(0);

@@ -64,6 +64,8 @@ services:
     restart: unless-stopped
     environment:
       <<: *app-env
+      # Adresse der App: Links und VAPID-Absender für Push (Etappe 3b)
+      ORIGIN: ${ORIGIN:?ORIGIN fehlt in .env}
       # Terminplan-Schnittstelle (nur der Worker ruft sie ab; leer = kein Abruf)
       TERMINPLAN_URL: ${TERMINPLAN_URL:-}
       TERMINPLAN_TOKEN: ${TERMINPLAN_TOKEN:-}

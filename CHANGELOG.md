@@ -4,6 +4,17 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.11.0] – 2026-12-15
+
+### Neu
+
+- Web-Push auf Handy, Tablet, Handscanner und PC: auf der Seite „Benachrichtigungen“ je Gerät einschalten, „nur bis zum Abmelden“ (geteilte Geräte) oder „bleibt eingeschaltet“; Testhinweis; auf allen Geräten ausschalten.
+- Push zeigt nur „Neuigkeiten zu …“, Klick öffnet die Seite.
+
+### Betrieb
+
+- Der Worker braucht `ORIGIN` und ausgehend https zu den Push-Diensten (siehe `docs/inbetriebnahme.md`).
+
 ## [0.10.0] – 2026-12-14
 
 ### Neu

@@ -30,4 +30,4 @@ Siehe [`docs/inbetriebnahme.md`](docs/inbetriebnahme.md).
 
 MIT, siehe [`LICENSE`](LICENSE).
 
-Drittanbieter: Das Docker-Image enthält die Bildbibliothek libvips (über `sharp`, Paket `@img/sharp-libvips-*`) unter **LGPL-3.0-or-later**; sie liegt als eigene, austauschbare Bibliothek im Image (`node_modules/@img/`), mit ihrem Lizenztext. Alle Abhängigkeiten stehen in der SBOM jedes Releases.
+Drittanbieter: Das Docker-Image enthält die Bildbibliothek libvips (über `sharp`, Paket `@img/sharp-libvips-*`) unter **LGPL-3.0-or-later**; sie liegt als eigene, austauschbare Bibliothek im Image (`node_modules/@img/`), mit ihrem Lizenztext. Für Web-Push wird `web-push` unter **MPL-2.0** unverändert genutzt (Lizenz je Datei; Änderungen an diesen Dateien wären zu veröffentlichen). Alle Abhängigkeiten stehen in der SBOM jedes Releases.

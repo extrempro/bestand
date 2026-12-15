@@ -113,3 +113,58 @@ sw.addEventListener('fetch', (event) => {
 	// Alles andere (Formulare, Daten, Fotos, Exporte, version.json) geht ohne
 	// Service Worker direkt an den Server.
 });
+
+/**
+ * Push (Etappe 3b): Browser ohne deklaratives Web-Push zeigen den Hinweis hier
+ * an. Nur Text aus dem Hinweis und nur Links auf die eigene App.
+ */
+interface PushData {
+	notification?: { title?: unknown; body?: unknown; navigate?: unknown; tag?: unknown };
+}
+
+function sameOrigin(v: unknown): string | null {
+	if (typeof v !== 'string') return null;
+	try {
+		const u = new URL(v, sw.location.origin);
+		return u.origin === sw.location.origin ? u.href : null;
+	} catch {
+		return null;
+	}
+}
+
+sw.addEventListener('push', (event) => {
+	let data: PushData = {};
+	try {
+		data = (event.data?.json() ?? {}) as PushData;
+	} catch {
+		/* kein JSON: allgemeiner Hinweis */
+	}
+	const n = data.notification ?? {};
+	const body = typeof n.body === 'string' ? n.body.slice(0, 120) : 'Es gibt Neuigkeiten.';
+	const url = sameOrigin(n.navigate) ?? `${sw.location.origin}/benachrichtigungen`;
+	event.waitUntil(
+		sw.registration.showNotification('Bestand', {
+			body,
+			lang: 'de',
+			tag: typeof n.tag === 'string' ? n.tag.slice(0, 200) : undefined,
+			icon: '/icons/icon-192.png',
+			data: { url }
+		})
+	);
+});
+
+sw.addEventListener('notificationclick', (event) => {
+	event.notification.close();
+	const url =
+		sameOrigin((event.notification.data as { url?: unknown } | null)?.url) ?? sw.location.origin;
+	event.waitUntil(
+		sw.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
+			const offen = list.find((c) => new URL(c.url).origin === sw.location.origin);
+			if (offen) {
+				await offen.focus();
+				return offen.navigate(url);
+			}
+			return sw.clients.openWindow(url);
+		})
+	);
+});

@@ -17,6 +17,7 @@ Stand: Version 0.6.0 · 14.12.2026 (Etappe 2a: Teile, Fotos, Mengenartikel; kein
 | Projekte und Termine aus dem Terminplan (ohne Personennamen: Leitung und Besetzung werden nicht übernommen) | Zuordnung, Reservierung | alle Rollen | solange das Projekt besteht |
 | Wer ein Projekt von Hand angelegt, geändert oder zusammengeführt hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
 | Transporte: wer angefragt, beantwortet, angenommen, zurückgezogen hat (Name und Zeit) | Rückfragen, Nachvollziehbarkeit | Bearbeiten, Transport, Bereichsverwaltung des Bereichs (nicht „Nur lesen“) | Personenbezug nach 2 Geschäftsjahren entfernen (offen, siehe unten) |
+| Push-Anmeldungen der Geräte (Adresse beim Push-Dienst, Schlüssel, Person, ggf. Sitzung, letzter Erfolg) | Push auf das Gerät | nur der Server; die Person sieht die Zahl ihrer Geräte | bis zum Abmelden bzw. Ausschalten; entfernt, wenn das Gerät Push abmeldet oder fünfmal scheitert |
 | Benachrichtigungen (Empfänger, kurzer Hinweis ohne Inhalte und Namen, gelesen ja/nein) | Hinweis auf Neuigkeiten | nur die Person selbst | gelesen 90 Tage, sonst 365 Tage (Worker, täglich) |
 | Wer welche Liste mit welchen Filtern exportiert hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
 
@@ -27,6 +28,7 @@ Stand: Version 0.6.0 · 14.12.2026 (Etappe 2a: Teile, Fotos, Mengenartikel; kein
 - Fotos werden neu kodiert, Metadaten (EXIF, GPS) entfernt; Hinweis „nur das Teil fotografieren“.
 - Benachrichtigungen ohne fachliche Inhalte und ohne Namen anderer.
 - Service Worker (PWA): speichert auf dem Gerät nur Programmdateien und die Offline-Seite, keine Bestandsdaten, Fotos oder Namen.
+- Push läuft über den Dienst des Browsers (Google, Apple, Microsoft oder Mozilla, ggf. außerhalb der EU). Der Hinweis ist Ende-zu-Ende verschlüsselt; der Dienst sieht nur Zeitpunkt, Größe und die Geräteadresse. Text ohne Inhalte und Namen. Push ist freiwillig und je Gerät abschaltbar. [OFFEN] Einordnung durch den Datenschutz (Drittland, Hinweis im Verzeichnis der Verarbeitungen).
 - Exporte und Notfall-Export enthalten keine Namen von Personen (kein Verlauf). Der Notfall-Export liegt außerhalb der App; Zugriff regelt die IT auf dem Host (siehe `inbetriebnahme.md`).
 - Kamera beim Scannen: Bilder werden nur im Browser ausgewertet, nicht gespeichert und nicht gesendet; an den Server geht nur der erkannte Code. Die Kamera läuft nur, solange die Scan-Seite im Kameramodus offen ist.
 - Scans (Beladen, Status setzen, Ein- und Auslagern) stehen wie andere Buchungen mit Name und Zeit im Verlauf.
