@@ -43,12 +43,17 @@ export const URGENCY_LABELS: Record<RepairUrgency, string> = {
 	sofort: 'sofort'
 };
 export const MAX_MARKS = 200;
-export const MAX_POINTS = 5000;
+/** passend zur Grenze der Datenbank (64 KB Markierungen) */
+export const MAX_POINTS = 2000;
+const MAX_MARKS_BYTES = 60_000;
+const MAX_NOTES_BYTES = 15_000;
 export const MAX_NUMBER = 99;
 export const MAX_NOTE = 300;
 
 /** Anlegen je Person: höchstens 30 in 10 Minuten (Uploads, Mails) */
 export const repairLimiter = new AttemptLimiter({ limit: 30, windowMs: 10 * 60_000 });
+/** Statuswechsel je Person: höchstens 30 in 15 Minuten */
+export const statusLimiter = new AttemptLimiter({ limit: 30, windowMs: 15 * 60_000 });
 const uploading = new Set<string>();
 
 export function repairLabel(n: number) {
@@ -154,7 +159,7 @@ export async function createRepair(
 	const errors: Errors = {};
 	if (!isUuid(input.itemId)) errors.teil = 'Teil nicht gefunden.';
 	const description = cleanText(input.description, 2000);
-	if (description.length < 3)
+	if (Array.from(description).length < 3)
 		errors.beschreibung = 'Bitte beschreiben, was zu tun ist (mindestens 3 Zeichen).';
 	const urgency = (REPAIR_URGENCIES as readonly string[]).includes(input.urgency)
 		? (input.urgency as RepairUrgency)
@@ -172,10 +177,13 @@ export async function createRepair(
 		}
 	}
 	const marks = parseMarks(input.marks);
-	if (marks === null) errors.markierungen = 'Die Markierungen sind ungültig. Bitte neu zeichnen.';
+	if (marks === null || Buffer.byteLength(JSON.stringify(marks)) > MAX_MARKS_BYTES)
+		errors.markierungen = 'Zu viele oder ungültige Markierungen. Bitte weniger zeichnen.';
 	else if (marks.length && !photo) errors.markierungen = 'Markierungen gibt es nur mit Foto.';
 	if (Object.keys(errors).length) return { ok: false, errors };
 	const notes = parseNotes(input.form, marks!);
+	if (Buffer.byteLength(JSON.stringify(notes)) > MAX_NOTES_BYTES)
+		return { ok: false, errors: { markierungen: 'Die Texte je Nummer sind zusammen zu lang.' } };
 
 	if (uploading.has(who.personId))
 		return { ok: false, errors: { form: 'Es läuft schon ein Upload. Bitte kurz warten.' } };
@@ -239,6 +247,12 @@ export async function createRepair(
 		return { ok: true, id: r.id, number: r.number };
 	} catch (e) {
 		if (tmp) await rm(tmp, { force: true });
+		// Grenzen der Datenbank (Größe, Länge): verständliche Meldung statt Fehlerseite
+		const code =
+			(e as { code?: string; cause?: { code?: string } }).cause?.code ??
+			(e as { code?: string }).code;
+		if (code === '23514')
+			return { ok: false, errors: { form: 'Die Angaben sind zu umfangreich. Bitte kürzen.' } };
 		throw e;
 	} finally {
 		uploading.delete(who.personId);
@@ -295,7 +309,18 @@ export async function saveWorkshopMail(who: Who, areaId: string, raw: string) {
 				})
 				.returning({ areaId: areaDocuments.areaId })
 		);
-		return r.length ? { ok: true as const } : { ok: false as const, message: 'Kein Recht.' };
+		if (!r.length) return { ok: false as const, message: 'Kein Recht.' };
+		await audit({
+			category: 'admin',
+			action: 'area.workshop_mail',
+			actorId: who.personId,
+			areaId,
+			entityType: 'area',
+			entityId: areaId,
+			details: { domain: mail ? mail.split('@')[1] : null },
+			ip: who.ip
+		});
+		return { ok: true as const };
 	} catch (e) {
 		const code =
 			(e as { code?: string; cause?: { code?: string } }).cause?.code ??
@@ -401,13 +426,24 @@ export async function setRepairStatus(
 ) {
 	if (!isUuid(id) || !(REPAIR_STATUSES as readonly string[]).includes(status))
 		return { ok: false as const, message: 'Ungültige Eingabe.' };
+	if (statusLimiter.acquire(who.personId) > 0)
+		return { ok: false as const, message: 'Zu viele Änderungen. Bitte später noch einmal.' };
+	// gleicher Status: nichts schreiben; den Zeitpunkt setzt der Trigger
 	const r = await scoped(who.personId, (tx) =>
 		tx
 			.update(repairOrders)
-			.set({ status: status as RepairStatus, updatedAt: sql`now()` })
-			.where(and(eq(repairOrders.id, id), eq(repairOrders.areaId, area.id)))
+			.set({ status: status as RepairStatus })
+			.where(
+				and(
+					eq(repairOrders.id, id),
+					eq(repairOrders.areaId, area.id),
+					sql`${repairOrders.status} <> ${status}::repair_status`
+				)
+			)
 			.returning({ number: repairOrders.number, createdBy: repairOrders.createdBy })
 	);
+	if (!r.length && (await getRepair(who.personId, area.id, id))?.status === status)
+		return { ok: true as const };
 	if (!r.length) return { ok: false as const, message: 'Kein Recht für diesen Änderungsschein.' };
 	await audit({
 		category: 'admin',

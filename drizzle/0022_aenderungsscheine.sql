@@ -51,7 +51,7 @@ CREATE INDEX "repair_order_render_idx" ON "repair_order" USING btree ("render_pe
 -- nach dem Anlegen nicht mehr (nur Spaltenrechte für Status); die markierte
 -- Fassung zeichnet der Worker. Nummer und Verlauf schreibt die Datenbank.
 GRANT SELECT, INSERT ON repair_order TO bestand_app;--> statement-breakpoint
-GRANT UPDATE (status, updated_at) ON repair_order TO bestand_app;--> statement-breakpoint
+GRANT UPDATE (status) ON repair_order TO bestand_app;--> statement-breakpoint
 GRANT SELECT ON repair_event TO bestand_app;--> statement-breakpoint
 ALTER TABLE repair_order ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE POLICY repair_order_select ON repair_order FOR SELECT TO bestand_app USING (bestand_may_read(area_id));--> statement-breakpoint
@@ -71,12 +71,32 @@ BEGIN
 	SELECT coalesce(max(number), 0) + 1 INTO NEW.number FROM public.repair_order WHERE area_id = NEW.area_id;
 	NEW.created_at := now();
 	NEW.updated_at := now();
+	IF jsonb_typeof(NEW.marks) <> 'array' OR jsonb_typeof(NEW.notes) <> 'array' THEN
+		RAISE EXCEPTION 'Markierungen ungültig' USING ERRCODE = '23514';
+	END IF;
+	-- Foto nur als neue, noch nicht verarbeitete Datei (kein fremdes Foto des Bereichs)
+	IF NEW.photo_file_id IS NOT NULL AND current_user = 'bestand_app' AND NOT EXISTS (
+		SELECT 1 FROM public.file f WHERE f.id = NEW.photo_file_id AND f.status = 'pending'
+			AND NOT EXISTS (SELECT 1 FROM public.item_photo p WHERE p.file_id = f.id)
+			AND NOT EXISTS (SELECT 1 FROM public.repair_order r WHERE r.photo_file_id = f.id)) THEN
+		RAISE EXCEPTION 'Foto ungültig' USING ERRCODE = '23514';
+	END IF;
 	NEW.render_pending := NEW.photo_file_id IS NOT NULL AND jsonb_array_length(NEW.marks) > 0;
 	RETURN NEW;
 END $$;--> statement-breakpoint
 REVOKE ALL ON FUNCTION bestand_number_repair() FROM PUBLIC;--> statement-breakpoint
 CREATE TRIGGER repair_order_number BEFORE INSERT ON repair_order
 	FOR EACH ROW EXECUTE FUNCTION bestand_number_repair();--> statement-breakpoint
+-- Statuswechsel durch die App: Zeitpunkt setzt die Datenbank (Löschfrist hängt daran)
+CREATE FUNCTION bestand_touch_repair() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF current_user = 'bestand_app' THEN
+		NEW.updated_at := now();
+	END IF;
+	RETURN NEW;
+END $$;--> statement-breakpoint
+CREATE TRIGGER repair_order_touch BEFORE UPDATE ON repair_order
+	FOR EACH ROW EXECUTE FUNCTION bestand_touch_repair();--> statement-breakpoint
 -- Verlauf: angelegt und jede Statusänderung, mit der handelnden Person
 CREATE FUNCTION bestand_repair_event() RETURNS trigger
 	LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$

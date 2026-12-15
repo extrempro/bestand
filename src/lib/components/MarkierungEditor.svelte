@@ -81,7 +81,9 @@
 		if (!current) return;
 		const p = pos(e);
 		if (current.kind === 'stift') {
-			if (current.points.length < 500) current.points = [...current.points, p];
+			// Grenzen wie auf dem Server: 500 Punkte je Strich, 2000 insgesamt
+			const total = marks.reduce((a, m) => a + m.points.length, 0) + current.points.length;
+			if (current.points.length < 500 && total < 2000) current.points = [...current.points, p];
 		} else current.points = [current.points[0], p];
 	}
 	function up() {

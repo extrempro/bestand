@@ -286,9 +286,9 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Werkzeugleiste unter dem Foto; am Handy Vollbild; erste Fassung ohne Zoom beim Zeichnen.
 - **Umgesetzt (0.18.0, Etappe 4d):**
   - Anlegen auf der Seite eines Teils (Bearbeiten, Bereichsverwaltung): Beschreibung (3–2000 Zeichen), Dringlichkeit (normal, eilig, sofort), optional ein Foto (JPEG, PNG, WebP bis 15 MB) mit Markierungen – Nummer per Tippen, Kreis, Pfeil, Stift, Rot/Gelb, Rückgängig, Vollbild – und einem Text je Nummer. Fortlaufende Nummer je Bereich.
-  - Markierungen werden als Daten gespeichert (höchstens 200, Koordinaten relativ zum Bild); die markierte Fassung zeichnet der Worker aus dem neu kodierten Original (nicht das Gerät). Beides wird wie andere Fotos ohne Metadaten abgelegt und nur nach Anmeldung mit Leserecht ausgeliefert.
+  - Markierungen werden als Daten gespeichert (höchstens 200 mit zusammen 2000 Punkten, Koordinaten relativ zum Bild); die markierte Fassung zeichnet der Worker aus dem neu kodierten Original (nicht das Gerät). Beides wird wie andere Fotos ohne Metadaten abgelegt und nur nach Anmeldung mit Leserecht ausgeliefert.
   - Wer nicht zeichnen kann, beschreibt alles im Text; das Foto ist eine Ergänzung (Barrierefreiheit).
-  - Status offen, in Arbeit, erledigt: setzen Bearbeiten, Bereichsverwaltung und die neue Rolle **Werkstatt**. Verlauf mit Person und Zeit schreibt die Datenbank. Beschreibung, Foto und Markierungen ändern sich nach dem Anlegen nicht.
+  - Status offen, in Arbeit, erledigt: setzen Bearbeiten, Bereichsverwaltung und die neue Rolle **Werkstatt**. Verlauf mit Person und Zeit schreibt die Datenbank; je Person höchstens 30 Statuswechsel in 15 Minuten, gleicher Status ändert nichts. Beschreibung, Foto und Markierungen ändern sich nach dem Anlegen nicht.
   - Hinweis in der App an alle mit Rolle Werkstatt im Bereich; Mail an das Postfach der Werkstatt (Einstellungen › Belege und Werkstatt) – beides nur „Neuigkeiten zu Änderungsschein N“ mit Link. Statusänderungen: Hinweis an die anlegende Person.
   - Liste „Änderungsscheine“ im Bereich (offene zuerst, nach Dringlichkeit) und je Teil.
   - **Zurückgestellt:** Zoom beim Zeichnen, Bearbeiten nach dem Anlegen, Status „In Änderung“ am Teil (kommt mit Lieferungen).

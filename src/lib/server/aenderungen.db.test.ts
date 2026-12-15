@@ -272,11 +272,83 @@ describe.skipIf(!url)('Änderungsscheine', () => {
 		expect(f.ok ? null : f.errors.foto).toMatch(/JPEG, PNG oder WebP/);
 	});
 
+	it('Grenzen: zu viele Punkte, zu lange Texte, Beschreibung aus Emoji – Meldung statt Fehler', async () => {
+		const strich = () => ({
+			kind: 'stift',
+			color: 'rot',
+			points: Array.from({ length: 500 }, (_, i) => [Math.random(), i / 500])
+		});
+		const viel = await R.createRepair(
+			who(P.bearb),
+			A,
+			{
+				itemId: ITEM,
+				description: 'abc',
+				urgency: 'normal',
+				marks: JSON.stringify([strich(), strich(), strich(), strich(), strich()]),
+				photo: new File([new Uint8Array(png)], 'f.png'),
+				form: form()
+			},
+			undefined
+		);
+		expect(viel.ok ? null : viel.errors.markierungen).toMatch(/Zu viele/);
+		const nummern = Array.from({ length: 60 }, (_, i) => ({
+			kind: 'nummer',
+			color: 'rot',
+			points: [[0.5, 0.5]],
+			n: i + 1
+		}));
+		const texte = Object.fromEntries(nummern.map((m) => [`notiz-${m.n}`, 'ä'.repeat(300)]));
+		const lang = await R.createRepair(
+			who(P.bearb),
+			A,
+			{
+				itemId: ITEM,
+				description: 'abc',
+				urgency: 'normal',
+				marks: JSON.stringify(nummern),
+				photo: new File([new Uint8Array(png)], 'f.png'),
+				form: form(texte)
+			},
+			undefined
+		);
+		expect(lang.ok ? null : lang.errors.markierungen).toMatch(/zu lang/);
+		const emoji = await R.createRepair(
+			who(P.bearb),
+			A,
+			{
+				itemId: ITEM,
+				description: '😀😀',
+				urgency: 'normal',
+				marks: '',
+				photo: null,
+				form: form()
+			},
+			undefined
+		);
+		expect(emoji.ok ? null : emoji.errors.beschreibung).toMatch(/mindestens 3/);
+	});
+
 	it('Rechte: Werkstatt setzt den Status, „Nur lesen“ und fremder Bereich nicht; Werkstatt legt nicht an', async () => {
 		expect(await R.setRepairStatus(who(P.les), A, id, 'erledigt')).toMatchObject({ ok: false });
 		expect(await R.setRepairStatus(who(P.fremd), A, id, 'erledigt')).toMatchObject({ ok: false });
 		expect(await R.setRepairStatus(who(P.werk), A, id, 'egal')).toMatchObject({ ok: false });
 		expect(await R.setRepairStatus(who(P.werk), A, id, 'in_arbeit')).toEqual({ ok: true });
+		// gleicher Status: kein weiterer Verlauf
+		expect(await R.setRepairStatus(who(P.werk), A, id, 'in_arbeit')).toEqual({ ok: true });
+		// Zeitpunkt setzt die Datenbank, nicht die App
+		await expect(
+			dbm.scoped(P.werk, (tx) =>
+				tx.execute(sql`update repair_order set updated_at = '2000-01-01' where id = ${id}`)
+			)
+		).rejects.toThrow();
+		await expect(
+			dbm.scoped(P.bearb, (tx) =>
+				tx.execute(
+					sql`insert into repair_order (area_id, number, item_id, description, created_by, marks) values (${A.id}, 0, ${ITEM}, 'abc', ${P.bearb}, '{}'::jsonb)`
+				)
+			)
+		).rejects.toThrow();
 		expect(await R.getRepair(P.fremd, B.id, id)).toBeNull();
 		expect(await R.getRepair(P.fremd, A.id, id)).toBeNull();
 		const d = (await R.getRepair(P.bearb, A.id, id))!;
