@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.13.1] – 2026-12-15
+
+### Geändert
+
+- Lehnt die App eine Eingabe ab, erscheint unten im Fenster „Nicht gespeichert – prüfe die markierten Felder.“ und der Cursor steht im ersten markierten Feld; die Meldung oben auf einzelnen Seiten entfällt.
+
 ## [0.13.0] – 2026-12-15
 
 ### Neu

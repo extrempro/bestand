@@ -390,6 +390,10 @@ Neu: `src/lib/server/stapler.ts` (Aufträge, Abschluss einer Zeile, automatisch 
 
 Keine Nachprüfung nötig: kein sicherheitskritischer Code. Berührt nur die Versionsnummer in `package.json` und `package-lock.json`; keine Abhängigkeit geändert. Der Baustein `VerlassenSchutz.svelte` hält den Ausgangsstand der Formulare nur im Speicher der geöffneten Seite (kein Browser-Speicher, keine Übertragung) und leitet nach „Verlassen“ nur auf das Ziel der abgebrochenen Navigation innerhalb der App weiter.
 
+## Meldung bei Feldfehlern (0.13.1, 15.12.2026)
+
+Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Versionsnummer in `package.json` und `package-lock.json`. Der Baustein `FeldFehler.svelte` zeigt einen festen Text, keine Inhalte aus der Antwort des Servers.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |

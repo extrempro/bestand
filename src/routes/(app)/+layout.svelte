@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import FeldFehler from '#lib/components/FeldFehler.svelte';
 	import VerlassenSchutz from '#lib/components/VerlassenSchutz.svelte';
 
 	let { data, children } = $props();
@@ -154,6 +155,7 @@
 		{@render children()}
 	</main>
 	<VerlassenSchutz />
+	<FeldFehler />
 </div>
 
 <style>

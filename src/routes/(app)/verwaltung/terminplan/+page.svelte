@@ -29,9 +29,6 @@
 </p>
 
 {#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
-{#if form && 'errors' in form}<p class="meldung fehler" role="alert">
-		Bitte die markierten Felder prüfen.
-	</p>{/if}
 
 <h2>Stand</h2>
 <dl class="angaben">
