@@ -394,6 +394,10 @@ Keine Nachprüfung nötig: kein sicherheitskritischer Code. Berührt nur die Ver
 
 Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Versionsnummer in `package.json` und `package-lock.json`. Der Baustein `FeldFehler.svelte` zeigt einen festen Text, keine Inhalte aus der Antwort des Servers.
 
+## Updates der GitHub Actions (15.12.2026)
+
+Übernahme von Dependabot #5: `actions/setup-node` 7.1.0 → 7.2.0, `github/codeql-action` 4.39.3 → 4.39.5, `actions/attest` 4.2.1 → 4.2.2. Weiter auf Commit gepinnt; die Commits wurden mit den Tags der offiziellen Repos abgeglichen (`git ls-remote`), Abklingzeit von 7 Tagen über Dependabot. Keine Änderung an Rechten oder Abläufen der Workflows.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
