@@ -40,7 +40,7 @@
 {/snippet}
 
 <details class="abschnitt" open={offen('belege')}>
-	<summary>Belege</summary>
+	<summary>Belege und Werkstatt</summary>
 	{@render rueckmeldung('belege')}
 	<form method="post" action="?/absender" use:enhance class="formular">
 		<div class="feld">
@@ -56,6 +56,24 @@
 			>
 			<p class="hilfe" id="absender-hilfe">
 				Höchstens 6 Zeilen zu je 60 Zeichen, z. B. Name und Anschrift.
+			</p>
+		</div>
+		<button class="knopf haupt" type="submit">Speichern</button>
+	</form>
+	<form method="post" action="?/werkstatt" use:enhance class="formular">
+		<div class="feld">
+			<label for="werkstatt">Postfach der Werkstatt für Änderungsscheine (optional)</label>
+			<input
+				id="werkstatt"
+				name="werkstatt"
+				type="email"
+				maxlength="254"
+				value={data.werkstatt}
+				aria-describedby="werkstatt-hilfe"
+			/>
+			<p class="hilfe" id="werkstatt-hilfe">
+				Bekommt bei jedem neuen Änderungsschein eine Mail mit Link (ohne Inhalte). Nur Adressen der
+				erlaubten Domains.
 			</p>
 		</div>
 		<button class="knopf haupt" type="submit">Speichern</button>

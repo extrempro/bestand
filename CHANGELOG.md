@@ -4,6 +4,19 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.18.0] – 2026-12-15
+
+### Neu
+
+- Änderungsscheine: auf der Seite eines Teils mit Beschreibung, Dringlichkeit und optional einem Foto mit Markierungen (Nummern per Tippen, Kreis, Pfeil, Stift) und Text je Nummer. Die markierte Fassung entsteht auf dem Server.
+- Neue Rolle „Werkstatt“: sieht den Bereich und setzt den Status von Änderungsscheinen (offen, in Arbeit, erledigt).
+- Hinweis an die Werkstatt in der App und Mail an das Postfach der Werkstatt (nur mit Link); Einstellung unter „Belege und Werkstatt“.
+- Liste „Änderungsscheine“ im Bereich.
+
+### Geändert
+
+- Löschfrist: erledigte Änderungsscheine verlieren nach zwei vollen Geschäftsjahren die Namen.
+
 ## [0.17.0] – 2026-12-15
 
 ### Neu

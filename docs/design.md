@@ -10,7 +10,7 @@ Stand: Version 0.1.0 · Planung. Grundlage sind die gemeinsamen Tokens und Bedie
 - **Lagerraster:** Fächer nach Ebenen (oberste zuerst), Plätze als halbe Felder, gesperrte Fächer schraffiert.
 - **Stapler-Aufträge:** große Karten mit Träger, Fach und Ziel, ein großer Startknopf – mit einem Blick lesbar.
 - **Lieferungen:** Positionen mit Markierung (gepackt, fehlt, zusätzlich, zurück), Zustand je Teil als Auswahl mit drei Werten.
-- **Foto-Markierung:** Werkzeugleiste unter dem Foto, Nummern per Tippen.
+- **Foto-Markierung:** Werkzeugleiste über dem Foto (Nummer per Tippen zuerst, dann Kreis, Pfeil, Stift; Rot/Gelb; Rückgängig; Vollbild), Text je Nummer darunter. Alternative ohne Zeichnen: Beschreibung und Texte.
 - **Feldfehler** (seit 0.13.1, Baustein `FeldFehler.svelte` im App-Layout): Lehnt der Server ein Formular ab, stehen die Fehler am Feld (`aria-invalid`, `aria-describedby`), unten im Fenster erscheint „Nicht gespeichert – prüfe die markierten Felder.“ (`role="alert"`) und der Fokus springt auf das erste markierte Feld. Keine eigene Meldung oben auf der Seite.
   - **Abweichung vom Baukasten** („Fehler bleiben bis zum Schließen“): Die Meldung weicht zusätzlich bei der ersten Eingabe im Formular, weil sie auf kleinen Bildschirmen sonst den Absendeknopf verdeckt. Die Markierung am Feld bleibt bis zum nächsten Absenden.
 - **Verlassen-Schutz** (seit 0.13.0, Baustein `VerlassenSchutz.svelte` im App-Layout, gilt für alle POST-Formulare):

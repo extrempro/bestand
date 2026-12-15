@@ -6,13 +6,15 @@
  * Transporte (erledigt, zurückgezogen) mit ihrem Verlauf. Läuft im Worker über
  * die Besitzer-Verbindung.
  */
-import { and, inArray, isNotNull, lt } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, lt } from 'drizzle-orm';
 import { berlinToUtc } from '../terminplan.ts';
 import { audit } from './audit.ts';
 import { db } from './db/index.ts';
 import {
 	carrierMovements,
 	itemEvents,
+	repairEvents,
+	repairOrders,
 	stockEvents,
 	transportEvents,
 	transports
@@ -56,6 +58,8 @@ export interface Anonymized {
 	stockEvents: number;
 	transports: number;
 	transportEvents: number;
+	repairs: number;
+	repairEvents: number;
 }
 
 /**
@@ -99,7 +103,27 @@ export async function anonymizeBefore(before: Date): Promise<Anonymized> {
 		.update(transports)
 		.set({ requestedBy: null })
 		.where(and(isNotNull(transports.requestedBy), closed));
+	// Änderungsscheine: erledigte, nach dem Abschluss wie Transporte
+	const done = and(eq(repairOrders.status, 'erledigt'), lt(repairOrders.updatedAt, before));
+	const re = await db
+		.update(repairEvents)
+		.set({ personId: null })
+		.where(
+			and(
+				isNotNull(repairEvents.personId),
+				inArray(
+					repairEvents.repairId,
+					db.select({ id: repairOrders.id }).from(repairOrders).where(done)
+				)
+			)
+		);
+	const ro = await db
+		.update(repairOrders)
+		.set({ createdBy: null })
+		.where(and(isNotNull(repairOrders.createdBy), done));
 	return {
+		repairs: count(ro),
+		repairEvents: count(re),
 		carrierMovements: count(cm),
 		itemEvents: count(ie),
 		stockEvents: count(se),

@@ -500,6 +500,30 @@ Neu: `src/lib/server/belege.ts`, `POST …/merklisten/[id]/beleg` (PDF), Vorscha
 
 - Grenze „zusammen 2 gleichzeitig“ mit drei Personen; Darstellung in PDF-Programmen; mehrere Instanzen.
 
+## Nachprüfung Etappe 4d – Änderungsscheine (15.12.2026)
+
+Neu: `src/lib/server/aenderungen.ts`, Seiten unter `/bereich/[slug]/aenderungen`, Rolle `werkstatt`, `drizzle/0022_aenderungsscheine.sql` (RLS, Trigger für Nummer, Zeitpunkt und Verlauf), `worker/markierung.ts` (markierte Fassung), Auslieferung und Aufräumen der Fotos, Löschfrist für erledigte Scheine, Einstellung Werkstatt-Postfach. Unabhängiger Prüfer mit Code (ohne diese Datei), laufender Instanz, eigener Testdatenbank für den Worker.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| P4d-1 | Gültige Eingaben scheiterten an Grenzen der Datenbank (viele Punkte, lange Texte je Nummer, Beschreibung aus Emoji) mit 500, Eingaben verloren | niedrig | behoben: Grenzen vorher geprüft (2000 Punkte, Größe von Markierungen und Texten, Länge in Zeichen), auch im Editor; Grenzen der Datenbank ergeben eine Meldung |
+| P4d-2 | Statuswechsel ohne Mengenbremse; gleicher Status schrieb Verlauf und Protokoll | niedrig | behoben: 30 in 15 Minuten je Person; gleicher Status ändert nichts |
+| P4d-3 | `updated_at` für die App-Rolle frei setzbar (Löschfrist beeinflussbar) | niedrig | behoben: kein Spaltenrecht mehr, Zeitpunkt setzt ein Trigger |
+| P4d-4 | Datenbank prüfte Markierungen und Foto-ID beim direkten Anlegen nicht | Info | behoben: Trigger verlangt Arrays und ein neues, noch nicht verwendetes Foto; Worker zeichnet ohnehin nur aus Tabellenwerten |
+| P4d-5 | Änderung des Werkstatt-Postfachs ohne Protokoll | Info | behoben: Eintrag `area.workshop_mail` (nur Domain) |
+| P4d-6 | Laufzeit des Workers bei vielen Punkten | Info | durch 2000 Punkte begrenzt (rund 1 s) |
+
+### Ohne Fund geprüft
+
+- Rechte aller Seiten und Aktionen je Rolle und Bereich; Rolle Werkstatt bei allen übrigen Funktionen ohne Schreibrechte; RLS direkt (Spalten, fremde Person, Status, markierte Fassung, Verlauf, Löschen); Fotos und markierte Fassung nur mit Leserecht.
+- Upload (SVG, HTML, Größe, Polyglot, Dekompressionsbombe); Markierungen (Injection in das SVG über Farben, Zahlen, Nummern); XSS in Beschreibung und Texten; Hinweise und Mails ohne Inhalte; CSRF; Aufräumen behält die Fotos; Löschfrist.
+
+### Nicht geprüft
+
+- Echter Mailversand; Editor im Browser durch den Prüfer (E2E-Tests decken ihn ab); mehrere Prozesse gleichzeitig.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |

@@ -20,6 +20,7 @@ import { describeMailConfig, sendDue } from '../src/lib/server/mail.ts';
 import { checkMinimum } from '../src/lib/server/mindestbestand.ts';
 import { sendPending } from '../src/lib/server/push.ts';
 import { processPending } from './bilder.ts';
+import { renderPendingMarks } from './markierung.ts';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -83,6 +84,8 @@ const bilderTimer = setInterval(() => {
 	if (bilderLaufen) return;
 	bilderLaufen = true;
 	processPending()
+		// danach markierte Fassungen der Änderungsscheine (brauchen das fertige Original)
+		.then(() => renderPendingMarks())
 		.catch((e: unknown) => console.error('Bilder:', e instanceof Error ? e.name : ''))
 		.finally(() => (bilderLaufen = false));
 }, 2000);

@@ -59,7 +59,13 @@ export async function aufraeumen(): Promise<{
 	// Personenbezug im Verlauf nach zwei vollen Geschäftsjahren entfernen
 	const r = await schritt('history', () => applyRetention(), null);
 	const history = r
-		? r.carrierMovements + r.itemEvents + r.stockEvents + r.transports + r.transportEvents
+		? r.carrierMovements +
+			r.itemEvents +
+			r.stockEvents +
+			r.transports +
+			r.transportEvents +
+			r.repairs +
+			r.repairEvents
 		: 0;
 	return {
 		sessions,

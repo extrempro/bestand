@@ -696,15 +696,23 @@ export async function removePhoto(
 	return { ok: true };
 }
 
-/** Datei zur Auslieferung: nur verarbeitete Fotos, die die Person lesen darf (RLS). */
+/**
+ * Datei zur Auslieferung: nur verarbeitete Fotos eines Teils oder eines
+ * Änderungsscheins (Original und markierte Fassung), die die Person lesen darf (RLS).
+ */
 export async function fileForServe(personId: string, fileId: string) {
 	if (!isUuid(fileId)) return null;
 	return scoped(personId, async (tx) => {
 		const [f] = await tx
 			.select({ sha256: files.sha256, status: files.status })
 			.from(files)
-			.innerJoin(itemPhotos, eq(itemPhotos.fileId, files.id))
-			.where(eq(files.id, fileId));
+			.where(
+				and(
+					eq(files.id, fileId),
+					sql`(exists (select 1 from item_photo p where p.file_id = ${files.id})
+						or exists (select 1 from repair_order r where r.photo_file_id = ${files.id} or r.marked_file_id = ${files.id}))`
+				)
+			);
 		return f && f.status === 'ready' && f.sha256 ? { sha256: f.sha256 } : null;
 	});
 }
