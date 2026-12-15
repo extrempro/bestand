@@ -4,6 +4,19 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.12.0] – 2026-12-15
+
+### Neu
+
+- Stapler-Aufträge für die Rolle „Transport“: große Karten aus bestätigten Transporten (holen bzw. einlagern), „Start“ führt in den Scan-Ablauf, ein falscher Träger wird abgewiesen.
+- Sind alle Träger eines Transports erledigt, ist der Transport erledigt und die anfragende Person bekommt einen Hinweis.
+- Hinweis, wenn ein Träger oder Teil in einem weiteren offenen Transport steht.
+- Auf Handy, Tablet und Handscanner steht „Stapler“ für die Rolle „Transport“ in der unteren Leiste (neben Start, Teile, Scannen); die Übersicht liegt dann unter „Mehr“.
+
+### Geändert
+
+- Hinweise in der App und per Push gehen nur noch an Personen, die im Bereich eine Rolle haben.
+
 ## [0.11.0] – 2026-12-15
 
 ### Neu

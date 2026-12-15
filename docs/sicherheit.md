@@ -362,6 +362,30 @@ Neu: `src/lib/server/push.ts` (Anmeldung, Prüfung der Adresse, VAPID, Versand),
 
 - Echte Browser und Push-Dienste (Zustellung, deklaratives Web-Push in Safari, `tag`), Netz und Proxy des Workers, Rate-Limit über mehrere App-Instanzen.
 
+## Nachprüfung Etappe 3c – Stapler-Aufträge (15.12.2026)
+
+Neu: `src/lib/server/stapler.ts` (Aufträge, Abschluss einer Zeile, automatisch „erledigt“), Seiten und Aktionen unter `/bereich/[slug]/stapler`, Hinweis „steht auch in Transport N“ in `transporte.ts`, `drizzle/0017_stapler_zeilen.sql`; Empfängerprüfung in `benachrichtigungen.ts`. Unabhängiger Prüfer nur mit Adresse, Testzugängen, Datenbankzugang und Code (ohne diese Datei); Funde nachgestellt, behoben und als Tests in `stapler.db.test.ts` und `e2e/tests/stapler.spec.ts` ergänzt.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| P3c-1 | Parallele Abschlüsse derselben Zeile führten teils zu 500 (Trigger-Fehler), Daten blieben richtig | niedrig | behoben: erst Transport, dann Zeile sperren; Ändern nur, solange `done_at` leer ist; sonst Meldung „schon erledigt“ |
+| P3c-2 | Bewegen und Abschließen in zwei Transaktionen; Einlagern eines Trägers, der schon im Fach steht, nur durch Umlagern möglich | Info | Einlagern: derselbe Fach-Scan schließt ohne Bewegung ab. Scheitert der Abschluss nach dem Holen (z. B. Transport gleichzeitig zurückgezogen), bleibt die Bewegung bestehen und der Transport wird von Hand erledigt (hingenommen: die Bewegung hat tatsächlich stattgefunden) |
+| P3c-3 | Hinweis „erledigt“ ging auch an Personen ohne Rolle im Bereich (betraf auch Antworten auf Transporte) | Info | behoben: Hinweise nur an aktive Personen, zu einem Bereich nur mit Rolle dort |
+| P3c-4 | Trigger erlaubte „erledigt“ auch für Zeilen mit losen Teilen (über die App nicht erreichbar) | Info | behoben: nur Träger-Zeilen |
+| P3c-5 | Doppelte Kennung in der Erfolgsmeldung; Kennungen in voller Breite werden abgelehnt; kein eigener Protokolleintrag je Zeile | Info | Meldung behoben; volle Breite unverändert (gilt für alle Scans); Protokoll: Bewegung und `transport.done` reichen |
+
+### Ohne Fund geprüft
+
+- Rollen und Bereiche auf Liste, Auftrag und allen Aktionen (nur „Transport“; fremder Bereich, fremde, lose, nicht bestätigte oder abgeschlossene Zeilen → 404); falscher Träger bei allen Aktionen; Fach aus anderem Bereich, Teil, Träger, leer; Überbelegung nur mit Bestätigung; Längen und Injection in Scan-Eingaben.
+- Wettläufe auf die letzte Zeile und auf verschiedene Zeilen: genau einmal „erledigt“, ein Protokolleintrag, ein Hinweis; Transporte mit losen Teilen bleiben offen.
+- CSRF, XSS über Ortsnamen, Notizen und Scan-Codes; Hinweis „steht auch in“ nur mit Nummer und Termin, unter RLS, nicht bereichsübergreifend; Benachrichtigung ohne Namen; Fehlerseiten ohne Interna.
+
+### Nicht geprüft
+
+- Bedienung mit echtem Handscanner; ausgemusterte Träger bzw. abgeschaltete Zielorte bei offenen Aufträgen (Bewegen scheitert, Auftrag bleibt offen, Transport von Hand erledigen).
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |

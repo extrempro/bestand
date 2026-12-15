@@ -436,7 +436,14 @@ export async function getTransport(personId: string, areaId: string, id: string,
 					when ${itemCarrier.code} is not null then 'auf ' || ${itemCarrier.code}
 					when ${itemSlot.label} is not null then 'Fach ' || ${itemSlot.label}
 					else 'ohne Ort' end`,
-				doneAt: transportLines.doneAt
+				doneAt: transportLines.doneAt,
+				// Hinweis: derselbe Träger bzw. dasselbe Teil in weiteren offenen Transporten
+				also: sql<{ id: string; number: number; startsAt: string }[]>`(
+					select coalesce(json_agg(json_build_object('id', t2.id, 'number', t2.number, 'startsAt', t2.starts_at) order by t2.starts_at), '[]'::json)
+					from transport_line l2 join transport t2 on t2.id = l2.transport_id
+					where t2.id <> ${transportLines.transportId}
+						and t2.status in ('requested', 'confirmed', 'tentative', 'proposed')
+						and (l2.carrier_id = ${transportLines.carrierId} or l2.item_id = ${transportLines.itemId}))`
 			})
 			.from(transportLines)
 			.leftJoin(carriers, eq(carriers.id, transportLines.carrierId))

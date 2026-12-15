@@ -29,6 +29,10 @@
 			}
 			const trp = resolve('/(app)/bereich/[slug]/transporte', { slug });
 			liste.push({ href: trp, label: 'Transporte', aktiv: p.startsWith(trp) });
+			if (page.data.may?.transport) {
+				const st = resolve('/(app)/bereich/[slug]/stapler', { slug });
+				liste.push({ href: st, label: 'Stapler', aktiv: p.startsWith(st) });
+			}
 			const lager = resolve('/(app)/bereich/[slug]/lager', { slug });
 			liste.push({ href: lager, label: 'Lager', aktiv: p.startsWith(lager) });
 			const ausl = resolve('/(app)/bereich/[slug]/auslastung', { slug });
@@ -53,9 +57,19 @@
 		}
 		return liste;
 	});
-	/** Unter 1024 px: vier Einträge unten, der Rest unter „Mehr“ */
-	const unten = $derived(eintraege.length > 4 ? eintraege.slice(0, 4) : eintraege);
-	const mehr = $derived(eintraege.length > 4 ? eintraege.slice(4) : []);
+	/**
+	 * Unter 1024 px: vier Einträge unten, der Rest unter „Mehr“. Mit der Rolle
+	 * „Transport“ stehen unten Start, Teile, Scannen und Stapler; die Übersicht
+	 * rückt unter „Mehr“ (erreichbar auch über den Pfad).
+	 */
+	const unten = $derived.by(() => {
+		if (eintraege.length <= 4) return eintraege;
+		const vorn = eintraege.find((e) => e.label === 'Stapler');
+		if (!vorn) return eintraege.slice(0, 4);
+		const rest = eintraege.filter((e) => e !== vorn && e.label !== 'Übersicht');
+		return [...rest.slice(0, 3), vorn];
+	});
+	const mehr = $derived(eintraege.filter((e) => !unten.includes(e)));
 </script>
 
 <a class="sprung" href="#inhalt">Zum Inhalt springen</a>
