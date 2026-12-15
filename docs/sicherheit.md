@@ -453,6 +453,32 @@ Neu: `src/lib/server/mail.ts` (Ablage, Versand über Graph, Fristen), `src/lib/s
 
 - Echter Versand über Microsoft Graph und Entra, Verhalten von RBAC für Anwendungen; Worker-Container mit echten Secrets; mehrere Worker gleichzeitig.
 
+## Nachprüfung Etappe 4b – Merklisten (15.12.2026)
+
+Neu: `src/lib/server/merklisten.ts`, Seiten und Aktionen unter `/bereich/[slug]/merklisten`, „Merken“ auf den Seiten von Teilen, Trägern und Mengenartikeln, `drizzle/0020_merklisten.sql` (RLS, Grenzen per Trigger), Vorbelegung mehrerer Kennungen in `transporte/neu`, Aufräumen im Worker. Unabhängiger Prüfer mit Code (ohne diese Datei), laufender Instanz und Datenbankzugang.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| P4b-1 | Fehlgeschlagenes „Merken“ ohne Liste legte trotzdem eine leere „Merkliste“ an | niedrig | behoben: Ziel wird vor dem Anlegen geprüft |
+| P4b-2 | Paralleles „Merken“ ohne Liste ergab mehrere „Merkliste“ | niedrig | behoben: Sperre je Person und Bereich |
+| P4b-3 | Keine Mengenbremse auf Anlegen und Merken | niedrig | behoben: höchstens 120 in 10 Minuten je Person |
+| P4b-4 | Geteilte Listen blieben nach Rollenentzug der Besitzerin mit ihrem Namen sichtbar | Info | behoben: nur solange die Besitzerin aktiv ist und eine Rolle im Bereich hat (Policy mit `bestand_has_area_role`) |
+| P4b-5 | Eigene Listen konnten bei vielen geteilten aus der Übersicht fallen | Info | behoben: eigene und geteilte getrennt abgefragt |
+| P4b-6 | Kein Protokolleintrag für Anlegen, Teilen, Löschen | Info | hingenommen: eigene Daten der Person ohne Rechte über andere; das Löschen durch den Worker steht mit Anzahl im Log |
+| P4b-7 | Zu lange Namen wurden still gekürzt | Info | behoben: über 60 Zeichen abgelehnt |
+
+### Ohne Fund geprüft
+
+- Fremde private und geteilte Listen (Lesen, Ändern, Löschen, Einträge) über alle Aktionen; gleiche Antwort für „fremd“ und „nicht vorhanden“; Bereichstrennung über Slug, Ziel und Fremdschlüssel.
+- RLS direkt als App-Rolle (Spaltenrechte, fremde `owner_id`, ohne Person, Einträge in fremde Listen); Grenzen 50/500 unter paralleler Last.
+- XSS über Listennamen, Kennungen und Vorbelegung (auch Druckansicht); CSRF; Vorbelegung mit vielen bzw. langen Kennungen; Eingaben mit Pfadtricks und großen Bodys.
+
+### Nicht geprüft
+
+- Worker-Lauf selbst (nur das gleichwertige SQL); Oberfläche im Browser durch den Prüfer (E2E-Tests decken sie ab).
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |

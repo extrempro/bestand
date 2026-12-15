@@ -277,7 +277,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Teile merken, Liste teilen (Link für Angemeldete), drucken bzw. mailen, alles reservieren, Transport anfragen.
 - **Umgesetzt (0.16.0, Etappe 4b): Merklisten** (jede Rolle des Bereichs, auch „Nur lesen“).
   - „Merken“ auf der Seite eines Teils, Trägers oder Mengenartikels; Auswahl der eigenen Liste, ohne Liste entsteht „Merkliste“. Doppelte Einträge werden übergangen.
-  - Eigene Listen je Bereich (höchstens 50, je Liste höchstens 500 Einträge): umbenennen, Einträge entfernen, löschen (Rückfrage). Teilen: dann sehen alle mit einer Rolle im Bereich die Liste mit dem Namen der Besitzerin; ändern darf nur sie. Die Datenbank prüft das (RLS).
+  - Eigene Listen je Bereich (höchstens 50, je Liste höchstens 500 Einträge): umbenennen, Einträge entfernen, löschen (Rückfrage). Teilen: dann sehen alle mit einer Rolle im Bereich die Liste mit dem Namen der Besitzerin, solange sie selbst eine Rolle im Bereich hat; ändern darf nur sie. Die Datenbank prüft das (RLS). Anlegen und Merken höchstens 120-mal in 10 Minuten je Person; Namen höchstens 60 Zeichen. Nur Ansehen verlängert die Löschfrist nicht.
   - Drucken über die Druckansicht des Browsers; „Transport anfragen“ übernimmt Träger und Teile der Liste (höchstens 50) in die Anfrage.
   - Listen ohne Änderung seit 12 Monaten löscht der Worker.
   - **Zurückgestellt:** „Alles reservieren“ (mit den Reservierungen, Etappe 5), Liste mailen (der Link reicht für Angemeldete), Anprobe-Listen (Profil Textil).

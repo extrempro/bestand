@@ -8,6 +8,7 @@
 import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { cleanLabel } from '../lager.ts';
+import { AttemptLimiter } from './rate-limit.ts';
 import { db, scoped } from './db/index.ts';
 import {
 	carriers,
@@ -23,11 +24,13 @@ import { isUuid, type Who } from './lager.ts';
 
 export type EntryKind = 'teil' | 'traeger' | 'menge';
 export const KEEP_MONTHS = 12;
+/** Anlegen und Merken je Person: höchstens 120 in 10 Minuten (gegen Fluten) */
+export const listLimiter = new AttemptLimiter({ limit: 120, windowMs: 10 * 60_000 });
 export const DEFAULT_NAME = 'Merkliste';
 
 export function cleanListName(raw: string): string | null {
-	const v = cleanLabel(raw, 60);
-	return v.length >= 1 ? v : null;
+	const v = cleanLabel(raw, 200);
+	return v.length >= 1 && v.length <= 60 ? v : null;
 }
 
 function dbError(e: unknown): string | null {
@@ -42,36 +45,41 @@ function dbError(e: unknown): string | null {
 
 /** Eigene Listen und geteilte Listen anderer im Bereich. */
 export async function listLists(personId: string, areaId: string) {
-	const rows = await scoped(personId, (tx) =>
-		tx
-			.select({
-				id: watchlists.id,
-				name: watchlists.name,
-				shared: watchlists.shared,
-				ownerId: watchlists.ownerId,
-				updatedAt: watchlists.updatedAt,
-				// ausdrücklich qualifiziert: in Abfragen auf eine Tabelle schreibt Drizzle Spalten ohne Tabellennamen
-				entries: sql<number>`(select count(*) from watchlist_entry e where e.watchlist_id = "watchlist"."id")::int`
-			})
-			.from(watchlists)
-			.where(eq(watchlists.areaId, areaId))
-			.orderBy(desc(watchlists.updatedAt))
-			.limit(200)
+	const fields = {
+		id: watchlists.id,
+		name: watchlists.name,
+		shared: watchlists.shared,
+		ownerId: watchlists.ownerId,
+		updatedAt: watchlists.updatedAt,
+		// ausdrücklich qualifiziert: in Abfragen auf eine Tabelle schreibt Drizzle Spalten ohne Tabellennamen
+		entries: sql<number>`(select count(*) from watchlist_entry e where e.watchlist_id = "watchlist"."id")::int`
+	};
+	// eigene höchstens 50 (Grenze), geteilte anderer getrennt, damit eigene nie herausfallen
+	const [mine, shared] = await scoped(personId, (tx) =>
+		Promise.all([
+			tx
+				.select(fields)
+				.from(watchlists)
+				.where(and(eq(watchlists.areaId, areaId), eq(watchlists.ownerId, personId)))
+				.orderBy(desc(watchlists.updatedAt)),
+			tx
+				.select(fields)
+				.from(watchlists)
+				.where(and(eq(watchlists.areaId, areaId), sql`${watchlists.ownerId} <> ${personId}`))
+				.orderBy(desc(watchlists.updatedAt))
+				.limit(200)
+		])
 	);
-	const names = await ownerNames(rows.filter((r) => r.ownerId !== personId).map((r) => r.ownerId));
+	const names = await ownerNames(shared.map((r) => r.ownerId));
 	return {
-		mine: rows
-			.filter((r) => r.ownerId === personId)
-			.map((r) => ({
-				id: r.id,
-				name: r.name,
-				shared: r.shared,
-				updatedAt: r.updatedAt,
-				entries: r.entries
-			})),
-		shared: rows
-			.filter((r) => r.ownerId !== personId)
-			.map(({ ownerId, ...r }) => ({ ...r, owner: names.get(ownerId) ?? '–' }))
+		mine: mine.map((r) => ({
+			id: r.id,
+			name: r.name,
+			shared: r.shared,
+			updatedAt: r.updatedAt,
+			entries: r.entries
+		})),
+		shared: shared.map(({ ownerId, ...r }) => ({ ...r, owner: names.get(ownerId) ?? '–' }))
 	};
 }
 
@@ -208,6 +216,33 @@ export async function addEntry(
 	if (input.listId && !isUuid(input.listId)) return { ok: false, message: 'Liste nicht gefunden.' };
 	try {
 		return await scoped(who.personId, async (tx) => {
+			// Ziel muss im Bereich sichtbar sein (RLS) – vor dem Anlegen einer Liste prüfen
+			const target =
+				input.kind === 'teil'
+					? await tx
+							.select({ id: items.id })
+							.from(items)
+							.where(and(eq(items.id, input.targetId), eq(items.areaId, areaId)))
+					: input.kind === 'traeger'
+						? await tx
+								.select({ id: carriers.id })
+								.from(carriers)
+								.where(and(eq(carriers.id, input.targetId), eq(carriers.areaId, areaId)))
+						: await tx
+								.select({ id: stockItems.id })
+								.from(stockItems)
+								.where(
+									and(
+										eq(stockItems.id, input.targetId),
+										eq(stockItems.areaId, areaId),
+										eq(stockItems.active, true)
+									)
+								);
+			if (!target.length) return { ok: false as const, message: 'Nicht gefunden.' };
+			// gleiche Sperre wie der Trigger: parallel entsteht höchstens eine neue „Merkliste“
+			await tx.execute(
+				sql`select pg_advisory_xact_lock(hashtextextended(${'watchlist:' + who.personId + areaId}, 17))`
+			);
 			let list: { id: string; name: string } | undefined;
 			if (input.listId) {
 				[list] = await tx
@@ -236,29 +271,6 @@ export async function addEntry(
 						.values({ areaId, ownerId: who.personId, name: DEFAULT_NAME })
 						.returning({ id: watchlists.id, name: watchlists.name });
 			}
-			// Ziel muss im Bereich sichtbar sein (RLS) und aktiv
-			const target =
-				input.kind === 'teil'
-					? await tx
-							.select({ id: items.id })
-							.from(items)
-							.where(and(eq(items.id, input.targetId), eq(items.areaId, areaId)))
-					: input.kind === 'traeger'
-						? await tx
-								.select({ id: carriers.id })
-								.from(carriers)
-								.where(and(eq(carriers.id, input.targetId), eq(carriers.areaId, areaId)))
-						: await tx
-								.select({ id: stockItems.id })
-								.from(stockItems)
-								.where(
-									and(
-										eq(stockItems.id, input.targetId),
-										eq(stockItems.areaId, areaId),
-										eq(stockItems.active, true)
-									)
-								);
-			if (!target.length) return { ok: false as const, message: 'Nicht gefunden.' };
 			const added = await tx
 				.insert(watchlistEntries)
 				.values({

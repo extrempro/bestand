@@ -139,6 +139,34 @@ describe.skipIf(!url)('Merklisten', () => {
 		).rejects.toThrow();
 	});
 
+	it('geteilte Liste verschwindet, wenn die Besitzerin keine Rolle mehr im Bereich hat', async () => {
+		expect(await L.getList(P.max, A, liste)).not.toBeNull();
+		await dbm.db.execute(sql`delete from person_area_role where person_id = ${P.ina}`);
+		expect(await L.getList(P.max, A, liste)).toBeNull();
+		expect((await L.listLists(P.max, A)).shared).toEqual([]);
+		await dbm.db.execute(
+			sql`insert into person_area_role (person_id, area_id, role, group_id) values (${P.ina}, ${A}, 'lesen', 'g1')`
+		);
+		expect(await L.getList(P.max, A, liste)).not.toBeNull();
+	});
+
+	it('fehlgeschlagenes Merken legt keine Liste an; parallel höchstens eine neue „Merkliste“; zu lange Namen abgelehnt', async () => {
+		const vorher = (await L.listLists(P.fremd, B)).mine.length;
+		expect(
+			await L.addEntry(who(P.fremd), B, { listId: '', kind: 'teil', targetId: ITEM })
+		).toMatchObject({ ok: false });
+		expect((await L.listLists(P.fremd, B)).mine).toHaveLength(vorher);
+		const r = await Promise.all(
+			Array.from({ length: 6 }, () =>
+				L.addEntry(who(P.fremd), B, { listId: '', kind: 'teil', targetId: ITEM_B })
+			)
+		);
+		expect(r.every((x) => x.ok)).toBe(true);
+		expect((await L.listLists(P.fremd, B)).mine).toHaveLength(vorher + 1);
+		expect(await L.createList(who(P.fremd), B, 'x'.repeat(61))).toMatchObject({ ok: false });
+		expect(await L.createList(who(P.fremd), B, 'x'.repeat(60))).toMatchObject({ ok: true });
+	});
+
 	it('Besitzerin entfernt Einträge und löscht die Liste; höchstens 50 Listen; Löschfrist', async () => {
 		const l = (await L.getList(P.ina, A, liste))!;
 		expect(await L.removeEntry(who(P.ina), A, liste, l.entries[0].id)).toBe(true);

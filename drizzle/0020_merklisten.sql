@@ -36,9 +36,19 @@ CREATE INDEX "watchlist_owner_idx" ON "watchlist" USING btree ("owner_id","area_
 -- jede Rolle des Bereichs; ändern, Einträge und Löschen nur die Besitzerin.
 GRANT SELECT, INSERT, DELETE ON watchlist, watchlist_entry TO bestand_app;--> statement-breakpoint
 GRANT UPDATE (name, shared, updated_at) ON watchlist TO bestand_app;--> statement-breakpoint
+-- Geteilte Listen anderer nur, solange die Besitzerin aktiv ist und eine Rolle im
+-- Bereich hat (SECURITY DEFINER: die App-Rolle liest person_area_role nicht).
+CREATE FUNCTION bestand_has_area_role(who uuid, a uuid) RETURNS boolean
+	LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS
+	$$ SELECT EXISTS (SELECT 1 FROM public.person_area_role r
+		JOIN public.person p ON p.id = r.person_id AND p.status = 'active'
+		WHERE r.person_id = who AND r.area_id = a) $$;--> statement-breakpoint
+REVOKE ALL ON FUNCTION bestand_has_area_role(uuid, uuid) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION bestand_has_area_role(uuid, uuid) TO bestand_app;--> statement-breakpoint
 ALTER TABLE watchlist ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE POLICY watchlist_select ON watchlist FOR SELECT TO bestand_app
-	USING (bestand_may_read(area_id) AND (owner_id = bestand_person_id() OR shared));--> statement-breakpoint
+	USING (bestand_may_read(area_id) AND (owner_id = bestand_person_id()
+		OR (shared AND bestand_has_area_role(owner_id, area_id))));--> statement-breakpoint
 CREATE POLICY watchlist_insert ON watchlist FOR INSERT TO bestand_app
 	WITH CHECK (bestand_may_read(area_id) AND owner_id = bestand_person_id());--> statement-breakpoint
 CREATE POLICY watchlist_update ON watchlist FOR UPDATE TO bestand_app
