@@ -421,6 +421,8 @@ Neu: `src/lib/server/loeschfrist.ts`, Aufräumen im Worker (`worker/aufgaben.ts`
 - Update mit der Besitzer-Rolle trotz Triggern, kein neuer Transportverlauf, `updated_at` unverändert; wiederholte Läufe; Sperren gegenüber der App.
 - Vollständigkeit der Spalten mit Personenbezug; JSON-Details, Exporte und Notfall-Export ohne Personen; Log ohne Personenbezug.
 
+`src/lib/server/loeschfrist.ts` steht seit diesem Stand in `.github/sicherheitskritisch.txt`: Änderungen an der Löschfrist brauchen eine Nachprüfung.
+
 ### Nicht geprüft
 
 - Fehlerpfade von pg-boss, Start mit echtem Compose, Laufzeit mit Datenmengen wie im Betrieb über alle Tabellen; Sicherungen behalten die Namen bis zu ihrer eigenen Frist.
