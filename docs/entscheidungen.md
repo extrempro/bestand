@@ -4,6 +4,9 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 15.12.2026 | Mail über eine Ablage-Tabelle, die der Worker abarbeitet (wie Push), statt direkt aus der Anfrage | Wiederholung mit Wartezeit, kein Warten in der Oberfläche, ein Ort für Fristen und Protokoll | 0.15.0 |
+| 15.12.2026 | Senderecht über RBAC für Anwendungen in Exchange statt Anwendungsberechtigung in Entra; zusätzlich Domains in der App erlaubt | Anwendungsberechtigung in Entra gälte für alle Postfächer; die Liste der Domains verhindert Mails nach außen auch bei Fehlkonfiguration | 0.15.0 |
+| 15.12.2026 | Mindestbestand per Abgleich im Worker statt Trigger bei jeder Buchung | erfasst jeden Weg (Buchung, Änderung des Mindestbestands, später Import), keine Änderung an der Buchungsfunktion; Meldung höchstens einmal in 24 Stunden | 0.15.0 |
 | 15.12.2026 | Löschfrist „nach 2 Geschäftsjahren“: Geschäftsjahr des Eintrags plus zwei volle Geschäftsjahre; Beginn des Geschäftsjahres per Umgebungsvariable | Einträge bleiben mindestens zwei volle Geschäftsjahre nachvollziehbar; der Beginn ist Sache des Betriebs und gehört nicht ins Repo | 0.14.0 |
 | 15.12.2026 | Verlassen-Schutz vergleicht mit dem Ausgangsstand und endet erst nach erfolgreichem Speichern | keine Abfrage nach zurückgenommener Eingabe; Eingaben bleiben auch nach einer Ablehnung durch den Server geschützt | 0.13.0 |
 | 15.12.2026 | Rolle „Transport“: „Stapler“ in der unteren Leiste statt „Übersicht“ | Staplerfahrer arbeiten am Handscanner; „Scannen“ muss unten bleiben, die Übersicht ist auch über den Pfad erreichbar | 0.12.0 |

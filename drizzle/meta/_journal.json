@@ -134,6 +134,13 @@
       "when": 1797340267075,
       "tag": "0018_verlauf_frist_index",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797346931698,
+      "tag": "0019_mail_mindestbestand",
+      "breakpoints": true
     }
   ]
 }

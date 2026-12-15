@@ -19,6 +19,7 @@ Stand: Version 0.14.0 · 15.12.2026 (Löschfrist im Verlauf umgesetzt). Grundlag
 | Transporte: wer angefragt, beantwortet, angenommen, zurückgezogen hat (Name und Zeit) | Rückfragen, Nachvollziehbarkeit | Bearbeiten, Transport, Bereichsverwaltung des Bereichs (nicht „Nur lesen“) | Personenbezug nach 2 Geschäftsjahren entfernen (Worker, täglich; siehe unten) |
 | Push-Anmeldungen der Geräte (Adresse beim Push-Dienst, Schlüssel, Person, ggf. Sitzung, letzter Erfolg) | Push auf das Gerät | nur der Server; die Person sieht die Zahl ihrer Geräte | bis zum Abmelden bzw. Ablauf der Sitzung oder Ausschalten; entfernt, wenn das Gerät Push abmeldet, fünfmal scheitert, die Person gesperrt ist oder seit 180 Tagen kein Push ankam |
 | Benachrichtigungen (Empfänger, kurzer Hinweis ohne Inhalte und Namen, gelesen ja/nein) | Hinweis auf Neuigkeiten | nur die Person selbst | gelesen 90 Tage, sonst 365 Tage (Worker, täglich) |
+| Ausgehende Mails (Empfängeradresse, Betreff und Text ohne fachliche Inhalte: „Neuigkeiten zu …“ mit Link) | Hinweis per Mail (Mindestbestand) | niemand in der App; Protokoll nur mit Domain | gesendet bzw. gescheitert 30 Tage, dann gelöscht (Worker, täglich) |
 | Wer welche Liste mit welchen Filtern exportiert hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
 
 ## Maßnahmen
@@ -26,7 +27,8 @@ Stand: Version 0.14.0 · 15.12.2026 (Löschfrist im Verlauf umgesetzt). Grundlag
 - Keine Auswertung pro Person.
 - Keine Körper- oder Kopfmaße von Personen, keine Zuordnung Teil → Person; Teile stehen bei der Verwendung im Projekt.
 - Fotos werden neu kodiert, Metadaten (EXIF, GPS) entfernt; Hinweis „nur das Teil fotografieren“.
-- Benachrichtigungen ohne fachliche Inhalte und ohne Namen anderer.
+- Benachrichtigungen ohne fachliche Inhalte und ohne Namen anderer; das gilt auch für Mails.
+- Mails nur aus dem Funktionspostfach und nur an erlaubte Domains (`MAIL_ALLOWED_DOMAINS`); der Mailinhalt wird über Microsoft 365 versendet.
 - Service Worker (PWA): speichert auf dem Gerät nur Programmdateien und die Offline-Seite, keine Bestandsdaten, Fotos oder Namen.
 - Push läuft über den Dienst des Browsers (Google, Apple, Microsoft oder Mozilla, ggf. außerhalb der EU). Der Hinweis ist Ende-zu-Ende verschlüsselt; der Dienst sieht nur Zeitpunkt, Größe und die Geräteadresse. Text ohne Inhalte und Namen. Push ist freiwillig und je Gerät abschaltbar. [OFFEN] Einordnung durch den Datenschutz (Drittland, Hinweis im Verzeichnis der Verarbeitungen).
 - Exporte und Notfall-Export enthalten keine Namen von Personen (kein Verlauf). Der Notfall-Export liegt außerhalb der App; Zugriff regelt die IT auf dem Host (siehe `inbetriebnahme.md`).

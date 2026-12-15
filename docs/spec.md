@@ -298,13 +298,16 @@ Profil **Pflege** im Einzelnen:
 |---|---|---|
 | Transport beantwortet / Gegenvorschlag / erledigt | anfragende Person | App + Push |
 | neue Transportanfrage | Rolle „Transport“ | App |
-| Mindestbestand unterschritten | Bereichsverwaltung | Mail |
+| Mindestbestand unterschritten | Bereichsverwaltung | App + Mail (umgesetzt 0.15.0) |
 | Lieferung überfällig | verantwortliche Person | App + Mail |
 | Überschneidung bei Reservierung | beide Reservierenden | App |
 | Änderungsschein | zuständige Werkstatt | Mail |
 
 Benachrichtigungen enthalten keine fachlichen Inhalte und keine Namen anderer, nur „Es gibt Neuigkeiten zu T-0032“ mit Link.
 
+- **Umgesetzt (0.15.0, Etappe 4a): Mail und Mindestbestand.**
+  - Mails legt der Server ab, der Worker sendet sie über Microsoft Graph aus dem Funktionspostfach (Client Credentials mit dem Zertifikat der App, Senderecht in Exchange auf dieses Postfach beschränkt). Nur Text, nur an Adressen der Domains aus `MAIL_ALLOWED_DOMAINS` (beim Senden erneut geprüft), feste Adresse von Graph, keine Weiterleitungen. Bis zu 8 Versuche mit wachsender Wartezeit (1 Minute bis 2 Stunden); Fehler wie fehlende Rechte werden nicht wiederholt. Jede gesendete bzw. endgültig gescheiterte Mail im Protokoll (nur Domain bzw. Fehlercode); gelöscht nach 30 Tagen.
+  - Mindestbestand: Der Worker prüft jede Minute die Summe über alle Fächer. Fällt sie unter den Mindestbestand, bekommen alle aktiven Personen mit Bereichsverwaltung einen Hinweis in der App und eine Mail („Neuigkeiten zu MA-0001“ mit Link), einmal je Unterschreiten und höchstens einmal in 24 Stunden. Inaktive Bereiche und Artikel werden nicht gemeldet. Liste und Export: Filter „nur unter Mindestbestand“.
 - **Umgesetzt (0.10.0):** Benachrichtigungen in der App für Transporte: neue Anfrage an alle mit Rolle „Transport“ im Bereich; Antwort an die anfragende Person; angenommener Vorschlag und Zurückziehen an „Transport“. Die auslösende Person selbst bekommt nichts. Je Person und Seite gibt es höchstens einen ungelesenen Hinweis; ein neuer frischt ihn auf. Glocke mit Zahl ungelesener im Kopf, Seite „Benachrichtigungen“: Öffnen markiert als gelesen und führt zur Seite; „Alle als gelesen markieren“. Gelesene werden nach 90 Tagen gelöscht, alle nach 365 Tagen.
 - **Umgesetzt (0.11.0, Etappe 3b): Web-Push.**
   - Einschalten je Gerät auf der Seite „Benachrichtigungen“, mit Wahl: „nur bis zum Abmelden“ (Standard, geteilte Geräte; die Anmeldung hängt an der Sitzung und verschwindet mit ihr, auch bei „Person wechseln“) oder „bleibt eingeschaltet“ (eigenes Gerät). Meldet sich am selben Gerät eine andere Person an und schaltet Push ein, gehört das Gerät danach ihr (nur mit demselben Browser-Abo, nicht mit der Adresse allein). Abgelaufene Sitzungen beenden „nur bis zum Abmelden“ vor jedem Versand. Gesperrte Personen bekommen keinen Push. Ausschalten für dieses Gerät oder alle eigenen Geräte; Testhinweis. Höchstens 10 Geräte je Person.

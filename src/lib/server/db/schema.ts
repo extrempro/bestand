@@ -998,3 +998,49 @@ export const pushSubscriptions = pgTable(
 		check('push_subscription_endpoint_len', sql`char_length(${t.endpoint}) <= 1000`)
 	]
 );
+
+/**
+ * Ausgehende Mails (Etappe 4a): schreibt nur der Server, versendet der Worker
+ * über Microsoft Graph. Nur Text, nur an erlaubte Domains. Gesendete und
+ * endgültig gescheiterte werden nach 30 Tagen gelöscht.
+ */
+export const mailOutbox = pgTable(
+	'mail_outbox',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		kind: text('kind').notNull(),
+		toAddress: text('to_address').notNull(),
+		subject: text('subject').notNull(),
+		body: text('body').notNull(),
+		createdAt: createdAt(),
+		attempts: integer('attempts').notNull().default(0),
+		nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).notNull().defaultNow(),
+		sentAt: timestamp('sent_at', { withTimezone: true }),
+		failedAt: timestamp('failed_at', { withTimezone: true }),
+		/** Nur ein kurzer Code (z. B. „graph-403“), nie die Antwort selbst */
+		lastError: text('last_error')
+	},
+	(t) => [
+		index('mail_outbox_due_idx')
+			.on(t.nextAttemptAt)
+			.where(sql`sent_at is null and failed_at is null`),
+		check('mail_outbox_to_len', sql`char_length(${t.toAddress}) <= 254`),
+		check('mail_outbox_subject_len', sql`char_length(${t.subject}) between 1 and 120`),
+		check('mail_outbox_body_len', sql`char_length(${t.body}) between 1 and 10000`)
+	]
+);
+
+/**
+ * Mindestbestand (Etappe 4a): Zustand je Mengenartikel, damit ein Unterschreiten
+ * nur einmal gemeldet wird (höchstens einmal in 24 Stunden). Nur der Worker.
+ */
+export const stockAlerts = pgTable('stock_alert', {
+	stockItemId: uuid('stock_item_id')
+		.primaryKey()
+		.references(() => stockItems.id, { onDelete: 'cascade' }),
+	areaId: uuid('area_id')
+		.notNull()
+		.references(() => areas.id, { onDelete: 'cascade' }),
+	below: boolean('below').notNull().default(false),
+	notifiedAt: timestamp('notified_at', { withTimezone: true })
+});

@@ -33,6 +33,7 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 		titel: /TL-0001/
 	},
 	{ wer: 'ina', pfad: '/bereich/bereich-a/mengen', titel: 'Mengenartikel' },
+	{ wer: 'ina', pfad: '/bereich/bereich-a/mengen?unter=1', titel: 'Mengenartikel' },
 	{ wer: 'tom', pfad: '/bereich/bereich-a/scannen', titel: 'Scannen' },
 	{ wer: 'ina', pfad: '/bereich/bereich-a/transporte', titel: 'Transporte' },
 	{ wer: 'tom', pfad: '/bereich/bereich-a/transporte?ansicht=woche', titel: 'Transporte' },

@@ -4,6 +4,18 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.15.0] – 2026-12-15
+
+### Neu
+
+- Mindestbestand: Fällt der Bestand eines Mengenartikels darunter, bekommt die Bereichsverwaltung einen Hinweis in der App und eine Mail (einmal je Unterschreiten, höchstens einmal am Tag).
+- Mengenartikel: Filter „nur unter Mindestbestand“ in Liste und CSV-Export.
+- Mailversand über Microsoft 365 aus einem Funktionspostfach.
+
+### Betrieb
+
+- Neue Einstellungen `MAIL_SENDER` und `MAIL_ALLOWED_DOMAINS`; der Worker braucht das Entra-Zertifikat und das Senderecht in Exchange (siehe `docs/inbetriebnahme.md`).
+
 ## [0.14.0] – 2026-12-15
 
 ### Neu

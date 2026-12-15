@@ -6,6 +6,7 @@ import { lt, sql } from 'drizzle-orm';
 import { deleteExpiredSessions } from '../src/lib/server/auth/session.ts';
 import { deleteOldNotifications } from '../src/lib/server/benachrichtigungen.ts';
 import { applyRetention } from '../src/lib/server/loeschfrist.ts';
+import { deleteOldMails } from '../src/lib/server/mail.ts';
 import { deleteStaleSubscriptions } from '../src/lib/server/push.ts';
 import { db } from '../src/lib/server/db/index.ts';
 import { auditLog } from '../src/lib/server/db/schema.ts';
@@ -33,6 +34,7 @@ export async function aufraeumen(): Promise<{
 	files: number;
 	notifications: number;
 	push: number;
+	mails: number;
 	history: number;
 	stichtag: string | null;
 }> {
@@ -50,6 +52,7 @@ export async function aufraeumen(): Promise<{
 	const files = await schritt('files', removeOrphans, 0);
 	const notifications = await schritt('notifications', deleteOldNotifications, 0);
 	const push = await schritt('push', deleteStaleSubscriptions, 0);
+	const mails = await schritt('mails', deleteOldMails, 0);
 	// Personenbezug im Verlauf nach zwei vollen Geschäftsjahren entfernen
 	const r = await schritt('history', () => applyRetention(), null);
 	const history = r
@@ -61,6 +64,7 @@ export async function aufraeumen(): Promise<{
 		files,
 		notifications,
 		push,
+		mails,
 		history,
 		stichtag: r ? r.before.toISOString() : null
 	};

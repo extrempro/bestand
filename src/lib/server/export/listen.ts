@@ -178,7 +178,12 @@ export async function exportItems(personId: string, areaId: string, f: ItemFilte
 }
 
 /** Mengenartikel: eine Zeile je Fach mit Bestand, dazu Gesamtbestand und Mindestbestand. */
-export async function exportStock(personId: string, areaId: string, q: string): Promise<Table> {
+export async function exportStock(
+	personId: string,
+	areaId: string,
+	q: string,
+	under = false
+): Promise<Table> {
 	// Gleiche Suche wie die Liste (Kennung am Anfang oder Bezeichnung enthält)
 	const key = q ? searchKey(q) : '';
 	const like = q ? `%${cleanLabel(q, 60).replace(/[\\%_]/g, (c) => `\\${c}`)}%` : '';
@@ -207,6 +212,9 @@ export async function exportStock(personId: string, areaId: string, q: string): 
 						? key
 							? sql`(${stockItems.searchKey} like ${`${key}%`} or ${stockItems.title} ilike ${like})`
 							: sql`${stockItems.title} ilike ${like}`
+						: undefined,
+					under
+						? sql`coalesce((select sum(l.qty) from stock_level l where l.stock_item_id = ${stockItems.id}), 0) < ${stockItems.minQty}`
 						: undefined
 				)
 			)
