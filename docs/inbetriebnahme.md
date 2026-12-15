@@ -56,7 +56,7 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 
 ## Web-Push
 
-- Der Worker braucht ausgehend https (443) zu den Push-Diensten: `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com`, `*.notify.windows.com`. Sonst bleibt es bei Hinweisen in der App.
+- Der Worker braucht ausgehend https (443) zu den Push-Diensten: `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `web.push.apple.com`, `*.notify.windows.com`. Sonst bleibt es bei Hinweisen in der App.
 - `ORIGIN` muss auch für den Worker gesetzt sein (Compose übernimmt es aus `.env`) und mit `https://` beginnen; daraus entstehen Links und der VAPID-Absender. Ohne https sendet der Worker keinen Push.
 - Braucht der Worker für ausgehende Verbindungen einen Proxy: `web-push` nutzt keine Umgebungsvariable `HTTPS_PROXY`; dann die Ziele in der Firewall direkt freigeben.
 - Den VAPID-Schlüssel erzeugt die App beim ersten Aufruf der Seite „Benachrichtigungen“ und speichert ihn mit `ENCRYPTION_KEY` verschlüsselt. Wird `ENCRYPTION_KEY` getauscht, Eintrag `push.vapid` in `app_setting` löschen; alle schalten Push dann neu ein.
