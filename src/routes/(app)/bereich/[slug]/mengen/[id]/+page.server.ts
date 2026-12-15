@@ -1,14 +1,18 @@
 import { error, fail } from '@sveltejs/kit';
 import { areaFor, formText } from '#lib/server/bereich.ts';
+import { myLists } from '#lib/server/merklisten.ts';
 import { bookStock, getStock } from '#lib/server/mengen.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const { area, who } = await areaFor(locals, params.slug, 'lesen');
-	const d = await getStock(who.personId, area.id, params.id);
+	const [d, merklisten] = await Promise.all([
+		getStock(who.personId, area.id, params.id),
+		myLists(who.personId, area.id)
+	]);
 	if (!d) error(404, 'Nicht gefunden.');
-	return d;
+	return { ...d, merklisten };
 };
 
 export const actions: Actions = {

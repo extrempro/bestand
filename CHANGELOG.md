@@ -4,6 +4,17 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.16.0] – 2026-12-15
+
+### Neu
+
+- Merklisten: Teile, Träger und Mengenartikel mit „Merken“ sammeln, eigene Listen je Bereich, mit dem Bereich teilen, drucken, „Transport anfragen“ für die ganze Liste.
+
+### Geändert
+
+- „Transport anfragen“ kann mehrere Kennungen vorbelegen.
+- Listen ohne Änderung seit 12 Monaten werden gelöscht.
+
 ## [0.15.0] – 2026-12-15
 
 ### Neu

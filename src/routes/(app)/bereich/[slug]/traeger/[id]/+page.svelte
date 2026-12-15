@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import Merken from '#lib/components/Merken.svelte';
 	import { halves } from '#lib/lager.ts';
 	import Etiketten from '#lib/components/Etiketten.svelte';
 
@@ -36,6 +37,7 @@
 		</form>
 	{/if}
 </div>
+<Merken {slug} kind="traeger" targetId={t.id} lists={data.merklisten} />
 
 {#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
 {#if form && 'fehler' in form && form.fehler}<p class="meldung fehler" role="alert">

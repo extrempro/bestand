@@ -8,8 +8,13 @@ import type { Actions, PageServerLoad } from './$types';
 /** Transport anfragen (Spec Kap. 6.4): Bearbeiten und Bereichsverwaltung. */
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { area, who } = await areaFor(locals, params.slug, 'bearbeiten');
-	// Vorbelegung aus Träger- bzw. Teile-Seite (?k=WG-0001)
-	const k = (url.searchParams.get('k') ?? '').slice(0, 40).trim();
+	// Vorbelegung aus Träger- bzw. Teile-Seite (?k=WG-0001) oder Merkliste (mehrfach k)
+	const k = url.searchParams
+		.getAll('k')
+		.slice(0, 50)
+		.map((v) => v.slice(0, 40).trim())
+		.filter(Boolean)
+		.join('\n');
 	return { ...(await transportFormContext(who.personId, area.id)), vorbelegt: k };
 };
 

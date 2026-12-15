@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { areaFor, formText } from '#lib/server/bereich.ts';
+import { myLists } from '#lib/server/merklisten.ts';
 import { addPhoto, formContext, getItem, removePhoto, updateItem } from '#lib/server/teile.ts';
 import { formEcho, formErrors, readItemForm } from '#lib/server/teile-form.ts';
 import { isUuid } from '#lib/server/lager.ts';
@@ -8,14 +9,16 @@ import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { area, who } = await areaFor(locals, params.slug, 'lesen');
-	const [it, ctx] = await Promise.all([
+	const [it, ctx, merklisten] = await Promise.all([
 		getItem(who.personId, area.id, params.id),
-		formContext(who.personId, area.id)
+		formContext(who.personId, area.id),
+		myLists(who.personId, area.id)
 	]);
 	if (!it) error(404, 'Nicht gefunden.');
 	return {
 		teil: it,
 		ctx,
+		merklisten,
 		neu: url.searchParams.get('neu') === '1',
 		fotoFehler: url.searchParams.get('foto') === 'fehler'
 	};

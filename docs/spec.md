@@ -103,6 +103,8 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `…/transporte/neu` (Seite und `?/anlegen`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/transporte/[id]?/antworten` | → Anmeldung | Transport | nur mit Rolle | 403 (fremder Bereich bzw. fremder Transport 404) |
 | `…/transporte/[id]?/annehmen`, `?/zurueckziehen` | → Anmeldung | anfragende Person (zurückziehen auch Bereichsverwaltung) | nur mit Rolle | 400 (fremder Bereich 404) |
+| `/bereich/[slug]/merklisten` (Seite, `?/anlegen`, `?/merken`) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
+| `…/merklisten/[id]` (Seite; `?/umbenennen`, `?/teilen`, `?/entfernen`, `?/loeschen`) | → Anmeldung | Besitzerin; geteilte Listen lesen alle Rollen des Bereichs | nur mit Rolle | 404 (nicht sichtbar), 403 (ändern ohne Besitz) |
 | `/bereich/[slug]/stapler`, `…/stapler/[auftrag]` (Seite und `?/traeger`, `?/holen`, `?/bringen`) | → Anmeldung | Transport | nur mit Rolle | 403 (fremder Bereich bzw. fremder Auftrag 404) |
 | `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`, `?/push_an`, `?/push_status`, `?/push_aus`, `?/push_alle_aus`, `?/push_test`) | → Anmeldung | jede angemeldete Person, nur eigene Hinweise und Geräte | ja | fremde ID 404; fremdes Gerät ohne Wirkung; unbekannter Push-Dienst 400; 10 Anmeldungen bzw. Testhinweise in 15 Minuten |
 | `/dateien/[id]/[groesse]` (Fotos) | → Anmeldung | jede Rolle im Bereich des Teils | nur mit Rolle | 404 |
@@ -273,6 +275,12 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 ### 6.9 Merk- und Anprobe-Listen
 
 - **Muss** Teile merken, Liste teilen (Link für Angemeldete), drucken bzw. mailen, alles reservieren, Transport anfragen.
+- **Umgesetzt (0.16.0, Etappe 4b): Merklisten** (jede Rolle des Bereichs, auch „Nur lesen“).
+  - „Merken“ auf der Seite eines Teils, Trägers oder Mengenartikels; Auswahl der eigenen Liste, ohne Liste entsteht „Merkliste“. Doppelte Einträge werden übergangen.
+  - Eigene Listen je Bereich (höchstens 50, je Liste höchstens 500 Einträge): umbenennen, Einträge entfernen, löschen (Rückfrage). Teilen: dann sehen alle mit einer Rolle im Bereich die Liste mit dem Namen der Besitzerin; ändern darf nur sie. Die Datenbank prüft das (RLS).
+  - Drucken über die Druckansicht des Browsers; „Transport anfragen“ übernimmt Träger und Teile der Liste (höchstens 50) in die Anfrage.
+  - Listen ohne Änderung seit 12 Monaten löscht der Worker.
+  - **Zurückgestellt:** „Alles reservieren“ (mit den Reservierungen, Etappe 5), Liste mailen (der Link reicht für Angemeldete), Anprobe-Listen (Profil Textil).
 
 ### 6.10 Bereichsprofile
 
