@@ -1,6 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { validLookup } from '#lib/lager.ts';
 import { areaFor, formText } from '#lib/server/bereich.ts';
+import { myLists } from '#lib/server/merklisten.ts';
 import { listPlaces } from '#lib/server/einstellungen.ts';
 import { getCarrier, lookup, removeCarrier, setReady, storeCarrier } from '#lib/server/lager.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -10,9 +11,13 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 	const { area } = await parent();
 	const c = await getCarrier(locals.principal!.personId, area.id, params.id);
 	if (!c) error(404, 'Nicht gefunden.');
-	const orte = await listPlaces(locals.principal!.personId, area.id);
+	const [orte, merklisten] = await Promise.all([
+		listPlaces(locals.principal!.personId, area.id),
+		myLists(locals.principal!.personId, area.id)
+	]);
 	return {
 		orte,
+		merklisten,
 		traeger: c.carrier,
 		moves: c.moves.map((m) => ({ ...m, at: m.at.toISOString() }))
 	};

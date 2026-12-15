@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import Merken from '#lib/components/Merken.svelte';
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
@@ -21,6 +22,7 @@
 	<span>{m.code}</span>
 </nav>
 <h1>{m.code} · {m.title}</h1>
+<Merken {slug} kind="menge" targetId={m.id} lists={data.merklisten} />
 
 {#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
 {#if form?.fehler}<p class="meldung fehler" role="alert">

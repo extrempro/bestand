@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Merken from '#lib/components/Merken.svelte';
 	import Etiketten from '#lib/components/Etiketten.svelte';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
 	import TeilFelder from '#lib/components/TeilFelder.svelte';
@@ -105,6 +106,7 @@
 		</form>
 	{/if}
 </div>
+<Merken {slug} kind="teil" targetId={it.id} lists={data.merklisten} />
 
 {#if data.neu}<p class="meldung ok" role="status">Teil erfasst.</p>{/if}
 {#if data.fotoFehler}<p class="meldung fehler" role="alert">

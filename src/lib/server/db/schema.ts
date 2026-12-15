@@ -1044,3 +1044,73 @@ export const stockAlerts = pgTable('stock_alert', {
 	below: boolean('below').notNull().default(false),
 	notifiedAt: timestamp('notified_at', { withTimezone: true })
 });
+
+/**
+ * Merklisten (Etappe 4b, Spec Kap. 6.9): eigene Listen je Bereich; geteilte
+ * Listen sehen alle mit einer Rolle im Bereich, ändern nur die Besitzerin.
+ */
+export const watchlists = pgTable(
+	'watchlist',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => persons.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		shared: boolean('shared').notNull().default(false),
+		createdAt: createdAt(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		unique('watchlist_id_area_key').on(t.id, t.areaId),
+		index('watchlist_owner_idx').on(t.ownerId, t.areaId),
+		check('watchlist_name_len', sql`char_length(${t.name}) between 1 and 60`)
+	]
+);
+
+/** Einträge einer Merkliste: genau ein Teil, Träger oder Mengenartikel desselben Bereichs. */
+export const watchlistEntries = pgTable(
+	'watchlist_entry',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id').notNull(),
+		watchlistId: uuid('watchlist_id').notNull(),
+		itemId: uuid('item_id'),
+		carrierId: uuid('carrier_id'),
+		stockItemId: uuid('stock_item_id'),
+		addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		foreignKey({
+			name: 'watchlist_entry_list_fk',
+			columns: [t.watchlistId, t.areaId],
+			foreignColumns: [watchlists.id, watchlists.areaId]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'watchlist_entry_item_fk',
+			columns: [t.itemId, t.areaId],
+			foreignColumns: [items.id, items.areaId]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'watchlist_entry_carrier_fk',
+			columns: [t.carrierId, t.areaId],
+			foreignColumns: [carriers.id, carriers.areaId]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'watchlist_entry_stock_fk',
+			columns: [t.stockItemId, t.areaId],
+			foreignColumns: [stockItems.id, stockItems.areaId]
+		}).onDelete('cascade'),
+		check(
+			'watchlist_entry_one',
+			sql`num_nonnulls(${t.itemId}, ${t.carrierId}, ${t.stockItemId}) = 1`
+		),
+		uniqueIndex('watchlist_entry_item_key').on(t.watchlistId, t.itemId),
+		uniqueIndex('watchlist_entry_carrier_key').on(t.watchlistId, t.carrierId),
+		uniqueIndex('watchlist_entry_stock_key').on(t.watchlistId, t.stockItemId),
+		index('watchlist_entry_list_idx').on(t.watchlistId)
+	]
+);

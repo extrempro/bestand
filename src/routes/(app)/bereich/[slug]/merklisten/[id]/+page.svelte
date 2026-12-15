@@ -1,0 +1,182 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
+	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
+
+	let { data, form } = $props();
+	const slug = $derived(data.area.slug);
+	const l = $derived(data.liste);
+	const err = $derived((form?.errors ?? {}) as Record<string, string>);
+	// Transport nur für Träger und Teile (höchstens 50 je Anfrage)
+	const transportCodes = $derived(
+		l.entries
+			.filter((e) => e.kind !== 'menge')
+			.map((e) => e.code)
+			.slice(0, 50)
+	);
+	const ART = { teil: 'Teil', traeger: 'Träger', menge: 'Mengenartikel' } as const;
+
+	function ziel(e: (typeof l.entries)[number]) {
+		if (e.kind === 'teil')
+			return resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: e.targetId });
+		if (e.kind === 'traeger')
+			return resolve('/(app)/bereich/[slug]/traeger/[id]', { slug, id: e.targetId });
+		return resolve('/(app)/bereich/[slug]/mengen/[id]', { slug, id: e.targetId });
+	}
+</script>
+
+<svelte:head><title>{l.name} · Merklisten · Bestand</title></svelte:head>
+
+<nav aria-label="Pfad" class="pfad nicht-drucken">
+	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›
+	<a href={resolve('/(app)/bereich/[slug]/merklisten', { slug })}>Merklisten</a> ›
+	<span>{l.name}</span>
+</nav>
+<h1>{l.name}</h1>
+<p class="leise">
+	{#if l.mine}
+		{l.shared ? 'Geteilt mit allen im Bereich.' : 'Nur für dich sichtbar.'}
+	{:else}
+		Geteilt von {data.owner}.
+	{/if}
+	{l.entries.length}
+	{l.entries.length === 1 ? 'Eintrag' : 'Einträge'}.
+</p>
+
+{#if form && 'message' in form && form.message && !err.name}
+	<p class="meldung ok nicht-drucken" role="status">{form.message}</p>
+{/if}
+
+<div class="aktionen nicht-drucken">
+	<button class="knopf" type="button" onclick={() => window.print()}>Drucken</button>
+	{#if data.may.bearbeiten && transportCodes.length}
+		<form method="get" action={resolve('/(app)/bereich/[slug]/transporte/neu', { slug })}>
+			{#each transportCodes as k (k)}<input type="hidden" name="k" value={k} />{/each}
+			<button class="knopf" type="submit">Transport anfragen</button>
+		</form>
+	{/if}
+</div>
+
+{#if l.entries.length === 0}
+	<p>Die Liste ist leer. Auf der Seite eines Teils, Trägers oder Mengenartikels „Merken“ wählen.</p>
+{:else}
+	<table>
+		<thead>
+			<tr>
+				<th scope="col">Kennung</th>
+				<th scope="col">Art</th>
+				<th scope="col">Bezeichnung</th>
+				<th scope="col">Ort</th>
+				{#if l.mine}<th scope="col" class="nicht-drucken">
+						<span class="unsichtbar">Aktion</span>
+					</th>{/if}
+			</tr>
+		</thead>
+		<tbody>
+			{#each l.entries as e (e.id)}
+				<tr>
+					<td><a href={ziel(e)}>{e.code}</a></td>
+					<td>{ART[e.kind]}</td>
+					<td>{e.title}</td>
+					<td>{e.place}</td>
+					{#if l.mine}
+						<td class="nicht-drucken">
+							<form method="post" action="?/entfernen" use:enhance data-ohne-schutz>
+								<input type="hidden" name="eintrag" value={e.id} />
+								<button class="knopf" type="submit" aria-label={`${e.code} entfernen`}>
+									Entfernen
+								</button>
+							</form>
+						</td>
+					{/if}
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+{/if}
+
+{#if l.mine}
+	<details class="abschnitt nicht-drucken" open={!!err.name}>
+		<summary>Liste ändern</summary>
+		<form method="post" action="?/umbenennen" use:enhance class="formular">
+			<div class="feld">
+				<label for="name">Name</label>
+				<input
+					id="name"
+					name="name"
+					maxlength="60"
+					required
+					value={form?.name ?? l.name}
+					aria-invalid={err.name ? 'true' : undefined}
+					aria-describedby={err.name ? 'name-fehler' : undefined}
+				/>
+				{#if err.name}<p id="name-fehler" class="fehlertext">{err.name}</p>{/if}
+			</div>
+			<button class="knopf haupt" type="submit">Speichern</button>
+		</form>
+		<form method="post" action="?/teilen" use:enhance class="teilen" data-ohne-schutz>
+			<input type="hidden" name="geteilt" value={l.shared ? '0' : '1'} />
+			<button class="knopf" type="submit">
+				{l.shared ? 'Nicht mehr teilen' : 'Mit allen im Bereich teilen'}
+			</button>
+		</form>
+		<Rueckfrage
+			knopf="Liste löschen"
+			titel="Liste löschen?"
+			bestaetigen="Löschen"
+			action="?/loeschen"
+		>
+			<p>„{l.name}“ wird mit allen Einträgen gelöscht. Die Teile selbst bleiben unverändert.</p>
+		</Rueckfrage>
+	</details>
+{/if}
+
+<style>
+	.pfad {
+		margin-bottom: var(--abstand-3);
+		color: var(--text-leise);
+	}
+	.aktionen {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
+		margin: var(--abstand-4) 0;
+	}
+	table {
+		margin-bottom: var(--abstand-4);
+	}
+	td form {
+		margin: 0;
+	}
+	.teilen {
+		margin: var(--abstand-4) 0;
+	}
+	@media screen and (max-width: 599.98px) {
+		/* schmale Bildschirme: jeder Eintrag als Block statt Tabellenzeile */
+		thead {
+			display: none;
+		}
+		table,
+		tbody,
+		tr,
+		td {
+			display: block;
+		}
+		tr {
+			padding: var(--abstand-2) 0;
+			border-bottom: 1px solid var(--linie);
+		}
+		td {
+			border: 0;
+			padding: var(--abstand-1) 0;
+		}
+		td:first-child {
+			font-weight: 600;
+		}
+	}
+	@media print {
+		.nicht-drucken {
+			display: none !important;
+		}
+	}
+</style>

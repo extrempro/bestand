@@ -7,6 +7,7 @@ import { deleteExpiredSessions } from '../src/lib/server/auth/session.ts';
 import { deleteOldNotifications } from '../src/lib/server/benachrichtigungen.ts';
 import { applyRetention } from '../src/lib/server/loeschfrist.ts';
 import { deleteOldMails } from '../src/lib/server/mail.ts';
+import { deleteStaleLists } from '../src/lib/server/merklisten.ts';
 import { deleteStaleSubscriptions } from '../src/lib/server/push.ts';
 import { db } from '../src/lib/server/db/index.ts';
 import { auditLog } from '../src/lib/server/db/schema.ts';
@@ -35,6 +36,7 @@ export async function aufraeumen(): Promise<{
 	notifications: number;
 	push: number;
 	mails: number;
+	lists: number;
 	history: number;
 	stichtag: string | null;
 }> {
@@ -53,6 +55,7 @@ export async function aufraeumen(): Promise<{
 	const notifications = await schritt('notifications', deleteOldNotifications, 0);
 	const push = await schritt('push', deleteStaleSubscriptions, 0);
 	const mails = await schritt('mails', deleteOldMails, 0);
+	const lists = await schritt('lists', deleteStaleLists, 0);
 	// Personenbezug im Verlauf nach zwei vollen Geschäftsjahren entfernen
 	const r = await schritt('history', () => applyRetention(), null);
 	const history = r
@@ -65,6 +68,7 @@ export async function aufraeumen(): Promise<{
 		notifications,
 		push,
 		mails,
+		lists,
 		history,
 		stichtag: r ? r.before.toISOString() : null
 	};

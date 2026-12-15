@@ -51,6 +51,8 @@ src/lib/csv.ts
 src/lib/server/transporte.ts
 src/lib/server/stapler.ts
 src/lib/server/loeschfrist.ts
+src/lib/server/mail.ts
+src/lib/server/mindestbestand.ts
 src/lib/server/benachrichtigungen.ts
 src/lib/server/push.ts
 src/lib/transporte.ts

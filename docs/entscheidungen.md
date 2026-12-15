@@ -4,6 +4,8 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 15.12.2026 | Merklisten drucken über die Druckansicht des Browsers statt PDF | kein zusätzlicher Code auf dem Server; PDF-Belege kommen mit Etappe 4c | 0.16.0 |
+| 15.12.2026 | Merklisten je Bereich, teilen nur mit dem ganzen Bereich, Löschen nach 12 Monaten ohne Änderung | einfach, passt zu den Rollen; persönliche Sammlungen bleiben nicht unbegrenzt liegen | 0.16.0 |
 | 15.12.2026 | Mail über eine Ablage-Tabelle, die der Worker abarbeitet (wie Push), statt direkt aus der Anfrage | Wiederholung mit Wartezeit, kein Warten in der Oberfläche, ein Ort für Fristen und Protokoll | 0.15.0 |
 | 15.12.2026 | Senderecht über RBAC für Anwendungen in Exchange statt Anwendungsberechtigung in Entra; zusätzlich Domains in der App erlaubt | Anwendungsberechtigung in Entra gälte für alle Postfächer; die Liste der Domains verhindert Mails nach außen auch bei Fehlkonfiguration | 0.15.0 |
 | 15.12.2026 | Mindestbestand per Abgleich im Worker statt Trigger bei jeder Buchung | erfasst jeden Weg (Buchung, Änderung des Mindestbestands, später Import), keine Änderung an der Buchungsfunktion; Meldung höchstens einmal in 24 Stunden | 0.15.0 |

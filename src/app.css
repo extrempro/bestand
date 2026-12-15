@@ -428,3 +428,13 @@ details.abschnitt[open] > summary {
 	color: var(--text);
 	font: inherit;
 }
+
+/* Drucken (z. B. Merklisten): nur der Inhalt */
+@media print {
+	.kopf,
+	.navigation,
+	.sprung,
+	.nicht-drucken {
+		display: none !important;
+	}
+}
