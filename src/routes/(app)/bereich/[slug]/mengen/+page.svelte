@@ -20,12 +20,15 @@
 		<label for="q">Kennung oder Bezeichnung</label>
 		<input id="q" name="q" value={data.q} maxlength="60" autocomplete="off" />
 	</div>
+	<label class="ankreuzen">
+		<input type="checkbox" name="unter" value="1" checked={data.unter} /> nur unter Mindestbestand
+	</label>
 	<button class="knopf" type="submit">Suchen</button>
 </form>
 
 <Export
 	action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'mengen' })}
-	params={{ q: data.q }}
+	params={{ q: data.q, ...(data.unter ? { unter: '1' } : {}) }}
 />
 
 {#if data.liste.length === 0}
@@ -113,6 +116,16 @@
 	.filter .feld {
 		flex: 1 1 14rem;
 		margin: 0;
+	}
+	.ankreuzen {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: var(--ziel);
+	}
+	.ankreuzen input {
+		width: 1.5rem;
+		height: 1.5rem;
 	}
 	.warnung,
 	.fehlertext {

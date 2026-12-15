@@ -129,3 +129,24 @@ test('Transport bucht Mengenartikel; Abgang über den Bestand wird abgelehnt', a
 	).toBeVisible();
 	await keineA11yFehler(page);
 });
+
+test('Mengenartikel: Filter „nur unter Mindestbestand“ auch im Export', async ({ page }, info) => {
+	// eigener Artikel ohne Bestand (andere Tests buchen die Testdaten um)
+	const titel = `Unter Mindest ${info.project.name}`;
+	await anmelden(page, 'max');
+	await page.goto(`${A}/mengen`);
+	await page.getByText('Mengenartikel anlegen').click();
+	await page.getByLabel('Bezeichnung', { exact: true }).fill(titel);
+	await page.getByLabel('Mindestbestand (optional)').fill('5');
+	await page.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: new RegExp(titel) })).toBeVisible();
+	await page.goto(`${A}/mengen`);
+	await page.getByLabel('nur unter Mindestbestand').check();
+	await page.getByRole('button', { name: 'Suchen' }).click();
+	await expect(page).toHaveURL(/unter=1/);
+	await expect(page.getByText(titel)).toBeVisible();
+	await expect(page.getByLabel('nur unter Mindestbestand')).toBeChecked();
+	await expect(page.locator('form.export input[name="unter"]')).toHaveValue('1');
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+});

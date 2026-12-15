@@ -16,6 +16,8 @@ import { existsSync } from 'node:fs';
 import { emergencyDoneToday, runEmergencyExport } from '../src/lib/server/export/notfall.ts';
 import { aufraeumen } from './aufgaben.ts';
 import { parseFiscalStart } from '../src/lib/server/loeschfrist.ts';
+import { describeMailConfig, sendDue } from '../src/lib/server/mail.ts';
+import { checkMinimum } from '../src/lib/server/mindestbestand.ts';
 import { sendPending } from '../src/lib/server/push.ts';
 import { processPending } from './bilder.ts';
 
@@ -103,11 +105,32 @@ const pushTimer = origin
 		}, 5000)
 	: undefined;
 if (!origin) console.log('Push: ORIGIN fehlt oder ist nicht https, kein Versand.');
+
+// Mindestbestand prüfen und Mails senden (jede Minute). Ohne Einrichtung nur Hinweise in der App.
+const { cfg: mail, message: mailStand } = describeMailConfig();
+console.log(mailStand);
+let mailLaufen = false;
+const mailTimer = setInterval(() => {
+	if (mailLaufen) return;
+	mailLaufen = true;
+	checkMinimum(origin)
+		.then((r) => {
+			if (r.notified) console.log('Mindestbestand:', JSON.stringify(r));
+		})
+		.catch((e: unknown) => console.error('Mindestbestand:', e instanceof Error ? e.name : ''))
+		.then(() => sendDue(mail))
+		.then((r) => {
+			if (r.sent || r.failed) console.log('Mail:', JSON.stringify(r));
+		})
+		.catch((e: unknown) => console.error('Mail:', e instanceof Error ? e.name : ''))
+		.finally(() => (mailLaufen = false));
+}, 60_000);
 console.log('Worker bereit.');
 
 async function stop() {
 	clearInterval(bilderTimer);
 	clearInterval(pushTimer);
+	clearInterval(mailTimer);
 	await boss.stop({ graceful: true, timeout: 20_000 });
 	await closeDb();
 	process.exit(0);

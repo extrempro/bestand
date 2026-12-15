@@ -54,6 +54,23 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 - Inhalt: je Tag ein Ordner `JJJJ-MM-TT` mit `<kurzname>.csv` und `<kurzname>.pdf` je Bereich und zuletzt der Marke `.fertig` (fehlt sie, ist der Lauf nicht vollständig); gelöscht wird nach 14 Tagen. Der Worker schreibt täglich um 02:47 Uhr und beim Start, wenn der Ordner des Tages fehlt; das Protokoll des Workers zeigt „Notfall-Export: …“.
 - Im Notfall: PDF ausdrucken oder CSV in Excel öffnen (Daten › Aus Text/CSV, falls Umlaute falsch erscheinen).
 
+## Mail (Microsoft Graph)
+
+Seit 0.15.0 sendet der Worker Mails (zuerst: Mindestbestand) aus einem Funktionspostfach. Ohne `MAIL_SENDER`, `MAIL_ALLOWED_DOMAINS` und die Entra-Angaben gibt es nur Hinweise in der App.
+
+1. Funktionspostfach anlegen (z. B. `bestand@example.com`), in `.env` als `MAIL_SENDER`.
+2. `MAIL_ALLOWED_DOMAINS` auf die eigenen Mail-Domains setzen (Komma-getrennt). Andere Empfänger werden nie angeschrieben.
+3. **Senderecht nur für dieses Postfach** über RBAC für Anwendungen in Exchange Online, **nicht** als Anwendungsberechtigung `Mail.Send` in Entra (die gälte für alle Postfächer):
+   ```powershell
+   New-ServicePrincipal -AppId <Anwendungs-ID> -ObjectId <Objekt-ID der Unternehmensanwendung> -DisplayName "Bestand"
+   New-ManagementScope -Name "Bestand Postfach" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'bestand@example.com'"
+   New-ManagementRoleAssignment -App <Anwendungs-ID> -Role "Application Mail.Send" -CustomResourceScope "Bestand Postfach"
+   Test-ServicePrincipalAuthorization -Identity <Anwendungs-ID> -Resource bestand@example.com
+   ```
+   Die Objekt-ID stammt aus „Unternehmensanwendungen“, nicht aus „App-Registrierungen“. Änderungen wirken nach bis zu zwei Stunden.
+4. Der Worker braucht dasselbe Zertifikat wie die App (Secret `entra-cert`) und ausgehend https zu `login.microsoftonline.com` und `graph.microsoft.com`.
+5. Beim Start meldet der Worker „Mail: aktiv …“ bzw. „nicht eingerichtet“. Jede gesendete oder endgültig gescheiterte Mail steht im Protokoll (ohne Adresse, nur Domain bzw. Fehlercode).
+
 ## Löschfrist im Verlauf
 
 - In `.env` `GESCHAEFTSJAHR_BEGINN` auf den Beginn des Geschäftsjahres setzen (MM-TT, z. B. `01-01`; der 29.02. ist nicht erlaubt). Ein falscher Wert lässt den Worker beim Start abbrechen.

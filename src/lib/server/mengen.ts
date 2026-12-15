@@ -75,7 +75,7 @@ export async function createStockItem(
 	return { ok: true, id: res };
 }
 
-export async function listStock(personId: string, areaId: string, q: string) {
+export async function listStock(personId: string, areaId: string, q: string, under = false) {
 	const key = q ? searchKey(q) : '';
 	const like = q ? `%${cleanLabel(q, 60).replace(/[\\%_]/g, (c) => `\\${c}`)}%` : '';
 	return scoped(personId, (tx) =>
@@ -100,6 +100,10 @@ export async function listStock(personId: string, areaId: string, q: string) {
 						? key
 							? sql`(${stockItems.searchKey} like ${`${key}%`} or ${stockItems.title} ilike ${like})`
 							: sql`${stockItems.title} ilike ${like}`
+						: undefined,
+					// nur unter Mindestbestand
+					under
+						? sql`coalesce((select sum(l.qty) from stock_level l where l.stock_item_id = ${stockItems.id}), 0) < ${stockItems.minQty}`
 						: undefined
 				)
 			)

@@ -122,8 +122,9 @@ export const GET: RequestHandler = async ({ locals, params, url, request, getCli
 		let filter: Record<string, unknown>;
 		if (liste === 'mengen') {
 			const q = (sp.get('q') ?? '').slice(0, 60).trim();
-			filter = q ? { q } : {};
-			table = await exportStock(who.personId, area.id, q);
+			const unter = sp.get('unter') === '1';
+			filter = { ...(q ? { q } : {}), ...(unter ? { unter } : {}) };
+			table = await exportStock(who.personId, area.id, q, unter);
 		} else {
 			const q = (sp.get('q') ?? '').slice(0, 40).trim();
 			if (q && !validLookup(q)) error(400, 'Ungültige Eingabe.');
