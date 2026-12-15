@@ -92,7 +92,19 @@
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›
 	<a href={resolve('/(app)/bereich/[slug]/teile', { slug })}>Teile</a> › <span>{it.code}</span>
 </nav>
-<h1>{it.code} · {it.title}</h1>
+<div class="kopfzeile">
+	<h1>{it.code} · {it.title}</h1>
+	{#if data.may.bearbeiten}
+		<form
+			method="get"
+			action={resolve('/(app)/bereich/[slug]/transporte/neu', { slug })}
+			class="aktionen"
+		>
+			<input type="hidden" name="k" value={it.code} />
+			<button class="knopf" type="submit">Transport anfragen</button>
+		</form>
+	{/if}
+</div>
 
 {#if data.neu}<p class="meldung ok" role="status">Teil erfasst.</p>{/if}
 {#if data.fotoFehler}<p class="meldung fehler" role="alert">

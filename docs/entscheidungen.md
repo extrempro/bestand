@@ -4,6 +4,12 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 14.12.2026 | Transport-Termine nicht in der Vergangenheit; je Person und Seite ein ungelesener Hinweis; 30 Anfragen bzw. Antworten je Person in 15 Minuten | Eingabefehler vermeiden; kein Fluten anderer Personen | 0.10.0 |
+| 14.12.2026 | Transportziel aus dem Katalog „Orte außerhalb“ oder „ins Lager“; „von“ aus dem aktuellen Ort, bei der Anfrage als Text festgehalten | auswertbar, keine Tippvarianten; Herkunft bleibt nachvollziehbar, auch wenn sich der Ort ändert | 0.10.0 |
+| 14.12.2026 | Antworten nur Rolle „Transport“, anfragen Bearbeiten und Bereichsverwaltung, annehmen nur die anfragende Person, zurückziehen sie oder die Bereichsverwaltung; Übergänge zusätzlich per Trigger | Rollentabelle der Spec; Regeln gelten auch bei Fehlern im Code | 0.10.0 |
+| 14.12.2026 | Name der anfragenden bzw. antwortenden Person sichtbar für Bearbeiten, Transport und Bereichsverwaltung, nicht für „Nur lesen“ | Rückfragen nötig; Datensparsamkeit für reine Leser | 0.10.0 |
+| 14.12.2026 | Benachrichtigungen schreibt nur der Server (Besitzer-Verbindung); lesen und als gelesen markieren nur die Person selbst (RLS); Text ohne Inhalte und Namen, Link nur auf eigene Pfade | Kap. 7; keine fremden Hinweise erzeugen oder lesen | 0.10.0 |
+| 14.12.2026 | Web-Push mit `web-push` 4.0.0 (MPL-2.0) freigegeben, Umsetzung in Etappe 3b | keine selbstgebaute Kryptografie (ASVS); unverändert genutzt, Lizenz passt | 0.10.0 |
 | 14.12.2026 | Service Worker speichert nur Build-Dateien und die Offline-Seite; kein Arbeiten ohne Verbindung | keine Bestandsdaten auf geteilten Geräten; Buchungen ohne aktuellen Stand würden zu Doppelbelegungen führen | 0.9.0 |
 | 14.12.2026 | Neue Version: Service Worker sofort aktiv (`skipWaiting`), Hinweis „Neu laden“ statt automatischem Neuladen | keine alten Dateien nach dem Ausrollen; niemand verliert mitten im Scannen oder Erfassen Eingaben | 0.9.0 |
 | 14.12.2026 | Kein `Clear-Site-Data` beim Abmelden | der Cache enthält keine Daten; der gemerkte Scanmodus des Geräts soll beim Personenwechsel bleiben | 0.9.0 |

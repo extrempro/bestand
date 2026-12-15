@@ -27,6 +27,8 @@
 				const scan = resolve('/(app)/bereich/[slug]/scannen', { slug });
 				liste.push({ href: scan, label: 'Scannen', aktiv: p.startsWith(scan) });
 			}
+			const trp = resolve('/(app)/bereich/[slug]/transporte', { slug });
+			liste.push({ href: trp, label: 'Transporte', aktiv: p.startsWith(trp) });
 			const lager = resolve('/(app)/bereich/[slug]/lager', { slug });
 			liste.push({ href: lager, label: 'Lager', aktiv: p.startsWith(lager) });
 			const ausl = resolve('/(app)/bereich/[slug]/auslastung', { slug });
@@ -81,6 +83,18 @@
 		</details>
 	{/if}
 	<div class="person">
+		<a
+			class="knopf glocke"
+			href={resolve('/(app)/benachrichtigungen')}
+			aria-current={page.url.pathname === '/benachrichtigungen' ? 'page' : undefined}
+		>
+			<span aria-hidden="true">🔔</span>
+			<span class="unsichtbar">Benachrichtigungen</span>
+			{#if data.ungelesen > 0}
+				<span class="zahl">{data.ungelesen > 99 ? '99+' : data.ungelesen}</span>
+				<span class="unsichtbar">ungelesen</span>
+			{/if}
+		</a>
 		<span class="personname">{data.person.displayName}</span>
 		<form method="post" action={resolve('/abmelden')}>
 			<button class="knopf" type="submit">Abmelden</button>
@@ -209,6 +223,20 @@
 	}
 	.person form {
 		margin: 0;
+	}
+	.glocke {
+		position: relative;
+		gap: var(--abstand-1);
+	}
+	.glocke .zahl {
+		min-width: 1.5em;
+		padding: 0 0.35em;
+		border-radius: 999px;
+		background: var(--akzent);
+		color: var(--auf-akzent);
+		font-size: var(--text-s);
+		font-weight: 700;
+		text-align: center;
 	}
 	.notfall {
 		margin: 0;

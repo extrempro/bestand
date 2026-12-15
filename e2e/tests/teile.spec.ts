@@ -74,8 +74,11 @@ test('Bearbeiten erfasst ein Teil mit Foto und lagert es um', async ({ page }, i
 	await anmelden(page, 'max');
 	await page.goto(`${A}/teile`);
 	await page.getByRole('link', { name: 'Teil erfassen' }).click();
-	await page.getByLabel('Art', { exact: true }).selectOption({ label: 'Teil' });
-	await expect(page.getByText(/Nächste Kennung: TL-00\d\d/)).toBeVisible();
+	// Auswahl erst nach dem Laden der Seite im Browser wirksam: bis die Anzeige reagiert
+	await expect(async () => {
+		await page.getByLabel('Art', { exact: true }).selectOption({ label: 'Teil' });
+		await expect(page.getByText(/Nächste Kennung: TL-00\d\d/)).toBeVisible({ timeout: 1000 });
+	}).toPass({ timeout: 10_000 });
 	await page.getByLabel('Bezeichnung').fill(titel);
 	await page.getByLabel('Ort: Träger oder Fach').fill('Feld 2x');
 	await page.getByRole('button', { name: 'Erfassen' }).click();
