@@ -128,6 +128,10 @@ test('Anfrage, Vorschlag, Annehmen, Erledigt – mit Hinweisen und Woche', async
 	await tom.getByLabel('Erledigt').check();
 	await tom.getByRole('button', { name: 'Antwort senden' }).click();
 	await expect(tom.getByText('erledigt', { exact: true }).first()).toBeVisible();
+	// Woche mit abgeschlossenem Transport: Kontrast bleibt ausreichend
+	await max.goto(`${A}/transporte?ansicht=woche&woche=2030-W03`);
+	await expect(max.locator('.abgeschlossen').first()).toBeVisible();
+	await keineA11yFehler(max);
 	await ctxMax.close();
 	await ctxTom.close();
 });

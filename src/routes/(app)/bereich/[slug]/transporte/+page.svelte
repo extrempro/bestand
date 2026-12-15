@@ -232,8 +232,10 @@
 		padding: var(--abstand-2);
 		background: var(--flaeche);
 	}
-	.abgeschlossen {
-		opacity: 0.75;
+	/* abgeschlossen: gestrichelter Rahmen statt blasser Schrift (Kontrast bleibt) */
+	.abgeschlossen .zeile {
+		border-style: dashed;
+		background: transparent;
 	}
 	.zeilen .zeile {
 		display: grid;
