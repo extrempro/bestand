@@ -29,6 +29,10 @@
 			}
 			const trp = resolve('/(app)/bereich/[slug]/transporte', { slug });
 			liste.push({ href: trp, label: 'Transporte', aktiv: p.startsWith(trp) });
+			if (page.data.may?.transport) {
+				const st = resolve('/(app)/bereich/[slug]/stapler', { slug });
+				liste.push({ href: st, label: 'Stapler', aktiv: p.startsWith(st) });
+			}
 			const lager = resolve('/(app)/bereich/[slug]/lager', { slug });
 			liste.push({ href: lager, label: 'Lager', aktiv: p.startsWith(lager) });
 			const ausl = resolve('/(app)/bereich/[slug]/auslastung', { slug });

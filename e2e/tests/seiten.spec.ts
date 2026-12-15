@@ -38,6 +38,7 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	{ wer: 'tom', pfad: '/bereich/bereich-a/transporte?ansicht=woche', titel: 'Transporte' },
 	{ wer: 'max', pfad: '/bereich/bereich-a/transporte/neu', titel: 'Transport anfragen' },
 	{ wer: 'ina', pfad: '/benachrichtigungen', titel: 'Benachrichtigungen' },
+	{ wer: 'tom', pfad: '/bereich/bereich-a/stapler', titel: 'Stapler-Aufträge' },
 	{ wer: 'tom', pfad: '/bereich/bereich-a/scannen/einlagern', titel: 'Einlagern' },
 	{ wer: 'max', pfad: '/bereich/bereich-a/scannen/alles', titel: /Alles/ },
 	{

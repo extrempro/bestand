@@ -118,6 +118,18 @@
 					bei Anfrage {l.fromLabel ?? '–'} · jetzt {l.now}{l.doneAt ? ' · erledigt' : ''}
 				</span>
 			</a>
+			{#if l.also.length && status !== 'done' && status !== 'withdrawn'}
+				<p class="hinweis">
+					{l.code} steht auch in
+					{#each l.also as o, i (o.id)}{i ? ', ' : ''}<a
+							href={resolve('/(app)/bereich/[slug]/transporte/[id]', { slug, id: o.id })}
+						>
+							{transportLabel(o.number)} ({datum.format(new Date(o.startsAt))}, {zeit.format(
+								new Date(o.startsAt)
+							)} Uhr)
+						</a>{/each}
+				</p>
+			{/if}
 		</li>
 	{/each}
 </ul>
@@ -248,6 +260,12 @@
 	.zeilen .zeile {
 		display: grid;
 		gap: var(--abstand-1);
+	}
+	.hinweis {
+		margin: var(--abstand-1) 0 var(--abstand-2);
+		padding-left: var(--abstand-3);
+		border-left: 4px solid var(--akzent);
+		font-weight: 600;
 	}
 	.verlauf {
 		list-style: none;

@@ -103,6 +103,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `…/transporte/neu` (Seite und `?/anlegen`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/transporte/[id]?/antworten` | → Anmeldung | Transport | nur mit Rolle | 403 (fremder Bereich bzw. fremder Transport 404) |
 | `…/transporte/[id]?/annehmen`, `?/zurueckziehen` | → Anmeldung | anfragende Person (zurückziehen auch Bereichsverwaltung) | nur mit Rolle | 400 (fremder Bereich 404) |
+| `/bereich/[slug]/stapler`, `…/stapler/[auftrag]` (Seite und `?/traeger`, `?/holen`, `?/bringen`) | → Anmeldung | Transport | nur mit Rolle | 403 (fremder Bereich bzw. fremder Auftrag 404) |
 | `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`, `?/push_an`, `?/push_status`, `?/push_aus`, `?/push_alle_aus`, `?/push_test`) | → Anmeldung | jede angemeldete Person, nur eigene Hinweise und Geräte | ja | fremde ID 404; fremdes Gerät ohne Wirkung; unbekannter Push-Dienst 400; 10 Anmeldungen bzw. Testhinweise in 15 Minuten |
 | `/dateien/[id]/[groesse]` (Fotos) | → Anmeldung | jede Rolle im Bereich des Teils | nur mit Rolle | 404 |
 | `/projekte`, `/projekte/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle in irgendeinem Bereich | nur mit Rolle | 403 (unbekanntes Projekt 404) |
@@ -225,8 +226,12 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
   - **Anfragende Person:** Vorschlag annehmen (Termin wird übernommen), zurückziehen mit Rückfrage; zurückziehen auch die Bereichsverwaltung. Abgeschlossene Transporte (erledigt, zurückgezogen) ändern sich nicht mehr. Die Übergänge prüft zusätzlich ein Trigger in der Datenbank (wer und von welchem Status in welchen); Nummer und Verlauf schreibt die Datenbank selbst, Zeilen nur beim Anlegen.
   - **Liste** (offen, abgeschlossen, alle; nur meine) und **Woche** (blätterbar, ab 1024 px sieben Spalten, darunter Tage untereinander; Zeiträume an jedem Tag, Vorschläge am vorgeschlagenen Tag).
   - **Namen:** die anfragende und antwortende Person sehen nur Rollen, die mit Transporten arbeiten (Bearbeiten, Transport, Bereichsverwaltung); „Nur lesen“ sieht keine Namen.
-  - Stapler-Aufträge folgen mit Etappe 3c.
 - **Muss** Stapler-Aufträge aus bestätigten Transporten, die einen Träger ins Regal bringen oder holen: große Karten („WG-… aus Fach … → Ziel“), Start führt in den passenden Scan-Ablauf, falscher Träger wird abgewiesen, sind alle Träger gescannt, ist der Transport erledigt und die anfragende Person wird benachrichtigt.
+- **Umgesetzt (0.12.0, Etappe 3c): Stapler-Aufträge** (nur Rolle „Transport“, Menüpunkt „Stapler“).
+  - Ein Auftrag ist eine Zeile eines bestätigten oder unter Vorbehalt bestätigten Transports mit einem Träger: **holen**, wenn der Träger in einem Fach steht, **einlagern**, wenn das Ziel „ins Lager“ ist. Träger, die schon außerhalb stehen und an einen Ort sollen, sind kein Stapler-Auftrag.
+  - Große Karten in drei Gruppen (heute und überfällig, nächste 7 Tage, später) mit Kennung, von, nach, Termin und Link zum Transport. „Start“ führt in den Scan-Ablauf: erst den Träger scannen (ein anderer Träger wird abgewiesen), dann beim Einlagern das Fach scannen (Überbelegung mit Rückfrage wie beim Einlagern), beim Holen „Ausgelagert → Ziel“.
+  - Die Zeile gilt damit als erledigt; sind alle Zeilen erledigt, wird der Transport „erledigt“ und die anfragende Person benachrichtigt. Transporte mit losen Teilen schließt die Rolle „Transport“ weiter von Hand.
+  - **Hinweis statt Sperre:** Steht derselbe Träger bzw. dasselbe Teil in einem weiteren offenen Transport, zeigen Karte und Detailseite „steht auch in Transport N (Termin)“. Gesperrt wird nicht.
 
 ### 6.5 Projekte
 
@@ -407,7 +412,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | 0 | Mengen erheben, Etikett und Drucker testen, Handscanner und Scanner mit Reichweite am echten Regal testen, klickbarer Entwurf abstimmen | Etikett hält, Scanner gewählt, Entwurf abgestimmt | Entwurf liegt vor |
 | 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale, Kataloge umgesetzt (Profile schalten noch keine Funktionen); 1b-3 Etikettendruck umgesetzt; 1c Terminplan umgesetzt (Projekte von Hand, Feldzuordnung als Einstellung) |
 | 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | 2a Teile, Fotos, Mengenartikel, 2b Scannen, 2c Export (CSV) und Notfall-Export umgesetzt; Import zurückgestellt |
-| 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | 3a Transporte, Woche, Benachrichtigungen in der App und 3b Web-Push umgesetzt; 3c Stapler-Aufträge offen |
+| 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | 3a Transporte, Woche, Benachrichtigungen in der App, 3b Web-Push und 3c Stapler-Aufträge umgesetzt |
 | 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | offen |
 | 5 | Profil Textil: Galerie, Größenarten, Schnellerfassung, Zusammenstellungen, Reservierungen, Lieferungen inkl. Reinigung | erste echte Leihe und Reinigung abgewickelt | offen |
 | 6 | Profil Pflege: Warnmerkmal, Formträger, Vorbereitungsliste, Pflegezähler, Hygiene, Pflege-Dokumentation | nach Gespräch mit dem Fachbereich festgelegt | offen |
