@@ -66,6 +66,22 @@ test.describe('Verlassen-Schutz', () => {
 		await page.getByLabel('bis Uhrzeit (optional)').fill('09:00');
 		await page.getByRole('button', { name: 'Anfragen' }).click();
 		await expect(page.locator('[aria-invalid="true"]').first()).toBeVisible();
+		// Meldung unten im Fenster, Fokus auf dem ersten markierten Feld
+		const meldung = page.getByRole('alert').filter({
+			hasText: 'Nicht gespeichert – prüfe die markierten Felder.'
+		});
+		await expect(meldung).toBeVisible();
+		await expect(page.locator('main [aria-invalid="true"]').first()).toBeFocused();
+		await keineA11yFehler(page);
+		await nichtZuBreit(page);
+		await meldung.getByRole('button', { name: 'Schließen' }).click();
+		await expect(meldung).toBeHidden();
+		// erneut ablehnen, dann korrigieren: Meldung weicht, Markierung am Feld bleibt
+		await page.getByRole('button', { name: 'Anfragen' }).click();
+		await expect(meldung).toBeVisible();
+		await page.getByLabel('Bemerkung (optional)').fill('x');
+		await expect(meldung).toBeHidden();
+		await expect(page.locator('main [aria-invalid="true"]').first()).toBeVisible();
 		await weg(page);
 		await expect(dialog(page)).toBeVisible();
 		await page.getByRole('button', { name: 'Bleiben' }).click();

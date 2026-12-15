@@ -24,9 +24,6 @@
 		Es gibt noch keine Art. Die Bereichsverwaltung legt Arten unter „Einstellungen“ an.
 	</p>
 {:else}
-	{#if form?.fehler}<p class="meldung fehler" role="alert">
-			Bitte die markierten Felder prüfen.
-		</p>{/if}
 	<form
 		method="post"
 		enctype="multipart/form-data"

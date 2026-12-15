@@ -184,9 +184,6 @@
 {#if data.may.bearbeiten}
 	<details class="abschnitt" open={form?.bereich === 'aendern'}>
 		<summary>Teil ändern</summary>
-		{#if form?.bereich === 'aendern' && form.fehler}<p class="meldung fehler" role="alert">
-				Bitte die markierten Felder prüfen.
-			</p>{/if}
 		<form
 			method="post"
 			action="?/aendern"
