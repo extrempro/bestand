@@ -17,6 +17,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 - Abschalten eines Profils blendet die Funktionen aus; die Daten bleiben und sind nach dem Wiedereinschalten wieder da.
 - Übersicht eines Bereichs mit Kachel „Teile“; veralteter Hinweis entfernt.
 
+### Behoben
+
+- Anmeldung: große Anfragen ohne Sitzung werden abgewiesen, bevor sie gelesen werden.
+- Ungültige Adresse eines Teils zeigt „Nicht gefunden“ statt eines Fehlers.
+- Weiterleitung zur Anmeldung mit den Sicherheits-Headern.
+
 ## [0.18.0] – 2026-12-15
 
 ### Neu

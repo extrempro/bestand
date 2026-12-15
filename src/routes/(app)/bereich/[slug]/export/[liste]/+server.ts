@@ -2,7 +2,8 @@ import { error } from '@sveltejs/kit';
 import { CSV_BOM, csvFilename, csvLine, toCsv } from '#lib/csv.ts';
 import { validLookup } from '#lib/lager.ts';
 import { audit } from '#lib/server/audit.ts';
-import { areaFor } from '#lib/server/bereich.ts';
+import { featuresOf } from '#lib/bereich.ts';
+import { areaFor, requireCarriers } from '#lib/server/bereich.ts';
 import {
 	exportCarriers,
 	exportStock,
@@ -48,6 +49,8 @@ export const GET: RequestHandler = async ({ locals, params, url, request, getCli
 	if (!isExportList(liste)) error(404, 'Nicht gefunden.');
 	const { area, who } = await areaFor(locals, params.slug, 'lesen', getClientAddress());
 	const sp = url.searchParams;
+	const mitTraegern = featuresOf(area.profiles).carriers;
+	if (liste === 'traeger') requireCarriers(area);
 
 	if (running.has(who.personId)) error(429, 'Es läuft schon ein Export. Bitte kurz warten.');
 	if (running.size >= MAX_RUNNING)
@@ -70,7 +73,7 @@ export const GET: RequestHandler = async ({ locals, params, url, request, getCli
 	try {
 		if (liste === 'teile') {
 			const f = filterFromParams(sp);
-			const filter = { ...f, q: f.q || undefined };
+			const filter = { ...f, q: f.q || undefined, carriers: mitTraegern };
 			const plan = await itemExportPlan(who.personId, area.id, filter);
 			if (plan.total > MAX_EXPORT_ROWS)
 				error(400, `Mehr als ${MAX_EXPORT_ROWS} Zeilen – bitte die Liste filtern.`);

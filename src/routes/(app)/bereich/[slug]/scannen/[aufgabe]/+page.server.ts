@@ -31,7 +31,12 @@ export const actions: Actions = {
 	erkennen: async ({ request, locals, params }) => {
 		const { area, who } = await forTask(locals, params.slug, params.aufgabe);
 		const f = await readForm(request);
-		const hit = await identify(who.personId, area.id, formText(f, 'code', 80));
+		const hit = await identify(
+			who.personId,
+			area.id,
+			formText(f, 'code', 80),
+			featuresOf(area.profiles).carriers
+		);
 		if (!hit) return fail(404, { message: 'Unbekannt – weder Träger, Fach noch Teil.' });
 		return { hit };
 	},

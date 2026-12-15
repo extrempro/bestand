@@ -84,6 +84,8 @@ describe.skipIf(!url)('Scannen', () => {
 		expect(await S.identify(P.transport, A, "'; drop table item; --")).toBeNull();
 		expect(await S.identify(P.transport, A, 'x'.repeat(41))).toBeNull();
 		expect(await S.identify(P.fremd, A, 'WG-0001')).toBeNull();
+		// ohne Profil „Träger“ werden Träger nicht erkannt
+		expect(await S.identify(P.transport, A, 'wg 1', false)).toBeNull();
 	});
 
 	it('Beladen: Teil auf Träger mit Verlauf; ausgesondert abgelehnt; Transport und fremder Bereich nicht', async () => {

@@ -19,10 +19,16 @@ export async function areaFor(
 	const p = requirePrincipal(locals);
 	const area = await visibleAreaBySlug(p.personId, slug);
 	if (!area) error(404, 'Nicht gefunden.');
-	requireArea(locals, area.id, action);
-	// Funktion des Profils (Spec Kap. 6.10): ohne sie gibt es die Seite nicht
+	// Funktion des Profils (Spec Kap. 6.10): ohne sie gibt es die Seite nicht –
+	// vor der Rolle geprüft, damit 403 nicht verrät, dass es sie gäbe
 	if (locals.feature && !featuresOf(area.profiles)[locals.feature]) error(404, 'Nicht gefunden.');
+	requireArea(locals, area.id, action);
 	return { area, who: { personId: p.personId, ip } };
+}
+
+/** Ohne Profil „Träger“ (Spec Kap. 6.10): 404 für Träger in sonst freien Funktionen. */
+export function requireCarriers(area: { profiles: string[] }): void {
+	if (!featuresOf(area.profiles).carriers) error(404, 'Nicht gefunden.');
 }
 
 /** Formularwert als Text mit Längengrenze. */

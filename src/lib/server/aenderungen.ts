@@ -346,6 +346,7 @@ export async function listRepairs(
 	areaId: string,
 	filter: { status?: 'offen' | 'alle'; itemId?: string } = {}
 ) {
+	if (filter.itemId !== undefined && !isUuid(filter.itemId)) return [];
 	return scoped(personId, (tx) =>
 		tx
 			.select({

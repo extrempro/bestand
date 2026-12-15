@@ -409,6 +409,14 @@ describe.skipIf(!url)('Teile', () => {
 	});
 
 	it('Ohne Profil „Träger“: Ort nur Fach, Kennung eines Trägers wird nicht angenommen', async () => {
+		const auf = await T.createItem(
+			who(P.bearbeiten),
+			A,
+			TYP,
+			'',
+			input({ title: 'Auf Träger', place: 'wg 1' })
+		);
+		expect(auf.ok).toBe(true);
 		await dbm.db.execute(sql`update area set profiles = '{textile}' where id = ${A}`);
 		try {
 			const r = await T.createItem(
@@ -430,6 +438,9 @@ describe.skipIf(!url)('Teile', () => {
 				input({ title: 'Im Fach', place: 'feld 1' })
 			);
 			expect(f.ok).toBe(true);
+			// Suche über die Kennung des Trägers nur mit Profil „Träger“
+			expect((await T.listItems(P.bearbeiten, A, { q: 'wg 1' })).total).toBeGreaterThan(0);
+			expect((await T.listItems(P.bearbeiten, A, { q: 'wg 1', carriers: false })).total).toBe(0);
 		} finally {
 			await dbm.db.execute(sql`update area set profiles = '{carrier}' where id = ${A}`);
 		}

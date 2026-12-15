@@ -1,3 +1,4 @@
+import { featuresOf } from '#lib/bereich.ts';
 import { carrierStats, listStorage } from '#lib/server/lager.ts';
 import type { PageServerLoad } from './$types';
 
@@ -6,7 +7,7 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 	const personId = locals.principal!.personId;
 	const [{ total }, types] = await Promise.all([
 		listStorage(personId, area.id),
-		carrierStats(personId, area.id)
+		featuresOf(area.profiles).carriers ? carrierStats(personId, area.id) : []
 	]);
 	return {
 		frei: total.free,

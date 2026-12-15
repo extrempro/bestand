@@ -46,5 +46,51 @@ test.describe('Profile schalten Funktionen', () => {
 			maxRedirects: 0
 		});
 		expect(post.status()).toBe(404);
+		// Aktion mit höherer Rolle (Einrichten): ebenfalls 404, nicht 403
+		const serie = await request.post(`${BASE.origin}${C}/traeger?/serie`, {
+			headers: { ...headers, origin: BASE.origin },
+			form: { x: '1' },
+			maxRedirects: 0
+		});
+		expect(serie.status()).toBe(404);
+		// Träger auch nicht über Export, Etiketten und Merklisten
+		for (const pfad of [
+			'export/traeger',
+			'etiketten?q=WG',
+			'etiketten?traeger=00000000-0000-4000-8000-000000000001'
+		]) {
+			const r = await request.get(`${BASE.origin}${C}/${pfad}`, { headers, maxRedirects: 0 });
+			expect(r.status(), pfad).toBe(404);
+		}
+		const merken = await request.post(`${BASE.origin}${C}/merklisten?/merken`, {
+			headers: { ...headers, origin: BASE.origin },
+			form: { art: 'traeger', ziel: '00000000-0000-4000-8000-000000000001' },
+			maxRedirects: 0
+		});
+		expect(merken.status()).toBe(404);
+	});
+
+	test('ungültige Kennung eines Teils ergibt 404', async ({ request }) => {
+		const r = await request.get(`${BASE.origin}${C}/teile/x`, {
+			headers: { cookie: `__Host-bestand-sitzung=${token('ida')}` }
+		});
+		expect(r.status()).toBe(404);
+	});
+});
+
+test.describe('Öffentliche Pfade', () => {
+	test('große Anfragen an die Anmeldung werden nicht eingelesen; Weiterleitung mit Headern', async ({
+		request
+	}) => {
+		const r = await request.post(`${BASE.origin}/anmelden/notfall`, {
+			headers: { origin: BASE.origin, 'content-type': 'application/x-www-form-urlencoded' },
+			data: 'kennung=x&passwort=' + 'a'.repeat(20000),
+			maxRedirects: 0
+		});
+		expect(r.status()).toBe(413);
+		const w = await request.get(`${BASE.origin}/`, { maxRedirects: 0 });
+		expect(w.status()).toBe(303);
+		expect(w.headers()['x-content-type-options']).toBe('nosniff');
+		expect(w.headers()['strict-transport-security']).toBeTruthy();
 	});
 });

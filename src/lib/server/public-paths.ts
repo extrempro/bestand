@@ -25,3 +25,22 @@ export function isAsset(pathname: string): boolean {
 		STATIC_FILES.has(pathname)
 	);
 }
+
+/** Größte Anfrage an öffentliche Pfade (Anmeldung): kleine Formulare. */
+export const PUBLIC_BODY_LIMIT = 8 * 1024;
+
+/**
+ * Anfragen mit Inhalt an öffentliche Pfade nur mit angegebener, kleiner Länge –
+ * sonst würde der Server vor jeder Mengenbremse große Inhalte einlesen.
+ * Gibt den Status zurück, mit dem abgewiesen wird, oder null.
+ */
+export function publicBodyRejection(
+	method: string,
+	pathname: string,
+	length: string | null
+): number | null {
+	if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return null;
+	if (!isPublic(pathname)) return null;
+	if (length === null || !/^\d{1,12}$/.test(length)) return 411;
+	return Number(length) > PUBLIC_BODY_LIMIT ? 413 : null;
+}

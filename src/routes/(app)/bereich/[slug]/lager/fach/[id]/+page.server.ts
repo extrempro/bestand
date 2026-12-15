@@ -29,7 +29,7 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 			active: slot.slot.active
 		},
 		parent: slot.parent,
-		inSlot: slot.inSlot,
+		inSlot: featuresOf(area.profiles).carriers ? slot.inSlot : [],
 		allowed: slot.allowed,
 		types: slot.types,
 		aliases: slot.aliases.map((a) => ({ label: a.label, validUntil: a.validUntil.toISOString() })),

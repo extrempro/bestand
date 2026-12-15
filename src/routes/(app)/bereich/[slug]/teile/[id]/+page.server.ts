@@ -10,6 +10,7 @@ import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { area, who } = await areaFor(locals, params.slug, 'lesen');
+	if (!isUuid(params.id)) error(404, 'Nicht gefunden.');
 	const [it, ctx, merklisten, aenderungen] = await Promise.all([
 		getItem(who.personId, area.id, params.id),
 		formContext(who.personId, area.id),

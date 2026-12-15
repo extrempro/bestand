@@ -402,6 +402,8 @@ export interface ItemFilter {
 	tagId?: string;
 	size?: string;
 	attr?: { id: string; value: string };
+	/** Profil „Träger“: Suche auch über die Kennung des Trägers (Standard ja) */
+	carriers?: boolean;
 }
 
 /** Filter der Teile-Liste aus den Suchparametern (Liste und Export). */
@@ -427,7 +429,9 @@ export function filterWhere(areaId: string, f: ItemFilter): SQL | undefined {
 		eq(items.areaId, areaId),
 		f.q
 			? key
-				? sql`(${items.searchKey} like ${`${key}%`} or ${items.title} ilike ${like} or exists (select 1 from carrier c where c.id = ${items.carrierId} and c.search_key = ${key}))`
+				? f.carriers === false
+					? sql`(${items.searchKey} like ${`${key}%`} or ${items.title} ilike ${like})`
+					: sql`(${items.searchKey} like ${`${key}%`} or ${items.title} ilike ${like} or exists (select 1 from carrier c where c.id = ${items.carrierId} and c.search_key = ${key}))`
 				: sql`${items.title} ilike ${like}`
 			: undefined,
 		f.typeId && isUuid(f.typeId) ? eq(items.itemTypeId, f.typeId) : undefined,
