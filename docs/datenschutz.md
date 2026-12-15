@@ -20,6 +20,7 @@ Stand: Version 0.14.0 · 15.12.2026 (Löschfrist im Verlauf umgesetzt). Grundlag
 | Push-Anmeldungen der Geräte (Adresse beim Push-Dienst, Schlüssel, Person, ggf. Sitzung, letzter Erfolg) | Push auf das Gerät | nur der Server; die Person sieht die Zahl ihrer Geräte | bis zum Abmelden bzw. Ablauf der Sitzung oder Ausschalten; entfernt, wenn das Gerät Push abmeldet, fünfmal scheitert, die Person gesperrt ist oder seit 180 Tagen kein Push ankam |
 | Benachrichtigungen (Empfänger, kurzer Hinweis ohne Inhalte und Namen, gelesen ja/nein) | Hinweis auf Neuigkeiten | nur die Person selbst | gelesen 90 Tage, sonst 365 Tage (Worker, täglich) |
 | Merklisten (Besitzerin, Name der Liste, gemerkte Teile, geteilt ja/nein) | Sammeln für Planung, Transport | die Besitzerin; geteilte Listen alle Rollen des Bereichs mit Namen der Besitzerin | bis zum Löschen, spätestens 12 Monate nach der letzten Änderung (Worker, täglich) |
+| Belege (Empfänger und Zweck als freier Text, Absender des Bereichs) | Lieferschein, Zoll-Warenliste | wer den Beleg erstellt; Absender alle Rollen des Bereichs | Empfänger und Zweck nur im erzeugten PDF, nicht gespeichert; im Protokoll nur Art und Anzahl (365 Tage) |
 | Ausgehende Mails (Empfängeradresse, Betreff und Text ohne fachliche Inhalte: „Neuigkeiten zu …“ mit Link) | Hinweis per Mail (Mindestbestand) | niemand in der App; Protokoll nur mit Domain | gesendet bzw. gescheitert 30 Tage, dann gelöscht (Worker, täglich) |
 | Wer welche Liste mit welchen Filtern exportiert hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
 

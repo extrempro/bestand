@@ -4,6 +4,13 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.17.0] – 2026-12-15
+
+### Neu
+
+- Belege als PDF aus einer Merkliste: Lieferschein und Zoll-Warenliste (für ein Carnet, mit Wert, Gewicht und Ursprungsland je Teil; Träger mit ihrer Ladung). Fehlende Angaben werden vorher angezeigt.
+- Einstellungen › Belege: Absender im Kopf der Belege.
+
 ## [0.16.0] – 2026-12-15
 
 ### Neu

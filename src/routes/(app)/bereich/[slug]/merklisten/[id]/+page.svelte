@@ -95,6 +95,48 @@
 	</table>
 {/if}
 
+{#if data.zoll && l.entries.length}
+	<details class="abschnitt nicht-drucken">
+		<summary>Beleg erstellen (PDF)</summary>
+		<form
+			method="post"
+			action={resolve('/(app)/bereich/[slug]/merklisten/[id]/beleg', { slug, id: l.id })}
+			class="formular"
+			data-ohne-schutz
+		>
+			<fieldset class="feld">
+				<legend>Art</legend>
+				<label class="ankreuzen">
+					<input type="radio" name="art" value="lieferschein" checked /> Lieferschein
+				</label>
+				<label class="ankreuzen">
+					<input type="radio" name="art" value="warenliste" /> Zoll-Warenliste (Carnet)
+				</label>
+			</fieldset>
+			<p class="hilfe" id="zoll-hilfe">
+				Warenliste: {data.zoll.positionen}
+				{data.zoll.positionen === 1 ? 'Position' : 'Positionen'} (Träger mit ihrer Ladung){#if data.zoll.fehlend},
+					davon {data.zoll.fehlend} ohne Wert, Gewicht oder Ursprungsland (im Beleg „fehlt“){/if}.{#if data.zoll.mengen}
+					Mengenartikel ({data.zoll.mengen}) stehen nicht auf der Warenliste.{/if}
+			</p>
+			<div class="feld">
+				<label for="empfaenger">Empfänger (optional)</label>
+				<textarea id="empfaenger" name="empfaenger" rows="4" maxlength="500"></textarea>
+				<p class="hilfe">Höchstens 6 Zeilen zu je 80 Zeichen.</p>
+			</div>
+			<div class="feld">
+				<label for="zweck">Zweck (optional)</label>
+				<input id="zweck" name="zweck" maxlength="120" />
+			</div>
+			<div class="feld">
+				<label for="datum">Datum</label>
+				<input id="datum" name="datum" type="date" required value={data.heute} />
+			</div>
+			<button class="knopf haupt" type="submit">PDF erstellen</button>
+		</form>
+	</details>
+{/if}
+
 {#if l.mine}
 	<details class="abschnitt nicht-drucken" open={!!err.name}>
 		<summary>Liste ändern</summary>
@@ -147,6 +189,20 @@
 	}
 	td form {
 		margin: 0;
+	}
+	fieldset {
+		border: 0;
+		padding: 0;
+	}
+	.ankreuzen {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: var(--ziel);
+	}
+	.ankreuzen input {
+		width: 1.25rem;
+		height: 1.25rem;
 	}
 	.teilen {
 		margin: var(--abstand-4) 0;
