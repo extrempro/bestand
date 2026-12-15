@@ -14,6 +14,19 @@ import { removeOrphans } from './bilder.ts';
 /** Protokolleinträge werden nach dieser Zeit gelöscht (docs/datenschutz.md). */
 export const AUDIT_RETENTION_DAYS = 365;
 
+/** Ein Schritt scheitert allein: die übrigen Löschfristen laufen weiter. */
+async function schritt<T>(name: string, fn: () => Promise<T>, leer: T): Promise<T> {
+	try {
+		return await fn();
+	} catch (err) {
+		console.error(
+			`Aufräumen: Schritt „${name}“ fehlgeschlagen:`,
+			err instanceof Error ? err.name : ''
+		);
+		return leer;
+	}
+}
+
 export async function aufraeumen(): Promise<{
 	sessions: number;
 	audit: number;
@@ -21,25 +34,34 @@ export async function aufraeumen(): Promise<{
 	notifications: number;
 	push: number;
 	history: number;
+	stichtag: string | null;
 }> {
-	const sessionCount = await deleteExpiredSessions();
-	const removed = await db
-		.delete(auditLog)
-		.where(lt(auditLog.at, sql`now() - ${`${AUDIT_RETENTION_DAYS} days`}::interval`))
-		.returning({ id: auditLog.id });
-	const fileCount = await removeOrphans();
-	const notificationCount = await deleteOldNotifications();
-	const pushCount = await deleteStaleSubscriptions();
+	const sessions = await schritt('sessions', deleteExpiredSessions, 0);
+	const audit = await schritt(
+		'audit',
+		async () =>
+			(
+				await db
+					.delete(auditLog)
+					.where(lt(auditLog.at, sql`now() - ${`${AUDIT_RETENTION_DAYS} days`}::interval`))
+			).count ?? 0,
+		0
+	);
+	const files = await schritt('files', removeOrphans, 0);
+	const notifications = await schritt('notifications', deleteOldNotifications, 0);
+	const push = await schritt('push', deleteStaleSubscriptions, 0);
 	// Personenbezug im Verlauf nach zwei vollen Geschäftsjahren entfernen
-	const r = await applyRetention();
-	const history =
-		r.carrierMovements + r.itemEvents + r.stockEvents + r.transports + r.transportEvents;
+	const r = await schritt('history', () => applyRetention(), null);
+	const history = r
+		? r.carrierMovements + r.itemEvents + r.stockEvents + r.transports + r.transportEvents
+		: 0;
 	return {
-		sessions: sessionCount,
-		audit: removed.length,
-		files: fileCount,
-		notifications: notificationCount,
-		push: pushCount,
-		history
+		sessions,
+		audit,
+		files,
+		notifications,
+		push,
+		history,
+		stichtag: r ? r.before.toISOString() : null
 	};
 }

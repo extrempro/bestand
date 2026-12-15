@@ -129,6 +129,40 @@ describe.skipIf(!url)('Löschfrist im Verlauf', () => {
 		]);
 	});
 
+	it('Grenzen: genau am Stichtag bleibt der Name; spät abgeschlossene Transporte zählen ab Abschluss; kein neuer Verlauf', async () => {
+		const { db } = dbm;
+		await db.execute(
+			sql`insert into carrier_movement (area_id, carrier_id, to_slot_id, person_id, at) values (${A}, ${CAR}, ${SLOT}, ${P}, ${STICHTAG.toISOString()})`
+		);
+		const [t] = await rows<{
+			id: string;
+		}>(sql`insert into transport (area_id, number, status, target, starts_at, requested_by)
+			values (${A}, 5, 'done', 'store', ${ALT}, ${P}) returning id`);
+		await db.execute(
+			sql`update transport set created_at = ${ALT}, updated_at = ${NEU} where id = ${t.id}`
+		);
+		await db.execute(
+			sql`update transport_event set person_id = ${P}, at = ${ALT} where transport_id = ${t.id}`
+		);
+		const [vorher] = await rows<{ n: number }>(sql`select count(*)::int as n from transport_event`);
+		const r = await L.anonymizeBefore(STICHTAG);
+		expect(r).toEqual({
+			carrierMovements: 0,
+			itemEvents: 0,
+			stockEvents: 0,
+			transports: 0,
+			transportEvents: 0
+		});
+		const [nachher] = await rows<{ n: number }>(
+			sql`select count(*)::int as n from transport_event`
+		);
+		expect(nachher.n).toBe(vorher.n);
+		const [e] = await rows<{ person_id: string | null }>(
+			sql`select person_id from transport_event where transport_id = ${t.id}`
+		);
+		expect(e.person_id).toBe(P);
+	});
+
 	it('ein zweiter Lauf ändert nichts; Stichtag aus der Umgebung', async () => {
 		expect(await L.anonymizeBefore(STICHTAG)).toEqual({
 			carrierMovements: 0,
@@ -140,6 +174,22 @@ describe.skipIf(!url)('Löschfrist im Verlauf', () => {
 		const r = await L.applyRetention(new Date('2026-06-01T10:00:00Z'), '01-01');
 		expect(r.before.toISOString()).toBe('2023-12-31T23:00:00.000Z');
 		expect(r.carrierMovements).toBe(0);
+		// Protokoll je Lauf mit Änderungen, ohne Personenbezug
+		const log = await rows<{
+			action: string;
+			actor_id: string | null;
+			details: Record<string, unknown>;
+		}>(sql`select action, actor_id, details from audit_log where action = 'retention.history'`);
+		expect(log).toHaveLength(0);
+		await dbm.db.execute(
+			sql`insert into item_event (area_id, item_id, kind, person_id, at) values (${A}, ${ITEM}, 'created', ${P}, ${ALT})`
+		);
+		await L.applyRetention(new Date('2026-06-01T10:00:00Z'), '01-01');
+		const [eintrag] = await rows<{ actor_id: string | null; details: Record<string, unknown> }>(
+			sql`select actor_id, details from audit_log where action = 'retention.history'`
+		);
+		expect(eintrag.actor_id).toBeNull();
+		expect(eintrag.details).toMatchObject({ stichtag: '2023-12-31T23:00:00.000Z', itemEvents: 1 });
 		await expect(L.applyRetention(new Date(), '31-12')).rejects.toThrow(/MM-TT/);
 	});
 });

@@ -57,7 +57,7 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 ## Löschfrist im Verlauf
 
 - In `.env` `GESCHAEFTSJAHR_BEGINN` auf den Beginn des Geschäftsjahres setzen (MM-TT, z. B. `01-01`; der 29.02. ist nicht erlaubt). Ein falscher Wert lässt den Worker beim Start abbrechen.
-- Der Worker entfernt beim täglichen Aufräumen (03:17 Uhr) die Namen aus dem Verlauf, wenn nach dem Geschäftsjahr des Eintrags zwei volle Geschäftsjahre vorbei sind; die Zahl steht im Log unter `history`.
+- Der Worker entfernt beim täglichen Aufräumen (03:17 Uhr) die Namen aus dem Verlauf, wenn nach dem Geschäftsjahr des Eintrags zwei volle Geschäftsjahre vorbei sind; Zahl und Stichtag stehen im Log (`history`, `stichtag`), beim Start nennt der Worker den Beginn des Geschäftsjahres – fehlt `GESCHAEFTSJAHR_BEGINN`, gilt der 1. Januar.
 - Sicherungen enthalten die Namen weiter, bis sie nach ihrer eigenen Frist gelöscht werden.
 
 ## Web-Push

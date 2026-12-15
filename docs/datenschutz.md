@@ -36,12 +36,14 @@ Stand: Version 0.14.0 · 15.12.2026 (Löschfrist im Verlauf umgesetzt). Grundlag
 ## Löschfrist im Verlauf (seit 0.14.0)
 
 - Der Worker entfernt täglich den Namen aus dem Verlauf, wenn nach dem Geschäftsjahr des Eintrags zwei weitere volle Geschäftsjahre vorbei sind (also nach zwei bis drei Jahren). Der Eintrag selbst bleibt, angezeigt wird „–“.
-- Betrifft: Bewegungen der Träger, Verlauf der Teile und Mengenartikel, abgeschlossene Transporte (erledigt, zurückgezogen) mit anfragender Person und Verlauf. Offene Transporte behalten die anfragende Person.
+- Betrifft: Bewegungen der Träger, Verlauf der Teile und Mengenartikel, abgeschlossene Transporte (erledigt, zurückgezogen) mit anfragender Person und Verlauf. Bei Transporten zählt das Geschäftsjahr des Abschlusses, nicht das einzelne Ereignis (Namen bleiben dadurch eher länger). Offene Transporte behalten alle Namen.
+- Jeder Lauf mit Änderungen steht im Protokoll (Stichtag und Anzahl je Tabelle, ohne Personen).
 - Der Beginn des Geschäftsjahres kommt aus `GESCHAEFTSJAHR_BEGINN` (MM-TT, Standard 01-01).
 - Nicht erfasst: freie Texte (Bemerkungen, Notizen). Wer dort Namen einträgt, sollte das vermeiden; eine Prüfung freier Texte gibt es nicht.
 
 ## Offen
 
+- Transporte, die nie abgeschlossen werden (z. B. dauerhaft „unter Vorbehalt“), behalten die Namen ohne Frist. Fachlich klären: alte offene Transporte automatisch schließen oder regelmäßig zum Abschließen anzeigen.
 
 - Abstimmung mit der Mitbestimmung (Buchungsverlauf, Unterschrift, ggf. Anmeldung an geteilten Geräten).
 - Löschkonzept für die fachlichen Daten (Buchungsverlauf, Unterschriften, Adressbuch) mit den jeweiligen Etappen umsetzen; Sitzungen und Protokoll räumt der Worker seit Etappe 1a auf.

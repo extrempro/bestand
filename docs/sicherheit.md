@@ -398,6 +398,33 @@ Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Ver
 
 Übernahme von Dependabot #5: `actions/setup-node` 7.1.0 → 7.2.0, `github/codeql-action` 4.39.3 → 4.39.5, `actions/attest` 4.2.1 → 4.2.2. Weiter auf Commit gepinnt; die Commits wurden mit den Tags der offiziellen Repos abgeglichen (`git ls-remote`), Abklingzeit von 7 Tagen über Dependabot. Keine Änderung an Rechten oder Abläufen der Workflows.
 
+## Nachprüfung Löschfrist im Verlauf (0.14.0, 15.12.2026)
+
+Neu: `src/lib/server/loeschfrist.ts`, Aufräumen im Worker (`worker/aufgaben.ts`, `worker/index.ts`), `GESCHAEFTSJAHR_BEGINN` in `docker-compose.yml`, Teilindizes (`drizzle/0018_verlauf_frist_index.sql`). Unabhängiger Prüfer nur mit Code (ohne diese Datei) und Testdatenbank; Stichtag mit eigener Vergleichsrechnung geprüft, Rechte mit einer Besitzer-Rolle wie im Betrieb (ohne Superuser).
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| PL-1 | Alle geänderten IDs wurden in den Worker geladen: Speicher beim ersten großen Lauf | niedrig | behoben: gezählt ohne Zeilen zu laden, je Tabelle eine Anweisung, wiederholbar |
+| PL-2 | Täglicher vollständiger Scan der Verlaufstabellen | niedrig | behoben: Teilindizes über `at` nur für Einträge mit Namen |
+| PL-3 | Fehlender `GESCHAEFTSJAHR_BEGINN` gilt still als 01-01; Stichtag nicht protokolliert | niedrig | Beginn beim Start und Stichtag je Lauf im Log; Standard bleibt (dokumentiert in `inbetriebnahme.md`) |
+| PL-4 | Fehler in einem früheren Aufräumschritt verhinderte die Löschfrist | niedrig | behoben: jeder Schritt einzeln abgesichert |
+| PL-5 | Entfernen des Personenbezugs nicht im Protokoll | Info | behoben: Eintrag `retention.history` je Lauf mit Stichtag und Anzahlen |
+| PL-6 | Bei Transporten zählt der Abschluss, nicht das einzelne Ereignis | Info | so gewollt (Namen eher länger), dokumentiert |
+| PL-7 | Nie abgeschlossene Transporte behalten die Namen ohne Frist | Info | offen, fachlich zu klären (`datenschutz.md`) |
+| PL-8 | Testlücken (genau am Stichtag, spät abgeschlossene Transporte, kein neuer Verlauf, Zeitumstellung) | Info | Tests ergänzt |
+
+### Ohne Fund geprüft
+
+- Stichtag für viele Beginne und Zeitpunkte (Jahreswechsel, Zeitumstellung, Schaltjahr, Mitternacht); Auslegung „Geschäftsjahr des Eintrags plus zwei volle“; Prüfung von `GESCHAEFTSJAHR_BEGINN` und Abbruch des Workers bei falschem Wert.
+- Update mit der Besitzer-Rolle trotz Triggern, kein neuer Transportverlauf, `updated_at` unverändert; wiederholte Läufe; Sperren gegenüber der App.
+- Vollständigkeit der Spalten mit Personenbezug; JSON-Details, Exporte und Notfall-Export ohne Personen; Log ohne Personenbezug.
+
+### Nicht geprüft
+
+- Fehlerpfade von pg-boss, Start mit echtem Compose, Laufzeit mit Datenmengen wie im Betrieb über alle Tabellen; Sicherungen behalten die Namen bis zu ihrer eigenen Frist.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |

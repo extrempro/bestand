@@ -38,5 +38,11 @@ describe('Löschfrist: Geschäftsjahr und Stichtag', () => {
 		// im Geschäftsjahr ab 15.09.2025: alles vor dem 15.09.2023
 		expect(iso(cutoff(new Date('2026-06-01T10:00:00Z'), sep))).toBe('2023-09-14T22:00:00.000Z');
 		expect(iso(cutoff(new Date('2026-09-15T10:00:00Z'), sep))).toBe('2024-09-14T22:00:00.000Z');
+		// Beginn in der Winterzeit, Stichtag ebenfalls Mitternacht Ortszeit
+		const nov = { month: 11, day: 1 };
+		expect(iso(cutoff(new Date('2026-12-01T10:00:00Z'), nov))).toBe('2024-10-31T23:00:00.000Z');
+		// Beginn am Tag der Zeitumstellung (Sommerzeit)
+		const mar = { month: 3, day: 29 };
+		expect(iso(cutoff(new Date('2026-04-01T10:00:00Z'), mar))).toBe('2024-03-28T23:00:00.000Z');
 	});
 });

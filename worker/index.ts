@@ -29,7 +29,10 @@ const boss = new PgBoss({ connectionString: url, schema: 'pgboss' });
 boss.on('error', (err: unknown) => console.error('pg-boss:', err));
 
 // Falsche Angabe zur Löschfrist sofort melden, nicht erst beim nächtlichen Aufräumen
-parseFiscalStart(process.env.GESCHAEFTSJAHR_BEGINN);
+const gj = parseFiscalStart(process.env.GESCHAEFTSJAHR_BEGINN);
+console.log(
+	`Löschfrist: Geschäftsjahr beginnt am ${String(gj.day).padStart(2, '0')}.${String(gj.month).padStart(2, '0')}.`
+);
 await boss.start();
 await boss.createQueue('aufraeumen');
 // Täglich 03:17 Uhr deutscher Zeit
