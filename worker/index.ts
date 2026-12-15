@@ -15,6 +15,7 @@ import { runDue, runImport } from '../src/lib/server/terminplan/index.ts';
 import { existsSync } from 'node:fs';
 import { emergencyDoneToday, runEmergencyExport } from '../src/lib/server/export/notfall.ts';
 import { aufraeumen } from './aufgaben.ts';
+import { parseFiscalStart } from '../src/lib/server/loeschfrist.ts';
 import { sendPending } from '../src/lib/server/push.ts';
 import { processPending } from './bilder.ts';
 
@@ -27,6 +28,11 @@ if (!url) {
 const boss = new PgBoss({ connectionString: url, schema: 'pgboss' });
 boss.on('error', (err: unknown) => console.error('pg-boss:', err));
 
+// Falsche Angabe zur Löschfrist sofort melden, nicht erst beim nächtlichen Aufräumen
+const gj = parseFiscalStart(process.env.GESCHAEFTSJAHR_BEGINN);
+console.log(
+	`Löschfrist: Geschäftsjahr beginnt am ${String(gj.day).padStart(2, '0')}.${String(gj.month).padStart(2, '0')}.`
+);
 await boss.start();
 await boss.createQueue('aufraeumen');
 // Täglich 03:17 Uhr deutscher Zeit

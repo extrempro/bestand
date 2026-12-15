@@ -4,6 +4,7 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 15.12.2026 | Löschfrist „nach 2 Geschäftsjahren“: Geschäftsjahr des Eintrags plus zwei volle Geschäftsjahre; Beginn des Geschäftsjahres per Umgebungsvariable | Einträge bleiben mindestens zwei volle Geschäftsjahre nachvollziehbar; der Beginn ist Sache des Betriebs und gehört nicht ins Repo | 0.14.0 |
 | 15.12.2026 | Verlassen-Schutz vergleicht mit dem Ausgangsstand und endet erst nach erfolgreichem Speichern | keine Abfrage nach zurückgenommener Eingabe; Eingaben bleiben auch nach einer Ablehnung durch den Server geschützt | 0.13.0 |
 | 15.12.2026 | Rolle „Transport“: „Stapler“ in der unteren Leiste statt „Übersicht“ | Staplerfahrer arbeiten am Handscanner; „Scannen“ muss unten bleiben, die Übersicht ist auch über den Pfad erreichbar | 0.12.0 |
 | 15.12.2026 | Derselbe Träger bzw. dasselbe Teil in mehreren offenen Transporten: Hinweis statt Sperre | Termine verschieben sich oft; eine Sperre würde Anfragen blockieren, die später ohnehin passen | 0.12.0 |

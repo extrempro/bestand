@@ -378,7 +378,11 @@ export const carrierMovements = pgTable(
 			columns: [t.toPlaceId, t.areaId],
 			foreignColumns: [catalogEntries.id, catalogEntries.areaId]
 		}),
-		index('carrier_movement_carrier_idx').on(t.carrierId, t.at)
+		index('carrier_movement_carrier_idx').on(t.carrierId, t.at),
+		// Löschfrist im Verlauf: nur Einträge mit Namen
+		index('carrier_movement_frist_idx')
+			.on(t.at)
+			.where(sql`person_id is not null`)
 	]
 );
 
@@ -668,7 +672,11 @@ export const itemEvents = pgTable(
 			foreignColumns: [locations.id, locations.areaId]
 		}),
 		check('item_event_kind', sql`${t.kind} in ('created', 'moved', 'status', 'edited', 'photo')`),
-		index('item_event_item_idx').on(t.itemId, t.at)
+		index('item_event_item_idx').on(t.itemId, t.at),
+		// Löschfrist im Verlauf: nur Einträge mit Namen
+		index('item_event_frist_idx')
+			.on(t.at)
+			.where(sql`person_id is not null`)
 	]
 );
 
@@ -808,7 +816,11 @@ export const stockEvents = pgTable(
 			foreignColumns: [locations.id, locations.areaId]
 		}),
 		check('stock_event_delta', sql`${t.delta} <> 0 and ${t.delta} between -1000000 and 1000000`),
-		index('stock_event_item_idx').on(t.stockItemId, t.at)
+		index('stock_event_item_idx').on(t.stockItemId, t.at),
+		// Löschfrist im Verlauf: nur Einträge mit Namen
+		index('stock_event_frist_idx')
+			.on(t.at)
+			.where(sql`person_id is not null`)
 	]
 );
 

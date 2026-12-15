@@ -4,6 +4,16 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.14.0] – 2026-12-15
+
+### Neu
+
+- Löschfrist im Verlauf: Nach dem Geschäftsjahr eines Eintrags und zwei weiteren vollen Geschäftsjahren steht im Verlauf von Trägern, Teilen, Mengenartikeln und abgeschlossenen Transporten statt des Namens „–“. Die Einträge selbst bleiben.
+
+### Betrieb
+
+- Neue Einstellung `GESCHAEFTSJAHR_BEGINN` (MM-TT, Standard 01-01) für den Worker (siehe `docs/inbetriebnahme.md`).
+
 ## [0.13.1] – 2026-12-15
 
 ### Geändert

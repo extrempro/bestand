@@ -73,6 +73,8 @@ services:
       NODE_OPTIONS: --max-old-space-size=512
       # Notfall-Export (täglich, ohne App lesbar); Verzeichnis auf dem Host siehe unten
       NOTFALL_DIR: /data/notfall
+      # Beginn des Geschäftsjahres (MM-TT) für die Löschfrist im Verlauf
+      GESCHAEFTSJAHR_BEGINN: ${GESCHAEFTSJAHR_BEGINN:-01-01}
     mem_limit: 768m
     depends_on:
       app:
