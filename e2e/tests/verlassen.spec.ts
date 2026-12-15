@@ -1,0 +1,87 @@
+import { expect, test, type Page } from '@playwright/test';
+import { anmelden, keineA11yFehler, nichtZuBreit } from './helpers';
+
+const NEU = '/bereich/bereich-a/transporte/neu';
+
+const weg = (page: Page) => page.getByRole('link', { name: 'Bestand', exact: true }).click();
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'Seite verlassen?' });
+
+test.describe('Verlassen-Schutz', () => {
+	test.beforeEach(async ({ page }) => {
+		await anmelden(page, 'max');
+		await page.goto(NEU);
+		await expect(page.getByRole('heading', { level: 1, name: 'Transport anfragen' })).toBeVisible();
+	});
+
+	test('ohne Änderung und nach dem Zurücknehmen keine Abfrage', async ({ page }) => {
+		await page.getByLabel('Träger und Teile').click();
+		await weg(page);
+		await expect(page).toHaveURL(/\/$/);
+		await page.goto(NEU);
+		await page.getByLabel('Träger und Teile').fill('WG-0001');
+		await page.getByLabel('Träger und Teile').fill('');
+		await weg(page);
+		await expect(page).toHaveURL(/\/$/);
+	});
+
+	test('Änderung: Rückfrage mit „Bleiben“ vorausgewählt; Bleiben, Escape, Verlassen', async ({
+		page
+	}) => {
+		await page.getByLabel('Träger und Teile').fill('WG-0001');
+		await weg(page);
+		await expect(dialog(page)).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Bleiben' })).toBeFocused();
+		await keineA11yFehler(page);
+		await nichtZuBreit(page);
+		await page.getByRole('button', { name: 'Bleiben' }).click();
+		await expect(dialog(page)).toBeHidden();
+		await expect(page).toHaveURL(new RegExp(`${NEU}$`));
+		await expect(page.getByLabel('Träger und Teile')).toHaveValue('WG-0001');
+		await weg(page);
+		await expect(dialog(page)).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(dialog(page)).toBeHidden();
+		await expect(page.getByLabel('Träger und Teile')).toHaveValue('WG-0001');
+		// Zurück im Browser fragt ebenso (innerhalb der App)
+		await page.getByRole('link', { name: 'Transporte', exact: true }).first().click();
+		await page.getByRole('button', { name: 'Verlassen' }).click();
+		await page.getByRole('link', { name: 'Transport anfragen' }).first().click();
+		await page.getByLabel('Träger und Teile').fill('WG-0001');
+		await page.goBack();
+		await expect(dialog(page)).toBeVisible();
+		await page.getByRole('button', { name: 'Bleiben' }).click();
+		await weg(page);
+		await page.getByRole('button', { name: 'Verlassen' }).click();
+		await expect(page).toHaveURL(/\/$/);
+		await expect(dialog(page)).toBeHidden();
+	});
+
+	test('Speichern mit Fehler: weiter geschützt', async ({ page }) => {
+		await page.getByLabel('Träger und Teile').fill('WG-0001');
+		await page.getByLabel('Ort', { exact: true }).selectOption({ label: 'Bereitstellung' });
+		// Zeitraum über 31 Tage: der Server lehnt ab
+		await page.getByLabel('Datum', { exact: true }).fill('2030-01-07');
+		await page.getByLabel('Uhrzeit', { exact: true }).fill('09:00');
+		await page.getByLabel('bis Datum (optional)').fill('2030-03-07');
+		await page.getByLabel('bis Uhrzeit (optional)').fill('09:00');
+		await page.getByRole('button', { name: 'Anfragen' }).click();
+		await expect(page.locator('[aria-invalid="true"]').first()).toBeVisible();
+		await weg(page);
+		await expect(dialog(page)).toBeVisible();
+		await page.getByRole('button', { name: 'Bleiben' }).click();
+		await expect(page).toHaveURL(new RegExp(`${NEU}`));
+	});
+
+	test('Neuladen: Abfrage des Browsers', async ({ page }) => {
+		await page.getByLabel('Träger und Teile').fill('WG-0001');
+		const art = new Promise<string>((ok) =>
+			page.once('dialog', (d) => {
+				ok(d.type());
+				void d.dismiss();
+			})
+		);
+		void page.reload().catch(() => undefined);
+		expect(await art).toBe('beforeunload');
+		await expect(page.getByLabel('Träger und Teile')).toHaveValue('WG-0001');
+	});
+});

@@ -103,6 +103,10 @@ test('Bearbeiten erfasst ein Teil mit Foto und lagert es um', async ({ page }, i
 	await expect(page.getByText('umgelagert: WG-0002 → Feld 2')).toBeVisible();
 	await expect(page.getByText('Status: im Bestand → außer Haus')).toBeVisible();
 	await nichtZuBreit(page);
+	// nach erfolgreichem Speichern keine Abfrage beim Verlassen
+	await page.getByRole('link', { name: 'Bestand', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Seite verlassen?' })).toHaveCount(0);
+	await expect(page).toHaveURL(/\/$/);
 });
 
 test('Transport bucht Mengenartikel; Abgang über den Bestand wird abgelehnt', async ({

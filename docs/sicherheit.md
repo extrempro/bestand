@@ -386,6 +386,10 @@ Neu: `src/lib/server/stapler.ts` (Aufträge, Abschluss einer Zeile, automatisch 
 
 - Bedienung mit echtem Handscanner; ausgemusterte Träger bzw. abgeschaltete Zielorte bei offenen Aufträgen (Bewegen scheitert, Auftrag bleibt offen, Transport von Hand erledigen).
 
+## Verlassen-Schutz (0.13.0, 15.12.2026)
+
+Keine Nachprüfung nötig: kein sicherheitskritischer Code. Berührt nur die Versionsnummer in `package.json` und `package-lock.json`; keine Abhängigkeit geändert. Der Baustein `VerlassenSchutz.svelte` hält den Ausgangsstand der Formulare nur im Speicher der geöffneten Seite (kein Browser-Speicher, keine Übertragung) und leitet nach „Verlassen“ nur auf das Ziel der abgebrochenen Navigation innerhalb der App weiter.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
