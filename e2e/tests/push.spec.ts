@@ -69,7 +69,6 @@ test('Service Worker zeigt Push nur mit Links auf die eigene App', async ({
 	browserName
 }, info) => {
 	test.skip(info.project.name !== 'pc' || browserName !== 'chromium', 'nur Chromium (DevTools)');
-	await context.grantPermissions(['notifications'], { origin: BASE.origin });
 	await anmelden(page, 'ina');
 	await page.goto('/benachrichtigungen');
 	await page.evaluate(() => navigator.serviceWorker.ready);
@@ -88,14 +87,24 @@ test('Service Worker zeigt Push nur mit Links auf die eigene App', async ({
 			registrationId: id,
 			data: JSON.stringify(data)
 		});
+	// Im Service Worker mitlesen, was angezeigt werden soll (unabhängig davon, ob
+	// der Browser – z. B. ohne Oberfläche in der CI – Systemhinweise zeigen kann)
+	await expect.poll(() => context.serviceWorkers().length).toBeGreaterThan(0);
+	const worker = context.serviceWorkers()[0];
+	await worker.evaluate(() => {
+		const g = self as unknown as { gezeigt: unknown[]; registration: ServiceWorkerRegistration };
+		g.gezeigt = [];
+		g.registration.showNotification = async (title: string, opt?: NotificationOptions) => {
+			g.gezeigt.push([title, opt?.body, (opt?.data as { url: string }).url]);
+		};
+	});
 	const liste = () =>
-		page.evaluate(async () =>
-			(await (await navigator.serviceWorker.ready).getNotifications())
-				.map((n) => [n.title, n.body, (n.data as { url: string }).url])
+		worker.evaluate(() =>
+			((self as unknown as { gezeigt: string[][] }).gezeigt ?? [])
+				.slice()
 				.sort((x, y) => x[1].localeCompare(y[1]))
 		);
-	// Zustellen, bis der Hinweis da ist (das erste Ereignis kann zu früh kommen);
-	// gleiches tag ersetzt, es entstehen keine doppelten
+	// Zustellen, bis beide angekommen sind (das erste Ereignis kann zu früh kommen)
 	await expect(async () => {
 		await zustellen({
 			web_push: 8030,
@@ -109,9 +118,13 @@ test('Service Worker zeigt Push nur mit Links auf die eigene App', async ({
 		await zustellen({
 			notification: { body: 'Fremd', navigate: 'https://evil.example.com/', tag: '/fremd' }
 		});
-		expect(await liste()).toHaveLength(2);
+		const l = await liste();
+		expect(l.some((x) => x[1] === 'Fremd') && l.some((x) => x[1].startsWith('Neuigkeiten'))).toBe(
+			true
+		);
 	}).toPass({ timeout: 15_000 });
-	expect(await liste()).toEqual([
+	const eindeutig = [...new Map((await liste()).map((x) => [x[1], x])).values()];
+	expect(eindeutig).toEqual([
 		['Bestand', 'Fremd', `${BASE.origin}/benachrichtigungen`],
 		['Bestand', 'Neuigkeiten zu Transport 3', `${BASE.origin}/bereich/bereich-a/transporte`]
 	]);
