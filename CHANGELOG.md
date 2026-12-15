@@ -4,6 +4,13 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.13.0] – 2026-12-15
+
+### Neu
+
+- Ungespeicherte Eingaben in Formularen sind geschützt: Vor dem Verlassen der Seite fragt die App „Seite verlassen?“ („Bleiben“ vorausgewählt), beim Schließen oder Neuladen der Browser.
+- Keine Abfrage ohne Änderung, nach dem Zurücknehmen einer Eingabe und nach erfolgreichem Speichern; lehnt der Server ab, bleibt der Schutz.
+
 ## [0.12.0] – 2026-12-15
 
 ### Neu

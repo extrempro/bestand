@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import VerlassenSchutz from '#lib/components/VerlassenSchutz.svelte';
 
 	let { data, children } = $props();
 
@@ -152,6 +153,7 @@
 	<main id="inhalt" tabindex="-1">
 		{@render children()}
 	</main>
+	<VerlassenSchutz />
 </div>
 
 <style>
