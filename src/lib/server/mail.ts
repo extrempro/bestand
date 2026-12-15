@@ -2,8 +2,9 @@
  * Mailversand (Etappe 4a, Spec Kap. 7): Der Server legt Mails in `mail_outbox`
  * ab, der Worker sendet sie über Microsoft Graph aus dem Funktionspostfach
  * (`MAIL_SENDER`). Die App meldet sich mit demselben Zertifikat an wie bei der
- * Anmeldung (Client Credentials, Anwendungsrecht `Mail.Send`, in Exchange auf das
- * Funktionspostfach beschränkt). Nur Text, nur an Domains aus
+ * Anmeldung (Client Credentials). Das Senderecht kommt nur aus RBAC für
+ * Anwendungen in Exchange, beschränkt auf das Funktionspostfach – keine
+ * Entra-Berechtigung `Mail.Send` (gälte für alle Postfächer). Nur Text, nur an Domains aus
  * `MAIL_ALLOWED_DOMAINS`, keine Weiterleitungen, feste Adresse von Graph.
  */
 import { and, asc, eq, isNull, lt, lte, or, sql } from 'drizzle-orm';
@@ -48,6 +49,32 @@ export function allowedAddress(raw: string | null | undefined, domains: string[]
 	return domains.includes(m[1]) ? a : null;
 }
 
+/**
+ * Zustand der Einrichtung für das Log des Workers; wirft nie. Fehlerhafte
+ * Angaben schalten nur den Mailversand ab, nicht den Worker.
+ */
+export function describeMailConfig(env = process.env): { cfg: MailConfig | null; message: string } {
+	try {
+		const cfg = getMailConfig(env);
+		if (cfg) return { cfg, message: `Mail: aktiv, an ${cfg.domains.length} erlaubte Domain(s).` };
+		const domains = parseDomains(env.MAIL_ALLOWED_DOMAINS);
+		if (env.MAIL_SENDER?.trim() && domains.length && !allowedAddress(env.MAIL_SENDER, domains))
+			return {
+				cfg: null,
+				message: 'Mail: MAIL_SENDER liegt nicht in MAIL_ALLOWED_DOMAINS, kein Versand.'
+			};
+		return {
+			cfg: null,
+			message: 'Mail: nicht eingerichtet (MAIL_SENDER, MAIL_ALLOWED_DOMAINS, Entra), kein Versand.'
+		};
+	} catch (err) {
+		return {
+			cfg: null,
+			message: `Mail: ${err instanceof Error ? err.message : 'Fehler'} – kein Versand.`
+		};
+	}
+}
+
 /** null, wenn Mail nicht eingerichtet ist (dann nur Hinweise in der App). */
 export function getMailConfig(env = process.env): MailConfig | null {
 	const entra = getEntraConfig(env);
@@ -78,7 +105,7 @@ export function cleanBody(s: string): string {
 export async function queueMail(
 	to: (string | null | undefined)[],
 	m: { kind: string; subject: string; body: string },
-	cfg = getMailConfig()
+	cfg = describeMailConfig().cfg
 ): Promise<number> {
 	if (!cfg) return 0;
 	const addresses = [
@@ -185,49 +212,59 @@ export async function sendDue(
 	let sent = 0;
 	let failed = 0;
 	for (const m of due) {
-		// Empfänger erneut prüfen: Domains können sich seit dem Ablegen geändert haben
-		const to = allowedAddress(m.toAddress, cfg.domains);
-		const r = to
-			? await send(cfg, { to, subject: m.subject, body: m.body })
-			: ({ ok: false, code: 'domain', retry: false } as const);
-		if (r.ok) {
-			sent++;
-			await db
-				.update(mailOutbox)
-				.set({ sentAt: sql`now()`, lastError: null })
-				.where(eq(mailOutbox.id, m.id));
-			await audit({
-				category: 'admin',
-				action: 'mail.sent',
-				entityType: 'mail',
-				entityId: m.id,
-				details: { kind: m.kind, domain: m.toAddress.split('@')[1] }
-			});
-		} else {
-			const final = !r.retry || m.attempts + 1 >= MAX_ATTEMPTS;
-			if (final) failed++;
-			await db
-				.update(mailOutbox)
-				.set({ lastError: r.code, ...(final ? { failedAt: sql`now()` } : {}) })
-				.where(eq(mailOutbox.id, m.id));
-			if (final)
+		try {
+			// Empfänger erneut prüfen: Domains können sich seit dem Ablegen geändert haben
+			const to = allowedAddress(m.toAddress, cfg.domains);
+			const r = to
+				? await send(cfg, { to, subject: m.subject, body: m.body })
+				: ({ ok: false, code: 'domain', retry: false } as const);
+			if (r.ok) {
+				sent++;
+				await db
+					.update(mailOutbox)
+					.set({ sentAt: sql`now()`, lastError: null })
+					.where(eq(mailOutbox.id, m.id));
 				await audit({
 					category: 'admin',
-					action: 'mail.failed',
+					action: 'mail.sent',
 					entityType: 'mail',
 					entityId: m.id,
-					details: { kind: m.kind, code: r.code }
+					details: { kind: m.kind, domain: m.toAddress.split('@')[1] }
 				});
+			} else {
+				const final = !r.retry || m.attempts + 1 >= MAX_ATTEMPTS;
+				if (final) failed++;
+				await db
+					.update(mailOutbox)
+					.set({ lastError: r.code, ...(final ? { failedAt: sql`now()` } : {}) })
+					.where(eq(mailOutbox.id, m.id));
+				if (final)
+					await audit({
+						category: 'admin',
+						action: 'mail.failed',
+						entityType: 'mail',
+						entityId: m.id,
+						details: { kind: m.kind, code: r.code }
+					});
+			}
+		} catch (err) {
+			// Diese Mail bleibt reserviert und kommt nach der Wartezeit erneut dran
+			console.error('Mail: Versand abgebrochen:', err instanceof Error ? err.name : '');
 		}
 	}
 	return { sent, failed };
 }
 
-/** Gesendete und gescheiterte Mails nach KEEP_DAYS löschen (tägliches Aufräumen). */
+/** Mails nach KEEP_DAYS löschen, ob gesendet, gescheitert oder liegen geblieben (tägliches Aufräumen). */
 export async function deleteOldMails(): Promise<number> {
 	const before = sql`now() - ${`${KEEP_DAYS} days`}::interval`;
-	const r = await db
-		.delete(mailOutbox)
-		.where(or(lt(mailOutbox.sentAt, before), lt(mailOutbox.failedAt, before)));
+	const r = await db.delete(mailOutbox).where(
+		or(
+			lt(mailOutbox.sentAt, before),
+			lt(mailOutbox.failedAt, before),
+			// auch nie versandte (z. B. Mail inzwischen abgeschaltet)
+			lt(mailOutbox.createdAt, before)
+		)
+	);
 	return (r as unknown as { count?: number }).count ?? 0;
 }

@@ -52,37 +52,54 @@ export async function checkMinimum(origin: string | undefined, now = new Date())
 		])
 	);
 	let notified = 0;
+	// je Bereich gesammelt: Hinweise je Artikel in der App, eine Mail je Lauf und Person
+	const perArea = new Map<string, { slug: string; items: typeof below }>();
 	for (const b of below) {
 		const a = known.get(b.id);
 		if (a?.below) continue;
 		const due = !a?.notifiedAt || now.getTime() - a.notifiedAt.getTime() >= RENOTIFY_MS;
+		// Innerhalb der Sperre nichts vermerken: die Meldung wird nachgeholt,
+		// sobald 24 Stunden vorbei sind und der Bestand noch darunter liegt
+		if (!due) continue;
 		await db
 			.insert(stockAlerts)
-			.values({ stockItemId: b.id, areaId: b.areaId, below: true, notifiedAt: due ? now : null })
+			.values({ stockItemId: b.id, areaId: b.areaId, below: true, notifiedAt: now })
 			.onConflictDoUpdate({
 				target: stockAlerts.stockItemId,
-				set: { below: true, ...(due ? { notifiedAt: now } : {}) }
+				set: { below: true, notifiedAt: now }
 			});
-		if (!due) continue;
 		notified++;
-		const link = `/bereich/${b.slug}/mengen/${b.id}`;
-		const label = `Neuigkeiten zu ${b.code}`;
-		const people = await peopleWithRole(b.areaId, ['verwaltung']);
-		await notify(people, { areaId: b.areaId, kind: 'stock.min', label, link });
-		if (people.length && origin) {
-			const to = await db
-				.select({ email: persons.email })
-				.from(persons)
-				.where(inArray(persons.id, people));
-			await queueMail(
-				to.map((p) => p.email),
-				{
-					kind: 'stock.min',
-					subject: `Bestand: ${label}`,
-					body: `Es gibt ${label}.\n\n${origin}${link}\n\nDiese Mail wurde automatisch versendet.`
-				}
-			);
-		}
+		const g = perArea.get(b.areaId) ?? { slug: b.slug, items: [] };
+		g.items.push(b);
+		perArea.set(b.areaId, g);
+	}
+	for (const [areaId, g] of perArea) {
+		const people = await peopleWithRole(areaId, ['verwaltung']);
+		for (const b of g.items)
+			await notify(people, {
+				areaId,
+				kind: 'stock.min',
+				label: `Neuigkeiten zu ${b.code}`,
+				link: `/bereich/${g.slug}/mengen/${b.id}`
+			});
+		if (!people.length || !origin) continue;
+		const one = g.items.length === 1 ? g.items[0] : null;
+		const label = one
+			? `Neuigkeiten zu ${one.code}`
+			: `Neuigkeiten zu ${g.items.length} Mengenartikeln`;
+		const link = one ? `/bereich/${g.slug}/mengen/${one.id}` : `/bereich/${g.slug}/mengen?unter=1`;
+		const to = await db
+			.select({ email: persons.email })
+			.from(persons)
+			.where(inArray(persons.id, people));
+		await queueMail(
+			to.map((p) => p.email),
+			{
+				kind: 'stock.min',
+				subject: `Bestand: ${label}`,
+				body: `Es gibt ${label}.\n\n${origin}${link}\n\nDiese Mail wurde automatisch versendet.`
+			}
+		);
 	}
 	return { below: below.length, notified };
 }

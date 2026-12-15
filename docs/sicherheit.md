@@ -427,6 +427,32 @@ Neu: `src/lib/server/loeschfrist.ts`, Aufräumen im Worker (`worker/aufgaben.ts`
 
 - Fehlerpfade von pg-boss, Start mit echtem Compose, Laufzeit mit Datenmengen wie im Betrieb über alle Tabellen; Sicherungen behalten die Namen bis zu ihrer eigenen Frist.
 
+## Nachprüfung Etappe 4a – Mail und Mindestbestand (15.12.2026)
+
+Neu: `src/lib/server/mail.ts` (Ablage, Versand über Graph, Fristen), `src/lib/server/mindestbestand.ts`, Anbindung im Worker, Worker in `docker-compose.yml` mit Entra-Zertifikat und Mail-Einstellungen, `drizzle/0019_mail_mindestbestand.sql` (Tabellen nur für den Besitzer), Filter `unter=1` in Liste und Export. Unabhängiger Prüfer mit Code (ohne diese Datei), laufender Instanz und Testdatenbank; echter Versand über Microsoft 365 nicht verfügbar.
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| P4a-1 | `.env.example`, Compose und Kopfkommentar nannten „Anwendungsrecht Mail.Send“ (Gefahr: Freigabe in Entra für alle Postfächer) | niedrig | behoben: überall „RBAC für Anwendungen in Exchange, keine Entra-Berechtigung Mail.Send“ |
+| P4a-2 | Erneutes Unterschreiten innerhalb von 24 Stunden wurde nie gemeldet | niedrig | behoben: Meldung wird nach Ablauf der Sperre nachgeholt |
+| P4a-3 | Nie versandte Mails blieben ohne Frist liegen (z. B. Mail abgeschaltet) | niedrig | behoben: nach 30 Tagen gelöscht |
+| P4a-4 | Viele Mengenartikel unter Mindestbestand ergaben je Artikel eine Mail je Person | niedrig | behoben: eine Sammelmail je Bereich, Lauf und Person |
+| P4a-5 | Ungültiges `MAIL_ALLOWED_DOMAINS` legte den ganzen Worker lahm; Absender außerhalb der Liste nur „nicht eingerichtet“ | niedrig | behoben: nur der Versand wird abgeschaltet, eigene Meldung im Log |
+| P4a-6 | Kleinigkeiten: Fehler beim Verbuchen brach den Stapel ab; doppelte Meldungen bei mehreren Workern möglich; Doppelversand nach Absturz; `Retry-After` unbeachtet; Unicode-Sonderzeichen im Betreff | Info | Stapel bricht nicht mehr ab; übrige hingenommen (ein Worker, feste Texte, Mindestwartezeit 1 Minute) |
+| P4a-7 | App und Worker teilen Zertifikat und damit das Senderecht; die Domainliste gilt nur im Code | Info | offen: in Exchange externe Empfänger für das Funktionspostfach sperren oder eigene App-Registrierung für den Worker (siehe „Offene Punkte“) |
+
+### Ohne Fund geprüft
+
+- Mail-Injection über Betreff, Text und Empfänger; Umgehung der Domains (Subdomains, IDN, Homoglyphen, Anführungszeichen, mehrere Adressen); feste Adresse von Graph ohne Weiterleitung; Token nur im Speicher, nicht im Log.
+- Paralleler Versand genau einmal (`FOR UPDATE SKIP LOCKED`); Empfängerkreis nur aktive Bereichsverwaltung des Bereichs; Inhalte ohne Titel, Mengen und Namen; Protokoll nur mit Domain bzw. Code.
+- App-Rolle ohne Zugriff auf `mail_outbox` und `stock_alert`; Filter und Export mit `unter=1` für alle Rollen und beide Bereiche, CSRF, Injection.
+
+### Nicht geprüft
+
+- Echter Versand über Microsoft Graph und Entra, Verhalten von RBAC für Anwendungen; Worker-Container mit echten Secrets; mehrere Worker gleichzeitig.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
@@ -469,6 +495,7 @@ Neu: `src/lib/server/loeschfrist.ts`, Aufräumen im Worker (`worker/aufgaben.ts`
 
 ## Offene Punkte
 
+- **Mail:** App und Worker nutzen dieselbe App-Registrierung; zusätzlich in Exchange externe Empfänger für das Funktionspostfach sperren (Transportregel) oder dem Worker eine eigene Registrierung geben (P4a-7).
 - **Betrieb:** Der Reverse-Proxy setzt die Sicherheits-Header zusätzlich auch für statische Dateien (P10), `ADDRESS_HEADER`/`XFF_DEPTH` passend zum Proxy setzen.
 - **Abgleich mit Entra** (P11): Sperren wirken bisher erst nach höchstens 12 Stunden; ein Abgleich (z. B. nächtlich) kann das später verkürzen.
 - **Basis-Images per Digest** festlegen und von Dependabot aktualisieren lassen.

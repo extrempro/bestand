@@ -16,7 +16,7 @@ import { existsSync } from 'node:fs';
 import { emergencyDoneToday, runEmergencyExport } from '../src/lib/server/export/notfall.ts';
 import { aufraeumen } from './aufgaben.ts';
 import { parseFiscalStart } from '../src/lib/server/loeschfrist.ts';
-import { getMailConfig, sendDue } from '../src/lib/server/mail.ts';
+import { describeMailConfig, sendDue } from '../src/lib/server/mail.ts';
 import { checkMinimum } from '../src/lib/server/mindestbestand.ts';
 import { sendPending } from '../src/lib/server/push.ts';
 import { processPending } from './bilder.ts';
@@ -107,12 +107,8 @@ const pushTimer = origin
 if (!origin) console.log('Push: ORIGIN fehlt oder ist nicht https, kein Versand.');
 
 // Mindestbestand prüfen und Mails senden (jede Minute). Ohne Einrichtung nur Hinweise in der App.
-const mail = getMailConfig();
-console.log(
-	mail
-		? `Mail: aktiv, an ${mail.domains.length} erlaubte Domain(s).`
-		: 'Mail: nicht eingerichtet (MAIL_SENDER, MAIL_ALLOWED_DOMAINS, Entra), kein Versand.'
-);
+const { cfg: mail, message: mailStand } = describeMailConfig();
+console.log(mailStand);
 let mailLaufen = false;
 const mailTimer = setInterval(() => {
 	if (mailLaufen) return;

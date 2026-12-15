@@ -135,11 +135,35 @@ describe.skipIf(!url)('Mail und Mindestbestand', () => {
 		);
 		expect(log.map((l) => l.action).sort()).toEqual(['mail.failed', 'mail.failed', 'mail.sent']);
 		expect(JSON.stringify(log)).not.toContain('a@example.com');
-		// nach 30 Tagen gelöscht
+		// nach 30 Tagen gelöscht, auch nie versandte
 		await dbm.db.execute(
 			sql`update mail_outbox set sent_at = now() - interval '31 days' where sent_at is not null`
 		);
 		expect(await M.deleteOldMails()).toBe(1);
+		await M.queueMail(['e@example.com'], { kind: 'test', subject: 's', body: 'b' }, cfg);
+		await dbm.db.execute(
+			sql`update mail_outbox set created_at = now() - interval '31 days' where to_address = 'e@example.com'`
+		);
+		expect(await M.deleteOldMails()).toBe(1);
+		await dbm.db.execute(sql`delete from mail_outbox`);
+	});
+
+	it('ein Fehler beim Verbuchen bricht den Stapel nicht ab', async () => {
+		await M.queueMail(
+			['f@example.com', 'g@example.com'],
+			{ kind: 'test', subject: 's', body: 'b' },
+			cfg
+		);
+		const send: Transport = async (_c, m) => {
+			if (m.to === 'f@example.com') throw new Error('kaputt');
+			return { ok: true };
+		};
+		expect(await M.sendDue(cfg, send)).toEqual({ sent: 1, failed: 0 });
+		const o = await outbox();
+		expect(o.map((m) => [m.to_address, !!m.sent_at, m.attempts])).toEqual([
+			['f@example.com', false, 1],
+			['g@example.com', true, 1]
+		]);
 		await dbm.db.execute(sql`delete from mail_outbox`);
 	});
 
@@ -196,14 +220,30 @@ describe.skipIf(!url)('Mail und Mindestbestand', () => {
 			below: 1,
 			notified: 0
 		});
-		await setQty(15);
-		await S.checkMinimum(origin, t0);
-		await setQty(2);
+		// noch immer darunter: nach Ablauf der 24 Stunden wird nachgeholt
 		expect(await S.checkMinimum(origin, new Date('2030-01-02T09:00:00Z'))).toEqual({
 			below: 1,
 			notified: 1
 		});
 		expect(await outbox()).toHaveLength(2);
+		// mehrere Artikel in einem Lauf: eine Sammelmail je Person
+		await dbm.db.execute(sql`delete from mail_outbox`);
+		await setQty(15);
+		await S.checkMinimum(origin, new Date('2030-01-04T09:00:00Z'));
+		await dbm.db.execute(
+			sql`insert into stock_item (area_id, item_type_id, code, search_key, title, min_qty) values (${A}, ${TYP}, 'MA-0002', 'MA2', 'Ware zwei', 1)`
+		);
+		await setQty(2);
+		expect(await S.checkMinimum(origin, new Date('2030-01-04T09:01:00Z'))).toEqual({
+			below: 2,
+			notified: 2
+		});
+		const sammel = await outbox();
+		expect(sammel.map((m) => [m.to_address, m.subject])).toEqual([
+			['ina@example.com', 'Bestand: Neuigkeiten zu 2 Mengenartikeln']
+		]);
+		expect(sammel[0].body).toContain(`${origin}/bereich/bereich-a/mengen?unter=1`);
+		await dbm.db.execute(sql`delete from stock_item where code = 'MA-0002'`);
 		// inaktiver Bereich oder Artikel: nicht gemeldet
 		await setQty(15);
 		await S.checkMinimum(origin, t0);

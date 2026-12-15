@@ -76,7 +76,8 @@ services:
       # Beginn des Geschäftsjahres (MM-TT) für die Löschfrist im Verlauf
       GESCHAEFTSJAHR_BEGINN: ${GESCHAEFTSJAHR_BEGINN:-01-01}
       # Mail über Microsoft Graph (Etappe 4a): Funktionspostfach, erlaubte Domains,
-      # Anmeldung mit demselben Zertifikat wie die App (Anwendungsrecht Mail.Send)
+      # Anmeldung mit demselben Zertifikat wie die App; Senderecht nur über RBAC für
+      # Anwendungen in Exchange (keine Entra-Berechtigung Mail.Send, docs/inbetriebnahme.md)
       MAIL_SENDER: ${MAIL_SENDER:-}
       MAIL_ALLOWED_DOMAINS: ${MAIL_ALLOWED_DOMAINS:-}
       ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}

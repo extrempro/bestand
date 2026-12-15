@@ -4,6 +4,7 @@ import {
 	backoffMs,
 	cleanBody,
 	cleanSubject,
+	describeMailConfig,
 	getMailConfig,
 	parseDomains
 } from './mail.ts';
@@ -52,6 +53,35 @@ describe('Mail: Adressen, Domains, Inhalte', () => {
 		expect(
 			getMailConfig({ ...entra, MAIL_SENDER: 'b@example.com', MAIL_ALLOWED_DOMAINS: 'example.com' })
 		).toMatchObject({ sender: 'b@example.com', domains: ['example.com'] });
+	});
+
+	it('Fehlkonfiguration schaltet nur Mail ab und wird benannt', () => {
+		const entra = {
+			ENTRA_TENANT_ID: '00000000-0000-4000-8000-000000000001',
+			ENTRA_CLIENT_ID: '00000000-0000-4000-8000-000000000002',
+			ENTRA_CLIENT_CERT_PATH: '/x.pem'
+		};
+		const bad = describeMailConfig({
+			...entra,
+			MAIL_SENDER: 'b@example.com',
+			MAIL_ALLOWED_DOMAINS: '*.example.com'
+		});
+		expect(bad.cfg).toBeNull();
+		expect(bad.message).toMatch(/MAIL_ALLOWED_DOMAINS.*kein Versand/);
+		const fremd = describeMailConfig({
+			...entra,
+			MAIL_SENDER: 'b@other.test',
+			MAIL_ALLOWED_DOMAINS: 'example.com'
+		});
+		expect(fremd.message).toMatch(/MAIL_SENDER liegt nicht in MAIL_ALLOWED_DOMAINS/);
+		expect(describeMailConfig({}).message).toMatch(/nicht eingerichtet/);
+		expect(
+			describeMailConfig({
+				...entra,
+				MAIL_SENDER: 'b@example.com',
+				MAIL_ALLOWED_DOMAINS: 'example.com'
+			}).cfg
+		).not.toBeNull();
 	});
 
 	it('Betreff einzeilig, Text ohne Steuerzeichen, begrenzt; Wartezeiten wachsen', () => {
