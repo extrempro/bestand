@@ -1,6 +1,6 @@
 # Sicherheit – Nachweis OWASP ASVS 5.0 Level 2
 
-Stand: 15.12.2026 · Version 0.11.0 (Etappe 1a bis 1c, 2a bis 2c, PWA, 3a und 3b). Grundlage: OWASP ASVS 5.0.0, Level 2.
+Stand: 15.12.2026 · Version 0.19.0 (Etappe 1 bis 4, Profile schalten Funktionen; Gesamtprüfung siehe unten). Grundlage: OWASP ASVS 5.0.0, Level 2.
 
 Schutzbedarf: **normal** (nur intern, keine Schreibrechte in anderen Systemen). Anforderungen: [`spec.md`](spec.md), Kapitel 12. Sicherheitskritische Pfade: [`.github/sicherheitskritisch.txt`](../.github/sicherheitskritisch.txt).
 
@@ -524,6 +524,49 @@ Neu: `src/lib/server/aenderungen.ts`, Seiten unter `/bereich/[slug]/aenderungen`
 
 - Echter Mailversand; Editor im Browser durch den Prüfer (E2E-Tests decken ihn ab); mehrere Prozesse gleichzeitig.
 
+## Gesamtprüfung der Anwendung (0.19.0, 15.12.2026)
+
+Prüfung der ganzen Anwendung nach dem Abschluss von Etappe 4, zugleich Nachprüfung der Änderung „Profile schalten Funktionen“ (`src/hooks.server.ts`, `src/lib/server/bereich.ts`, `src/lib/server/funktionen.ts`, Routen unter `/bereich/[slug]`). Produktions-Build mit Worker gegen eine eigene Datenbank; Testdaten mit drei Bereichen (zwei mit Profil „Träger“, einer ohne), sieben Personen in allen Rollen, System-Admin ohne Bereichsrolle und Notfallzugang. Eigene Prüfung einschließlich der regelmäßigen Prüfung (XSS, Secrets, Abhängigkeiten, Service Worker); danach ein unabhängiger Prüfer, der nur Adresse, Testzugänge und Code bekam (ohne diese Datei). Alle Funde selbst nachgestellt, behoben und erneut angegriffen.
+
+### Funde der eigenen Prüfung
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| G-E1 | Aktion einer gesperrten Seite antwortete mit 403 statt 404, wenn die Rolle nicht reichte – verrät, dass es die Funktion gäbe | Info | behoben: Funktion wird vor der Rolle geprüft; E2E-Test |
+
+### Funde des unabhängigen Prüfers
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| G1 | Ohne Profil „Träger“ blieben Träger über Export (`traeger`), Etiketten (`traeger`, `q`), „Merken“ (`art=traeger`), Lager-Suche und -Liste, Übersicht, Teilesuche über die Trägerkennung und Scan-Erkennung erreichbar | mittel | behoben: `requireCarriers` in Export, Etiketten und Merken (404); Loads laden Trägerdaten nur mit Profil; Suche und Scan-Erkennung ohne Träger; DB- und E2E-Tests, Angriffe mit abgeschaltetem Profil in Bereich A wiederholt |
+| G2 | Unangemeldete Anfragen an `/anmelden/notfall` wurden vor jeder Mengenbremse bis 16 MB eingelesen; 24 parallele Anfragen trieben den Speicher von 142 auf 626 MB | mittel | behoben: Hook weist Inhalte an öffentliche Pfade ohne Längenangabe (411) oder über 8 KB (413) ab, bevor sie gelesen werden; wiederholt: 24 × 413, Speicher bleibt bei rund 110 MB, auch `chunked` abgewiesen |
+| G3 | Ungültige Kennung in `teile/[id]` ergab 500 und Abfragetext im Log | niedrig | behoben: 404 vor dem Laden; `listRepairs` prüft die Kennung selbst |
+| G4 | Weiterleitung zur Anmeldung aus dem Hook ohne Sicherheits-Header | Info | behoben für Seiten; Daten-Anfragen (`__data.json`, `/_app/`) behalten die JSON-Weiterleitung von SvelteKit (enthält keine Inhalte) |
+| G5 | Gleiche Antwort auf einen Transport mehrfach protokolliert (Verlauf und Hinweis nur einmal) | Info | akzeptiert: nur doppelte Protokollzeilen der berechtigten Rolle; bei Gelegenheit „unverändert“ melden |
+| G6 | CSP erlaubt `style-src 'unsafe-inline'` | Info | akzeptiert: Svelte setzt Stile als Attribute (Übergänge, berechnete Breiten); Skripte nur mit Nonce |
+
+### Regelmäßige Prüfung (XSS, Secrets, Abhängigkeiten, Service Worker)
+
+- **XSS:** kein `{@html}`, `innerHTML`, `eval` oder `new Function` in App und Worker.
+- **Secrets:** keine Schlüssel, Tokens oder Passwörter im Repo; `.env` und `e2e/.notfall.json` ausgeschlossen; nur `.env.example`.
+- **Abhängigkeiten:** alle genutzt; `npm audit --omit=dev` ohne Befund; in der Entwicklung nur das bekannte esbuild aus drizzle-kit (siehe Offene Punkte).
+- **Service Worker:** cacht nur Dateien des Builds und `offline.html`, nie Seiten, Antworten, Fotos oder Exporte; Build-Dateien nur mit 200 und passendem Typ, sonst bleibt der alte Worker; neue Version sofort aktiv, alte Caches gelöscht; Hinweis zum Neuladen über `updated` (Abfrage alle 5 Minuten), danach lädt SvelteKit Seiten vollständig.
+
+### Ohne Fund geprüft
+
+- Rechte-Matrix: alle Seiten und 38 Formular-Aktionen je Rolle, fremder Bereich 404, fehlende Rolle 403, System-Admin ohne Bereichsrolle 404; IDOR über den Kurznamen eines anderen Bereichs.
+- Scan-Aufgaben und Zoll-Warenliste ohne Profil 404; `__data.json` gesperrter Seiten ohne Daten.
+- RLS direkt als App-Rolle (fremde Bereiche, fremde Merklisten, Fotos, Tabellen der Anmeldung, ohne Person).
+- Mengen nie unter 0 auch parallel; Statusübergänge von Transporten; Namen nur für berechtigte Rollen.
+- Sitzungen, Abmelden, Inaktivität; Notfallzugang mit TOTP (einmalig), Fehlversuche, `X-Forwarded-For`; Rücksprungziele.
+- CSRF (ohne, fremde, `null`-Origin), keine CORS-Header; Uploads (SVG, Polyglot, Dekompressionsbombe) und Auslieferung; CSV-Formeln, LIKE-Platzhalter, Markierungen; SSRF bei Push und Terminplan; Header, Fehlerseiten, `/health`; Audit-Log ohne Geheimnisse.
+
+### Nicht geprüft
+
+- Echter Entra-Ablauf (Callback mit gültigem Code, Gruppen, Entzug einer Zuordnung).
+- Mail- und Push-Versand; Inhalt der Beleg-PDFs auf Injection und Laufzeit unter Last; Änderungsschein mit Foto von Anfang bis Ende durch den Prüfer (E2E-Tests decken ihn ab).
+- Verhalten des Service-Worker-Updates im echten Browser über eine neue Version hinweg; Absturz des Containers bei G2 (ohne Docker-Grenze getestet).
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
@@ -535,7 +578,7 @@ Neu: `src/lib/server/aenderungen.ts`, Seiten unter `/bereich/[slug]/aenderungen`
 | V5 Dateien | erfüllt | Fotos: Typ am Inhalt, Größe begrenzt, Neukodierung ohne Metadaten im Worker, Ablage nach SHA-256 außerhalb des Webroots, Auslieferung nur nach Rechteprüfung mit nosniff und CSP `sandbox` |
 | V6 Authentifizierung | erfüllt | Entra (Mehrfaktor nach Richtlinie des Tenants); Notfallzugang mit Argon2id und TOTP, Begrenzung vor der Prüfung |
 | V7 Sitzungen | erfüllt | eigene Sitzungen in der DB, Ablauf nach Inaktivität und Höchstdauer, Abmelden serverseitig |
-| V8 Autorisierung | erfüllt | Prüfung je Route und Aktion (`access.ts`, `bereich.ts`), Bereichstrennung zusätzlich per RLS mit Spaltenrechten, Prüfregeln und Trigger für Orte |
+| V8 Autorisierung | erfüllt | Prüfung je Route und Aktion (`access.ts`, `bereich.ts`), Funktionen nach Profil zentral in `areaFor` (404), Bereichstrennung zusätzlich per RLS mit Spaltenrechten, Prüfregeln und Trigger |
 | V9 Self-contained Tokens | erfüllt | ID-Token nur serverseitig geprüft (openid-client), keine eigenen Tokens |
 | V10 OAuth und OIDC | erfüllt | Code Flow mit PKCE, state, nonce, private_key_jwt (PS256, x5t#S256), feste Umleitungs-URI |
 | V11 Kryptografie | erfüllt | Argon2id (OWASP-Werte), AES-256-GCM für TOTP-Schlüssel, Zufall aus `crypto` |
@@ -553,6 +596,8 @@ Neu: `src/lib/server/aenderungen.ts`, Seiten unter `/bereich/[slug]/aenderungen`
 - **Rollen und Rechte:** `spec.md` Kapitel 3 mit Rechte-Tabelle der Routen. Rollen aus Entra-Gruppen bei der Anmeldung; entfernte Zuordnungen wirken sofort.
 - **Protokoll:** Anmeldungen, Fehlversuche, Abmelden, Notfallzugang einrichten und sperren, Bereiche anlegen und ändern, Zuordnungen anlegen und entfernen, Lager einrichten, Ein-/Auslagern, Status per Scan, Exporte (Liste, Filter, Anzahl), Einstellungen (mit geänderten Feldern). Aufbewahrung 365 Tage.
 - **Datenbank:** Besitzer-Rolle ohne Superuser für Anmeldung und Verwaltung; App-Rolle `bestand_app` mit RLS für Bereichsdaten. Die Person in `app.person_id` setzt allein `scoped()` im Code.
+- **Öffentliche Pfade:** Anfragen mit Inhalt an `/anmelden` und `/health` nur mit Längenangabe und höchstens 8 KB, sonst 411 bzw. 413, bevor der Inhalt gelesen wird.
+- **Funktionen nach Profil:** ohne Profil „Träger“ antworten Träger, Auslastung, Transporte, Stapler, Zoll-Warenliste und Scan-Aufgaben mit Trägern mit 404, auch über Export, Etiketten und Merken; die Daten bleiben gespeichert.
 - **Erlaubte Dateien:** Fotos als JPEG, PNG, WebP (am Inhalt geprüft), höchstens 15 MB, 50 Mio. Bildpunkte, 8 je Teil; Anfragen höchstens 16 MB; je Person ein Upload gleichzeitig, 60 in 10 Minuten.
 - **Lager:** höchstens 2000 Fächer je Lagerblock, 200 Felder je Fläche, 1000 Träger je Serie; Fächer im Bereich eindeutig nach Suchschlüssel.
 - **Export:** CSV mit Formel-Schutz; höchstens 50 000 Zeilen; je Person 1 gleichzeitig und 30 in 10 Minuten, insgesamt 2 gleichzeitig, 2 Minuten; alle Rollen des Bereichs; jeder Export im Protokoll.

@@ -12,10 +12,14 @@ export const load: PageServerLoad = async ({ locals, params, parent }) => {
 	const l = await getList(who.personId, area.id, params.id);
 	if (!l) error(404, 'Nicht gefunden.');
 	const { ownerId, updatedAt, ...rest } = l;
-	const { may } = await parent();
+	const { may, features } = await parent();
 	// Vorschau für Belege (Bearbeiten, Bereichsverwaltung): was auf der Warenliste fehlt
-	const zoll = may.bearbeiten ? await positions(who.personId, area.id, l, 'warenliste') : null;
+	const zoll =
+		may.bearbeiten && features.customs
+			? await positions(who.personId, area.id, l, 'warenliste')
+			: null;
 	return {
+		belege: may.bearbeiten,
 		liste: { ...rest, updatedAt: updatedAt.toISOString() },
 		owner: l.mine ? null : await ownerName(ownerId),
 		zoll: zoll

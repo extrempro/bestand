@@ -1,4 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
+import { featuresOf } from '#lib/bereich.ts';
 import { areaFor, formText } from '#lib/server/bereich.ts';
 import { readForm } from '#lib/server/form.ts';
 import { listPlaces } from '#lib/server/einstellungen.ts';
@@ -10,7 +11,11 @@ import type { Actions, PageServerLoad } from './$types';
 /** Aufgabe prüfen: unbekannt 404, ohne Recht 403 (Tätigkeit je Aufgabe). */
 async function forTask(locals: App.Locals, slug: string, aufgabe: string, ip?: string) {
 	if (!isTask(aufgabe)) error(404, 'Nicht gefunden.');
-	return { task: aufgabe as Task, ...(await areaFor(locals, slug, TASKS[aufgabe].action, ip)) };
+	const r = await areaFor(locals, slug, TASKS[aufgabe].action, ip);
+	// Aufgaben mit Trägern nur mit dem Profil „Träger“ (Spec Kap. 6.10)
+	const feature = TASKS[aufgabe].feature;
+	if (feature && !featuresOf(r.area.profiles)[feature]) error(404, 'Nicht gefunden.');
+	return { task: aufgabe as Task, ...r };
 }
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -26,7 +31,12 @@ export const actions: Actions = {
 	erkennen: async ({ request, locals, params }) => {
 		const { area, who } = await forTask(locals, params.slug, params.aufgabe);
 		const f = await readForm(request);
-		const hit = await identify(who.personId, area.id, formText(f, 'code', 80));
+		const hit = await identify(
+			who.personId,
+			area.id,
+			formText(f, 'code', 80),
+			featuresOf(area.profiles).carriers
+		);
 		if (!hit) return fail(404, { message: 'Unbekannt – weder Träger, Fach noch Teil.' });
 		return { hit };
 	},

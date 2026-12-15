@@ -74,11 +74,13 @@
 			Lege unter „Lager einrichten“ einen Lagerblock oder eine Fläche an.{/if}
 	</p>
 {:else}
-	<p>
-		<a href={resolve('/(app)/bereich/[slug]/auslastung', { slug })}>
-			{halves(data.total.free)} von {halves(data.total.total)} Plätzen frei
-		</a>
-	</p>
+	{#if data.features.carriers}
+		<p>
+			<a href={resolve('/(app)/bereich/[slug]/auslastung', { slug })}>
+				{halves(data.total.free)} von {halves(data.total.total)} Plätzen frei
+			</a>
+		</p>
+	{/if}
 	<ul class="zeilen">
 		{#each data.summaries as s (s.id)}
 			<li>

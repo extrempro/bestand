@@ -40,7 +40,9 @@ export const MAX_SCAN = 40;
 export async function identify(
 	personId: string,
 	areaId: string,
-	raw: string
+	raw: string,
+	/** ohne Profil „Träger“ keine Träger erkennen (Spec Kap. 6.10) */
+	withCarriers = true
 ): Promise<ScanHit | null> {
 	const v = raw.trim();
 	if (!v || v.length > MAX_SCAN || !validLookup(v)) return null;
@@ -59,7 +61,7 @@ export async function identify(
 			.where(
 				and(eq(carriers.areaId, areaId), eq(carriers.searchKey, key), eq(carriers.active, true))
 			);
-		if (c)
+		if (c && withCarriers)
 			return { kind: 'carrier' as const, ...c, where: c.where ? `Fach ${c.where}` : 'außerhalb' };
 		const parent = alias(locations, 'parent');
 		const [s] = await tx

@@ -15,11 +15,22 @@
 <p>Deine Rollen in diesem Bereich: {data.roles.join(', ')}.</p>
 
 <ul class="kacheln">
+	{#if data.features.carriers}
+		<li>
+			<a class="karte kachel" href={resolve('/(app)/bereich/[slug]/auslastung', { slug })}>
+				<span class="leise">Auslastung</span>
+				<span class="kennzahl">{halves(data.frei)} von {halves(data.gesamt)}</span>
+				<span>
+					Plätzen frei · {data.traeger - data.imLager} von {data.traeger} Trägern außerhalb
+				</span>
+			</a>
+		</li>
+	{/if}
 	<li>
-		<a class="karte kachel" href={resolve('/(app)/bereich/[slug]/auslastung', { slug })}>
-			<span class="leise">Auslastung</span>
-			<span class="kennzahl">{halves(data.frei)} von {halves(data.gesamt)}</span>
-			<span>Plätzen frei · {data.traeger - data.imLager} von {data.traeger} Trägern außerhalb</span>
+		<a class="karte kachel" href={resolve('/(app)/bereich/[slug]/teile', { slug })}>
+			<span class="leise">Teile</span>
+			<span class="kennzahl">Teile</span>
+			<span>Teile und Mengenartikel</span>
 		</a>
 	</li>
 	<li>
@@ -29,15 +40,16 @@
 			<span>Lagerblöcke, Flächen und Fächer</span>
 		</a>
 	</li>
-	<li>
-		<a class="karte kachel" href={resolve('/(app)/bereich/[slug]/traeger', { slug })}>
-			<span class="leise">Träger</span>
-			<span class="kennzahl">{data.traeger}</span>
-			<span>Träger im Bereich</span>
-		</a>
-	</li>
+	{#if data.features.carriers}
+		<li>
+			<a class="karte kachel" href={resolve('/(app)/bereich/[slug]/traeger', { slug })}>
+				<span class="leise">Träger</span>
+				<span class="kennzahl">{data.traeger}</span>
+				<span>Träger im Bereich</span>
+			</a>
+		</li>
+	{/if}
 </ul>
-<p class="hilfe">Teile, Scannen und Transporte kommen in den nächsten Etappen dazu.</p>
 
 <style>
 	.kachel {

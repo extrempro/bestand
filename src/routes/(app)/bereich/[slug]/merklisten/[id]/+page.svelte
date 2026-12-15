@@ -19,7 +19,7 @@
 	function ziel(e: (typeof l.entries)[number]) {
 		if (e.kind === 'teil')
 			return resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: e.targetId });
-		if (e.kind === 'traeger')
+		if (e.kind === 'traeger' && data.features.carriers)
 			return resolve('/(app)/bereich/[slug]/traeger/[id]', { slug, id: e.targetId });
 		return resolve('/(app)/bereich/[slug]/mengen/[id]', { slug, id: e.targetId });
 	}
@@ -49,7 +49,7 @@
 
 <div class="aktionen nicht-drucken">
 	<button class="knopf" type="button" onclick={() => window.print()}>Drucken</button>
-	{#if data.may.bearbeiten && transportCodes.length}
+	{#if data.may.bearbeiten && data.features.transports && transportCodes.length}
 		<form method="get" action={resolve('/(app)/bereich/[slug]/transporte/neu', { slug })}>
 			{#each transportCodes as k (k)}<input type="hidden" name="k" value={k} />{/each}
 			<button class="knopf" type="submit">Transport anfragen</button>
@@ -95,7 +95,7 @@
 	</table>
 {/if}
 
-{#if data.zoll && l.entries.length}
+{#if data.belege && l.entries.length}
 	<details class="abschnitt nicht-drucken">
 		<summary>Beleg erstellen (PDF)</summary>
 		<form
@@ -104,24 +104,29 @@
 			class="formular"
 			data-ohne-schutz
 		>
-			<fieldset class="feld">
-				<legend>Art</legend>
-				<label class="ankreuzen">
-					<input type="radio" name="art" value="lieferschein" checked /> Lieferschein
-				</label>
-				<label class="ankreuzen">
-					<input type="radio" name="art" value="warenliste" /> Zoll-Warenliste (Carnet)
-				</label>
-			</fieldset>
-			<p class="hilfe" id="zoll-hilfe">
-				Warenliste: {data.zoll.positionen}
-				{data.zoll.positionen === 1 ? 'Position' : 'Positionen'} (Träger mit ihrer Ladung){#if data.zoll.fehlend},
-					davon {data.zoll.fehlend} ohne Wert, Gewicht oder Ursprungsland (im Beleg „fehlt“){/if}.{#if data.zoll.mengen}
-					Mengenartikel ({data.zoll.mengen}) stehen nicht auf der Warenliste.{/if}{#if data.zoll.positionen > data.zoll.max}
-					<strong>
-						Zu viele Positionen: höchstens {data.zoll.max} je Beleg, bitte die Liste aufteilen.
-					</strong>{/if}
-			</p>
+			{#if data.zoll}
+				<fieldset class="feld">
+					<legend>Art</legend>
+					<label class="ankreuzen">
+						<input type="radio" name="art" value="lieferschein" checked /> Lieferschein
+					</label>
+					<label class="ankreuzen">
+						<input type="radio" name="art" value="warenliste" /> Zoll-Warenliste (Carnet)
+					</label>
+				</fieldset>
+				<p class="hilfe" id="zoll-hilfe">
+					Warenliste: {data.zoll.positionen}
+					{data.zoll.positionen === 1 ? 'Position' : 'Positionen'} (Träger mit ihrer Ladung){#if data.zoll.fehlend},
+						davon {data.zoll.fehlend} ohne Wert, Gewicht oder Ursprungsland (im Beleg „fehlt“){/if}.{#if data.zoll.mengen}
+						Mengenartikel ({data.zoll.mengen}) stehen nicht auf der Warenliste.{/if}{#if data.zoll.positionen > data.zoll.max}
+						<strong>
+							Zu viele Positionen: höchstens {data.zoll.max} je Beleg, bitte die Liste aufteilen.
+						</strong>{/if}
+				</p>
+			{:else}
+				<input type="hidden" name="art" value="lieferschein" />
+				<p class="hilfe">Art: Lieferschein</p>
+			{/if}
 			<div class="feld">
 				<label for="empfaenger">Empfänger (optional)</label>
 				<textarea id="empfaenger" name="empfaenger" rows="4" maxlength="500"></textarea>

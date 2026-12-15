@@ -7,6 +7,8 @@ declare global {
 			person: SessionPerson | null;
 			session: { id: string; authMethod: AuthMethod } | null;
 			principal: Principal | null;
+			/** Funktion, die die aufgerufene Seite braucht (Spec Kap. 6.10) */
+			feature: import('#lib/bereich.ts').Feature | null;
 		}
 		interface Error {
 			message: string;

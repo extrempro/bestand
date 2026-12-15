@@ -95,7 +95,7 @@
 </nav>
 <div class="kopfzeile">
 	<h1>{it.code} · {it.title}</h1>
-	{#if data.may.bearbeiten}
+	{#if data.may.bearbeiten && data.features.transports}
 		<form
 			method="get"
 			action={resolve('/(app)/bereich/[slug]/transporte/neu', { slug })}
@@ -221,6 +221,7 @@
 			class="formular"
 		>
 			<TeilFelder
+				mitTraegern={data.features.carriers}
 				attrs={data.ctx.attrs}
 				tags={data.ctx.tags}
 				checks={data.ctx.checks}

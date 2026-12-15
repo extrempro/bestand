@@ -89,7 +89,7 @@
 	</ul>
 {/if}
 
-{#if data.may.lagern && f.active && acceptsCarriers(f.kind)}
+{#if data.may.lagern && data.features.carriers && f.active && acceptsCarriers(f.kind)}
 	<h2>Träger einlagern</h2>
 	<form method="post" action="?/einlagern" use:enhance class="formular">
 		<div class="feld">

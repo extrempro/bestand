@@ -2,7 +2,8 @@ import { redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { loadPrincipal } from '#lib/server/auth/access.ts';
 import { deleteSessionCookie, SESSION_COOKIE, validateSession } from '#lib/server/auth/session.ts';
-import { isAsset, isPublic } from '#lib/server/public-paths.ts';
+import { featureForRoute } from '#lib/server/funktionen.ts';
+import { isAsset, isPublic, publicBodyRejection } from '#lib/server/public-paths.ts';
 
 /** Beim Start ausstehende Migrationen einspielen (abschaltbar mit MIGRATE_ON_START=false). */
 export const init: ServerInit = async () => {
@@ -35,6 +36,20 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.person = null;
 	event.locals.session = null;
 	event.locals.principal = null;
+	event.locals.feature = featureForRoute(event.route.id);
+
+	// Öffentliche Pfade (Anmeldung): große Inhalte gar nicht erst einlesen
+	const abweisen = publicBodyRejection(
+		event.request.method,
+		event.url.pathname,
+		event.request.headers.get('content-length')
+	);
+	if (abweisen) {
+		return new Response(abweisen === 413 ? 'Anfrage zu groß.' : 'Länge fehlt.', {
+			status: abweisen,
+			headers: securityHeaders
+		});
+	}
 
 	const token = event.cookies.get(SESSION_COOKIE);
 	if (token) {
@@ -55,7 +70,18 @@ export const handle: Handle = async ({ event, resolve }) => {
 		if (!lesend || event.request.headers.get('accept')?.includes('json')) {
 			return new Response('Bitte melde dich an.', { status: 401, headers: securityHeaders });
 		}
-		redirect(303, `/anmelden?ziel=${encodeURIComponent(pathname + search)}`);
+		const ziel = `/anmelden?ziel=${encodeURIComponent(pathname + search)}`;
+		// Daten-Anfragen der App: SvelteKit verpackt redirect() als JSON, damit der
+		// Browser sauber zur Anmeldung wechselt
+		if (pathname.endsWith('/__data.json') || pathname.startsWith('/_app/')) redirect(303, ziel);
+		// Seiten: Weiterleitung mit den Sicherheits-Headern (redirect() überspringt resolve)
+		return new Response(null, {
+			status: 303,
+			headers: {
+				...securityHeaders,
+				location: ziel
+			}
+		});
 	}
 
 	const response = await resolve(event);

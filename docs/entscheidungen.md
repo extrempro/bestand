@@ -4,6 +4,9 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 15.12.2026 | Profile schalten Funktionen; Prüfung zentral in `areaFor` über die Route (Hook setzt `locals.feature`), nicht je Seite | eine Stelle für Laden, Aktionen und Endpunkte; Test stellt sicher, dass jede gesperrte Server-Datei `areaFor` nutzt | 0.19.0 |
+| 15.12.2026 | Profil abschalten blendet aus, Daten bleiben; vorhandene Bereiche ohne Profil bekommen „Träger“ | kein Datenverlust, Pilot läuft ohne Nacharbeit weiter | 0.19.0 |
+| 15.12.2026 | Freischaltung nur in der Anwendung, nicht per RLS | Funktionsumfang, keine Rechtegrenze; Rechte und Bereichstrennung bleiben in der Datenbank | 0.19.0 |
 | 15.12.2026 | Neue Rolle „Werkstatt“ je Bereich: lesen und Status von Änderungsscheinen setzen | Werkstatt arbeitet in der App mit; Mail enthält nur einen Link | 0.18.0 |
 | 15.12.2026 | Markierungen als Daten, markierte Fassung zeichnet der Worker (Ziffern als Pfade, ohne Schriftart) | kein fremdes Bild als „markierte Fassung“; Markierungen bleiben auswertbar; keine Schrift im Container nötig | 0.18.0 |
 | 15.12.2026 | Änderungsschein nach dem Anlegen unveränderlich (nur Status) | Nachvollziehbarkeit für die Werkstatt; Korrektur über neuen Schein | 0.18.0 |

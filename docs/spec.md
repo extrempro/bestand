@@ -307,6 +307,8 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 
 Ein Bereich schaltet die Funktionen ein, die er braucht. Drei Profile sind vorgesehen:
 
+- **Umgesetzt (0.19.0):** Profil „Träger“ schaltet Träger, Auslastung, Transporte (mit Woche), Stapler-Aufträge, Zoll-Warenliste und die Scan-Aufgaben Einlagern, Auslagern, Beladen und „Alles in einem“ ein. Jeder Bereich hat Teile, Mengenartikel, Lager und Fächer, Scan „Status setzen“, Merklisten, Lieferschein, Änderungsscheine, Etiketten und Export. Ohne „Träger“ ist der Ort eines Teils nur ein Fach. Seiten ohne die Funktion antworten mit 404 (auch Formular-Aktionen und Endpunkte); geprüft in `areaFor` anhand der Route, die der Hook festhält. Abschalten blendet aus, die Daten bleiben. Bei der Umstellung bekamen vorhandene Bereiche ohne Profil „Träger“; neue Bereiche ohne Profil haben nur die Grundfunktionen. Textil und Pflege schalten noch nichts zusätzlich ein (Etappe 5 und 6).
+
 | Profil | Kennzeichen | Funktionen |
 |---|---|---|
 | **Träger** | Großteile und Mengenartikel auf Trägern im Hochregal | Beladen/Ein-/Auslagern, Stapler-Aufträge, Lager einrichten, Transporte, Zoll-Warenliste |
@@ -442,7 +444,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | Etappe | Inhalt | Abnahmekriterien | Status |
 |---|---|---|---|
 | 0 | Mengen erheben, Etikett und Drucker testen, Handscanner und Scanner mit Reichweite am echten Regal testen, klickbarer Entwurf abstimmen | Etikett hält, Scanner gewählt, Entwurf abgestimmt | Entwurf liegt vor |
-| 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale, Kataloge umgesetzt (Profile schalten noch keine Funktionen); 1b-3 Etikettendruck umgesetzt; 1c Terminplan umgesetzt (Projekte von Hand, Feldzuordnung als Einstellung) |
+| 1 | 1a Grundgerüst, Anmeldung, Rollen je Bereich, Protokoll, CI · 1b Bereiche mit Profilen und Merkmalen, Lagerorte und Träger · 1c Terminplan-Anbindung | Bereich mit Merkmalen anlegen, Rechte greifen, Projekte kommen an | 1a umgesetzt (Bereiche nur mit Name und Kurzname); 1b-1 Lager umgesetzt (ohne Etikettendruck); 1b-2 Profile, Arten, Merkmale, Kataloge umgesetzt (Profile schalten Funktionen seit 0.19.0); 1b-3 Etikettendruck umgesetzt; 1c Terminplan umgesetzt (Projekte von Hand, Feldzuordnung als Einstellung) |
 | 2 | Profil Träger: Teile, Mengenartikel, Scannen (alle Aufgaben), Fehlerprüfung, Verlauf, Etiketten, Notfall-Export, Import | ein echtes Regal vollständig erfasst | 2a Teile, Fotos, Mengenartikel, 2b Scannen, 2c Export (CSV) und Notfall-Export umgesetzt; Import zurückgestellt |
 | 3 | Transporte, Kalender, Stapler-Aufträge | echter Transport bis „erledigt“ | 3a Transporte, Woche, Benachrichtigungen in der App, 3b Web-Push und 3c Stapler-Aufträge umgesetzt |
 | 4 | Änderungsscheine mit Foto, Belege (Lieferschein, Zoll-Warenliste), Merklisten, Mindestbestand | Belege von den Fachleuten abgenommen | 4a Mail und Mindestbestand, 4b Merklisten, 4c Belege, 4d Änderungsscheine umgesetzt; Abnahme der Belege durch die Fachleute offen |

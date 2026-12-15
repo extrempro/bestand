@@ -25,13 +25,15 @@
 				label: 'Teile',
 				aktiv: p.startsWith(teile) || p.startsWith(mengen)
 			});
-			if (page.data.may?.lagern || page.data.may?.bearbeiten) {
+			const f = page.data.features;
+			// Scan-Aufgaben mit Lager-Recht gibt es nur mit Trägern (Spec Kap. 6.10)
+			if (page.data.may?.bearbeiten || (page.data.may?.lagern && f?.carriers)) {
 				const scan = resolve('/(app)/bereich/[slug]/scannen', { slug });
 				liste.push({ href: scan, label: 'Scannen', aktiv: p.startsWith(scan) });
 			}
 			const trp = resolve('/(app)/bereich/[slug]/transporte', { slug });
-			liste.push({ href: trp, label: 'Transporte', aktiv: p.startsWith(trp) });
-			if (page.data.may?.transport) {
+			if (f?.transports) liste.push({ href: trp, label: 'Transporte', aktiv: p.startsWith(trp) });
+			if (f?.transports && page.data.may?.transport) {
 				const st = resolve('/(app)/bereich/[slug]/stapler', { slug });
 				liste.push({ href: st, label: 'Stapler', aktiv: p.startsWith(st) });
 			}
@@ -41,10 +43,12 @@
 			liste.push({ href: ml, label: 'Merklisten', aktiv: p.startsWith(ml) });
 			const lager = resolve('/(app)/bereich/[slug]/lager', { slug });
 			liste.push({ href: lager, label: 'Lager', aktiv: p.startsWith(lager) });
-			const ausl = resolve('/(app)/bereich/[slug]/auslastung', { slug });
-			liste.push({ href: ausl, label: 'Auslastung', aktiv: p.startsWith(ausl) });
-			const tr = resolve('/(app)/bereich/[slug]/traeger', { slug });
-			liste.push({ href: tr, label: 'Träger', aktiv: p.startsWith(tr) });
+			if (f?.carriers) {
+				const ausl = resolve('/(app)/bereich/[slug]/auslastung', { slug });
+				liste.push({ href: ausl, label: 'Auslastung', aktiv: p.startsWith(ausl) });
+				const tr = resolve('/(app)/bereich/[slug]/traeger', { slug });
+				liste.push({ href: tr, label: 'Träger', aktiv: p.startsWith(tr) });
+			}
 			if (page.data.may?.einrichten) {
 				const es = resolve('/(app)/bereich/[slug]/einstellungen', { slug });
 				liste.push({ href: es, label: 'Einstellungen', aktiv: p.startsWith(es) });

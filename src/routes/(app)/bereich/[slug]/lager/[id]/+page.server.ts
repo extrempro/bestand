@@ -1,3 +1,4 @@
+import { featuresOf } from '#lib/bereich.ts';
 import { error, fail } from '@sveltejs/kit';
 import { SLOT_KINDS, type SlotKind } from '#lib/lager.ts';
 import { areaFor, formInt, formText } from '#lib/server/bereich.ts';
@@ -16,7 +17,7 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 	const personId = locals.principal!.personId;
 	const storage = await getStorage(personId, area.id, params.id);
 	if (!storage) error(404, 'Nicht gefunden.');
-	const types = await listCarrierTypes(personId, area.id);
+	const types = featuresOf(area.profiles).carriers ? await listCarrierTypes(personId, area.id) : [];
 	return { storage, types: types.map((t) => ({ id: t.id, name: t.name })) };
 };
 

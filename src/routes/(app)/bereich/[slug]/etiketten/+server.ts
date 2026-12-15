@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { isLabelFormat, MAX_LABELS } from '#lib/etiketten.ts';
 import { validLookup } from '#lib/lager.ts';
 import { audit } from '#lib/server/audit.ts';
-import { areaFor } from '#lib/server/bereich.ts';
+import { areaFor, requireCarriers } from '#lib/server/bereich.ts';
 import {
 	BusyError,
 	carrierLabels,
@@ -45,6 +45,7 @@ export const GET: RequestHandler = async ({ locals, params, url, request, getCli
 		kind = 'item';
 		what = { teil };
 	} else if (p.has('traeger') || p.has('q')) {
+		requireCarriers(area);
 		const q = (p.get('q') ?? '').trim();
 		if (q && !validLookup(q)) error(400, 'Ungültige Eingabe.');
 		labels = await carrierLabels(who.personId, area.id, {

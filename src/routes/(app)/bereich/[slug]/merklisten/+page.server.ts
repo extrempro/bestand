@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
-import { areaFor, formText } from '#lib/server/bereich.ts';
+import { areaFor, formText, requireCarriers } from '#lib/server/bereich.ts';
 import { readForm } from '#lib/server/form.ts';
 import {
 	addEntry,
@@ -44,6 +44,7 @@ export const actions: Actions = {
 			return fail(429, { message: 'Zu viele Änderungen. Bitte später noch einmal.' });
 		const f = await readForm(request);
 		const kind = formText(f, 'art', 10) as EntryKind;
+		if (kind === 'traeger') requireCarriers(area);
 		const r = await addEntry(who, area.id, {
 			kind,
 			targetId: formText(f, 'ziel', 40),

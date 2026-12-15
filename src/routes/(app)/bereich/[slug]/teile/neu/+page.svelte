@@ -49,6 +49,7 @@
 		</div>
 		{#key art}
 			<TeilFelder
+				mitTraegern={data.features.carriers}
 				attrs={data.ctx.attrs}
 				tags={data.ctx.tags}
 				checks={data.ctx.checks}
