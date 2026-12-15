@@ -47,9 +47,9 @@ test.describe('Stapler: Rechte', () => {
 		await anmelden(page, 'tom');
 		await page.goto(`${A}/stapler`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Stapler-Aufträge' })).toBeVisible();
-		const mehr = page.locator('details.mehr summary');
-		if (await mehr.isVisible()) await mehr.click();
+		// auch auf Handy und Handscanner direkt in der unteren Leiste, nicht unter „Mehr“
 		await expect(page.getByRole('link', { name: 'Stapler', exact: true })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Scannen', exact: true })).toBeVisible();
 		expect((await page.goto('/bereich/bereich-b/stapler'))!.status()).toBe(404);
 		expect((await page.goto(`${A}/stapler/00000000-0000-4000-8000-000000000999`))!.status()).toBe(
 			404

@@ -4,6 +4,7 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 15.12.2026 | Rolle „Transport“: „Stapler“ in der unteren Leiste statt „Übersicht“ | Staplerfahrer arbeiten am Handscanner; „Scannen“ muss unten bleiben, die Übersicht ist auch über den Pfad erreichbar | 0.12.0 |
 | 15.12.2026 | Derselbe Träger bzw. dasselbe Teil in mehreren offenen Transporten: Hinweis statt Sperre | Termine verschieben sich oft; eine Sperre würde Anfragen blockieren, die später ohnehin passen | 0.12.0 |
 | 15.12.2026 | Transport wird automatisch „erledigt“, wenn alle Zeilen über Stapler-Aufträge erledigt sind; Transporte mit losen Teilen nur von Hand | lose Teile werden nicht gescannt, ihr Abschluss lässt sich nicht nachweisen | 0.12.0 |
 | 15.12.2026 | Push je Gerät mit Wahl „nur bis zum Abmelden“ (Standard, an die Sitzung gebunden) oder „bleibt eingeschaltet“ | geteilte Handscanner: keine Hinweise der vorigen Person; eigenes Diensthandy ohne tägliches Neueinschalten | 0.11.0 |
