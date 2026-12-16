@@ -153,7 +153,9 @@ test.describe('Scannen: Abläufe', () => {
 		await page.getByRole('button', { name: 'Fertig: bereit zum Einlagern' }).click();
 		await expect(letzter(page)).toContainText('Bereit zum Einlagern');
 		await page.goto(`${A}/teile?q=${teil}`);
-		await expect(page.getByText(`auf ${traeger}`).first()).toBeVisible();
+		await expect(
+			page.locator('[data-eintrag]:visible').filter({ hasText: `auf ${traeger}` })
+		).toBeVisible();
 
 		await page.goto(`${S}/status`);
 		await handscanner(page);
