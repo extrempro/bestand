@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ein } from '#lib/begriffe.ts';
 	import Info from '#lib/components/Info.svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -46,8 +47,8 @@
 	<dd>{f.active ? slotKindLabel(f.kind, B) : 'gesperrt'}</dd>
 	<dt>
 		Fassung<Info titel="Fassung">
-			Gemessen in halben Plätzen: Ein großer {B.traeger.ein} belegt meist einen ganzen Platz, ein halber
-			einen halben. Ist mehr belegt als hineinpasst, gilt das Fach als überbelegt.
+			Gemessen in halben Plätzen; wie viel {ein(B.traeger, 'nom')} belegt, hängt vom Typ ab. Ist mehr
+			belegt als hineinpasst, gilt das Fach als überbelegt.
 		</Info>
 	</dt>
 	<dd>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ein } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Info from '#lib/components/Info.svelte';
@@ -163,8 +164,8 @@
 				<div class="beschriftung">
 					<label for="fassung">Fassung je Fach</label>
 					<Info titel="Fassung je Fach">
-						Wie viel in ein Fach passt, gemessen in halben Plätzen. Ein großer {B.traeger.ein} braucht
-						meist 2, ein halber 1.
+						Wie viel in ein Fach passt, gemessen in halben Plätzen. Wie viel {ein(B.traeger, 'nom')}
+						belegt, hängt vom Typ ab.
 					</Info>
 				</div>
 				<select id="fassung" name="fassung">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ein } from '#lib/begriffe.ts';
 	import { resolve } from '$app/paths';
 	import { halves, levelName } from '#lib/lager.ts';
 	import Belegung from '#lib/components/Belegung.svelte';
@@ -18,7 +19,7 @@
 <h1>Auslastung</h1>
 <p class="untertitel">Wie viel Platz im Lager noch frei ist, gesamt und je Lagerort.</p>
 <p class="hilfe">
-	Gezählt in halben Plätzen: ein großer {B.traeger.ein} belegt meist einen ganzen Platz. Fächer für lose
+	Gezählt in halben Plätzen; wie viel {ein(B.traeger, 'nom')} belegt, hängt vom Typ ab. Fächer für lose
 	{B.teil.mehr} oder Mengenartikel gelten nicht als frei für {B.traeger.mehr}.
 </p>
 
