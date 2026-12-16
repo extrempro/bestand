@@ -19,7 +19,7 @@ test.describe('Begriffe', () => {
 		await begriffSetzen(page, 'teil', 'n', 'Stück', 'Stücke');
 		await begriffSetzen(page, 'traeger', 'f', 'Kiste', 'Kisten');
 		await begriffSetzen(page, 'aenderung', 'f', 'Reparatur', 'Reparaturen');
-		await page.getByRole('button', { name: 'Speichern' }).first().click();
+		await page.getByRole('button', { name: 'Begriffe speichern' }).click();
 		await expect(page.getByRole('status')).toContainText('Gespeichert');
 
 		await page.goto(`${B}/teile`);
@@ -36,7 +36,7 @@ test.describe('Begriffe', () => {
 		await begriffSetzen(page, 'teil', 'n', 'Teil', 'Teile');
 		await begriffSetzen(page, 'traeger', 'm', 'Träger', 'Träger');
 		await begriffSetzen(page, 'aenderung', 'm', 'Änderungsschein', 'Änderungsscheine');
-		await page.getByRole('button', { name: 'Speichern' }).first().click();
+		await page.getByRole('button', { name: 'Begriffe speichern' }).click();
 		await expect(page.getByRole('status')).toContainText('Gespeichert');
 	});
 
@@ -46,7 +46,7 @@ test.describe('Begriffe', () => {
 		await page.locator('summary').filter({ hasText: 'Begriffe' }).click();
 		await page.locator('#teil-ein').fill('x');
 		await page.locator('#teil-ein').evaluate((el) => el.removeAttribute('minlength'));
-		await page.getByRole('button', { name: 'Speichern' }).first().click();
+		await page.getByRole('button', { name: 'Begriffe speichern' }).click();
 		await expect(page.getByText('Bitte Einzahl und Mehrzahl')).toBeVisible();
 		await page.goto(`${B}/teile`);
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Teile');

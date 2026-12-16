@@ -200,7 +200,7 @@
 				></span>{/if}{m.text}
 		</dd>
 	{/each}
-	{#if it.tagIds.length}<dt>Tags</dt>
+	{#if it.tagIds.length}<dt>Schlagworte</dt>
 		<dd>{it.tagIds.map(tagLabel).filter(Boolean).join(', ')}</dd>{/if}
 	{#if pruefung}<dt>Prüfstatus</dt>
 		<dd>{pruefung}</dd>{/if}

@@ -4,6 +4,18 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.23.0] – 2026-12-16
+
+### Geändert
+
+- Einstellungen eines Bereichs nach Zweck gegliedert: Erfassen, Wohin es geht, Belege und Mails, Bezeichnungen. Jede Gruppe sagt, wo die Einstellungen wirken; jeder Abschnitt hat eine Kurzbeschreibung.
+- Beim Anlegen einer Art zeigt eine Vorschau die erste Kennung.
+- Klarere Beschriftungen: „Welche Größe wird erfasst?“, „Zur Auswahl anbieten“ statt „sichtbar“, Knöpfe mit Gegenstand, „Schlagworte“ statt „Tags“ (auch in Liste, Detail und Export).
+
+### Neu
+
+- Info-Symbol „i“ mit Erklärung in einer Blase, zuerst bei Aufbau der Kennung, Typ eines Merkmals und Pflicht beim Erfassen.
+
 ## [0.22.0] – 2026-12-16
 
 ### Neu

@@ -54,6 +54,10 @@ test('Bereichsverwaltung legt Art, Merkmal und Ort an; Ort steht beim Auslagern 
 		await page.goto(`${A}/einstellungen`);
 	}
 	await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
+	// Gruppen nach Zweck, jede mit Überschrift
+	for (const g of ['Erfassen', 'Wohin es geht', 'Belege und Mails', 'Bezeichnungen']) {
+		await expect(page.getByRole('heading', { level: 2, name: g })).toBeVisible();
+	}
 
 	const abschnitt = (titel: RegExp) =>
 		page.locator('details.abschnitt').filter({ has: page.locator('summary', { hasText: titel }) });
@@ -67,6 +71,24 @@ test('Bereichsverwaltung legt Art, Merkmal und Ort an; Ort steht beim Auslagern 
 	await expect(page.getByRole('alert')).toContainText('nutzen schon Träger');
 	await page.locator('#art-name').fill(`Art ${n}`);
 	await page.locator('#art-vs').fill(vs);
+	// Vorschau zeigt die erste Kennung vor dem Anlegen
+	await expect(arten.locator('.kennung-vorschau')).toContainText(`${vs}-0001`);
+	await page.locator('#art-st').selectOption('3');
+	await expect(arten.locator('.kennung-vorschau')).toContainText(`${vs}-001`);
+	await page.locator('#art-st').selectOption('4');
+	// Erklärung „i“ lässt sich öffnen und mit Esc schließen
+	const iKnopf = arten.getByRole('button', { name: 'Erklärung zu Aufbau der Kennung' });
+	await iKnopf.click();
+	await expect(iKnopf).toHaveAttribute('aria-expanded', 'true');
+	await expect(arten.getByText('lässt sich nach dem Anlegen nicht mehr ändern')).toBeVisible();
+	await keineA11yFehler(page);
+	await iKnopf.press('Escape');
+	await expect(iKnopf).toHaveAttribute('aria-expanded', 'false');
+	await expect(iKnopf).toBeFocused();
+	// Klick daneben schließt die Blase ebenfalls
+	await iKnopf.click();
+	await page.getByRole('heading', { level: 1 }).click();
+	await expect(iKnopf).toHaveAttribute('aria-expanded', 'false');
 	await page.getByRole('button', { name: 'Art anlegen' }).click();
 	await expect(page.getByRole('status')).toContainText('Art angelegt.');
 	await expect(page.getByText(`${vs}-0001`)).toBeVisible();

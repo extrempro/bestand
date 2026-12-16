@@ -101,9 +101,9 @@
 			<option value="all" selected={f.status === 'all'}>Status: alle</option>
 		</select>
 		{#if data.ctx.tags.length}
-			<label class="unsichtbar" for="tag">Tag</label>
+			<label class="unsichtbar" for="tag">Schlagwort</label>
 			<select id="tag" class="auswahl" name="tag">
-				<option value="">Alle Tags</option>
+				<option value="">Alle Schlagworte</option>
 				{#each data.ctx.tags as t (t.id)}<option value={t.id} selected={f.tagId === t.id}>
 						{t.label}
 					</option>{/each}

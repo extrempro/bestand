@@ -64,7 +64,7 @@ const itemHeader = (traeger: string) => [
 	'Wert (Euro)',
 	'Ursprungsland',
 	'Gewicht (kg)',
-	'Tags',
+	'Schlagworte',
 	'Prüfstatus'
 ];
 

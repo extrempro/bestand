@@ -84,8 +84,8 @@ export const actions: Actions = {
 			area.id,
 			formText(await readForm(request), 'werkstatt', 300)
 		);
-		if (!r.ok) return fehler('belege', { werkstatt: r.message });
-		return { bereich: 'belege', meldung: 'Gespeichert.' };
+		if (!r.ok) return fehler('werkstatt', { werkstatt: r.message });
+		return { bereich: 'werkstatt', meldung: 'Gespeichert.' };
 	},
 	art_neu: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
