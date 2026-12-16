@@ -584,6 +584,19 @@ Berührt: `src/routes/(app)/bereich/[slug]/+layout.server.ts` (Zähler für die 
 
 **Nicht geprüft:** Notfallzugang mit der neuen Startseite; Navigation im Browser mit JavaScript durch den Prüfer (E2E-Tests decken sie ab).
 
+## Nachprüfung Listen (0.21.0, 16.12.2026)
+
+Berührt: Listenseiten unter `/bereich/[slug]` (Teile, Mengenartikel, Träger, Transporte, Änderungsscheine, Merklisten) und das Protokoll der Verwaltung, nur Darstellung; Abfragen, Rechte und Prüfung der Filter unverändert. Unabhängiger Prüfer mit Code-Diff und laufender Instanz (ohne diese Datei).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| L1 | Bereich ohne Profil „Träger“ zeigte in der Teile-Liste noch die Kennung eines Trägers, wenn Daten aus der Zeit mit Profil übrig sind | Info | behoben: Ort ohne Träger, Beschriftung der Suche ohne „Träger“ |
+| L2 | Trägersuche gab sehr lange Suchtexte ungekürzt zurück (abgelehnt, keine Abfrage) | Info | behoben: auf 40 Zeichen gekürzt wie bei den anderen Listen |
+
+**Ohne Fund geprüft:** Schadcode in allen neu ausgegebenen Werten (Titel, Kennungen, Arten, Orte, Merklisten, Personen, Projekte, Transporte, Änderungsscheine) in Tabelle, Karten und Hydrationsdaten; Klassen der Pillen nur aus festen Tabellen; Filterparameter und Felder für „Weitere anzeigen“ und Export kodiert; Injection in Filtern; Bereichstrennung und Profil ohne Träger; Links nur aus `resolve()` mit Daten der Datenbank.
+
+**Nicht geprüft:** Filter-Blatt im Browser durch den Prüfer (E2E-Tests decken es ab); CSV-Exporte (nicht geändert).
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |

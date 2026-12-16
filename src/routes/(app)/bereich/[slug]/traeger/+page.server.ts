@@ -13,7 +13,7 @@ import { readForm } from '#lib/server/form.ts';
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const { area } = await parent();
 	const personId = locals.principal!.personId;
-	const q = (url.searchParams.get('q') ?? '').trim();
+	const q = (url.searchParams.get('q') ?? '').trim().slice(0, 40);
 	const wo = url.searchParams.get('wo');
 	const where = wo === 'lager' ? 'store' : wo === 'aussen' ? 'outside' : 'all';
 	const gueltig = !q || validLookup(q);

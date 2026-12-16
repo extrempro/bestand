@@ -38,6 +38,15 @@
 			? `${datum.format(s)}, ${zeit.format(s)}–${zeit.format(e)} Uhr`
 			: `${datum.format(s)} ${zeit.format(s)} bis ${datum.format(e)} ${zeit.format(e)}`;
 	}
+	/** Status als Pille (docs/design.md) */
+	const STATUS_PILLE: Record<TransportStatus, string> = {
+		requested: 'info',
+		confirmed: 'ok',
+		tentative: 'warn',
+		proposed: 'warn',
+		done: '',
+		withdrawn: ''
+	};
 	function ziel(t: T): string {
 		return t.target === 'store' ? 'ins Lager' : `nach ${t.place ?? '–'}`;
 	}
@@ -67,9 +76,9 @@
 	{/if}
 </div>
 
-<form method="get" class="filter">
+<form method="get" class="filterleiste">
 	<fieldset class="umschalter">
-		<legend>Ansicht</legend>
+		<legend class="unsichtbar">Ansicht</legend>
 		<label>
 			<input type="radio" name="ansicht" value="liste" checked={data.ansicht === 'liste'} /> Liste
 		</label>
@@ -78,14 +87,12 @@
 		</label>
 	</fieldset>
 	{#if data.ansicht === 'liste'}
-		<div class="feld">
-			<label for="status">Status</label>
-			<select id="status" name="status">
-				<option value="offen" selected={data.status === 'offen'}>offen</option>
-				<option value="erledigt" selected={data.status === 'erledigt'}>abgeschlossen</option>
-				<option value="alle" selected={data.status === 'alle'}>alle</option>
-			</select>
-		</div>
+		<label class="unsichtbar" for="status">Status</label>
+		<select id="status" class="auswahl" name="status">
+			<option value="offen" selected={data.status === 'offen'}>Offene</option>
+			<option value="erledigt" selected={data.status === 'erledigt'}>Abgeschlossene</option>
+			<option value="alle" selected={data.status === 'alle'}>Alle</option>
+		</select>
 	{:else if data.woche}
 		<input type="hidden" name="woche" value={data.woche.name} />
 	{/if}
@@ -98,8 +105,11 @@
 {#snippet eintrag(t: T, vorschlag = false)}
 	<a class="zeile" href={resolve('/(app)/bereich/[slug]/transporte/[id]', { slug, id: t.id })}>
 		<strong>
-			{transportLabel(t.number)} · {TRANSPORT_STATUS_LABELS[t.status as TransportStatus]}
-			{#if vorschlag}· Vorschlag{/if}
+			{transportLabel(t.number)}
+			<span class="pille {STATUS_PILLE[t.status as TransportStatus]}">
+				{TRANSPORT_STATUS_LABELS[t.status as TransportStatus]}
+			</span>
+			{#if vorschlag}<span class="pille warn">Vorschlag</span>{/if}
 		</strong>
 		<span>
 			{vorschlag && t.proposedStartsAt
@@ -155,35 +165,85 @@
 {:else if data.liste.length === 0}
 	<p>Keine Transporte.</p>
 {:else}
-	<ul class="zeilen">
+	<div class="zaehlzeile"><span role="status">{data.liste.length} Transporte</span></div>
+	<!-- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<div class="tabelle nur-breit" role="region" aria-label="Transporte" tabindex="0">
+		<table>
+			<thead>
+				<tr>
+					<th scope="col">Transport</th>
+					<th scope="col">Wann</th>
+					<th scope="col">Ziel</th>
+					<th scope="col">Träger und Teile</th>
+					<th scope="col">Status</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each data.liste as t (t.id)}
+					<tr data-eintrag>
+						<td>
+							<a
+								class="ziel kennung"
+								href={resolve('/(app)/bereich/[slug]/transporte/[id]', { slug, id: t.id })}
+							>
+								{transportLabel(t.number)}
+							</a>
+							{#if t.person}<span class="unterzeile">{t.person}</span>{/if}
+						</td>
+						<td>{wann(t)}</td>
+						<td>{ziel(t)}</td>
+						<td>{t.codes ?? '–'}{t.lines > 0 ? ` (${t.lines})` : ''}</td>
+						<td>
+							<span class="pille {STATUS_PILLE[t.status as TransportStatus]}">
+								{TRANSPORT_STATUS_LABELS[t.status as TransportStatus]}
+							</span>
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+	<ul class="karten nur-schmal">
 		{#each data.liste as t (t.id)}
-			<li>{@render eintrag(t)}</li>
+			<li data-eintrag>
+				<a href={resolve('/(app)/bereich/[slug]/transporte/[id]', { slug, id: t.id })}>
+					<span class="text">
+						<strong class="kennung">{transportLabel(t.number)}</strong>
+						<span class="unterzeile">{wann(t)} · {ziel(t)}</span>
+						{#if t.codes}<span class="unterzeile">
+								{t.codes}{t.lines > 0 ? ` (${t.lines})` : ''}
+							</span>{/if}
+					</span>
+					<span class="pille {STATUS_PILLE[t.status as TransportStatus]}">
+						{TRANSPORT_STATUS_LABELS[t.status as TransportStatus]}
+					</span>
+				</a>
+			</li>
 		{/each}
 	</ul>
 	{#if data.liste.length >= 300}<p class="hilfe">Es werden höchstens 300 gezeigt.</p>{/if}
 {/if}
 
 <style>
-	.filter {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		gap: var(--abstand-2) var(--abstand-3);
-		margin-bottom: var(--abstand-4);
-	}
-	.filter .feld {
-		margin: 0;
-	}
+	/* Ansicht als Umschalter mit zwei Feldern */
 	.umschalter {
-		display: flex;
-		gap: var(--abstand-3);
-		border: 0;
-		padding: 0;
+		display: inline-flex;
+		border: 1px solid var(--rand-feld);
+		border-radius: var(--rund-knopf);
+		padding: 2px;
 		margin: 0;
+		background: var(--flaeche);
 	}
-	.umschalter legend {
+	.umschalter label {
+		padding: 0 var(--abstand-3);
+		border-radius: 6px;
+		cursor: pointer;
+	}
+	.umschalter label:has(input:checked) {
+		background: var(--akzent-hell);
+		color: var(--akzent);
 		font-weight: 600;
-		margin-bottom: var(--abstand-1);
 	}
 	.umschalter label,
 	.ankreuzen {
@@ -236,9 +296,5 @@
 	.abgeschlossen .zeile {
 		border-style: dashed;
 		background: transparent;
-	}
-	.zeilen .zeile {
-		display: grid;
-		gap: var(--abstand-1);
 	}
 </style>

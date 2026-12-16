@@ -13,6 +13,13 @@
 	const sf = $derived(
 		((form && 'serieFehler' in form && form.serieFehler) || {}) as Record<string, string>
 	);
+	/** Status als Pille: im Lager, bereit zum Einlagern, außerhalb */
+	const zustand = (c: (typeof data.liste)[number]) =>
+		c.slot
+			? { text: 'im Lager', farbe: 'info' }
+			: c.ready
+				? { text: 'bereit', farbe: 'warn' }
+				: { text: 'außerhalb', farbe: 'ok' };
 	const ort = (c: (typeof data.liste)[number]) =>
 		c.slot ? `Fach ${c.slot}` : c.ready ? 'bereit zum Einlagern' : (c.outsideNote ?? 'außerhalb');
 </script>
@@ -50,40 +57,80 @@
 {/if}
 
 <h2>Alle Träger</h2>
-<form method="get" class="filter">
-	<div class="feld">
-		<label for="q">Kennung</label>
-		<input id="q" name="q" value={data.q} maxlength="40" autocomplete="off" spellcheck="false" />
-	</div>
-	<div class="feld">
-		<label for="wo">Wo</label>
-		<select id="wo" name="wo">
-			<option value="" selected={data.wo === ''}>überall</option>
-			<option value="lager" selected={data.wo === 'lager'}>im Lager</option>
-			<option value="aussen" selected={data.wo === 'aussen'}>außerhalb</option>
-		</select>
-	</div>
+<form method="get" class="filterleiste" role="search">
+	<label class="unsichtbar" for="q">Kennung</label>
+	<input
+		id="q"
+		class="suche"
+		type="search"
+		name="q"
+		value={data.q}
+		maxlength="40"
+		autocomplete="off"
+		spellcheck="false"
+		placeholder="Kennung, z. B. WG-00 …"
+	/>
+	<label class="unsichtbar" for="wo">Wo</label>
+	<select id="wo" class="auswahl" name="wo">
+		<option value="" selected={data.wo === ''}>Überall</option>
+		<option value="lager" selected={data.wo === 'lager'}>Im Lager</option>
+		<option value="aussen" selected={data.wo === 'aussen'}>Außerhalb</option>
+	</select>
 	<button class="knopf" type="submit">Anzeigen</button>
 </form>
-{#if data.gueltig}
-	<Export
-		action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'traeger' })}
-		params={{ q: data.q, wo: data.wo }}
-	/>
-{/if}
 {#if !data.gueltig}
 	<p class="meldung fehler" role="alert">Bitte nur Buchstaben, Ziffern und Bindestrich.</p>
 {:else if data.liste.length === 0}
 	<p>Keine Träger gefunden.</p>
 {:else}
-	<p class="leise">
-		{data.liste.length}{data.liste.length === 500 ? ' (die ersten 500, bitte filtern)' : ''} Träger
-	</p>
-	<ul class="zeilen">
+	<div class="zaehlzeile">
+		<span role="status">
+			{data.liste.length}{data.liste.length === 500 ? ' (die ersten 500, bitte filtern)' : ''} Träger
+		</span>
+		<Export
+			action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'traeger' })}
+			params={{ q: data.q, wo: data.wo }}
+		/>
+	</div>
+	<!-- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<div class="tabelle nur-breit" role="region" aria-label="Träger" tabindex="0">
+		<table>
+			<thead>
+				<tr>
+					<th scope="col">Träger</th>
+					<th scope="col">Ort</th>
+					<th scope="col">Status</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each data.liste as c (c.id)}
+					<tr data-eintrag>
+						<td>
+							<a
+								class="ziel kennung"
+								href={resolve('/(app)/bereich/[slug]/traeger/[id]', { slug, id: c.id })}
+							>
+								{c.code}
+							</a>
+							<span class="unterzeile">{c.type}</span>
+						</td>
+						<td>{ort(c)}</td>
+						<td><span class="pille {zustand(c).farbe}">{zustand(c).text}</span></td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+	<ul class="karten nur-schmal">
 		{#each data.liste as c (c.id)}
-			<li>
-				<a class="zeile" href={resolve('/(app)/bereich/[slug]/traeger/[id]', { slug, id: c.id })}>
-					<strong>{c.code}</strong><span class="leise">{c.type} · {ort(c)}</span>
+			<li data-eintrag>
+				<a href={resolve('/(app)/bereich/[slug]/traeger/[id]', { slug, id: c.id })}>
+					<span class="text">
+						<strong class="kennung">{c.code}</strong>
+						<span class="unterzeile">{c.type} · {ort(c)}</span>
+					</span>
+					<span class="pille {zustand(c).farbe}">{zustand(c).text}</span>
 				</a>
 			</li>
 		{/each}
@@ -219,15 +266,6 @@
 		display: flex;
 		flex-direction: column;
 		flex: 1 1 14rem;
-	}
-	.filter {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 var(--abstand-3);
-		align-items: flex-end;
-	}
-	.filter .knopf {
-		margin-bottom: var(--abstand-4);
 	}
 	.zwei {
 		display: grid;

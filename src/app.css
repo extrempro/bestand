@@ -523,3 +523,195 @@ details.abschnitt[open] > summary {
 		display: none !important;
 	}
 }
+
+/* --- Listen (docs/design.md, Listen) ---
+ * Ab 700 px Tabelle in einer Karte, darunter Karten je Eintrag. Ganze Zeile
+ * klickbar über den Link in der ersten Spalte (gestreckt über die Zeile). */
+.nur-breit {
+	display: none;
+}
+@media (min-width: 700px) {
+	.nur-breit {
+		display: block;
+	}
+	.nur-schmal {
+		display: none !important;
+	}
+}
+
+.tabelle {
+	overflow-x: auto;
+	background: var(--flaeche);
+	border: 1px solid var(--linie);
+	border-radius: var(--rund-karte);
+}
+.tabelle table {
+	min-width: 560px;
+}
+.tabelle th {
+	background: var(--flaeche-2);
+	color: var(--text-leise);
+	font-size: 0.75rem;
+	font-weight: 600;
+	padding: 10px 12px;
+	border-bottom: 1px solid var(--linie);
+	white-space: nowrap;
+}
+.tabelle td {
+	padding: 10px 12px;
+	font-size: var(--text-s);
+	border-bottom: 1px solid var(--linie);
+	vertical-align: middle;
+}
+.tabelle tr:last-child td {
+	border-bottom: 0;
+}
+.tabelle tbody tr {
+	position: relative;
+}
+.tabelle tbody tr:hover {
+	background: var(--flaeche-2);
+}
+.tabelle .ziel {
+	font-size: var(--text-m);
+	font-weight: 600;
+	color: var(--text);
+	text-decoration: none;
+}
+.tabelle .ziel::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+.tabelle .ziel:focus-visible {
+	outline: none;
+}
+.tabelle tr:has(.ziel:focus-visible) {
+	outline: 3px solid var(--akzent);
+	outline-offset: -3px;
+}
+.unterzeile {
+	display: block;
+	font-size: 0.75rem;
+	color: var(--text-leise);
+}
+
+.karten {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	background: var(--flaeche);
+	border: 1px solid var(--linie);
+	border-radius: var(--rund-karte);
+	overflow: hidden;
+}
+.karten > li + li {
+	border-top: 1px solid var(--flaeche-2);
+}
+.karten a {
+	display: flex;
+	gap: var(--abstand-3);
+	align-items: center;
+	min-height: 64px;
+	padding: var(--abstand-3);
+	color: var(--text);
+	text-decoration: none;
+}
+.karten a:hover {
+	background: var(--flaeche-2);
+}
+.karten .text {
+	flex: 1;
+	min-width: 0;
+}
+.karten strong {
+	display: block;
+}
+
+.vorschau {
+	flex: none;
+	width: 40px;
+	height: 40px;
+	border-radius: var(--rund-knopf);
+	object-fit: cover;
+	background: var(--flaeche-2);
+}
+
+/* Filterleiste: eine Zeile; am Handy Suche und „Filter“, der Rest im Blatt */
+.filterleiste {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--abstand-2);
+	align-items: center;
+	margin-bottom: var(--abstand-3);
+}
+.filterleiste input,
+.filterleiste select {
+	min-height: var(--ziel);
+	padding: 0 var(--abstand-3);
+	border: 1px solid var(--rand-feld);
+	border-radius: var(--rund-knopf);
+	background: var(--flaeche);
+	color: var(--text);
+	font: inherit;
+	min-width: 0;
+}
+.filterleiste .suche {
+	flex: 1 1 260px;
+}
+.filterleiste .auswahl {
+	flex: 0 1 200px;
+}
+.filterleiste .filterknopf {
+	display: none;
+}
+.filterleiste .blatt-inhalt {
+	display: contents;
+}
+@media (max-width: 699.98px) {
+	.filterleiste .suche {
+		flex-basis: 100%;
+	}
+	.filterleiste .filterknopf,
+	.filterleiste [type='submit'] {
+		display: inline-flex;
+		flex: 1 1 0;
+	}
+	.filterleiste .blatt-inhalt {
+		display: none;
+	}
+	.filterleiste .blatt-inhalt.offen {
+		display: flex;
+		flex: 1 1 100%;
+		flex-direction: column;
+		align-items: stretch;
+		gap: var(--abstand-2);
+		padding: var(--abstand-3);
+		background: var(--flaeche);
+		border: 1px solid var(--linie);
+		border-radius: var(--rund-karte);
+	}
+}
+.zaehlzeile {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--abstand-2);
+	margin-bottom: var(--abstand-2);
+	color: var(--text-leise);
+	font-size: var(--text-s);
+}
+/* Seitenkopf: Überschrift, Satz darunter, Aktionen rechts */
+.kopfzeile h1 {
+	margin: 0 0 var(--abstand-1);
+}
+.untertitel {
+	color: var(--text-leise);
+	margin: 0 0 var(--abstand-4);
+}
+@media (max-width: 699.98px) {
+	.zaehlzeile .hilfe {
+		display: none;
+	}
+}

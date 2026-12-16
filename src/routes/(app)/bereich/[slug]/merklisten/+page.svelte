@@ -14,7 +14,7 @@
 	<span>Merklisten</span>
 </nav>
 <h1>Merklisten</h1>
-<p class="leise">
+<p class="untertitel">
 	Teile, Träger und Mengenartikel auf ihrer Seite mit „Merken“ sammeln. Eigene Listen sieht nur du,
 	bis du sie teilst; geteilte Listen sehen alle mit einer Rolle im Bereich.
 </p>
@@ -23,18 +23,15 @@
 {#if data.mine.length === 0}
 	<p>Noch keine Liste.</p>
 {:else}
-	<ul class="zeilen">
+	<ul class="karten">
 		{#each data.mine as l (l.id)}
-			<li>
-				<a
-					class="zeile"
-					href={resolve('/(app)/bereich/[slug]/merklisten/[id]', { slug, id: l.id })}
-				>
-					<strong>{l.name}</strong>
-					<span class="leise">
-						{l.entries}
-						{l.entries === 1 ? 'Eintrag' : 'Einträge'}{l.shared ? ' · geteilt' : ''}
+			<li data-eintrag>
+				<a href={resolve('/(app)/bereich/[slug]/merklisten/[id]', { slug, id: l.id })}>
+					<span class="text">
+						<strong>{l.name}</strong>
+						<span class="unterzeile">{l.entries} {l.entries === 1 ? 'Eintrag' : 'Einträge'}</span>
 					</span>
+					{#if l.shared}<span class="pille info">geteilt</span>{/if}
 				</a>
 			</li>
 		{/each}
@@ -65,17 +62,16 @@
 {#if data.shared.length === 0}
 	<p>Keine geteilten Listen anderer.</p>
 {:else}
-	<ul class="zeilen">
+	<ul class="karten">
 		{#each data.shared as l (l.id)}
-			<li>
-				<a
-					class="zeile"
-					href={resolve('/(app)/bereich/[slug]/merklisten/[id]', { slug, id: l.id })}
-				>
-					<strong>{l.name}</strong>
-					<span class="leise">
-						von {l.owner} · {l.entries}
-						{l.entries === 1 ? 'Eintrag' : 'Einträge'}
+			<li data-eintrag>
+				<a href={resolve('/(app)/bereich/[slug]/merklisten/[id]', { slug, id: l.id })}>
+					<span class="text">
+						<strong>{l.name}</strong>
+						<span class="unterzeile">
+							von {l.owner} · {l.entries}
+							{l.entries === 1 ? 'Eintrag' : 'Einträge'}
+						</span>
 					</span>
 				</a>
 			</li>
@@ -90,5 +86,8 @@
 	}
 	h2 {
 		margin-top: var(--abstand-6);
+	}
+	details.abschnitt {
+		margin-top: var(--abstand-3);
 	}
 </style>

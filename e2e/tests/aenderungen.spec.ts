@@ -104,7 +104,11 @@ test('Änderungsschein: anlegen mit Foto und Nummern, Werkstatt setzt Status, Re
 	expect((await uwe.goto(`${A}/aenderungen/neu?teil=${TEIL}`))!.status()).toBe(403);
 	await uwe.goto(`${A}/aenderungen`);
 	await expect(
-		uwe.getByRole('link', { name: new RegExp(`TL-0001.*in Arbeit`) }).first()
+		uwe
+			.locator('[data-eintrag]:visible')
+			.filter({ hasText: 'TL-0001' })
+			.filter({ hasText: 'in Arbeit' })
+			.first()
 	).toBeVisible();
 	await uwe.close();
 

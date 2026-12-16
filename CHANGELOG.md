@@ -4,6 +4,15 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.21.0] – 2026-12-16
+
+### Geändert
+
+- Listen für Teile, Mengenartikel, Träger, Transporte und Änderungsscheine: ab Tablet als Tabelle, am Handy als Karten; Status als farbige Pille mit Text.
+- Kompakte Filterleiste; am Handy Suche, „Filter“ und „Anzeigen“, die Auswahlfelder öffnet „Filter“. „Filter aufheben“, wenn Filter gesetzt sind.
+- Merklisten als Karten; Transporte mit Umschalter Liste/Woche.
+- Tabellen, die waagerecht scrollen, sind per Tastatur erreichbar (auch im Protokoll).
+
 ## [0.20.0] – 2026-12-16
 
 ### Geändert
