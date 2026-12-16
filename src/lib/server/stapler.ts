@@ -7,7 +7,7 @@
  * bekommt einen Hinweis. Transporte mit losen Teilen oder Trägern, die nicht
  * ins bzw. aus dem Regal gehen, erledigt „Transport“ weiter von Hand.
  */
-import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { berlinToUtc } from '../terminplan.ts';
 import { transportLabel } from '../transporte.ts';
@@ -90,23 +90,45 @@ function shape(r: Row) {
 	};
 }
 
-/** Offene Aufträge: heute und überfällig, die nächsten 7 Tage, später. */
-export async function listOrders(personId: string, areaId: string, now = new Date()) {
-	const rows = (await query(personId, areaId)).map(shape).filter((x) => x !== null);
-	// Ende des heutigen Tages in Ortszeit (Mitternacht des nächsten Tages)
+/** Ende des heutigen Tages in Ortszeit (Mitternacht des nächsten Tages). */
+function endOfTodayBerlin(now: Date): Date {
 	const [y, mo, d] = now
 		.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' })
 		.split('-')
 		.map(Number);
 	const next = new Date(Date.UTC(y, mo - 1, d + 1));
-	const endOfToday = berlinToUtc(
-		next.getUTCFullYear(),
-		next.getUTCMonth() + 1,
-		next.getUTCDate(),
-		0,
-		0,
-		0
+	return berlinToUtc(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), 0, 0, 0);
+}
+
+/**
+ * Zähler für die Navigation: offene Aufträge heute und überfällig, wie
+ * `listOrders().heute` (Einlagern immer, Holen nur aus einem Fach).
+ */
+export async function countTodayOrders(personId: string, areaId: string, now = new Date()) {
+	const end = endOfTodayBerlin(now);
+	const [r] = await scoped(personId, (tx) =>
+		tx
+			.select({ n: sql<number>`count(*)::int` })
+			.from(transportLines)
+			.innerJoin(transports, eq(transports.id, transportLines.transportId))
+			.innerJoin(carriers, eq(carriers.id, transportLines.carrierId))
+			.where(
+				and(
+					eq(transportLines.areaId, areaId),
+					isNull(transportLines.doneAt),
+					inArray(transports.status, [...ACTIVE]),
+					lt(transports.startsAt, end),
+					sql`(${transports.target} = 'store' or ${carriers.slotId} is not null)`
+				)
+			)
 	);
+	return r?.n ?? 0;
+}
+
+/** Offene Aufträge: heute und überfällig, die nächsten 7 Tage, später. */
+export async function listOrders(personId: string, areaId: string, now = new Date()) {
+	const rows = (await query(personId, areaId)).map(shape).filter((x) => x !== null);
+	const endOfToday = endOfTodayBerlin(now);
 	const inWeek = new Date(endOfToday.getTime() + 7 * 86_400_000);
 	return {
 		heute: rows.filter((r) => r.startsAt < endOfToday),

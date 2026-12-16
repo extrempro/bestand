@@ -2,7 +2,7 @@ import { featuresOf } from '#lib/bereich.ts';
 import { rolesAllow, ROLE_LABELS } from '#lib/roles.ts';
 import { countOpenRepairs } from '#lib/server/aenderungen.ts';
 import { areaFor } from '#lib/server/bereich.ts';
-import { listOrders } from '#lib/server/stapler.ts';
+import { countTodayOrders } from '#lib/server/stapler.ts';
 import type { LayoutServerLoad } from './$types';
 
 /** Bereich für alle Seiten darunter; ohne Rolle im Bereich 404. */
@@ -15,7 +15,7 @@ export const load: LayoutServerLoad = async ({ params, locals }) => {
 	// Zähler in der Navigation: offene Änderungsscheine, heutige Stapler-Aufträge
 	const [aenderungen, stapler] = await Promise.all([
 		countOpenRepairs(personId, area.id),
-		transport && features.transports ? listOrders(personId, area.id).then((o) => o.heute.length) : 0
+		transport && features.transports ? countTodayOrders(personId, area.id) : 0
 	]);
 	return {
 		zaehler: { aenderungen, stapler },

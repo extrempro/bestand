@@ -571,6 +571,19 @@ Prüfung der ganzen Anwendung nach dem Abschluss von Etappe 4, zugleich Nachprü
 - Mail- und Push-Versand; Inhalt der Beleg-PDFs auf Injection und Laufzeit unter Last; Änderungsschein mit Foto von Anfang bis Ende durch den Prüfer (E2E-Tests decken ihn ab).
 - Verhalten des Service-Worker-Updates im echten Browser über eine neue Version hinweg; Absturz des Containers bei G2 (ohne Docker-Grenze getestet).
 
+## Nachprüfung Rahmen (0.20.0, 16.12.2026)
+
+Berührt: `src/routes/(app)/bereich/[slug]/+layout.server.ts` (Zähler für die Navigation), `src/routes/(app)/bereich/[slug]/+page.server.ts` und `src/routes/(app)/+page.server.ts` (Weiterleitung zum Bestand), App-Rahmen mit Konto-Menü, `countOpenRepairs`, `countTodayOrders`. Unabhängiger Prüfer mit Code-Diff und laufender Instanz (ohne diese Datei).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| R1 | Stapler-Zähler lud auf jeder Bereichsseite alle offenen Aufträge (bis 300 Zeilen) | Info | behoben: eigene Zählabfrage `countTodayOrders`, Test gegen `listOrders` |
+| R2 | Kommentar an falscher Funktion | Info | behoben |
+
+**Ohne Fund geprüft:** Zähler nur im eigenen Bereich und mit passender Rolle/Funktion (auch direkt per RLS); fremder und unbekannter Bereich in `__data.json` byte-gleich 404; Weiterleitungen ohne offenes Ziel (fester Pfad nach der Rechteprüfung), keine Schleifen; Schadcode in Bereichs- und Personennamen im Kopf, Konto-Menü und eingebettetem JSON maskiert; Menüpunkte ersetzen keine Rechteprüfung; Abmelden nur per POST mit Origin-Prüfung.
+
+**Nicht geprüft:** Notfallzugang mit der neuen Startseite; Navigation im Browser mit JavaScript durch den Prüfer (E2E-Tests decken sie ab).
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |

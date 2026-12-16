@@ -340,7 +340,6 @@ export async function loadWorkshopMail(personId: string, areaId: string) {
 	return r?.mail ?? '';
 }
 
-/** Liste je Bereich (offene zuerst) oder je Teil. */
 /** Offene Änderungsscheine (offen, in Arbeit) für den Zähler in der Navigation. */
 export async function countOpenRepairs(personId: string, areaId: string): Promise<number> {
 	const [r] = await scoped(personId, (tx) =>
@@ -354,6 +353,7 @@ export async function countOpenRepairs(personId: string, areaId: string): Promis
 	return r?.n ?? 0;
 }
 
+/** Liste je Bereich (offene zuerst) oder je Teil. */
 export async function listRepairs(
 	personId: string,
 	areaId: string,
