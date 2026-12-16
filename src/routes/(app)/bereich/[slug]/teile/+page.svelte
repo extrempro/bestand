@@ -24,8 +24,9 @@
 	const gesetzt = $derived(
 		[f.typeId, f.status, f.tagId, f.size, f.attr?.id].filter((x) => x).length
 	);
+	// ohne Profil „Träger“ keine Träger zeigen, auch wenn noch Daten da sind
 	const ort = (r: (typeof data.rows)[number]) =>
-		r.carrier
+		r.carrier && data.features.carriers
 			? `auf ${r.carrier}${r.carrierSlot ? ` (Fach ${r.carrierSlot})` : ''}`
 			: r.slot
 				? `Fach ${r.slot}`
@@ -53,7 +54,9 @@
 </div>
 
 <form method="get" class="filterleiste" role="search">
-	<label class="unsichtbar" for="q">Kennung, Bezeichnung oder Träger</label>
+	<label class="unsichtbar" for="q">
+		{data.features.carriers ? 'Kennung, Bezeichnung oder Träger' : 'Kennung oder Bezeichnung'}
+	</label>
 	<input
 		id="q"
 		class="suche"
