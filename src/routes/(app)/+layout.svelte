@@ -539,13 +539,11 @@
 	.text {
 		flex: 1;
 	}
+	/* Zähler leise: nur die Zahl, die Seitenleiste bleibt ruhig */
 	.zaehler {
-		background: var(--pille-warn);
-		color: var(--pille-warn-text);
+		color: var(--text-leise);
 		font-size: 0.75rem;
-		font-weight: 600;
-		border-radius: 999px;
-		padding: 0 var(--abstand-2);
+		font-weight: 500;
 	}
 	/* Leiste unten */
 	.schmal a,
@@ -585,6 +583,10 @@
 		top: 4px;
 		left: 56%;
 		padding: 0 6px;
+		border-radius: 999px;
+		background: var(--akzent-hell);
+		color: var(--akzent);
+		font-weight: 600;
 	}
 	.mehr summary {
 		list-style: none;
@@ -659,8 +661,8 @@
 			padding: var(--abstand-4) var(--abstand-3);
 		}
 		main {
-			padding: var(--abstand-6);
-			padding-bottom: var(--abstand-8);
+			padding: var(--abstand-8) var(--abstand-12);
+			max-width: calc(1120px + 2 * var(--abstand-12));
 		}
 	}
 </style>

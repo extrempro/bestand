@@ -639,6 +639,21 @@ Berührt: nur Darstellung auf Lager, Lagerort, Fach, Lager einrichten, Scannen, 
 
 **Nicht geprüft:** Laufzeitverhalten durch den Prüfer (E2E-Tests decken es ab).
 
+## Nachprüfung Design-Grundlagen (0.25.0, 16.12.2026)
+
+Berührt: nur Darstellung – Farbwerte und Bausteine in `src/app.css`, Stile des App-Rahmens, Kachelanordnung der Scan-Seite, drei fehlende Leerzeichen. Unabhängiger Prüfer nur mit Code-Diff (ohne diese Datei), Kontraste nachgerechnet.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| G1 | Fokusrahmen von Listenzeilen wurde durch die neue Listenfläche (`overflow: hidden`) abgeschnitten | mittel (Barrierefreiheit) | behoben: Fokus innen gezeichnet, auch bei Karten |
+| G2 | Knöpfe brachen lange Texte nicht mehr um (Risiko bei 360 px) | niedrig | behoben: Umbruch wie vorher erlaubt |
+| G3 | Belegungsbalken ohne Rand kaum von der Fläche zu unterscheiden | niedrig | behoben: Rand mit 3:1 wieder da |
+| G4 | Doku nannte fett und Abstände enger als umgesetzt | Info | behoben: Doku angepasst |
+
+**Ohne Fund geprüft:** Kontraste hell und dunkel (Text ≥ 5,2:1, Pillen ≥ 5,3:1, Fokus 6,4:1, Feldrand 3,1:1 bzw. 3,5:1); Status nie nur über Farbe; Pfeile an Abschnitten überdecken keinen Text; keine externen Ressourcen, keine neue Abhängigkeit, CSP und Rechte unberührt.
+
+**Nicht geprüft:** Windows-Kontrastmodus.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
