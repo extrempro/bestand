@@ -4,6 +4,14 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.24.0] – 2026-12-16
+
+### Geändert
+
+- Lager, Lagerort, Fach, Lager einrichten, Scannen, Transporte und Auslastung sagen unter der Überschrift, wozu die Seite dient. Leere Listen erklären, was dort hingehört.
+- Scannen: Jede Kachel nennt den Zweck der Aufgabe und den Ablauf; auch die Aufgabe selbst nennt den Zweck.
+- Lager einrichten: „Bezeichnung der Fächer“ mit Beispiel statt „Nummernschema“; Erklärungen („i“) zu Fassung und Art der Fächer, auch auf der Fachseite.
+
 ## [0.23.0] – 2026-12-16
 
 ### Geändert

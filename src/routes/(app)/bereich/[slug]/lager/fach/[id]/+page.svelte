@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Info from '#lib/components/Info.svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { acceptsCarriers, halves, slotKindLabel, SLOT_KINDS } from '#lib/lager.ts';
@@ -33,6 +34,7 @@
 	<span>{f.label}</span>
 </nav>
 <h1>Fach {f.label}</h1>
+<p class="untertitel">Was hier steht, was hineindarf und was zuletzt bewegt wurde.</p>
 
 {#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
 {#if form && 'fehler' in form && form.fehler}<p class="meldung fehler" role="alert">
@@ -42,7 +44,12 @@
 <dl class="angaben">
 	<dt>Art</dt>
 	<dd>{f.active ? slotKindLabel(f.kind, B) : 'gesperrt'}</dd>
-	<dt>Fassung</dt>
+	<dt>
+		Fassung<Info titel="Fassung">
+			Gemessen in halben Plätzen: Ein großer {B.traeger.ein} belegt meist einen ganzen Platz, ein halber
+			einen halben. Ist mehr belegt als hineinpasst, gilt das Fach als überbelegt.
+		</Info>
+	</dt>
 	<dd>
 		{halves(f.capacity)}
 		{f.capacity === 2 ? 'Platz' : 'Plätze'}, belegt {halves(used)}{used > f.capacity
@@ -63,7 +70,7 @@
 
 <h2>{B.traeger.mehr} in diesem Fach</h2>
 {#if data.inSlot.length === 0}
-	<p>Keine.</p>
+	<p>Das Fach ist leer.</p>
 {:else}
 	<ul class="zeilen">
 		{#each data.inSlot as c (c.id)}

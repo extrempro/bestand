@@ -16,7 +16,12 @@
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> › <span>Lager</span>
 </nav>
 <div class="kopfzeile">
-	<h1>Lager</h1>
+	<div>
+		<h1>Lager</h1>
+		<p class="untertitel">
+			Wo im Lager etwas steht und wie voll es ist. Öffne einen Lagerort, um seine Fächer zu sehen.
+		</p>
+	</div>
 	{#if data.may.einrichten}
 		<div class="knopfreihe">
 			<a class="knopf" href={resolve('/(app)/bereich/[slug]/lager/einrichten', { slug })}>
@@ -71,8 +76,10 @@
 <h2>Lagerorte</h2>
 {#if data.summaries.length === 0}
 	<p>
-		Noch keine Lagerorte.{#if data.may.einrichten}
-			Lege unter „Lager einrichten“ einen Lagerblock oder eine Fläche an.{/if}
+		Noch keine Lagerorte. Ein Lagerort ist ein Regalblock mit Fächern oder eine freie Fläche mit
+		Feldern.{#if data.may.einrichten}
+			Lege ihn unter „Lager einrichten“ an.{:else}
+			Anlegen kann ihn die Bereichsverwaltung.{/if}
 	</p>
 {:else}
 	{#if data.features.carriers}
@@ -102,6 +109,9 @@
 
 {#if bereit.length}
 	<h2>Bereit zum Einlagern ({bereit.length})</h2>
+	<p class="hilfe">
+		{B.traeger.mehr}, die als bereit gemeldet sind und auf einen freien Platz warten.
+	</p>
 	<ul class="zeilen">
 		{#each bereit as c (c.id)}
 			<li>
@@ -115,9 +125,13 @@
 	</ul>
 {/if}
 
-<h2>{B.traeger.mehr} außerhalb des Lagers ({draussen.length})</h2>
-{#if draussen.length === 0}
-	<p>Keine.</p>
+{#if data.features.carriers}
+	<h2>{B.traeger.mehr} außerhalb des Lagers ({draussen.length})</h2>
+{/if}
+{#if !data.features.carriers}
+	<!-- ohne Profil „Träger“ gibt es nichts außerhalb anzuzeigen -->
+{:else if draussen.length === 0}
+	<p>Alle {B.traeger.mehr} stehen im Lager.</p>
 {:else}
 	<ul class="zeilen">
 		{#each draussen as c (c.id)}

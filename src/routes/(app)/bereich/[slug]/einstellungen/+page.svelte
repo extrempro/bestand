@@ -45,10 +45,7 @@
 {/snippet}
 
 {#snippet kopf(titel: string, kurz: string)}
-	<summary>
-		<span class="abschnitt-titel">{titel}</span>
-		<span class="abschnitt-kurz">{kurz}</span>
-	</summary>
+	<summary>{titel}<span class="abschnitt-kurz">{kurz}</span></summary>
 {/snippet}
 
 {#snippet anbieten(checked: boolean, name: string)}
@@ -413,20 +410,6 @@
 	}
 	.gruppe > .hilfe {
 		margin-bottom: var(--abstand-3);
-	}
-	.abschnitt > summary {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0 var(--abstand-3);
-	}
-	.abschnitt-titel {
-		font-weight: 600;
-	}
-	.abschnitt-kurz {
-		color: var(--text-leise);
-		font-size: var(--text-s);
-		font-weight: normal;
 	}
 	.beschriftung {
 		display: flex;

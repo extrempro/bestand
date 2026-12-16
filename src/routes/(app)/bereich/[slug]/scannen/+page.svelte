@@ -19,6 +19,10 @@
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> › <span>Scannen</span>
 </nav>
 <h1>Scannen</h1>
+<p class="untertitel">
+	Wähle, was du tun willst. Danach scannst du die Codes in der angezeigten Reihenfolge – mit
+	Handscanner, Kamera oder per Eingabe.
+</p>
 
 {#if aufgaben.length === 0}
 	<p>Für Scan-Aufgaben fehlt dir in diesem Bereich das Recht.</p>
@@ -31,7 +35,8 @@
 					href={resolve('/(app)/bereich/[slug]/scannen/[aufgabe]', { slug, aufgabe: t })}
 				>
 					<strong>{TASKS[t].label}</strong>
-					<span>{TASKS[t].hilfe(data.begriffe)}</span>
+					<span>{TASKS[t].zweck(data.begriffe)}</span>
+					<span class="ablauf">Ablauf: {TASKS[t].hilfe(data.begriffe)}</span>
 				</a>
 			</li>
 		{/each}
@@ -66,6 +71,9 @@
 	}
 	.kachel span {
 		color: var(--text-leise);
+	}
+	.kachel .ablauf {
+		font-size: var(--text-s);
 	}
 	.kachel:hover,
 	.kachel:focus-visible {

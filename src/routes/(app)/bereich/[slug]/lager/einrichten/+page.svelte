@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import Info from '#lib/components/Info.svelte';
 	import { slotKindLabel, SLOT_KINDS } from '#lib/lager.ts';
 
 	let { data, form } = $props();
@@ -30,9 +31,15 @@
 	<span>Lager einrichten</span>
 </nav>
 <h1>Lager einrichten</h1>
+<p class="untertitel">
+	Lege die Orte an, an denen etwas gelagert wird: einen Lagerblock mit nummerierten Fächern oder
+	eine Fläche mit frei benannten Feldern. Was in einem Fach stehen darf, bestimmt seine Art.
+</p>
 
 <details class="abschnitt" open>
-	<summary>Lagerblock anlegen (Raster aus Reihen, Ebenen und Plätzen)</summary>
+	<summary>
+		Lagerblock anlegen<span class="abschnitt-kurz">Regal mit Reihen, Ebenen und Plätzen</span>
+	</summary>
 	<form method="post" action="?/block" use:enhance class="formular">
 		<div class="feld">
 			<label for="name">Bezeichnung</label>
@@ -87,8 +94,12 @@
 		</div>
 
 		<fieldset class="schema">
-			<legend>Nummernschema</legend>
-			<p class="hilfe">Reihenfolge 1–3; leer lassen, wenn es den Baustein nur einmal gibt.</p>
+			<legend>Bezeichnung der Fächer</legend>
+			<p class="hilfe">
+				Jedes Fach bekommt eine Bezeichnung aus Reihe, Ebene und Platz, z. B. „07 B 03“. „Stelle“
+				legt die Reihenfolge fest; „weglassen“, wenn es den Baustein nur einmal gibt. Mit „Vorschau“
+				siehst du die ersten Bezeichnungen, bevor du anlegst.
+			</p>
 			{#each bausteine as st (st.part)}
 				<div class="drei">
 					<div class="feld">
@@ -149,7 +160,13 @@
 
 		<div class="drei">
 			<div class="feld">
-				<label for="fassung">Fassung je Fach</label>
+				<div class="beschriftung">
+					<label for="fassung">Fassung je Fach</label>
+					<Info titel="Fassung je Fach">
+						Wie viel in ein Fach passt, gemessen in halben Plätzen. Ein großer {B.traeger.ein} braucht
+						meist 2, ein halber 1.
+					</Info>
+				</div>
 				<select id="fassung" name="fassung">
 					{#each ['1', '2', '3', '4'] as h (h)}<option value={h} selected={v('fassung', '2') === h}>
 							{h} halbe {h === '1' ? 'Platz' : 'Plätze'}
@@ -157,7 +174,13 @@
 				</select>
 			</div>
 			<div class="feld">
-				<label for="art">Art der Fächer</label>
+				<div class="beschriftung">
+					<label for="art">Art der Fächer</label>
+					<Info titel="Art der Fächer">
+						Bestimmt, was im Fach stehen darf: nur {B.traeger.mehr}, lose {B.teil.mehr}, beides oder
+						Mengenartikel. Einzelne Fächer lassen sich später ändern.
+					</Info>
+				</div>
 				<select id="art" name="art">
 					{#each SLOT_KINDS.filter((k) => k !== 'locked') as k (k)}<option
 							value={k}
@@ -168,7 +191,7 @@
 				</select>
 			</div>
 			<div class="feld">
-				<label for="art_unten">Unterste Ebene abweichend</label>
+				<label for="art_unten">Unterste Ebene abweichend (z. B. am Boden)</label>
 				<select id="art_unten" name="art_unten">
 					<option value="">nein</option>
 					{#each SLOT_KINDS.filter((k) => k !== 'locked') as k (k)}<option
@@ -198,7 +221,9 @@
 </details>
 
 <details class="abschnitt" open={!!(form && 'flaeche' in form)}>
-	<summary>Fläche anlegen (Felder ohne Raster)</summary>
+	<summary>
+		Fläche anlegen<span class="abschnitt-kurz">Felder ohne Raster, z. B. am Boden</span>
+	</summary>
 	<form method="post" action="?/flaeche" use:enhance class="formular">
 		<div class="feld">
 			<label for="f_name">Bezeichnung</label>
@@ -253,6 +278,10 @@
 {/if}
 
 <style>
+	.beschriftung {
+		display: flex;
+		align-items: center;
+	}
 	.drei {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));

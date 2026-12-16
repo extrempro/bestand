@@ -16,9 +16,10 @@
 	<span>Auslastung</span>
 </nav>
 <h1>Auslastung</h1>
+<p class="untertitel">Wie viel Platz im Lager noch frei ist, gesamt und je Lagerort.</p>
 <p class="hilfe">
-	Gezählt in halben Plätzen. Fächer für lose {B.teil.mehr} oder Mengenartikel gelten nicht als frei für
-	{B.traeger.mehr}.
+	Gezählt in halben Plätzen: ein großer {B.traeger.ein} belegt meist einen ganzen Platz. Fächer für lose
+	{B.teil.mehr} oder Mengenartikel gelten nicht als frei für {B.traeger.mehr}.
 </p>
 
 {#if data.warnung}

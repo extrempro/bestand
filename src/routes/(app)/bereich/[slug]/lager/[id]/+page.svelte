@@ -60,6 +60,12 @@
 	{istBlock ? 'Fächer' : 'Felder'}
 </p>
 <div class="zusammenfassung"><Belegung usage={st.usage} /></div>
+<p class="untertitel">
+	{istBlock
+		? 'Klappe eine Reihe auf, um ihre Fächer zu sehen. Ein Fach öffnest du mit einem Klick.'
+		: 'Ein Feld öffnest du mit einem Klick.'}
+	{#if data.may.einrichten}Unten änderst du mehrere {istBlock ? 'Fächer' : 'Felder'} auf einmal.{/if}
+</p>
 
 {#if form?.meldung}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
 {#if form?.fehler}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}
@@ -109,7 +115,11 @@
 {/if}
 
 {#if data.may.einrichten}
-	<h2>Fächer gemeinsam ändern</h2>
+	<h2>{istBlock ? 'Fächer' : 'Felder'} gemeinsam ändern</h2>
+	<p class="hilfe">
+		Wähle aus, welche {istBlock ? 'Fächer' : 'Felder'} betroffen sind, und setze nur, was sich ändern
+		soll; alles auf „unverändert“ bleibt, wie es ist.
+	</p>
 	<form method="post" action="?/aendern" use:enhance class="formular">
 		{#if istBlock}
 			<div class="nebeneinander">
