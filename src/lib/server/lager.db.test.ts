@@ -174,7 +174,7 @@ describe.skipIf(!url)('Lagermodell', () => {
 		expect(
 			(
 				await L.createCarrierType(who(P.verwaltungA), A, {
-					name: 'Wagen groß',
+					name: 'Behälter groß',
 					sizeHalves: 2,
 					outerDims: '',
 					innerDims: '',
@@ -185,7 +185,7 @@ describe.skipIf(!url)('Lagermodell', () => {
 		expect(
 			(
 				await L.createCarrierType(who(P.verwaltungA), A, {
-					name: 'Wagen halb',
+					name: 'Behälter halb',
 					sizeHalves: 1,
 					outerDims: '',
 					innerDims: '',
@@ -207,7 +207,7 @@ describe.skipIf(!url)('Lagermodell', () => {
 		expect(
 			(
 				await L.createCarrierType(who(P.verwaltungA), A, {
-					name: 'wagen GROß',
+					name: 'behälter GROß',
 					sizeHalves: 2,
 					outerDims: '',
 					innerDims: '',
@@ -217,7 +217,7 @@ describe.skipIf(!url)('Lagermodell', () => {
 		).toBe(false);
 		expect(
 			await L.createCarrierSeries(who(P.verwaltungA), A, {
-				typeId: await typeId('Wagen groß'),
+				typeId: await typeId('Behälter groß'),
 				prefix: 'WG-',
 				from: 1,
 				to: 10,
@@ -226,7 +226,7 @@ describe.skipIf(!url)('Lagermodell', () => {
 		).toMatchObject({ ok: true, count: 10 });
 		expect(
 			await L.createCarrierSeries(who(P.verwaltungA), A, {
-				typeId: await typeId('Wagen halb'),
+				typeId: await typeId('Behälter halb'),
 				prefix: 'WH-',
 				from: 1,
 				to: 4,
@@ -245,7 +245,7 @@ describe.skipIf(!url)('Lagermodell', () => {
 		expect(
 			(
 				await L.createCarrierSeries(who(P.verwaltungA), A, {
-					typeId: await typeId('Wagen groß'),
+					typeId: await typeId('Behälter groß'),
 					prefix: 'WG-',
 					from: 10,
 					to: 11,
@@ -256,7 +256,7 @@ describe.skipIf(!url)('Lagermodell', () => {
 		expect(
 			(
 				await L.createCarrierSeries(who(P.verwaltungA), A, {
-					typeId: await typeId('Wagen groß'),
+					typeId: await typeId('Behälter groß'),
 					prefix: '<x>',
 					from: 1,
 					to: 2,
@@ -413,7 +413,7 @@ describe.skipIf(!url)('Lagermodell', () => {
 		expect(total.parts).toBe(4);
 		expect(total.total).toBe(216 * 2 + 4 + 2);
 		const stats = await L.carrierStats(P.leserA, A);
-		expect(stats.find((t) => t.name === 'Wagen groß')).toMatchObject({ total: 10, ready: 1 });
+		expect(stats.find((t) => t.name === 'Behälter groß')).toMatchObject({ total: 10, ready: 1 });
 		expect(stats.find((t) => t.name === 'Sondermaß')!.fits).toBeGreaterThan(0);
 		expect(surfaceId).toBeTruthy();
 	});
@@ -460,7 +460,7 @@ describe.skipIf(!url)('Lagermodell', () => {
 		const series = await Promise.all(
 			[1, 2].map(async () =>
 				L.createCarrierSeries(who(P.verwaltungA), A, {
-					typeId: await typeId('Wagen halb'),
+					typeId: await typeId('Behälter halb'),
 					prefix: 'PX',
 					from: 1,
 					to: 50,
@@ -479,7 +479,7 @@ describe.skipIf(!url)('Lagermodell', () => {
 		});
 		expect(
 			await L.updateSlots(who(P.verwaltungA), A, [f], {
-				allowedTypeIds: [await typeId('Wagen groß')]
+				allowedTypeIds: [await typeId('Behälter groß')]
 			})
 		).toMatchObject({ ok: false, errors: { auswahl: expect.stringContaining('anderen Typs') } });
 	});

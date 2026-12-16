@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ein, kein, neu as neuBegriff } from '#lib/begriffe.ts';
 	import { deserialize } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import ScanFeld from '#lib/components/ScanFeld.svelte';
@@ -8,6 +9,7 @@
 
 	let { data } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const task = $derived(data.task);
 
 	interface Hit {
@@ -48,12 +50,12 @@
 	}
 
 	const ziel = $derived.by(() => {
-		if (task === 'status') return status ? 'Teil scannen' : 'Erst den Status wählen';
-		if (!traeger) return 'Träger scannen';
+		if (task === 'status') return status ? `${B.teil.ein} scannen` : 'Erst den Status wählen';
+		if (!traeger) return `${B.traeger.ein} scannen`;
 		if (task === 'einlagern') return `Fach für ${traeger.label} scannen`;
 		if (task === 'auslagern') return `Ziel für ${traeger.label} wählen`;
-		if (task === 'beladen') return `Teile für ${traeger.label} scannen`;
-		return `Teile für ${traeger.label} oder Fach scannen`;
+		if (task === 'beladen') return `${B.teil.mehr} für ${traeger.label} scannen`;
+		return `${B.teil.mehr} für ${traeger.label} oder Fach scannen`;
 	});
 
 	async function onscan(code: string) {
@@ -79,15 +81,16 @@
 			geladen = [];
 			return melde(
 				true,
-				`${wechsel ? 'Gewechselt: ' : ''}Träger ${hit.label} (${hit.info}, ${hit.where})`
+				`${wechsel ? 'Gewechselt: ' : ''}${B.traeger.ein} ${hit.label} (${hit.info}, ${hit.where})`
 			);
 		}
 		if (task === 'status') {
-			if (hit.kind !== 'item') return melde(false, `${hit.label} ist kein Teil.`);
+			if (hit.kind !== 'item') return melde(false, `${hit.label} ist ${kein(B.teil)}.`);
 			const r = await post('status', { teil: hit.id, status: status! });
 			return melde(r.ok, String(r.data.message));
 		}
-		if (!traeger) return melde(false, `${hit.label}: bitte zuerst einen Träger scannen.`);
+		if (!traeger)
+			return melde(false, `${hit.label}: bitte zuerst ${ein(B.traeger, 'akk')} scannen.`);
 		if (hit.kind === 'slot' && (task === 'einlagern' || task === 'alles'))
 			return einlagern(hit, false);
 		if (hit.kind === 'item' && (task === 'beladen' || task === 'alles')) {
@@ -100,7 +103,7 @@
 				? 'ein Fach'
 				: task === 'auslagern'
 					? 'ein Ziel (Knöpfe unten)'
-					: 'ein Teil';
+					: ein(B.teil);
 		melde(false, `${hit.label} passt hier nicht – erwartet: ${erwartet}.`);
 	}
 
@@ -236,12 +239,14 @@
 {/if}
 
 {#if traeger}
-	<section class="stand" aria-label="Aktueller Träger">
-		<p>Träger <strong>{traeger.label}</strong> · {traeger.info} · {traeger.where}</p>
+	<section class="stand" aria-label={`Aktuell: ${B.traeger.ein}`}>
+		<p>{B.traeger.ein} <strong>{traeger.label}</strong> · {traeger.info} · {traeger.where}</p>
 		{#if geladen.length}
 			<p>Geladen in diesem Durchgang: {geladen.join(', ')}</p>
 		{/if}
-		<button type="button" class="knopf gross" onclick={neu}>Anderer Träger</button>
+		<button type="button" class="knopf gross" onclick={neu}>
+			{neuBegriff(B.traeger, 'Ander')}
+		</button>
 	</section>
 {/if}
 

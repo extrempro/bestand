@@ -15,6 +15,7 @@
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const t = $derived(data.t);
 	const status = $derived(t.status as TransportStatus);
 	const e = $derived(
@@ -89,7 +90,7 @@
 	{/if}
 	<dt>Wohin</dt>
 	<dd>{t.target === 'store' ? 'ins Lager' : (t.place ?? '–')}</dd>
-	{#if t.project}<dt>Projekt</dt>
+	{#if t.project}<dt>{B.projekt.ein}</dt>
 		<dd>
 			{#if t.projectId}<a href={resolve('/(app)/projekte/[id]', { id: t.projectId })}>
 					{t.project}
@@ -103,7 +104,7 @@
 		<dd class="text">{t.answerNote}</dd>{/if}
 </dl>
 
-<h2>Träger und Teile ({t.lines.length})</h2>
+<h2>{B.traeger.mehr} und {B.teil.mehr} ({t.lines.length})</h2>
 <ul class="zeilen">
 	{#each t.lines as l (l.id)}
 		<li>

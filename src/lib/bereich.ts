@@ -71,7 +71,7 @@ export const CATALOG_LABELS: Record<Catalog, { titel: string; eintrag: string; h
 	place: {
 		titel: 'Orte außerhalb',
 		eintrag: 'Ort',
-		hilfe: 'Wohin Träger und Teile außerhalb des Lagers gebracht werden.'
+		hilfe: 'Ziele außerhalb des Lagers, z. B. für Transporte.'
 	}
 };
 

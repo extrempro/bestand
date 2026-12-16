@@ -32,6 +32,7 @@
 		const f = page.data.features;
 		const may = page.data.may;
 		const zaehler = page.data.zaehler;
+		const B = page.data.begriffe ?? data.begriffe;
 		if (aktuell) {
 			const slug = aktuell.slug;
 			const teile = resolve('/(app)/bereich/[slug]/teile', { slug });
@@ -81,7 +82,7 @@
 				{
 					id: 'aenderungen',
 					href: ae,
-					label: 'Änderungsscheine',
+					label: B.aenderung.mehr,
 					symbol: 'aenderungen',
 					gruppe: weitere,
 					zahl: zaehler?.aenderungen
@@ -96,7 +97,7 @@
 			if (f?.carriers) {
 				const tr = resolve('/(app)/bereich/[slug]/traeger', { slug });
 				add(
-					{ id: 'traeger', href: tr, label: 'Träger', symbol: 'traeger', gruppe: weitere },
+					{ id: 'traeger', href: tr, label: B.traeger.mehr, symbol: 'traeger', gruppe: weitere },
 					p.startsWith(tr)
 				);
 			}
@@ -120,7 +121,7 @@
 				{
 					id: 'projekte',
 					href: pr,
-					label: 'Projekte',
+					label: B.projekt.mehr,
 					symbol: 'projekte',
 					gruppe: aktuell ? 'Weitere' : undefined
 				},

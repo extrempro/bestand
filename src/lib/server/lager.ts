@@ -17,7 +17,9 @@ import {
 	type NumberScheme,
 	type SlotKind
 } from '../lager.ts';
+import { der, gross, kein } from '../begriffe.ts';
 import { audit } from './audit.ts';
+import { begriffeFuerBereich } from './begriffe.ts';
 import { db, scoped, type ScopedTx } from './db/index.ts';
 import {
 	carrierMovements,
@@ -668,7 +670,7 @@ export async function updateSlots(
 			const zuKlein = busy.filter((b) => (used.get(b.slotId!) ?? 0) > change.capacityHalves!);
 			if (zuKlein.length) {
 				return {
-					error: `Diese Fächer sind dafür zu voll belegt: ${labelsOf(zuKlein)}. Erst Träger auslagern.`
+					error: `Diese Fächer sind dafür zu voll belegt: ${labelsOf(zuKlein)}. Erst ${(await begriffeFuerBereich(areaId)).traeger.mehr} auslagern.`
 				};
 			}
 		}
@@ -678,14 +680,16 @@ export async function updateSlots(
 			const ausgeschlossen = busy.filter((b) => !passt.has(b.typeId));
 			if (ausgeschlossen.length) {
 				return {
-					error: `In diesen Fächern stehen Träger eines anderen Typs: ${labelsOf(ausgeschlossen)}.`
+					error: `In diesen Fächern stehen ${(await begriffeFuerBereich(areaId)).traeger.mehr} eines anderen Typs: ${labelsOf(ausgeschlossen)}.`
 				};
 			}
 		}
 		const noCarriers =
 			(change.slotKind && !acceptsCarriers(change.slotKind)) || change.active === false;
 		if (noCarriers && busy.length) {
-			return { error: `In diesen Fächern stehen noch Träger: ${labelsOf(busy)}` };
+			return {
+				error: `In diesen Fächern stehen noch ${(await begriffeFuerBereich(areaId)).traeger.mehr}: ${labelsOf(busy)}`
+			};
 		}
 		if (change.allowedTypeIds && change.allowedTypeIds.length) {
 			const types = await tx
@@ -697,7 +701,7 @@ export async function updateSlots(
 						inArray(carrierTypes.id, change.allowedTypeIds.filter(isUuid))
 					)
 				);
-			if (types.length !== change.allowedTypeIds.length) return { error: 'Unbekannter Trägertyp.' };
+			if (types.length !== change.allowedTypeIds.length) return { error: 'Unbekannter Typ.' };
 		}
 		const set: Partial<typeof locations.$inferInsert> = {};
 		if (change.slotKind) set.slotKind = change.slotKind;
@@ -871,7 +875,8 @@ export async function createCarrierSeries(
 	const { from, to, digits } = input;
 	if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < from || to > 99_999) {
 		errors.range = 'Von und bis: ganze Zahlen, bis ≥ von.';
-	} else if (to - from + 1 > 1000) errors.range = 'Höchstens 1000 Träger auf einmal.';
+	} else if (to - from + 1 > 1000)
+		errors.range = `Höchstens 1000 ${(await begriffeFuerBereich(areaId)).traeger.mehr} auf einmal.`;
 	if (![1, 2, 3, 4, 5].includes(digits)) errors.digits = 'Stellen: 1 bis 5.';
 	if (!isUuid(input.typeId)) errors.typeId = 'Bitte einen Typ wählen.';
 	if (Object.keys(errors).length) return { ok: false, errors };
@@ -1143,7 +1148,11 @@ export async function storeCarrier(
 				.where(and(eq(carriers.areaId, areaId), eq(carriers.active, true), carrierWhere))
 				.for('update', { of: carriers });
 			if (!c)
-				return { ok: false, reason: 'error', message: 'Diesen Träger gibt es im Bereich nicht.' };
+				return {
+					ok: false,
+					reason: 'error',
+					message: `${gross(kein((await begriffeFuerBereich(areaId)).traeger))} mit dieser Kennung im Bereich.`
+				};
 			if (c.slotId === slot.id)
 				return { ok: false, reason: 'error', message: `${c.code} steht schon in ${slot.label}.` };
 			if (!slot.active || slot.slotKind === 'locked')
@@ -1152,7 +1161,7 @@ export async function storeCarrier(
 				return {
 					ok: false,
 					reason: 'error',
-					message: `${slot.label} ist nicht für Träger vorgesehen.`
+					message: `${slot.label} ist nicht für ${(await begriffeFuerBereich(areaId)).traeger.mehr} vorgesehen.`
 				};
 			}
 			const allowed = await tx
@@ -1215,7 +1224,11 @@ export async function removeCarrier(
 	carrierId: string,
 	placeId: string | null
 ): Promise<Result> {
-	if (!isUuid(carrierId)) return { ok: false, errors: { carrier: 'Träger nicht gefunden.' } };
+	if (!isUuid(carrierId))
+		return {
+			ok: false,
+			errors: { carrier: `${(await begriffeFuerBereich(areaId)).traeger.ein} nicht gefunden.` }
+		};
 	if (placeId !== null && !isUuid(placeId))
 		return { ok: false, errors: { place: 'Unbekannter Ort.' } };
 	const res = await scoped(who.personId, async (tx) => {
@@ -1240,8 +1253,9 @@ export async function removeCarrier(
 				and(eq(carriers.id, carrierId), eq(carriers.areaId, areaId), eq(carriers.active, true))
 			)
 			.for('update');
-		if (!c) return 'Träger nicht gefunden.';
-		if (!c.slotId) return 'Der Träger steht nicht im Lager.';
+		if (!c) return `${(await begriffeFuerBereich(areaId)).traeger.ein} nicht gefunden.`;
+		if (!c.slotId)
+			return `${gross(der((await begriffeFuerBereich(areaId)).traeger))} steht nicht im Lager.`;
 		await tx
 			.update(carriers)
 			.set({ slotId: null, outsidePlaceId: placeId, outsideNote: null })

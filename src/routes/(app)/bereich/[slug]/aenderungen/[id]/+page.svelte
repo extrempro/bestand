@@ -4,6 +4,7 @@
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const s = $derived(data.schein);
 	const STATUS = { offen: 'offen', in_arbeit: 'in Arbeit', erledigt: 'erledigt' } as const;
 	const zeit = new Intl.DateTimeFormat('de-DE', {
@@ -21,13 +22,13 @@
 	);
 </script>
 
-<svelte:head><title>Änderungsschein {s.number} · Bestand</title></svelte:head>
+<svelte:head><title>{B.aenderung.ein} {s.number} · Bestand</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
-	<a href={resolve('/(app)/bereich/[slug]/aenderungen', { slug })}>Änderungsscheine</a> ›
+	<a href={resolve('/(app)/bereich/[slug]/aenderungen', { slug })}>{B.aenderung.mehr}</a> ›
 	<span>Nr. {s.number}</span>
 </nav>
-<h1>Änderungsschein {s.number}</h1>
+<h1>{B.aenderung.ein} {s.number}</h1>
 <p>
 	<a href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: s.itemId })}>
 		{s.itemCode} · {s.itemTitle}

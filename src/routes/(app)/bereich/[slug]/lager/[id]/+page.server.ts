@@ -61,7 +61,7 @@ export const actions: Actions = {
 		if (typen === 'auswahl') {
 			change.allowedTypeIds = form.getAll('typ').map(String).filter(isUuid);
 			if (!change.allowedTypeIds.length)
-				return fail(400, { fehler: 'Bitte mindestens einen Trägertyp wählen.' });
+				return fail(400, { fehler: 'Bitte mindestens einen Typ wählen.' });
 		}
 		const sperre = formText(form, 'aktiv', 10);
 		if (sperre === 'ja') change.active = true;

@@ -4,6 +4,8 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 16.12.2026 | Bezeichnungen je Bereich (Teil, Träger, Änderungsschein) in `area_document.terms`, Projekt global in `app_setting`; Grammatik über Artikel statt freier Satzbausteine, kein Genitiv | Bereiche nennen dieselben Dinge verschieden; Projekte gelten für alle Bereiche; drei Fälle mit Artikel reichen für alle Texte, Genitiv ließe sich nicht verlässlich bilden | 0.22.0 |
+| 16.12.2026 | Server lädt Begriffe erst, wenn eine Meldung entsteht (`begriffeFuerBereich`) | keine zusätzliche Abfrage im Normalfall, Funktionen behalten ihre Schnittstelle | 0.22.0 |
 | 15.12.2026 | Profile schalten Funktionen; Prüfung zentral in `areaFor` über die Route (Hook setzt `locals.feature`), nicht je Seite | eine Stelle für Laden, Aktionen und Endpunkte; Test stellt sicher, dass jede gesperrte Server-Datei `areaFor` nutzt | 0.19.0 |
 | 15.12.2026 | Profil abschalten blendet aus, Daten bleiben; vorhandene Bereiche ohne Profil bekommen „Träger“ | kein Datenverlust, Pilot läuft ohne Nacharbeit weiter | 0.19.0 |
 | 15.12.2026 | Freischaltung nur in der Anwendung, nicht per RLS | Funktionsumfang, keine Rechtegrenze; Rechte und Bereichstrennung bleiben in der Datenbank | 0.19.0 |

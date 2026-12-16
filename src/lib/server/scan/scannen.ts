@@ -8,6 +8,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { searchKey, validLookup } from '#lib/lager.ts';
 import { ITEM_STATUSES, type ItemStatus } from '#lib/teile.ts';
 import { audit } from '../audit.ts';
+import { begriffeFuerBereich } from '../begriffe.ts';
 import { scoped } from '../db/index.ts';
 import {
 	carriers,
@@ -122,7 +123,11 @@ export async function loadItem(
 			.where(
 				and(eq(carriers.id, carrierId), eq(carriers.areaId, areaId), eq(carriers.active, true))
 			);
-		if (!c) return { ok: false, message: 'Träger nicht gefunden.' };
+		if (!c)
+			return {
+				ok: false,
+				message: `${(await begriffeFuerBereich(areaId)).traeger.ein} nicht gefunden.`
+			};
 		const [it] = await tx
 			.select({
 				id: items.id,
@@ -134,7 +139,11 @@ export async function loadItem(
 			.from(items)
 			.where(and(eq(items.id, itemId), eq(items.areaId, areaId)))
 			.for('update');
-		if (!it) return { ok: false, message: 'Teil nicht gefunden.' };
+		if (!it)
+			return {
+				ok: false,
+				message: `${(await begriffeFuerBereich(areaId)).teil.ein} nicht gefunden.`
+			};
 		if (it.status === 'retired') return { ok: false, message: `${it.code} ist ausgesondert.` };
 		if (it.carrierId === carrierId) return { ok: true, label: it.code, note: 'liegt schon darauf' };
 		await tx
@@ -162,7 +171,11 @@ export async function setItemStatus(
 	itemId: string,
 	status: string
 ): Promise<ItemResult> {
-	if (!isUuid(itemId)) return { ok: false, message: 'Teil nicht gefunden.' };
+	if (!isUuid(itemId))
+		return {
+			ok: false,
+			message: `${(await begriffeFuerBereich(areaId)).teil.ein} nicht gefunden.`
+		};
 	if (!ITEM_STATUSES.includes(status as ItemStatus))
 		return { ok: false, message: 'Unbekannter Status.' };
 	const res = await scoped(who.personId, async (tx): Promise<ItemResult> => {
@@ -171,7 +184,11 @@ export async function setItemStatus(
 			.from(items)
 			.where(and(eq(items.id, itemId), eq(items.areaId, areaId)))
 			.for('update');
-		if (!it) return { ok: false, message: 'Teil nicht gefunden.' };
+		if (!it)
+			return {
+				ok: false,
+				message: `${(await begriffeFuerBereich(areaId)).teil.ein} nicht gefunden.`
+			};
 		if (it.status === status) return { ok: true, label: it.code, note: 'Status war schon gesetzt' };
 		await tx
 			.update(items)

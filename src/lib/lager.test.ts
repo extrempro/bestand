@@ -84,7 +84,7 @@ describe('Suchschlüssel', () => {
 	])('%s → %s', (a, b) => expect(searchKey(a)).toBe(b));
 	it('Bezeichnungen ohne unsichtbare Zeichen', () => {
 		expect(cleanLabel('\u202e1-GW')).toBe('1-GW');
-		expect(cleanLabel('Wagen\u200b groß')).toBe('Wagen groß');
+		expect(cleanLabel('Behälter\u200b groß')).toBe('Behälter groß');
 		// Nachprüfung 1b-2 (P2): unsichtbare Zeichen anderer Kategorien
 		for (const z of ['\u034f', '\u3164', '\uffa0', '\u2800', '\u115f']) {
 			expect(cleanLabel(`Tag 1${z}`)).toBe('Tag 1');

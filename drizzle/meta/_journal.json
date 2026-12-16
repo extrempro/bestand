@@ -169,6 +169,13 @@
       "when": 1797363391926,
       "tag": "0023_profile_traeger",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797427680046,
+      "tag": "0024_begriffe",
+      "breakpoints": true
     }
   ]
 }

@@ -52,7 +52,7 @@ test('Bereichsverwaltung legt ein Projekt von Hand an und führt es zusammen', a
 	await expect(page.getByRole('heading', { level: 1, name: titel })).toBeVisible();
 	await expect(page.getByText('von Hand angelegt')).toBeVisible();
 
-	await page.getByText('Mit Projekt aus dem Terminplan zusammenführen').click();
+	await page.getByText('Mit dem Projekt aus dem Terminplan zusammenführen').click();
 	await page.getByLabel('Titel im Terminplan').fill('Projekt B');
 	await page.getByRole('button', { name: 'Suchen' }).click();
 	await page.getByRole('button', { name: 'Zusammenführen' }).first().click();

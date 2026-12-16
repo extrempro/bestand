@@ -4,6 +4,7 @@
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const err = $derived((form?.errors ?? {}) as Record<string, string>);
 </script>
 
@@ -15,8 +16,8 @@
 </nav>
 <h1>Merklisten</h1>
 <p class="untertitel">
-	Teile, Träger und Mengenartikel auf ihrer Seite mit „Merken“ sammeln. Eigene Listen sieht nur du,
-	bis du sie teilst; geteilte Listen sehen alle mit einer Rolle im Bereich.
+	{B.teil.mehr}, {B.traeger.mehr} und Mengenartikel auf ihrer Seite mit „Merken“ sammeln. Eigene Listen
+	sieht nur du, bis du sie teilst; geteilte Listen sehen alle mit einer Rolle im Bereich.
 </p>
 
 <h2>Meine Listen</h2>

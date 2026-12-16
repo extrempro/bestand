@@ -5,6 +5,7 @@
 
 	let { data } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const prozent = (x: number) => Math.round(x * 100).toLocaleString('de-DE') + ' %';
 </script>
 
@@ -16,29 +17,29 @@
 </nav>
 <h1>Auslastung</h1>
 <p class="hilfe">
-	Gezählt in halben Plätzen. Fächer für lose Teile oder Mengenartikel gelten nicht als frei für
-	Träger.
+	Gezählt in halben Plätzen. Fächer für lose {B.teil.mehr} oder Mengenartikel gelten nicht als frei für
+	{B.traeger.mehr}.
 </p>
 
 {#if data.warnung}
 	<p class="meldung fehler" role="status">
-		Weniger als 5 % der Plätze für Träger sind frei ({prozent(data.anteil)}).
+		Weniger als 5 % der Plätze für {B.traeger.mehr} sind frei ({prozent(data.anteil)}).
 	</p>
 {/if}
 
 <ul class="kacheln">
 	<li class="karte">
-		<span class="leise">Plätze frei für Träger</span><span class="kennzahl">
+		<span class="leise">Plätze frei für {B.traeger.mehr}</span><span class="kennzahl">
 			{halves(data.total.free)}
 		</span><span class="leise">von {halves(data.total.total)} · {prozent(data.anteil)}</span>
 	</li>
 	<li class="karte">
-		<span class="leise">Belegt durch Träger</span><span class="kennzahl">
+		<span class="leise">Belegt durch {B.traeger.mehr}</span><span class="kennzahl">
 			{halves(data.total.carriers)}
 		</span><span class="leise">Plätze</span>
 	</li>
 	<li class="karte">
-		<span class="leise">Für lose Teile</span><span class="kennzahl">
+		<span class="leise">Für lose {B.teil.mehr}</span><span class="kennzahl">
 			{halves(data.total.parts)}
 		</span><span class="leise">Plätze</span>
 	</li>
@@ -88,9 +89,9 @@
 	{/each}
 {/if}
 
-<h2>Träger nach Typ</h2>
+<h2>{B.traeger.mehr} nach Typ</h2>
 {#if data.types.length === 0}
-	<p>Noch keine Trägertypen.</p>
+	<p>Noch keine Typen.</p>
 {:else}
 	<ul class="zeilen">
 		{#each data.types as t (t.id)}

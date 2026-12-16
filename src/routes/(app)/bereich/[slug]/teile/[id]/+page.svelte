@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { der } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -10,6 +11,7 @@
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const t = $derived(data.teil);
 	const it = $derived(t.item);
 	const zeit = new Intl.DateTimeFormat('de-DE', {
@@ -38,7 +40,9 @@
 	);
 	const ort = $derived(
 		t.carrierCode
-			? { text: `auf Träger ${t.carrierCode}${t.carrierSlot ? ` in Fach ${t.carrierSlot}` : ''}` }
+			? {
+					text: `auf ${B.traeger.ein} ${t.carrierCode}${t.carrierSlot ? ` in Fach ${t.carrierSlot}` : ''}`
+				}
 			: t.slotLabel
 				? { text: `Fach ${t.slotLabel}${t.slotParent ? ` (${t.slotParent})` : ''}` }
 				: { text: 'ohne Ort' }
@@ -87,11 +91,12 @@
 	});
 </script>
 
-<svelte:head><title>{it.code} · Teile · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>{it.code} · {B.teil.mehr} · {data.area.name} · Bestand</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›
-	<a href={resolve('/(app)/bereich/[slug]/teile', { slug })}>Teile</a> › <span>{it.code}</span>
+	<a href={resolve('/(app)/bereich/[slug]/teile', { slug })}>{B.teil.mehr}</a> ›
+	<span>{it.code}</span>
 </nav>
 <div class="kopfzeile">
 	<h1>{it.code} · {it.title}</h1>
@@ -110,7 +115,7 @@
 
 {#if data.aenderungen.length || data.may.bearbeiten}
 	<section class="aenderungen" aria-labelledby="aenderungen-titel">
-		<h2 id="aenderungen-titel">Änderungsscheine</h2>
+		<h2 id="aenderungen-titel">{B.aenderung.mehr}</h2>
 		{#if data.aenderungen.length}
 			<ul class="zeilen">
 				{#each data.aenderungen as a (a.id)}
@@ -128,13 +133,13 @@
 		{#if data.may.bearbeiten}
 			<form method="get" action={resolve('/(app)/bereich/[slug]/aenderungen/neu', { slug })}>
 				<input type="hidden" name="teil" value={it.id} />
-				<button class="knopf" type="submit">Änderungsschein anlegen</button>
+				<button class="knopf" type="submit">{B.aenderung.ein} anlegen</button>
 			</form>
 		{/if}
 	</section>
 {/if}
 
-{#if data.neu}<p class="meldung ok" role="status">Teil erfasst.</p>{/if}
+{#if data.neu}<p class="meldung ok" role="status">{B.teil.ein} erfasst.</p>{/if}
 {#if data.fotoFehler}<p class="meldung fehler" role="alert">
 		Das Foto konnte nicht übernommen werden. Bitte unten erneut hochladen.
 	</p>{/if}
@@ -169,7 +174,7 @@
 						action="?/foto_entfernen"
 						felder={{ datei: p.id }}
 					>
-						<p>Das Foto wird vom Teil entfernt.</p>
+						<p>Das Foto wird von {der(B.teil, 'dat')} entfernt.</p>
 					</Rueckfrage>
 				{/if}
 			</li>
@@ -211,7 +216,7 @@
 
 {#if data.may.bearbeiten}
 	<details class="abschnitt" open={form?.bereich === 'aendern'}>
-		<summary>Teil ändern</summary>
+		<summary>{B.teil.ein} ändern</summary>
 		<form
 			method="post"
 			action="?/aendern"
@@ -254,7 +259,7 @@
 						aria-describedby="foto-hilfe"
 					/>
 					<p class="hilfe" id="foto-hilfe">
-						Nur das Teil fotografieren. JPEG, PNG oder WebP, höchstens 15 MB.
+						Nur {der(B.teil, 'akk')} fotografieren. JPEG, PNG oder WebP, höchstens 15 MB.
 					</p>
 				</div>
 				<button class="knopf haupt" type="submit">Hochladen</button>

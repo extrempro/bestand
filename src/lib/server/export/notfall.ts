@@ -12,6 +12,7 @@ import { asc, eq } from 'drizzle-orm';
 import PDFDocument from 'pdfkit';
 import { toCsv, type Cell } from '../../csv.ts';
 import { ITEM_STATUS_LABELS, type ItemStatus } from '../../teile.ts';
+import { begriffeFuerBereich } from '../begriffe.ts';
 import { db } from '../db/index.ts';
 import {
 	areas,
@@ -25,7 +26,17 @@ import {
 } from '../db/schema.ts';
 
 export const KEEP_DAYS = 14;
-const HEADER = ['Ort', 'Fach', 'Träger', 'Kennung', 'Bezeichnung', 'Art', 'Status', 'Menge'];
+/** Spaltenköpfe mit dem Begriff des Bereichs für Träger. */
+const headerFor = (traeger: string) => [
+	'Ort',
+	'Fach',
+	traeger,
+	'Kennung',
+	'Bezeichnung',
+	'Art',
+	'Status',
+	'Menge'
+];
 const DAY_DIR = /^\d{4}-\d{2}-\d{2}$/;
 const SLUG = /^[a-z0-9-]{1,40}$/;
 const DONE = '.fertig';
@@ -33,6 +44,9 @@ const DONE = '.fertig';
 export interface EmergencyArea {
 	slug: string;
 	name: string;
+	header: string[];
+	/** Begriffe des Bereichs für die Kopfzeile des PDFs */
+	words: { carriers: string; items: string };
 	rows: Cell[][];
 	counts: { carriers: number; items: number; stock: number };
 }
@@ -170,7 +184,10 @@ export async function emergencyRows(areaId: string): Promise<Omit<EmergencyArea,
 		return 0;
 	};
 	out.sort(cmp);
+	const B = await begriffeFuerBereich(areaId);
 	return {
+		header: headerFor(B.traeger.ein),
+		words: { carriers: B.traeger.mehr, items: B.teil.mehr },
 		rows: out.map((r) => r.cells),
 		counts: { carriers: cs.length, items: is.length, stock: stock.length }
 	};
@@ -228,7 +245,7 @@ export function emergencyPdf(a: EmergencyArea, stand: string): Promise<Buffer> {
 		};
 		const head = () => {
 			doc.font('Helvetica-Bold').fontSize(8);
-			line(HEADER);
+			line(a.header);
 			doc.font('Helvetica').fontSize(8);
 		};
 		doc
@@ -241,7 +258,7 @@ export function emergencyPdf(a: EmergencyArea, stand: string): Promise<Buffer> {
 			.fontSize(9)
 			.text(
 				pdfText(
-					`Stand ${stand} · ${a.counts.carriers} Träger · ${a.counts.items} Teile · ${a.counts.stock} Bestände (Mengenartikel je Fach)`
+					`Stand ${stand} · ${a.counts.carriers} ${a.words.carriers} · ${a.counts.items} ${a.words.items} · ${a.counts.stock} Bestände (Mengenartikel je Fach)`
 				),
 				M,
 				y
@@ -304,7 +321,7 @@ export async function runEmergencyExport(dir: string, now = new Date()) {
 			continue;
 		}
 		const data = { slug: a.slug, name: a.name, ...(await emergencyRows(a.id)) };
-		await writeAtomic(join(target, `${a.slug}.csv`), toCsv(HEADER, data.rows));
+		await writeAtomic(join(target, `${a.slug}.csv`), toCsv(data.header, data.rows));
 		await writeAtomic(join(target, `${a.slug}.pdf`), await emergencyPdf(data, stand));
 		done.push({ slug: a.slug, rows: data.rows.length });
 	}

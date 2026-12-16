@@ -61,10 +61,10 @@ test('Einlagern mit Rückfrage und Auslagern (Transport)', async ({ page }, info
 	const fach = info.project.name === 'pc' ? '3b1' : '3b2';
 	await anmelden(page, 'tom');
 	await page.goto(`${A}/lager?q=${fach}`);
-	await page.getByLabel('Kennung des Trägers').fill(traeger.toLowerCase().replace('-0', ' '));
+	await page.getByLabel('Kennung (Träger)').fill(traeger.toLowerCase().replace('-0', ' '));
 	await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
 	await expect(page.getByRole('status')).toContainText(`Eingelagert: ${traeger}`);
-	await page.getByLabel('Kennung des Trägers').fill('WG-0006');
+	await page.getByLabel('Kennung (Träger)').fill('WG-0006');
 	await page.getByRole('button', { name: 'Einlagern', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Fach überbelegt' });
 	await expect(dialog).toBeVisible();

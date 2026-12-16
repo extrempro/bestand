@@ -9,6 +9,8 @@
 import { and, eq, inArray, ne } from 'drizzle-orm';
 import PDFDocument from 'pdfkit';
 import { formatEuro } from '../teile.ts';
+import { mehrDativ } from '../begriffe.ts';
+import { begriffeFuerBereich } from './begriffe.ts';
 import { scoped } from './db/index.ts';
 import { areaDocuments, items } from './db/schema.ts';
 import { pdfText } from './export/notfall.ts';
@@ -111,6 +113,7 @@ export async function positions(
 	list: List,
 	art: BelegArt
 ): Promise<Positions> {
+	const B = await begriffeFuerBereich(areaId);
 	const itemIds = list.entries.filter((e) => e.kind === 'teil').map((e) => e.targetId);
 	const carrierIds = list.entries.filter((e) => e.kind === 'traeger').map((e) => e.targetId);
 	const rows = await scoped(personId, async (tx) => {
@@ -174,13 +177,15 @@ export async function positions(
 			if (art === 'lieferschein')
 				out.push({
 					code: e.code,
-					title: 'Träger',
+					title: B.traeger.ein,
 					qty: 1,
 					unit: 'Stück',
 					valueCents: null,
 					weightGrams: null,
 					origin: null,
-					note: load.length ? `mit ${load.length} ${load.length === 1 ? 'Teil' : 'Teilen'}` : 'leer'
+					note: load.length
+						? `mit ${load.length} ${load.length === 1 ? B.teil.ein : mehrDativ(B.teil)}`
+						: 'leer'
 				});
 			for (const r of load)
 				if (!seen.has(r.id)) {

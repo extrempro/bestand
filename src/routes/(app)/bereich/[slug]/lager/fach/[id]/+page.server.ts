@@ -11,6 +11,8 @@ import {
 	storeCarrier,
 	updateSlots
 } from '#lib/server/lager.ts';
+import { dies } from '#lib/begriffe.ts';
+import { begriffeFuerBereich } from '#lib/server/begriffe.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
@@ -47,7 +49,7 @@ export const actions: Actions = {
 		if (!validLookup(code))
 			return fail(400, {
 				traeger: code,
-				fehler: 'Bitte die Kennung des Trägers (Buchstaben, Ziffern, Bindestrich).'
+				fehler: `Bitte die Kennung (${(await begriffeFuerBereich(area.id)).traeger.ein}) eingeben: Buchstaben, Ziffern, Bindestrich.`
 			});
 		const r = await storeCarrier(who, area.id, {
 			carrierCode: code,
@@ -65,7 +67,9 @@ export const actions: Actions = {
 		const id = formText(form, 'id', 40);
 		const slot = await getSlot(who.personId, area.id, params.id);
 		if (!slot || !isUuid(id) || !slot.inSlot.some((c) => c.id === id))
-			return fail(404, { fehler: 'Dieser Träger steht nicht in diesem Fach.' });
+			return fail(404, {
+				fehler: `${dies((await begriffeFuerBereich(area.id)).traeger)} steht nicht in diesem Fach.`
+			});
 		const r = await removeCarrier(who, area.id, id, formText(form, 'ort', 40) || null);
 		if (!r.ok) return fail(400, { fehler: Object.values(r.errors).join(' ') });
 		return { meldung: 'Ausgelagert.' };
@@ -80,7 +84,7 @@ export const actions: Actions = {
 		const typen = form.getAll('typ').map(String).filter(isUuid);
 		// Ohne „alle Typen“ und ohne Auswahl nicht still auf „alle“ zurücksetzen
 		if (!alle && !typen.length) {
-			return fail(400, { fehler: 'Bitte „alle Typen“ oder mindestens einen Trägertyp wählen.' });
+			return fail(400, { fehler: 'Bitte „alle Typen“ oder mindestens einen Typ wählen.' });
 		}
 		const r = await updateSlots(who, area.id, [params.id], {
 			slotKind: art,

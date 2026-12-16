@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { der, ein, gross } from '#lib/begriffe.ts';
 	import { deserialize } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import ScanFeld from '#lib/components/ScanFeld.svelte';
@@ -7,6 +8,7 @@
 
 	let { data } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const o = $derived(data.auftrag);
 
 	let code = $state('');
@@ -41,7 +43,7 @@
 		erledigt
 			? 'Auftrag erledigt'
 			: !code
-				? `Träger ${o.code} scannen`
+				? `${B.traeger.ein} ${o.code} scannen`
 				: o.kind === 'bringen'
 					? `Fach für ${o.code} scannen`
 					: `${o.code} auslagern → ${o.to}`
@@ -117,7 +119,9 @@
 	</a>
 </p>
 {#if o.atTarget}
-	<p>Der Träger steht schon in {o.from}. Träger und dieses Fach scannen, um abzuschließen.</p>
+	<p>
+		{gross(der(B.traeger))} steht schon in {o.from}. {B.traeger.ein} und dieses Fach scannen, um abzuschließen.
+	</p>
 {/if}
 <p class="schritt" aria-live="polite">{ziel}</p>
 
@@ -146,7 +150,7 @@
 	{/if}
 	{#if code}
 		<button type="button" class="knopf gross breit" onclick={() => (code = '')}>
-			Anderen Träger scannen
+			{ein(B.traeger, 'akk').replace(/^ein/, 'Ander')} scannen
 		</button>
 	{/if}
 {:else}

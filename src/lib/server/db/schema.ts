@@ -1128,9 +1128,17 @@ export const areaDocuments = pgTable(
 		sender: text('sender').notNull().default(''),
 		/** Postfach der zuständigen Werkstatt für Änderungsscheine (nur ein Link in der Mail) */
 		workshopMail: text('workshop_mail').notNull().default(''),
+		/** Eigene Begriffe des Bereichs (Teil, Träger, Änderungsschein), siehe lib/begriffe.ts */
+		terms: jsonb('terms').notNull().default({}),
 		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 	},
-	(t) => [check('area_document_sender_len', sql`char_length(${t.sender}) <= 400`)]
+	(t) => [
+		check('area_document_sender_len', sql`char_length(${t.sender}) <= 400`),
+		check(
+			'area_document_terms_ok',
+			sql`jsonb_typeof(${t.terms}) = 'object' and octet_length(${t.terms}::text) <= 2048`
+		)
+	]
 );
 
 export const REPAIR_URGENCIES = ['normal', 'eilig', 'sofort'] as const;

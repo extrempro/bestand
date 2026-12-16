@@ -1,12 +1,14 @@
 <script lang="ts">
+	import { mehrDativ } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { halves, levelName, SLOT_KIND_LABELS, SLOT_KINDS } from '#lib/lager.ts';
+	import { halves, levelName, slotKindLabel, SLOT_KINDS } from '#lib/lager.ts';
 	import Belegung from '#lib/components/Belegung.svelte';
 	import Etiketten from '#lib/components/Etiketten.svelte';
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const st = $derived(data.storage);
 	const istBlock = $derived(st.parent.kind === 'block');
 
@@ -37,7 +39,7 @@
 		!s.active || s.kind === 'locked'
 			? 'gesperrt'
 			: s.kind === 'parts' || s.kind === 'stock'
-				? SLOT_KIND_LABELS[s.kind]
+				? slotKindLabel(s.kind, B)
 				: s.carriers.length
 					? s.carriers.map((c) => c.code).join(', ') + (s.used > s.capacity! ? ' · überbelegt' : '')
 					: `frei · ${halves(s.capacity!)} ${s.capacity === 2 ? 'Platz' : 'Plätze'}`;
@@ -145,7 +147,7 @@
 			<label for="art">Art</label>
 			<select id="art" name="art">
 				<option value="">unverändert</option>
-				{#each SLOT_KINDS as k (k)}<option value={k}>{SLOT_KIND_LABELS[k]}</option>{/each}
+				{#each SLOT_KINDS as k (k)}<option value={k}>{slotKindLabel(k, B)}</option>{/each}
 			</select>
 		</div>
 		<div class="feld">
@@ -159,7 +161,7 @@
 			</select>
 		</div>
 		<div class="feld">
-			<label for="typen_modus">Zulässige Trägertypen</label>
+			<label for="typen_modus">Zulässige Typen ({B.traeger.mehr})</label>
 			<select id="typen_modus" name="typen_modus" bind:value={typenModus}>
 				<option value="">unverändert</option>
 				<option value="alle">alle Typen</option>
@@ -183,7 +185,8 @@
 			</select>
 		</div>
 		<p class="hilfe">
-			Fächer mit Trägern lassen sich nicht sperren und nicht auf eine Art ohne Träger umstellen.
+			Fächer mit {mehrDativ(B.traeger)} lassen sich nicht sperren und nicht auf eine Art ohne
+			{B.traeger.mehr} umstellen.
 		</p>
 		<button class="knopf haupt" type="submit">Ändern</button>
 	</form>

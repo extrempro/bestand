@@ -12,7 +12,9 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { MAX_UPLOAD_BYTES, sniffImage } from '../teile.ts';
+import { der } from '../begriffe.ts';
 import { audit } from './audit.ts';
+import { begriffeFuerBereich } from './begriffe.ts';
 import { notify, peopleWithRole } from './benachrichtigungen.ts';
 import { db, scoped } from './db/index.ts';
 import {
@@ -56,8 +58,9 @@ export const repairLimiter = new AttemptLimiter({ limit: 30, windowMs: 10 * 60_0
 export const statusLimiter = new AttemptLimiter({ limit: 30, windowMs: 15 * 60_000 });
 const uploading = new Set<string>();
 
-export function repairLabel(n: number) {
-	return `Änderungsschein ${n}`;
+/** Bezeichnung eines Scheins mit dem Begriff des Bereichs, z. B. „Änderungsschein 12“. */
+export async function repairLabel(areaId: string, n: number) {
+	return `${(await begriffeFuerBereich(areaId)).aenderung.ein} ${n}`;
 }
 
 function cleanText(v: string, max: number): string {
@@ -157,7 +160,8 @@ export async function createRepair(
 	origin: string | undefined
 ): Promise<{ ok: true; id: string; number: number } | { ok: false; errors: Errors }> {
 	const errors: Errors = {};
-	if (!isUuid(input.itemId)) errors.teil = 'Teil nicht gefunden.';
+	if (!isUuid(input.itemId))
+		errors.teil = `${(await begriffeFuerBereich(area.id)).teil.ein} nicht gefunden.`;
 	const description = cleanText(input.description, 2000);
 	if (Array.from(description).length < 3)
 		errors.beschreibung = 'Bitte beschreiben, was zu tun ist (mindestens 3 Zeichen).';
@@ -190,7 +194,9 @@ export async function createRepair(
 	if (repairLimiter.acquire(who.personId) > 0)
 		return {
 			ok: false,
-			errors: { form: 'Zu viele Änderungsscheine in kurzer Zeit. Bitte später noch einmal.' }
+			errors: {
+				form: `Zu viele ${(await begriffeFuerBereich(area.id)).aenderung.mehr} in kurzer Zeit. Bitte später noch einmal.`
+			}
 		};
 	uploading.add(who.personId);
 	const fileId = bytes ? randomUUID() : null;
@@ -229,7 +235,10 @@ export async function createRepair(
 		});
 		if (!r) {
 			if (tmp) await rm(tmp, { force: true });
-			return { ok: false, errors: { teil: 'Teil nicht gefunden.' } };
+			return {
+				ok: false,
+				errors: { teil: `${(await begriffeFuerBereich(area.id)).teil.ein} nicht gefunden.` }
+			};
 		}
 		// erst nach dem Eintrag sichtbar für den Worker
 		if (tmp && fileId) await rename(tmp, join(incoming, fileId));
@@ -267,7 +276,7 @@ async function announce(
 	origin: string | undefined
 ) {
 	const link = `/bereich/${area.slug}/aenderungen/${r.id}`;
-	const label = `Neuigkeiten zu ${repairLabel(r.number)}`;
+	const label = `Neuigkeiten zu ${await repairLabel(area.id, r.number)}`;
 	const people = await peopleWithRole(area.id, ['werkstatt']);
 	await notify(people, { areaId: area.id, kind: 'repair.created', label, link }, actorId);
 	const [doc] = await db
@@ -458,7 +467,11 @@ export async function setRepairStatus(
 	);
 	if (!r.length && (await getRepair(who.personId, area.id, id))?.status === status)
 		return { ok: true as const };
-	if (!r.length) return { ok: false as const, message: 'Kein Recht für diesen Änderungsschein.' };
+	if (!r.length)
+		return {
+			ok: false as const,
+			message: `Kein Recht für ${der((await begriffeFuerBereich(area.id)).aenderung, 'akk')}.`
+		};
 	await audit({
 		category: 'admin',
 		action: 'repair.status',
@@ -475,7 +488,7 @@ export async function setRepairStatus(
 			{
 				areaId: area.id,
 				kind: 'repair.status',
-				label: `Neuigkeiten zu ${repairLabel(r[0].number)}`,
+				label: `Neuigkeiten zu ${await repairLabel(area.id, r[0].number)}`,
 				link: `/bereich/${area.slug}/aenderungen/${id}`
 			},
 			who.personId

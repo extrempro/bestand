@@ -4,6 +4,7 @@
 	import { DATE_FORMATS, MAPPING_FIELDS } from '#lib/terminplan.ts';
 
 	let { data, form } = $props();
+	const B = $derived(data.begriffe);
 	const zeit = new Intl.DateTimeFormat('de-DE', {
 		timeZone: 'Europe/Berlin',
 		dateStyle: 'short',
@@ -23,18 +24,18 @@
 </nav>
 <h1>Terminplan</h1>
 <p class="hilfe">
-	Der Worker holt Projekte und Termine alle {data.interval} Minuten. Adresse und Zugang stehen in der
-	Konfiguration des Servers (<code>TERMINPLAN_URL</code>, <code>TERMINPLAN_TOKEN</code>); hier steht
-	nur, welche Felder der Antwort wohin gehören. Personennamen werden nie übernommen.
+	Der Worker holt {B.projekt.mehr} und Termine alle {data.interval} Minuten. Adresse und Zugang stehen
+	in der Konfiguration des Servers (<code>TERMINPLAN_URL</code>, <code>TERMINPLAN_TOKEN</code>);
+	hier steht nur, welche Felder der Antwort wohin gehören. Personennamen werden nie übernommen.
 </p>
 
 {#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
 
 <h2>Stand</h2>
 <dl class="angaben">
-	<dt>Projekte aus dem Terminplan</dt>
+	<dt>{B.projekt.mehr} aus dem Terminplan</dt>
 	<dd>{data.stats.imported} (davon beendet {data.stats.ended})</dd>
-	<dt>Projekte von Hand</dt>
+	<dt>{B.projekt.mehr} von Hand</dt>
 	<dd>{data.stats.manual}</dd>
 	<dt>Termine</dt>
 	<dd>{data.stats.events} (kommend {data.stats.future})</dd>
@@ -56,8 +57,10 @@
 					{r.applied ? 'übernommen' : r.finishedAt ? 'nicht übernommen' : 'läuft'}
 				</span>
 				<span class="leise">
-					{#if r.projects !== null}{r.projects} Projekte, {r.events} Termine{#if r.skippedProjects || r.skippedEvents},
-							übersprungen {r.skippedProjects} Projekte und {r.skippedEvents} Termine{/if}{/if}
+					{#if r.projects !== null}{r.projects}
+						{B.projekt.mehr}, {r.events} Termine{#if r.skippedProjects || r.skippedEvents},
+							übersprungen {r.skippedProjects}
+							{B.projekt.mehr} und {r.skippedEvents} Termine{/if}{/if}
 					{#if r.reason}{r.projects !== null ? ' · ' : ''}{r.reason}{/if}
 				</span>
 			</li>
@@ -68,7 +71,7 @@
 <h2>Feldzuordnung</h2>
 <p class="hilfe">
 	Feldnamen der Antwort, verschachtelte mit Punkt, z. B. <code>data.items</code>. Erwartet wird eine
-	Liste von Projekten, jedes mit einer Liste seiner Termine.
+	Liste der {B.projekt.mehr}, je mit einer Liste der Termine.
 </p>
 <form method="post" action="?/zuordnung" use:enhance class="formular">
 	{#each MAPPING_FIELDS as f (f.key)}

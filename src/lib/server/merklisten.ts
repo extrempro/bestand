@@ -10,6 +10,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { cleanLabel } from '../lager.ts';
 import { AttemptLimiter } from './rate-limit.ts';
 import { db, scoped } from './db/index.ts';
+import { begriffeFuerBereich } from './begriffe.ts';
 import {
 	carriers,
 	catalogEntries,
@@ -116,6 +117,7 @@ export async function createList(who: Who, areaId: string, rawName: string) {
 /** Liste mit Einträgen; null, wenn nicht sichtbar. */
 export async function getList(personId: string, areaId: string, id: string) {
 	if (!isUuid(id)) return null;
+	const B = await begriffeFuerBereich(areaId);
 	return scoped(personId, async (tx) => {
 		const [list] = await tx
 			.select()
@@ -180,7 +182,7 @@ export async function getList(personId: string, areaId: string, id: string) {
 								kind: 'traeger' as const,
 								targetId: e.carrierId,
 								code: e.carrierCode!,
-								title: 'Träger',
+								title: B.traeger.ein,
 								place: e.carrierPlace ?? '–'
 							}
 						: {

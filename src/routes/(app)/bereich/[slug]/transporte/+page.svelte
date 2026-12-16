@@ -8,6 +8,7 @@
 
 	let { data } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 
 	const tag = (d: Date | string) =>
 		new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
@@ -175,7 +176,7 @@
 					<th scope="col">Transport</th>
 					<th scope="col">Wann</th>
 					<th scope="col">Ziel</th>
-					<th scope="col">Träger und Teile</th>
+					<th scope="col">{B.traeger.mehr} und {B.teil.mehr}</th>
 					<th scope="col">Status</th>
 				</tr>
 			</thead>

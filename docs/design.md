@@ -34,6 +34,11 @@ Stand: Version 0.21.0. Grundlage sind die gemeinsamen Bedienregeln des Baukasten
 - **Darunter Karten** (`.karten`): Name fett, darunter Kennung und Ort, rechts die Pille; ganze Karte ist der Link.
 - Über der Liste Anzahl und Export in einer Zeile; am Handy ohne Hilfetext.
 
+## Begriffe
+
+- Teil, Träger, Änderungsschein und Projekt nie fest in Texte schreiben, sondern aus `data.begriffe` (Seiten) bzw. `begriffeFuerBereich` (Server) nehmen; Hilfen in `src/lib/begriffe.ts` (`der`, `ein`, `kein`, `dies`, `neu`, `gross`, `mehrDativ`, `anzahl`).
+- Keinen Genitiv bilden („Kennung des Trägers“ → „Kennung (Träger)“); Adjektive vor dem Wort nur mit `neu(…)`; wo das Geschlecht unbekannt ist, Mehrzahl nehmen („für neue Teile“).
+
 ## Ergänzungen
 
 - **Bereichswahl** oben; Menü und Leiste unten wechseln mit dem Bereich.

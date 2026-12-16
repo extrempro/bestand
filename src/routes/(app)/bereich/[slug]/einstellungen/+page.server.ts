@@ -10,6 +10,7 @@ import {
 	updateItemType
 } from '#lib/server/einstellungen.ts';
 import { loadSender, saveSender } from '#lib/server/belege.ts';
+import { saveBegriffe } from '#lib/server/begriffe.ts';
 import { loadWorkshopMail, saveWorkshopMail } from '#lib/server/aenderungen.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
@@ -56,6 +57,18 @@ const fehler = (bereich: string, errors: Record<string, string>) =>
 	fail(400, { bereich, fehler: Object.values(errors).join(' ') });
 
 export const actions: Actions = {
+	/** Eigene Begriffe des Bereichs (Teil, Träger, Änderungsschein) */
+	begriffe: async ({ request, locals, params, getClientAddress }) => {
+		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
+		const r = await saveBegriffe(who, area.id, await readForm(request));
+		if (!r.ok)
+			return fail(400, {
+				bereich: 'begriffe',
+				fehler: r.message ?? 'Bitte die markierten Begriffe prüfen.',
+				begriffFehler: r.errors
+			});
+		return { bereich: 'begriffe', meldung: 'Gespeichert.' };
+	},
 	/** Absender im Kopf von Lieferschein und Zoll-Warenliste */
 	absender: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());

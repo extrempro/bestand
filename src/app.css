@@ -340,6 +340,10 @@ td {
 	max-width: 32rem;
 }
 
+.formular.breit {
+	max-width: 44rem;
+}
+
 .fehlertext {
 	color: var(--fehler);
 }

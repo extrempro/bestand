@@ -2,10 +2,12 @@
 	import Export from '#lib/components/Export.svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { anzahl } from '#lib/begriffe.ts';
 	import { CONDITION_LABELS, ITEM_STATUS_LABELS, ITEM_STATUSES, PAGE_SIZE } from '#lib/teile.ts';
 
 	let { data } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const f = $derived(data.filter);
 	const auswahl = $derived(
 		data.ctx.attrs.filter((a) => a.active && (a.type === 'select' || a.type === 'color'))
@@ -33,21 +35,22 @@
 				: 'ohne Ort';
 </script>
 
-<svelte:head><title>Teile · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>{B.teil.mehr} · {data.area.name} · Bestand</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
-	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> › <span>Teile</span>
+	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›
+	<span>{B.teil.mehr}</span>
 </nav>
 <div class="kopfzeile">
 	<div>
-		<h1>Teile</h1>
-		<p class="untertitel">Alle Teile in {data.area.name} – suchen, filtern, öffnen.</p>
+		<h1>{B.teil.mehr}</h1>
+		<p class="untertitel">Alle {B.teil.mehr} in {data.area.name} – suchen, filtern, öffnen.</p>
 	</div>
 	<div class="aktionen">
 		<a class="knopf" href={resolve('/(app)/bereich/[slug]/mengen', { slug })}>Mengenartikel</a>
 		{#if data.may.bearbeiten}
 			<a class="knopf haupt" href={resolve('/(app)/bereich/[slug]/teile/neu', { slug })}>
-				+ Teil erfassen
+				+ {B.teil.ein} erfassen
 			</a>
 		{/if}
 	</div>
@@ -55,7 +58,9 @@
 
 <form method="get" class="filterleiste" role="search">
 	<label class="unsichtbar" for="q">
-		{data.features.carriers ? 'Kennung, Bezeichnung oder Träger' : 'Kennung oder Bezeichnung'}
+		{data.features.carriers
+			? `Kennung, Bezeichnung oder ${B.traeger.ein}`
+			: 'Kennung oder Bezeichnung'}
 	</label>
 	<input
 		id="q"
@@ -67,7 +72,7 @@
 		autocomplete="off"
 		spellcheck="false"
 		placeholder={data.features.carriers
-			? 'Kennung, Bezeichnung, Träger …'
+			? `Kennung, Bezeichnung, ${B.traeger.ein} …`
 			: 'Kennung, Bezeichnung …'}
 	/>
 	<button
@@ -139,7 +144,7 @@
 	<p>Keine Treffer. Ändere die Suche oder hebe die Filter auf.</p>
 {:else}
 	<div class="zaehlzeile">
-		<span role="status">{data.total} {data.total === 1 ? 'Teil' : 'Teile'}</span>
+		<span role="status">{anzahl(data.total, B.teil)}</span>
 		<Export
 			action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'teile' })}
 			params={{
@@ -155,11 +160,11 @@
 	</div>
 	<!-- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div class="tabelle nur-breit" role="region" aria-label="Teile" tabindex="0">
+	<div class="tabelle nur-breit" role="region" aria-label={B.teil.mehr} tabindex="0">
 		<table>
 			<thead>
 				<tr>
-					<th scope="col">Teil</th>
+					<th scope="col">{B.teil.ein}</th>
 					<th scope="col">Ort</th>
 					{#if mitGroesse}<th scope="col">Größe</th>{/if}
 					<th scope="col">Status</th>

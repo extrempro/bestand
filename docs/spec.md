@@ -20,6 +20,7 @@ Die Fachbegriffe eines Bereichs (Name, Arten, Merkmale, Ladungsträger, Orte) st
 |---|---|
 | Bereich | abgegrenzter Bestand mit eigenen Arten, Merkmalen, Rollen und Lagerorten (Beispiele: „Bereich A“ bis „Bereich C“) |
 | Bereichsprofil | Satz von Funktionen, die ein Bereich nutzt (Kap. 6.10) |
+| Bezeichnungen | wie Teil, Träger, Änderungsschein (je Bereich) und Projekt (für alle) in der Oberfläche heißen (Kap. 6.11); die Spec nutzt die Standardwörter |
 | Teil | Einzelstück mit eigener Kennung |
 | Mengenartikel | Ware ohne Einzelkennung mit Bestand und Mindestbestand, optional je Größe |
 | Zusammenstellung | Gruppe von Teilen, die zusammen verwendet wird (Baugruppe, Set) |
@@ -93,7 +94,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/abmelden` (POST) | – | jede angemeldete Person | ja | 401 |
 | `/` | → Anmeldung | eigene Bereiche | ja | – |
 | `/bereich/[slug]` | → Anmeldung | jede Rolle in diesem Bereich | nur mit Rolle | 404 |
-| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
+| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`), `/verwaltung/begriffe` (`?/projekt`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
 | `/bereich/[slug]/lager`, `…/lager/[id]`, `…/lager/fach/[id]`, `/bereich/[slug]/auslastung`, `/bereich/[slug]/traeger`, `…/traeger/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/lager/einrichten` (Seite und Aktionen), `…/lager/[id]?/aendern`, `…/lager/fach/[id]?/bearbeiten`, `?/umbenennen`, `…/traeger?/typ`, `?/serie`, `/bereich/[slug]/einstellungen` (Seite und Aktionen `art_neu`, `art_aendern`, `merkmal_neu`, `merkmal_aendern`, `katalog_neu`, `katalog_aendern`) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/teile`, `…/teile/[id]`, `/bereich/[slug]/mengen`, `…/mengen/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
@@ -111,7 +112,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `…/aenderungen/neu` (Seite und `?/anlegen`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/aenderungen/[id]?/status` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Werkstatt | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/einstellungen?/werkstatt` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
-| `…/einstellungen?/absender` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
+| `…/einstellungen?/absender`, `…/einstellungen?/begriffe` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/stapler`, `…/stapler/[auftrag]` (Seite und `?/traeger`, `?/holen`, `?/bringen`) | → Anmeldung | Transport | nur mit Rolle | 403 (fremder Bereich bzw. fremder Auftrag 404) |
 | `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`, `?/push_an`, `?/push_status`, `?/push_aus`, `?/push_alle_aus`, `?/push_test`) | → Anmeldung | jede angemeldete Person, nur eigene Hinweise und Geräte | ja | fremde ID 404; fremdes Gerät ohne Wirkung; unbekannter Push-Dienst 400; 10 Anmeldungen bzw. Testhinweise in 15 Minuten |
 | `/dateien/[id]/[groesse]` (Fotos) | → Anmeldung | jede Rolle im Bereich des Teils | nur mit Rolle | 404 |
@@ -322,6 +323,14 @@ Profil **Pflege** im Einzelnen:
 - **Vorschlag** Pflege-Dokumentation je Projekt: bis zu drei Fotos (vorne, seitlich, hinten) mit Markierungen und Notiz.
 - **Muss** Warnmerkmal deutlich an Karte, Detailseite und Lieferliste.
 - **[OFFEN]** Wird die Vorbereitungsliste gebraucht, und wie wird heute vorbereitet?
+
+### 6.11 Bezeichnungen je Bereich
+
+- **Umgesetzt (0.22.0):** Die Bereichsverwaltung benennt unter „Einstellungen › Begriffe“ Teil, Träger und Änderungsschein ihres Bereichs (Einzahl, Mehrzahl, Artikel der/die/das). Der System-Admin benennt unter „Verwaltung › Begriffe“ Projekt für alle Bereiche, weil Projekte bereichsübergreifend sind.
+- Die Wörter gelten überall im Bereich: Navigation, Überschriften, Knöpfe, Hinweise, Meldungen des Servers, Benachrichtigungen, Spaltenköpfe der Exporte und des Notfall-Exports, Positionen der Belege. Ohne Eintrag gelten die Standardwörter.
+- Ein Wort hat 2–30 Zeichen (Buchstaben, Ziffern, Leerzeichen, Bindestrich), keine doppelten Leerzeichen. Texte kommen ohne Genitiv aus; der Artikel bestimmt die Endungen in Nominativ, Akkusativ und Dativ.
+- Gespeichert in `area_document.terms` (RLS: ändern nur Bereichsverwaltung) bzw. `app_setting` (`begriffe.projekt`, Besitzer-Verbindung); beides im Audit-Log (`area.terms`, `settings.project_term`).
+- Nicht umbenannt: Namen der Profile in der Verwaltung („Träger“ ist dort der Name der Funktion), Adressen der Seiten und Spec-Texte.
 
 ## 7. Benachrichtigungen
 

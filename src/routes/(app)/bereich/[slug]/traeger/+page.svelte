@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { anzahl, kein } from '#lib/begriffe.ts';
 	import Export from '#lib/components/Export.svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -7,6 +8,7 @@
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const tf = $derived(
 		((form && 'typFehler' in form && form.typFehler) || {}) as Record<string, string>
 	);
@@ -24,18 +26,19 @@
 		c.slot ? `Fach ${c.slot}` : c.ready ? 'bereit zum Einlagern' : (c.outsideNote ?? 'außerhalb');
 </script>
 
-<svelte:head><title>Träger · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>{B.traeger.mehr} · {data.area.name} · Bestand</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
-	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> › <span>Träger</span>
+	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›
+	<span>{B.traeger.mehr}</span>
 </nav>
-<h1>Träger</h1>
+<h1>{B.traeger.mehr}</h1>
 
 {#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
 
 <h2>Typen</h2>
 {#if data.types.length === 0}
-	<p>Noch keine Trägertypen.</p>
+	<p>Noch keine Typen.</p>
 {:else}
 	<ul class="zeilen">
 		{#each data.types as t (t.id)}
@@ -56,7 +59,7 @@
 	</ul>
 {/if}
 
-<h2>Alle Träger</h2>
+<h2>Alle {B.traeger.mehr}</h2>
 <form method="get" class="filterleiste" role="search">
 	<label class="unsichtbar" for="q">Kennung</label>
 	<input
@@ -81,11 +84,13 @@
 {#if !data.gueltig}
 	<p class="meldung fehler" role="alert">Bitte nur Buchstaben, Ziffern und Bindestrich.</p>
 {:else if data.liste.length === 0}
-	<p>Keine Träger gefunden.</p>
+	<p>{kein(B.traeger)} gefunden.</p>
 {:else}
 	<div class="zaehlzeile">
 		<span role="status">
-			{data.liste.length}{data.liste.length === 500 ? ' (die ersten 500, bitte filtern)' : ''} Träger
+			{anzahl(data.liste.length, B.traeger)}{data.liste.length === 500
+				? ' (die ersten 500, bitte filtern)'
+				: ''}
 		</span>
 		<Export
 			action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'traeger' })}
@@ -94,11 +99,11 @@
 	</div>
 	<!-- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div class="tabelle nur-breit" role="region" aria-label="Träger" tabindex="0">
+	<div class="tabelle nur-breit" role="region" aria-label={B.traeger.mehr} tabindex="0">
 		<table>
 			<thead>
 				<tr>
-					<th scope="col">Träger</th>
+					<th scope="col">{B.traeger.ein}</th>
 					<th scope="col">Ort</th>
 					<th scope="col">Status</th>
 				</tr>
@@ -147,7 +152,7 @@
 {/if}
 
 {#if data.may.einrichten}
-	<h2>Trägertyp anlegen</h2>
+	<h2>Typ anlegen</h2>
 	<form method="post" action="?/typ" use:enhance class="formular">
 		<div class="feld">
 			<label for="t_name">Name</label>
@@ -200,7 +205,7 @@
 	</form>
 
 	{#if data.types.length}
-		<h2>Träger als Serie anlegen</h2>
+		<h2>{B.traeger.mehr} als Serie anlegen</h2>
 		<form method="post" action="?/serie" use:enhance class="formular">
 			<div class="feld">
 				<label for="s_typ">Typ</label>
@@ -250,7 +255,7 @@
 			<p class="hilfe">
 				Vorhandene Nummernschilder übernehmen: Vorsilbe und Nummern wie auf den Schildern.
 			</p>
-			<button class="knopf haupt" type="submit">Träger anlegen</button>
+			<button class="knopf haupt" type="submit">{B.traeger.mehr} anlegen</button>
 		</form>
 	{/if}
 {/if}

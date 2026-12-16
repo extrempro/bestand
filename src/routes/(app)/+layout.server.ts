@@ -1,4 +1,6 @@
+import { begriffe } from '#lib/begriffe.ts';
 import { requirePrincipal } from '#lib/server/auth/access.ts';
+import { loadProjektBegriff } from '#lib/server/begriffe.ts';
 import { visibleAreas } from '#lib/server/areas.ts';
 import { unreadCount } from '#lib/server/benachrichtigungen.ts';
 import type { LayoutServerLoad } from './$types';
@@ -10,6 +12,8 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		systemAdmin: principal.systemAdmin,
 		notfall: locals.session?.authMethod === 'local',
 		areas: await visibleAreas(principal.personId),
-		ungelesen: await unreadCount(principal.personId)
+		ungelesen: await unreadCount(principal.personId),
+		// außerhalb eines Bereichs: neutrale Begriffe, Projekt aus der Verwaltung
+		begriffe: begriffe(null, await loadProjektBegriff())
 	};
 };

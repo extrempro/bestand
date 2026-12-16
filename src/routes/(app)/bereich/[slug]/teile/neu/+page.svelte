@@ -1,23 +1,26 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { der } from '#lib/begriffe.ts';
 	import { resolve } from '$app/paths';
 	import { itemCode } from '#lib/bereich.ts';
 	import TeilFelder from '#lib/components/TeilFelder.svelte';
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	let art = $derived((form?.werte?.art as string | undefined) ?? data.art);
 	const typ = $derived(data.ctx.types.find((t) => t.id === art));
 	let senden = $state(false);
 </script>
 
-<svelte:head><title>Teil erfassen · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>{B.teil.ein} erfassen · {data.area.name} · Bestand</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›
-	<a href={resolve('/(app)/bereich/[slug]/teile', { slug })}>Teile</a> › <span>Erfassen</span>
+	<a href={resolve('/(app)/bereich/[slug]/teile', { slug })}>{B.teil.mehr}</a> ›
+	<span>Erfassen</span>
 </nav>
-<h1>Teil erfassen</h1>
+<h1>{B.teil.ein} erfassen</h1>
 
 {#if data.ctx.types.length === 0}
 	<p class="meldung fehler" role="alert">
@@ -85,7 +88,7 @@
 				aria-describedby="foto-hilfe"
 			/>
 			<p class="hilfe" id="foto-hilfe">
-				Nur das Teil fotografieren. JPEG, PNG oder WebP, höchstens 15 MB.
+				Nur {der(B.teil, 'akk')} fotografieren. JPEG, PNG oder WebP, höchstens 15 MB.
 			</p>
 		</div>
 		<button class="knopf haupt" type="submit" disabled={senden}>
