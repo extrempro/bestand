@@ -1,18 +1,8 @@
-import { featuresOf } from '#lib/bereich.ts';
-import { carrierStats, listStorage } from '#lib/server/lager.ts';
+import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ parent, locals }) => {
-	const { area } = await parent();
-	const personId = locals.principal!.personId;
-	const [{ total }, types] = await Promise.all([
-		listStorage(personId, area.id),
-		featuresOf(area.profiles).carriers ? carrierStats(personId, area.id) : []
-	]);
-	return {
-		frei: total.free,
-		gesamt: total.total,
-		imLager: types.reduce((a, t) => a + t.inStore, 0),
-		traeger: types.reduce((a, t) => a + t.total, 0)
-	};
+/** Ein Bereich beginnt mit dem Bestand (docs/design.md, Rahmen); die Rechte prüft das Layout. */
+export const load: PageServerLoad = async ({ params, parent }) => {
+	await parent();
+	redirect(303, `/bereich/${params.slug}/teile`);
 };

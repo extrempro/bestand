@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import FeldFehler from '#lib/components/FeldFehler.svelte';
+	import Symbol, { type SymbolName } from '#lib/components/Symbol.svelte';
 	import VerlassenSchutz from '#lib/components/VerlassenSchutz.svelte';
 
 	let { data, children } = $props();
@@ -10,87 +11,186 @@
 		data.areas.find((a) => page.url.pathname.startsWith(`/bereich/${a.slug}`)) ?? null
 	);
 
-	type Eintrag = { href: string; label: string; aktiv: boolean };
+	type Eintrag = {
+		id: string;
+		href: string;
+		label: string;
+		symbol: SymbolName;
+		aktiv: boolean;
+		gruppe?: string;
+		zahl?: number;
+	};
+	/**
+	 * Hauptmenü (docs/design.md, Rahmen): oben die Arbeit im Bereich, unter
+	 * „Weitere“ der Rest, unter „System“ die Verwaltung. Ohne Bereich nur
+	 * Projekte und Verwaltung; der Name oben führt zur Bereichswahl.
+	 */
 	const eintraege = $derived.by(() => {
 		const p = page.url.pathname;
-		const liste: Eintrag[] = [{ href: resolve('/(app)'), label: 'Start', aktiv: p === '/' }];
+		const liste: Eintrag[] = [];
+		const add = (e: Omit<Eintrag, 'aktiv'>, aktiv: boolean) => liste.push({ ...e, aktiv });
+		const f = page.data.features;
+		const may = page.data.may;
+		const zaehler = page.data.zaehler;
 		if (aktuell) {
 			const slug = aktuell.slug;
-			const basis = resolve('/(app)/bereich/[slug]', { slug });
-			liste.push({ href: basis, label: 'Übersicht', aktiv: p === basis });
 			const teile = resolve('/(app)/bereich/[slug]/teile', { slug });
 			const mengen = resolve('/(app)/bereich/[slug]/mengen', { slug });
-			liste.push({
-				href: teile,
-				label: 'Teile',
-				aktiv: p.startsWith(teile) || p.startsWith(mengen)
-			});
-			const f = page.data.features;
-			// Scan-Aufgaben mit Lager-Recht gibt es nur mit Trägern (Spec Kap. 6.10)
-			if (page.data.may?.bearbeiten || (page.data.may?.lagern && f?.carriers)) {
-				const scan = resolve('/(app)/bereich/[slug]/scannen', { slug });
-				liste.push({ href: scan, label: 'Scannen', aktiv: p.startsWith(scan) });
-			}
-			const trp = resolve('/(app)/bereich/[slug]/transporte', { slug });
-			if (f?.transports) liste.push({ href: trp, label: 'Transporte', aktiv: p.startsWith(trp) });
-			if (f?.transports && page.data.may?.transport) {
-				const st = resolve('/(app)/bereich/[slug]/stapler', { slug });
-				liste.push({ href: st, label: 'Stapler', aktiv: p.startsWith(st) });
-			}
-			const ae = resolve('/(app)/bereich/[slug]/aenderungen', { slug });
-			liste.push({ href: ae, label: 'Änderungen', aktiv: p.startsWith(ae) });
-			const ml = resolve('/(app)/bereich/[slug]/merklisten', { slug });
-			liste.push({ href: ml, label: 'Merklisten', aktiv: p.startsWith(ml) });
+			add(
+				{ id: 'bestand', href: teile, label: 'Bestand', symbol: 'bestand' },
+				p.startsWith(teile) || p.startsWith(mengen)
+			);
 			const lager = resolve('/(app)/bereich/[slug]/lager', { slug });
-			liste.push({ href: lager, label: 'Lager', aktiv: p.startsWith(lager) });
+			add({ id: 'lager', href: lager, label: 'Lager', symbol: 'lager' }, p.startsWith(lager));
 			if (f?.carriers) {
 				const ausl = resolve('/(app)/bereich/[slug]/auslastung', { slug });
-				liste.push({ href: ausl, label: 'Auslastung', aktiv: p.startsWith(ausl) });
-				const tr = resolve('/(app)/bereich/[slug]/traeger', { slug });
-				liste.push({ href: tr, label: 'Träger', aktiv: p.startsWith(tr) });
+				add(
+					{ id: 'auslastung', href: ausl, label: 'Auslastung', symbol: 'auslastung' },
+					p.startsWith(ausl)
+				);
 			}
-			if (page.data.may?.einrichten) {
+			// Scan-Aufgaben mit Lager-Recht gibt es nur mit Trägern (Spec Kap. 6.10)
+			if (may?.bearbeiten || (may?.lagern && f?.carriers)) {
+				const scan = resolve('/(app)/bereich/[slug]/scannen', { slug });
+				add({ id: 'scannen', href: scan, label: 'Scannen', symbol: 'scannen' }, p.startsWith(scan));
+			}
+			if (f?.transports) {
+				const trp = resolve('/(app)/bereich/[slug]/transporte', { slug });
+				add(
+					{ id: 'transporte', href: trp, label: 'Transporte', symbol: 'transporte' },
+					p.startsWith(trp)
+				);
+			}
+			const weitere = 'Weitere';
+			if (f?.transports && may?.transport) {
+				const st = resolve('/(app)/bereich/[slug]/stapler', { slug });
+				add(
+					{
+						id: 'stapler',
+						href: st,
+						label: 'Stapler-Aufträge',
+						symbol: 'stapler',
+						gruppe: weitere,
+						zahl: zaehler?.stapler
+					},
+					p.startsWith(st)
+				);
+			}
+			const ae = resolve('/(app)/bereich/[slug]/aenderungen', { slug });
+			add(
+				{
+					id: 'aenderungen',
+					href: ae,
+					label: 'Änderungsscheine',
+					symbol: 'aenderungen',
+					gruppe: weitere,
+					zahl: zaehler?.aenderungen
+				},
+				p.startsWith(ae)
+			);
+			const ml = resolve('/(app)/bereich/[slug]/merklisten', { slug });
+			add(
+				{ id: 'merklisten', href: ml, label: 'Merklisten', symbol: 'merklisten', gruppe: weitere },
+				p.startsWith(ml)
+			);
+			if (f?.carriers) {
+				const tr = resolve('/(app)/bereich/[slug]/traeger', { slug });
+				add(
+					{ id: 'traeger', href: tr, label: 'Träger', symbol: 'traeger', gruppe: weitere },
+					p.startsWith(tr)
+				);
+			}
+			if (may?.einrichten) {
 				const es = resolve('/(app)/bereich/[slug]/einstellungen', { slug });
-				liste.push({ href: es, label: 'Einstellungen', aktiv: p.startsWith(es) });
+				add(
+					{
+						id: 'einstellungen',
+						href: es,
+						label: 'Einstellungen',
+						symbol: 'einstellungen',
+						gruppe: weitere
+					},
+					p.startsWith(es)
+				);
 			}
 		}
 		if (data.areas.length > 0) {
 			const pr = resolve('/(app)/projekte');
-			liste.push({ href: pr, label: 'Projekte', aktiv: p.startsWith(pr) });
+			add(
+				{
+					id: 'projekte',
+					href: pr,
+					label: 'Projekte',
+					symbol: 'projekte',
+					gruppe: aktuell ? 'Weitere' : undefined
+				},
+				p.startsWith(pr)
+			);
 		}
 		if (data.systemAdmin) {
-			liste.push({
-				href: resolve('/(app)/verwaltung'),
-				label: 'Verwaltung',
-				aktiv: p.startsWith('/verwaltung')
+			add(
+				{
+					id: 'verwaltung',
+					href: resolve('/(app)/verwaltung'),
+					label: 'Verwaltung',
+					symbol: 'verwaltung',
+					gruppe: 'System'
+				},
+				p.startsWith('/verwaltung')
+			);
+		}
+		if (!aktuell) {
+			// ohne Bereich: Bereiche wählen (Start) als erster Eintrag
+			liste.unshift({
+				id: 'start',
+				href: resolve('/(app)'),
+				label: 'Bereiche',
+				symbol: 'start',
+				aktiv: p === '/'
 			});
 		}
-		return liste;
+		// Überschrift nur beim ersten Eintrag einer Gruppe
+		return liste.map((e, i) => ({
+			...e,
+			ueberschrift: e.gruppe && liste[i - 1]?.gruppe !== e.gruppe ? e.gruppe : undefined
+		}));
 	});
 	/**
-	 * Unter 1024 px: vier Einträge unten, der Rest unter „Mehr“. Mit der Rolle
-	 * „Transport“ stehen unten Start, Teile, Scannen und Stapler; die Übersicht
-	 * rückt unter „Mehr“ (erreichbar auch über den Pfad).
+	 * Unter 1024 px: vier Einträge unten (Scannen in der Mitte hervorgehoben),
+	 * der Rest unter „Mehr“. Mit der Rolle „Transport“ stehen die Stapler-Aufträge
+	 * statt des Lagers unten.
 	 */
+	const UNTEN = ['bestand', 'lager', 'scannen', 'transporte', 'merklisten'];
 	const unten = $derived.by(() => {
-		if (eintraege.length <= 4) return eintraege;
-		const vorn = eintraege.find((e) => e.label === 'Stapler');
-		if (!vorn) return eintraege.slice(0, 4);
-		const rest = eintraege.filter((e) => e !== vorn && e.label !== 'Übersicht');
-		return [...rest.slice(0, 3), vorn];
+		if (!aktuell) return eintraege.slice(0, 4);
+		const ids = eintraege.some((e) => e.id === 'stapler')
+			? ['bestand', 'stapler', 'scannen', 'transporte']
+			: UNTEN;
+		return ids
+			.map((id) => eintraege.find((e) => e.id === id))
+			.filter((e) => e !== undefined)
+			.slice(0, 4);
 	});
 	const mehr = $derived(eintraege.filter((e) => !unten.includes(e)));
+	let mehrOffen = $state(false);
+	$effect(() => {
+		// nach dem Wechsel der Seite schließen
+		void page.url.pathname;
+		mehrOffen = false;
+	});
 </script>
 
 <a class="sprung" href="#inhalt">Zum Inhalt springen</a>
 
 <header class="kopf">
-	<a class="name" href={resolve('/(app)')}>Bestand</a>
+	<a class="name" href={resolve('/(app)')} aria-label="Bestand – Startseite">
+		<span class="marke"><Symbol name="bestand" groesse={18} /></span><span class="appname">Bestand</span>
+	</a>
 	{#if data.areas.length > 0}
-		<details class="bereichswahl">
+		<details class="bereichswahl aufklapp">
 			<summary class="knopf">
 				<span class="unsichtbar">Bereich:</span>
-				{aktuell?.name ?? 'Bereich wählen'}
+				<span class="kuerzen">{aktuell?.name ?? 'Bereich wählen'}</span>
 			</summary>
 			<ul>
 				{#each data.areas as a (a.id)}
@@ -108,21 +208,35 @@
 	{/if}
 	<div class="person">
 		<a
-			class="knopf glocke"
+			class="knopf symbolknopf glocke"
 			href={resolve('/(app)/benachrichtigungen')}
 			aria-current={page.url.pathname === '/benachrichtigungen' ? 'page' : undefined}
 		>
-			<span aria-hidden="true">🔔</span>
+			<Symbol name="glocke" />
 			<span class="unsichtbar">Benachrichtigungen</span>
 			{#if data.ungelesen > 0}
 				<span class="zahl">{data.ungelesen > 99 ? '99+' : data.ungelesen}</span>
 				<span class="unsichtbar">ungelesen</span>
 			{/if}
 		</a>
-		<span class="personname">{data.person.displayName}</span>
-		<form method="post" action={resolve('/abmelden')}>
-			<button class="knopf" type="submit">Abmelden</button>
-		</form>
+		<details class="konto aufklapp">
+			<summary class="knopf symbolknopf">
+				<Symbol name="person" />
+				<span class="personname">{data.person.displayName}</span>
+				<span class="unsichtbar">Konto</span>
+			</summary>
+			<div class="menue">
+				<p class="wer">{data.person.displayName}</p>
+				{#if aktuell && page.data.roles?.length}
+					<p class="leise rollen">
+						Deine Rollen in {aktuell.name}: {page.data.roles.join(', ')}.
+					</p>
+				{/if}
+				<form method="post" action={resolve('/abmelden')}>
+					<button class="knopf" type="submit">Abmelden</button>
+				</form>
+			</div>
+		</details>
 	</div>
 </header>
 
@@ -137,20 +251,54 @@
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- Ziele oben über resolve() -->
 		<ul class="breit">
 			{#each eintraege as e (e.href)}
-				<li><a href={e.href} aria-current={e.aktiv ? 'page' : undefined}>{e.label}</a></li>
+				{#if e.ueberschrift}
+					<li class="gruppe" aria-hidden="true">{e.ueberschrift}</li>
+				{/if}
+				<li>
+					<a href={e.href} aria-current={e.aktiv ? 'page' : undefined}>
+						<Symbol name={e.symbol} />
+						<span class="text">{e.label}</span>
+						{#if e.zahl}<span class="zaehler">
+								{e.zahl}<span class="unsichtbar"> offen</span>
+							</span>{/if}
+					</a>
+				</li>
 			{/each}
 		</ul>
 		<ul class="schmal">
 			{#each unten as e (e.href)}
-				<li><a href={e.href} aria-current={e.aktiv ? 'page' : undefined}>{e.label}</a></li>
+				<li>
+					<a
+						href={e.href}
+						class:scan={e.id === 'scannen'}
+						aria-current={e.aktiv ? 'page' : undefined}
+					>
+						<span class="symbolfeld"><Symbol name={e.symbol} groesse={22} /></span>
+						<span>{e.id === 'stapler' ? 'Stapler' : e.label}</span>
+						{#if e.zahl}<span class="zaehler klein">
+								{e.zahl}<span class="unsichtbar"> offen</span>
+							</span>{/if}
+					</a>
+				</li>
 			{/each}
 			{#if mehr.length}
 				<li>
-					<details class="mehr">
-						<summary class:aktiv={mehr.some((e) => e.aktiv)}>Mehr</summary>
-						<ul>
+					<details class="mehr" bind:open={mehrOffen}>
+						<summary class:aktiv={mehr.some((e) => e.aktiv)}>
+							<span class="symbolfeld"><Symbol name="mehr" groesse={22} /></span>
+							<span>Mehr</span>
+						</summary>
+						<ul class="blatt">
 							{#each mehr as e (e.href)}
-								<li><a href={e.href} aria-current={e.aktiv ? 'page' : undefined}>{e.label}</a></li>
+								<li>
+									<a href={e.href} aria-current={e.aktiv ? 'page' : undefined}>
+										<Symbol name={e.symbol} />
+										<span class="text">{e.label}</span>
+										{#if e.zahl}<span class="zaehler">
+												{e.zahl}<span class="unsichtbar"> offen</span>
+											</span>{/if}
+									</a>
+								</li>
 							{/each}
 						</ul>
 					</details>
@@ -178,36 +326,64 @@
 	.sprung:focus {
 		top: var(--abstand-2);
 	}
+	/* Kopfzeile: kompakt, eine Zeile auch am Handy */
 	.kopf {
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-3);
-		flex-wrap: wrap;
 		padding: var(--abstand-2) var(--abstand-4);
 		background: var(--flaeche);
 		border-bottom: 1px solid var(--linie);
+		min-width: 0;
 	}
 	.name {
-		font-weight: 700;
-		font-size: var(--text-l);
-		color: var(--text);
-		text-decoration: none;
-		min-height: var(--ziel);
 		display: inline-flex;
 		align-items: center;
+		gap: var(--abstand-2);
+		min-height: var(--ziel);
+		font-weight: 700;
+		color: var(--text);
+		text-decoration: none;
+		flex: none;
 	}
-	.bereichswahl {
+	.marke {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		border-radius: var(--rund-knopf);
+		background: var(--akzent-flaeche);
+		color: var(--auf-akzent);
+		font-size: var(--text-s);
+	}
+	.aufklapp {
 		position: relative;
+		min-width: 0;
 	}
-	.bereichswahl summary {
+	.aufklapp > summary {
 		list-style: none;
 	}
-	.bereichswahl summary::-webkit-details-marker {
+	.aufklapp > summary::-webkit-details-marker {
 		display: none;
+	}
+	.bereichswahl {
+		flex: 0 1 260px;
+	}
+	.bereichswahl summary {
+		width: 100%;
+		justify-content: space-between;
+		font-weight: 400;
+	}
+	.kuerzen {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	/* Pfeil als Hinweis auf die Auswahl (gezeichnet, kein Schriftzeichen) */
 	.bereichswahl summary::after {
 		content: '';
+		flex: none;
 		width: 0.5em;
 		height: 0.5em;
 		border-right: 2px solid currentColor;
@@ -217,15 +393,17 @@
 	.bereichswahl[open] summary::after {
 		transform: translateY(25%) rotate(-135deg);
 	}
-	.bereichswahl ul {
+	.bereichswahl ul,
+	.konto .menue {
 		position: absolute;
-		z-index: 5;
+		z-index: 20;
 		margin: var(--abstand-1) 0 0;
 		padding: var(--abstand-1);
 		list-style: none;
 		background: var(--flaeche);
 		border: 1px solid var(--linie);
 		border-radius: var(--rund-karte);
+		box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
 		min-width: 14rem;
 	}
 	.bereichswahl a {
@@ -237,47 +415,78 @@
 		text-decoration: none;
 		border-radius: var(--rund-knopf);
 	}
+	.bereichswahl a:hover {
+		background: var(--flaeche-2);
+	}
 	.bereichswahl a[aria-current='page'] {
 		font-weight: 700;
-		background: var(--bg);
+		background: var(--akzent-hell);
+		color: var(--akzent);
 	}
 	.person {
 		margin-left: auto;
 		display: flex;
 		align-items: center;
-		gap: var(--abstand-3);
+		gap: var(--abstand-2);
+		flex: none;
 	}
-	.person form {
+	.symbolknopf {
+		padding: 0 var(--abstand-3);
+		border-color: transparent;
+		background: transparent;
+		font-weight: 500;
+	}
+	.symbolknopf:hover {
+		background: var(--flaeche-2);
+	}
+	.konto .menue {
+		right: 0;
+		padding: var(--abstand-3);
+	}
+	.konto .wer {
+		margin: 0 0 var(--abstand-2);
+		font-weight: 600;
+	}
+	.konto .rollen {
+		margin: 0 0 var(--abstand-3);
+	}
+	.konto form {
 		margin: 0;
+	}
+	.konto form .knopf {
+		width: 100%;
 	}
 	.glocke {
 		position: relative;
-		gap: var(--abstand-1);
 	}
 	.glocke .zahl {
-		min-width: 1.5em;
+		position: absolute;
+		top: 2px;
+		right: 0;
+		min-width: 1.4em;
 		padding: 0 0.35em;
 		border-radius: 999px;
-		background: var(--akzent);
+		background: var(--akzent-flaeche);
 		color: var(--auf-akzent);
-		font-size: var(--text-s);
+		font-size: 0.75rem;
 		font-weight: 700;
+		line-height: 1.4;
 		text-align: center;
 	}
 	.notfall {
 		margin: 0;
 		padding: var(--abstand-2) var(--abstand-4);
-		background: var(--flaeche);
-		color: var(--warnung);
+		background: var(--pille-warn);
+		color: var(--pille-warn-text);
 		border-bottom: 1px solid var(--linie);
 		font-weight: 600;
 	}
 	.rahmen {
 		display: grid;
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 	main {
-		padding: var(--abstand-4);
+		padding: var(--abstand-6) var(--abstand-4);
 		padding-bottom: calc(var(--abstand-8) * 3);
 		max-width: 1400px;
 		min-width: 0;
@@ -290,46 +499,108 @@
 		margin: 0;
 		padding: 0;
 	}
-	.navigation a {
+	/* Seitenleiste */
+	.breit {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.breit .gruppe {
+		font-size: 0.75rem;
+		color: var(--text-leise);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		margin: var(--abstand-4) var(--abstand-3) var(--abstand-1);
+	}
+	.breit a,
+	.blatt a {
 		display: flex;
 		align-items: center;
-		justify-content: center;
+		gap: var(--abstand-3);
 		min-height: var(--ziel);
 		padding: 0 var(--abstand-3);
 		color: var(--text);
 		text-decoration: none;
 		border-radius: var(--rund-knopf);
 	}
-	.navigation a[aria-current='page'] {
-		color: var(--akzent);
-		font-weight: 700;
+	.breit a:hover,
+	.blatt a:hover {
+		background: var(--flaeche-2);
 	}
+	.breit a[aria-current='page'],
+	.blatt a[aria-current='page'] {
+		background: var(--akzent-hell);
+		color: var(--akzent);
+		font-weight: 600;
+	}
+	.text {
+		flex: 1;
+	}
+	.zaehler {
+		background: var(--pille-warn);
+		color: var(--pille-warn-text);
+		font-size: 0.75rem;
+		font-weight: 600;
+		border-radius: 999px;
+		padding: 0 var(--abstand-2);
+	}
+	/* Leiste unten */
+	.schmal a,
 	.mehr summary {
+		position: relative;
 		display: flex;
+		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		min-height: var(--ziel);
+		gap: 2px;
+		min-height: 60px;
+		color: var(--text-leise);
+		font-size: 0.75rem;
+		text-decoration: none;
 		cursor: pointer;
-		list-style: none;
 	}
+	.schmal a[aria-current='page'],
 	.mehr summary.aktiv {
 		color: var(--akzent);
-		font-weight: 700;
+		font-weight: 600;
 	}
-	.mehr ul {
+	.symbolfeld {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		height: 30px;
+	}
+	/* Scannen hervorgehoben: Symbol auf Akzentfläche */
+	.schmal a.scan .symbolfeld {
+		width: 40px;
+		border-radius: 15px;
+		background: var(--akzent-flaeche);
+		color: var(--auf-akzent);
+	}
+	.zaehler.klein {
 		position: absolute;
+		top: 4px;
+		left: 56%;
+		padding: 0 6px;
+	}
+	.mehr summary {
+		list-style: none;
+	}
+	.mehr summary::-webkit-details-marker {
+		display: none;
+	}
+	.blatt {
+		position: fixed;
+		left: var(--abstand-2);
 		right: var(--abstand-2);
-		bottom: calc(100% + var(--abstand-1));
+		bottom: calc(68px + env(safe-area-inset-bottom));
+		max-height: 70dvh;
+		overflow: auto;
 		background: var(--flaeche);
 		border: 1px solid var(--linie);
 		border-radius: var(--rund-karte);
-		padding: var(--abstand-1);
-		min-width: 12rem;
-		list-style: none;
-		margin: 0;
-	}
-	.mehr ul a {
-		justify-content: flex-start;
+		box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+		padding: var(--abstand-2);
 	}
 	/* Unter 1024 px: Leiste unten */
 	@media (max-width: 1023.98px) {
@@ -341,19 +612,36 @@
 			inset: auto 0 0 0;
 			background: var(--flaeche);
 			border-top: 1px solid var(--linie);
-			padding: var(--abstand-1) var(--abstand-2)
-				calc(var(--abstand-1) + env(safe-area-inset-bottom));
-			z-index: 4;
+			padding-bottom: env(safe-area-inset-bottom);
+			z-index: 30;
 		}
 		.navigation .schmal {
 			display: flex;
-			justify-content: space-around;
 		}
 		.navigation .schmal > li {
 			flex: 1;
+			min-width: 0;
 		}
 		.personname {
 			display: none;
+		}
+		.kopf {
+			padding: var(--abstand-1) var(--abstand-3);
+			gap: var(--abstand-2);
+		}
+		main {
+			padding: var(--abstand-4) var(--abstand-4) calc(var(--abstand-8) * 3);
+		}
+	}
+	/* sehr schmal: nur das Zeichen, der Name bleibt für Screenreader */
+	@media (max-width: 420px) {
+		.appname {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0, 0, 0, 0);
+			white-space: nowrap;
 		}
 	}
 	/* Ab 1024 px: Seitenleiste */
@@ -362,17 +650,13 @@
 			display: none;
 		}
 		.rahmen {
-			grid-template-columns: 14rem 1fr;
+			grid-template-columns: 15rem minmax(0, 1fr);
 		}
 		.navigation {
-			padding: var(--abstand-4) var(--abstand-2);
-			border-right: 1px solid var(--linie);
-			min-height: calc(100dvh - 61px);
-		}
-		.navigation a {
-			justify-content: flex-start;
+			padding: var(--abstand-4) var(--abstand-3);
 		}
 		main {
+			padding: var(--abstand-6);
 			padding-bottom: var(--abstand-8);
 		}
 	}

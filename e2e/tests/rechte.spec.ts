@@ -77,7 +77,7 @@ test.describe('Rechte und Bereichstrennung', () => {
 	});
 
 	test('Rücksprungziel nach außen wird verworfen', async ({ page }) => {
-		await anmelden(page, 'ina');
+		await anmelden(page, 'max');
 		await page.goto('/anmelden?ziel=//fremd.example/x');
 		await expect(page).toHaveURL(new RegExp(`^${BASE.origin}/$`));
 	});

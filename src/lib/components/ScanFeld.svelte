@@ -161,7 +161,7 @@
 		min-height: 56px;
 		font-size: 1.25rem;
 		padding: 0 var(--abstand-3);
-		border: 2px solid var(--grau-600);
+		border: 2px solid var(--rand-feld);
 		border-radius: var(--rund-knopf);
 		background: var(--flaeche);
 		color: var(--text);

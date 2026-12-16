@@ -1,6 +1,30 @@
 # Gestaltung und Bausteine
 
-Stand: Version 0.1.0 · Planung. Grundlage sind die gemeinsamen Tokens und Bedienregeln des Baukastens; hier stehen nur die Ergänzungen dieses Projekts.
+Stand: Version 0.20.0. Grundlage sind die gemeinsamen Bedienregeln des Baukastens; Farben, Rahmen und Navigation legt dieses Dokument verbindlich fest. Neue Seiten folgen diesen Vorgaben, Abweichungen werden hier mit Grund eingetragen.
+
+## Farben und Dichte (Tokens in `src/app.css`)
+
+| Zweck | Hell | Dunkel |
+|---|---|---|
+| Hintergrund / Fläche / Fläche 2 | `#f6f7f9` / `#ffffff` / `#eef0f4` | `#12171d` / `#1c2229` / `#262e37` |
+| Text / leiser Text | `#1c2129` / `#566070` | `#e8edf3` / `#b3bcc8` |
+| Linien (Karten, Trenner) | `#d9dde4` | `#2e3640` |
+| Rand von Feldern und Knöpfen (mind. 3:1) | `#8a93a1` | `#6b7685` |
+| Akzent für Text, Links, aktiven Eintrag | `#1f5fae` auf `#e4eefb` | `#9dbbe9` auf `#22324a` |
+| Hauptknopf | `#2f6fd6`, Schrift weiß (4,8:1) | `#9dbbe9`, Schrift `#0b0e12` |
+
+- **Status als Pille** (`.pille` mit `info`, `ok`, `warn`, `fehler`, `lila`, ohne Zusatz grau): kleine Schrift, halbfett, runde Fläche; der Text nennt den Zustand, die Farbe hilft nur. Alle Paare mindestens 4,5:1 in hell und dunkel.
+- **Kennungen** in Festbreite (`.kennung`).
+- Grundschrift 16 px; Tabellen und Nebenangaben 14/12 px. Ziele mindestens 44 px, auf Scan-Seiten 56 px – auch wenn es dichter aussehen könnte.
+- Die Markenfarbe ist neutral und gehört nicht zu einem Betreiber.
+
+## Rahmen
+
+- **Kopfzeile, eine Zeile auch am Handy:** links Zeichen und Name der App (führt zur Bereichswahl), daneben die Bereichswahl; rechts Benachrichtigungen als Symbol mit Zahl und das Konto-Menü (Name, eigene Rollen im Bereich, Abmelden). Unter 420 px nur das Zeichen, der Name bleibt für Screenreader.
+- **Seitenleiste ab 1024 px:** Einträge mit Symbol und Text; oben die Arbeit im Bereich (Bestand, Lager, Auslastung, Scannen, Transporte), darunter „Weitere“ (Stapler-Aufträge, Änderungsscheine, Merklisten, Träger, Einstellungen, Projekte) und „System“ (Verwaltung). Aktiver Eintrag mit Akzentfläche. Offenes zeigt eine Zahl als Pille (offene Änderungsscheine, heutige Stapler-Aufträge).
+- **Leiste unten unter 1024 px:** vier Einträge mit Symbol und Text, **Scannen in der Mitte auf Akzentfläche**, dazu „Mehr“ als Blatt mit dem Rest. Mit der Rolle Transport stehen die Stapler-Aufträge statt des Lagers unten. Ohne Transporte rückt Merklisten nach.
+- **Einstieg:** Ein Bereich beginnt mit dem Bestand. Wer nur einen Bereich hat (und keine Verwaltung), kommt von der Startseite direkt dorthin.
+- **Symbole:** eigene Liniensymbole in `Symbol.svelte` (24 × 24, Strich 2), keine Bibliothek; immer mit Text, nie allein als Bedeutung.
 
 ## Ergänzungen
 
