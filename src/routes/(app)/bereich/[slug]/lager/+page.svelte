@@ -77,9 +77,8 @@
 {#if data.summaries.length === 0}
 	<p>
 		Noch keine Lagerorte. Ein Lagerort ist ein Regalblock mit Fächern oder eine freie Fläche mit
-		Feldern.{#if data.may.einrichten}
-			{' '}Lege ihn unter „Lager einrichten“ an.{:else}
-			{' '}Anlegen kann ihn die Bereichsverwaltung.{/if}
+		Feldern. {#if data.may.einrichten}Lege ihn unter „Lager einrichten“ an.{:else}Anlegen kann ihn
+			die Bereichsverwaltung.{/if}
 	</p>
 {:else}
 	{#if data.features.carriers}
