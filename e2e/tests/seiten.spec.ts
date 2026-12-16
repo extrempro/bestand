@@ -2,9 +2,11 @@ import { expect, test } from '@playwright/test';
 import { anmelden, keineA11yFehler, nichtZuBreit, type Person } from './helpers';
 
 const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
-	{ wer: 'ina', pfad: '/', titel: 'Hallo Ina Beispiel' },
-	{ wer: 'ina', pfad: '/bereich/bereich-a', titel: 'Bereich A' },
-	{ wer: 'max', pfad: '/bereich/bereich-b', titel: 'Bereich B' },
+	// ein Bereich: Start führt direkt zum Bestand; ein Bereich beginnt mit dem Bestand
+	{ wer: 'ina', pfad: '/', titel: 'Teile' },
+	{ wer: 'ina', pfad: '/bereich/bereich-a', titel: 'Teile' },
+	{ wer: 'max', pfad: '/', titel: 'Hallo Max Muster' },
+	{ wer: 'max', pfad: '/bereich/bereich-b', titel: 'Teile' },
 	{ wer: 'ada', pfad: '/', titel: 'Hallo Ada Admin' },
 	{ wer: 'ada', pfad: '/verwaltung', titel: 'Verwaltung' },
 	{ wer: 'ada', pfad: '/verwaltung/bereiche', titel: 'Bereiche' },
@@ -111,7 +113,8 @@ test('Bereichswahl wechselt den Bereich', async ({ page }) => {
 	await page.goto('/bereich/bereich-a');
 	await page.getByText('Bereich: Bereich A').click();
 	await page.getByRole('link', { name: 'Bereich B' }).click();
-	await expect(page).toHaveURL(/\/bereich\/bereich-b$/);
-	await expect(page.getByRole('heading', { level: 1, name: 'Bereich B' })).toBeVisible();
-	await expect(page.getByText('Deine Rollen in diesem Bereich: Bereichsverwaltung.')).toBeVisible();
+	await expect(page).toHaveURL(/\/bereich\/bereich-b\/teile$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Teile' })).toBeVisible();
+	await page.locator('summary').filter({ hasText: 'Konto' }).click();
+	await expect(page.getByText('Deine Rollen in Bereich B: Bereichsverwaltung.')).toBeVisible();
 });

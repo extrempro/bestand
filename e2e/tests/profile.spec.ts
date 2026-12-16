@@ -9,10 +9,8 @@ test.describe('Profile schalten Funktionen', () => {
 	}) => {
 		await anmelden(page, 'ida');
 		await page.goto(C);
-		await expect(page.getByRole('heading', { level: 1, name: 'Bereich C' })).toBeVisible();
-		const kacheln = page.locator('.kacheln');
-		await expect(kacheln.getByText('Auslastung')).toHaveCount(0);
-		await expect(kacheln.getByText('Träger im Bereich')).toHaveCount(0);
+		await expect(page).toHaveURL(/\/bereich\/bereich-c\/teile$/);
+		await expect(page.getByRole('link', { name: 'Auslastung' })).toHaveCount(0);
 		await expect(page.getByRole('link', { name: 'Transporte' })).toHaveCount(0);
 		await expect(page.getByRole('link', { name: 'Träger', exact: true })).toHaveCount(0);
 		await keineA11yFehler(page);

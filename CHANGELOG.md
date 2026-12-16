@@ -4,6 +4,15 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.20.0] – 2026-12-16
+
+### Geändert
+
+- Neuer Rahmen: kompakte Kopfzeile mit Bereichswahl, Benachrichtigungen und Konto-Menü; Seitenleiste mit Symbolen und Gruppen; am Handy Leiste unten mit Symbolen und hervorgehobenem Scannen, der Rest unter „Mehr“.
+- Ein Bereich beginnt mit dem Bestand; mit nur einem Bereich führt die Startseite direkt dorthin. Die eigenen Rollen stehen im Konto-Menü.
+- Zahl offener Änderungsscheine und heutiger Stapler-Aufträge in der Navigation.
+- Neue Farben (Akzent, Grautöne, Status-Pillen) in hell und dunkel, Feldränder mit mindestens 3:1.
+
 ## [0.19.0] – 2026-12-15
 
 ### Neu

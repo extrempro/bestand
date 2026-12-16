@@ -340,6 +340,19 @@ export async function loadWorkshopMail(personId: string, areaId: string) {
 	return r?.mail ?? '';
 }
 
+/** Offene Änderungsscheine (offen, in Arbeit) für den Zähler in der Navigation. */
+export async function countOpenRepairs(personId: string, areaId: string): Promise<number> {
+	const [r] = await scoped(personId, (tx) =>
+		tx
+			.select({ n: sql<number>`count(*)::int` })
+			.from(repairOrders)
+			.where(
+				and(eq(repairOrders.areaId, areaId), inArray(repairOrders.status, ['offen', 'in_arbeit']))
+			)
+	);
+	return r?.n ?? 0;
+}
+
 /** Liste je Bereich (offene zuerst) oder je Teil. */
 export async function listRepairs(
 	personId: string,

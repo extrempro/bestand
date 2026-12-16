@@ -24,6 +24,7 @@ test('Notfallzugang: falscher Code abgelehnt, richtige Angaben melden an, Abmeld
 	await expect(page).toHaveURL(/\/verwaltung$/);
 	await expect(page.getByRole('status').filter({ hasText: 'Notfallzugang' })).toBeVisible();
 
+	await page.locator('summary').filter({ hasText: 'Konto' }).click();
 	await page.getByRole('button', { name: 'Abmelden' }).click();
 	await expect(page).toHaveURL(/\/anmelden$/);
 	expect((await page.goto('/verwaltung'))!.url()).toContain('/anmelden');

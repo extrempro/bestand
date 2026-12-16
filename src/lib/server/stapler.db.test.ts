@@ -106,6 +106,10 @@ describe.skipIf(!url)('Stapler-Aufträge', () => {
 		]);
 		const l = await S.listOrders(P.tr, A.id, new Date('2030-03-10T06:00:00Z'));
 		expect(l.heute).toHaveLength(1);
+		// Zähler in der Navigation passt zur Liste „heute“
+		expect(await S.countTodayOrders(P.tr, A.id, new Date('2030-03-10T06:00:00Z'))).toBe(1);
+		expect(await S.countTodayOrders(P.tr, A.id, new Date('2030-03-01T06:00:00Z'))).toBe(0);
+		expect(await S.countTodayOrders(P.fremd, A.id, new Date('2030-03-10T06:00:00Z'))).toBe(0);
 		expect((await S.listOrders(P.tr, A.id, new Date('2030-03-01T06:00:00Z'))).spaeter).toHaveLength(
 			1
 		);

@@ -43,12 +43,12 @@ test.describe('Stapler: Rechte', () => {
 	test('nur Rolle Transport; Menüpunkt nur dort', async ({ page }) => {
 		await anmelden(page, 'max');
 		expect((await page.goto(`${A}/stapler`))!.status()).toBe(403);
-		await expect(page.getByRole('link', { name: 'Stapler', exact: true })).toHaveCount(0);
+		await expect(page.getByRole('link', { name: /^Stapler/ })).toHaveCount(0);
 		await anmelden(page, 'tom');
 		await page.goto(`${A}/stapler`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Stapler-Aufträge' })).toBeVisible();
 		// auch auf Handy und Handscanner direkt in der unteren Leiste, nicht unter „Mehr“
-		await expect(page.getByRole('link', { name: 'Stapler', exact: true })).toBeVisible();
+		await expect(page.getByRole('link', { name: /^Stapler/ })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Scannen', exact: true })).toBeVisible();
 		expect((await page.goto('/bereich/bereich-b/stapler'))!.status()).toBe(404);
 		expect((await page.goto(`${A}/stapler/00000000-0000-4000-8000-000000000999`))!.status()).toBe(

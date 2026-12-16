@@ -4,20 +4,38 @@
  * Bereichseinstellungen bzw. die Inbetriebnahme, nicht über das Repository.
  */
 :root {
-	--marke-hell: #1f5f8b;
-	--marke-dunkel: #8cc4ec;
+	/* Akzent: Text, Links, aktive Einträge (--marke-*) und Flächen von Hauptknöpfen */
+	--marke-hell: #1f5fae;
+	--marke-dunkel: #9dbbe9;
+	--marke-flaeche: #2f6fd6;
 
 	--grau-0: #ffffff;
-	--grau-50: #f5f7fa;
-	--grau-100: #e9edf2;
-	--grau-300: #c3ccd6;
-	--grau-600: #5a6675;
-	--grau-800: #26303b;
-	--grau-900: #151b22;
+	--grau-50: #f6f7f9;
+	--grau-100: #eef0f4;
+	--grau-300: #d9dde4;
+	/* Rand von Eingabefeldern und Knöpfen: mindestens 3:1 zur Fläche */
+	--grau-400: #8a93a1;
+	--grau-600: #566070;
+	--grau-800: #1c2229;
+	--grau-900: #12171d;
 
-	--ok: #1b7a3d;
+	--ok: #1f7a3a;
 	--fehler: #b42318;
 	--warnung: #8a5a00;
+
+	/* Status-Pillen: Fläche und Schrift (Text immer dabei, nie nur Farbe) */
+	--pille-info: #e4eefb;
+	--pille-info-text: #1f5fae;
+	--pille-ok: #e3f3e8;
+	--pille-ok-text: #1f7a3a;
+	--pille-warn: #fdf1d8;
+	--pille-warn-text: #8a5a00;
+	--pille-fehler: #fde7e5;
+	--pille-fehler-text: #b42318;
+	--pille-lila: #efe8fb;
+	--pille-lila-text: #6b3fc4;
+	--pille-grau: #eef0f4;
+	--pille-grau-text: #566070;
 
 	--schrift: 'Inter Variable', system-ui, sans-serif;
 	--text-s: 0.875rem;
@@ -40,10 +58,14 @@
 	color-scheme: light;
 	--bg: var(--grau-50);
 	--flaeche: var(--grau-0);
+	--flaeche-2: var(--grau-100);
 	--linie: var(--grau-300);
-	--text: var(--grau-900);
+	--rand-feld: var(--grau-400);
+	--text: #1c2129;
 	--text-leise: var(--grau-600);
 	--akzent: var(--marke-hell);
+	--akzent-flaeche: var(--marke-flaeche);
+	--akzent-hell: var(--pille-info);
 	--auf-akzent: #ffffff;
 }
 
@@ -52,14 +74,30 @@
 		color-scheme: dark;
 		--bg: var(--grau-900);
 		--flaeche: var(--grau-800);
-		--linie: #445161;
-		--text: #eef2f6;
-		--text-leise: #b3bfcc;
+		--flaeche-2: #262e37;
+		--linie: #2e3640;
+		--rand-feld: #6b7685;
+		--text: #e8edf3;
+		--text-leise: #b3bcc8;
 		--akzent: var(--marke-dunkel);
-		--auf-akzent: var(--grau-900);
+		--akzent-flaeche: var(--marke-dunkel);
+		--akzent-hell: #22324a;
+		--auf-akzent: #0b0e12;
 		--ok: #6fd08f;
 		--fehler: #ff9b8f;
 		--warnung: #f2c063;
+		--pille-info: #1f3a6b;
+		--pille-info-text: #c9ddfb;
+		--pille-ok: #14532d;
+		--pille-ok-text: #b7ebc8;
+		--pille-warn: #4a3826;
+		--pille-warn-text: #f2c063;
+		--pille-fehler: #5c1d17;
+		--pille-fehler-text: #ffb4a9;
+		--pille-lila: #3d2470;
+		--pille-lila-text: #d9c8fb;
+		--pille-grau: #2a2f36;
+		--pille-grau-text: #c9ced6;
 	}
 }
 
@@ -85,7 +123,7 @@ body {
 
 h1 {
 	font-size: var(--text-h1);
-	line-height: 1.25;
+	line-height: 1.2;
 	margin: 0 0 var(--abstand-4);
 }
 
@@ -112,7 +150,7 @@ a {
 	min-width: var(--ziel);
 	padding: 0 var(--abstand-4);
 	border-radius: var(--rund-knopf);
-	border: 1px solid var(--linie);
+	border: 1px solid var(--rand-feld);
 	background: var(--flaeche);
 	color: var(--text);
 	font: inherit;
@@ -121,10 +159,57 @@ a {
 	cursor: pointer;
 }
 
+.knopf:hover {
+	background: var(--flaeche-2);
+}
+
 .knopf.haupt {
-	background: var(--akzent);
-	border-color: var(--akzent);
+	background: var(--akzent-flaeche);
+	border-color: var(--akzent-flaeche);
 	color: var(--auf-akzent);
+}
+
+.knopf.haupt:hover {
+	filter: brightness(0.94);
+}
+
+/* Status als Pille: farbige Fläche, Text sagt den Zustand */
+.pille {
+	display: inline-flex;
+	align-items: center;
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.4;
+	border-radius: 999px;
+	padding: 2px 8px;
+	white-space: nowrap;
+	background: var(--pille-grau);
+	color: var(--pille-grau-text);
+}
+.pille.info {
+	background: var(--pille-info);
+	color: var(--pille-info-text);
+}
+.pille.ok {
+	background: var(--pille-ok);
+	color: var(--pille-ok-text);
+}
+.pille.warn {
+	background: var(--pille-warn);
+	color: var(--pille-warn-text);
+}
+.pille.fehler {
+	background: var(--pille-fehler);
+	color: var(--pille-fehler-text);
+}
+.pille.lila {
+	background: var(--pille-lila);
+	color: var(--pille-lila-text);
+}
+
+/* Kennungen in Festbreite */
+.kennung {
+	font-family: ui-monospace, Consolas, monospace;
 }
 
 .karte {
@@ -151,7 +236,7 @@ a {
 	min-width: 0;
 	min-height: var(--ziel);
 	padding: 0 var(--abstand-3);
-	border: 1px solid var(--grau-600);
+	border: 1px solid var(--rand-feld);
 	border-radius: var(--rund-knopf);
 	background: var(--flaeche);
 	color: var(--text);
@@ -299,7 +384,7 @@ td {
 	height: 12px;
 	border-radius: 6px;
 	overflow: hidden;
-	border: 1px solid var(--grau-600);
+	border: 1px solid var(--rand-feld);
 	background: var(--flaeche);
 }
 
@@ -318,8 +403,8 @@ td {
 .b-gesperrt {
 	background: repeating-linear-gradient(
 		45deg,
-		var(--grau-600),
-		var(--grau-600) 3px,
+		var(--rand-feld),
+		var(--rand-feld) 3px,
 		var(--flaeche) 3px,
 		var(--flaeche) 6px
 	);
@@ -422,7 +507,7 @@ details.abschnitt[open] > summary {
 
 .feld textarea {
 	padding: var(--abstand-2) var(--abstand-3);
-	border: 1px solid var(--grau-600);
+	border: 1px solid var(--rand-feld);
 	border-radius: var(--rund-knopf);
 	background: var(--flaeche);
 	color: var(--text);

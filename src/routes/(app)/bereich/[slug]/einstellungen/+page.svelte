@@ -337,7 +337,7 @@
 		min-width: 0;
 		min-height: var(--ziel);
 		padding: 0 var(--abstand-3);
-		border: 1px solid var(--grau-600);
+		border: 1px solid var(--rand-feld);
 		border-radius: var(--rund-knopf);
 		background: var(--flaeche);
 		color: var(--text);

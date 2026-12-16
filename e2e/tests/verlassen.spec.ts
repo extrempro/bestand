@@ -3,7 +3,7 @@ import { anmelden, keineA11yFehler, nichtZuBreit } from './helpers';
 
 const NEU = '/bereich/bereich-a/transporte/neu';
 
-const weg = (page: Page) => page.getByRole('link', { name: 'Bestand', exact: true }).click();
+const weg = (page: Page) => page.getByRole('link', { name: 'Startseite' }).click();
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Seite verlassen?' });
 
 test.describe('Verlassen-Schutz', () => {
