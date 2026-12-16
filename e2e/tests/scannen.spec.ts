@@ -129,7 +129,7 @@ test.describe('Scannen: Abläufe', () => {
 		await page.goto(`${S}/auslagern`);
 		await handscanner(page);
 		await scan(page, traeger);
-		await expect(page.getByRole('region', { name: 'Aktueller Träger' })).toContainText(`Fach 03 A`);
+		await expect(page.getByRole('region', { name: 'Aktuell: Träger' })).toContainText(`Fach 03 A`);
 		await page.getByRole('button', { name: 'Bereitstellung' }).click();
 		await expect(letzter(page)).toContainText('Ausgelagert');
 		await page.goto(`${A}/lager?q=${traeger}`);

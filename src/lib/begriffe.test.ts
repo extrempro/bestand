@@ -14,13 +14,13 @@ import {
 
 describe('Begriffe je Bereich', () => {
 	it('Wörter: Buchstaben, Ziffern, Leerzeichen, Bindestrich; 2–30 Zeichen', () => {
-		for (const w of ['Wagen', 'Objekt', 'Kostüm-Teil', 'Teil 2', 'Ab'])
+		for (const w of ['Behälter', 'Objekt', 'Objekt-Teil', 'Teil 2', 'Ab'])
 			expect(validWort(w)).toBe(true);
 		for (const w of [
 			'',
 			'A',
-			' Wagen',
-			'Wagen ',
+			' Behälter',
+			'Behälter ',
 			'<b>',
 			'a'.repeat(31),
 			'Zwei  Leer',
@@ -47,23 +47,28 @@ describe('Begriffe je Bereich', () => {
 		expect(begriffe({}, { ein: 'Produktion', mehr: 'Produktionen', genus: 'f' }).projekt.ein).toBe(
 			'Produktion'
 		);
-		expect(parseBegriff('Wagen')).toBeNull();
+		expect(parseBegriff('Behälter')).toBeNull();
+		// zerlegte Umlaute (NFD) werden zusammengesetzt
+		expect(parseBegriff({ ein: 'A\u0308nderung', mehr: 'A\u0308nderungen', genus: 'f' })?.ein).toBe(
+			'Änderung'
+		);
 	});
 
 	it('Artikel und Endungen nach Geschlecht', () => {
-		const wagen = { ein: 'Wagen', mehr: 'Wagen', genus: 'm' as const };
+		const behaelter = { ein: 'Behälter', mehr: 'Behälter', genus: 'm' as const };
 		const liste = { ein: 'Produktion', mehr: 'Produktionen', genus: 'f' as const };
 		expect(der(STANDARD.teil)).toBe('das Teil');
-		expect(der(wagen, 'akk')).toBe('den Wagen');
+		expect(der(behaelter, 'akk')).toBe('den Behälter');
 		expect(der(liste, 'dat')).toBe('der Produktion');
-		expect(ein(wagen, 'akk')).toBe('einen Wagen');
+		expect(ein(behaelter, 'akk')).toBe('einen Behälter');
 		expect(kein(STANDARD.teil)).toBe('kein Teil');
 		expect(kein(liste)).toBe('keine Produktion');
-		expect(neu(wagen)).toBe('Neuer Wagen');
+		expect(neu(behaelter)).toBe('Neuer Behälter');
 		expect(neu(STANDARD.teil)).toBe('Neues Teil');
 		expect(neu(liste)).toBe('Neue Produktion');
 		expect(mehrDativ(STANDARD.traeger)).toBe('Trägern');
-		expect(mehrDativ(wagen)).toBe('Wagen');
+		expect(mehrDativ(behaelter)).toBe('Behältern');
+		expect(mehrDativ({ ein: 'Kiste', mehr: 'Kisten', genus: 'f' })).toBe('Kisten');
 		expect(mehrDativ(STANDARD.teil)).toBe('Teilen');
 		expect(anzahl(1, STANDARD.teil)).toBe('1 Teil');
 		expect(anzahl(3, STANDARD.teil)).toBe('3 Teile');

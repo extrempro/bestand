@@ -47,7 +47,7 @@
 	{@render rueckmeldung('begriffe')}
 	<p class="hilfe">
 		So heißen diese Dinge überall in diesem Bereich: in Menüs, Überschriften, Knöpfen, Meldungen,
-		Exporten und Belegen. Der Artikel sorgt für passende Endungen („kein Teil“, „keinen Wagen“).
+		Exporten und Belegen. Der Artikel sorgt für passende Endungen („kein Teil“, „keinen Behälter“).
 	</p>
 	<form method="post" action="?/begriffe" use:enhance class="formular breit">
 		{#each BEREICHS_BEGRIFFE as k (k)}

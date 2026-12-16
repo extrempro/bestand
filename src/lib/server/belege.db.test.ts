@@ -73,7 +73,7 @@ describe.skipIf(!url)('Belege', () => {
 			sql`insert into item_type (id, area_id, name, size_kind, code_prefix) values (${TYP}, ${A}, 'Teil', 'none', 'TL')`
 		);
 		await db.execute(
-			sql`insert into carrier_type (id, area_id, name, size_halves) values (${CT}, ${A}, 'Wagen', 2)`
+			sql`insert into carrier_type (id, area_id, name, size_halves) values (${CT}, ${A}, 'Behälter', 2)`
 		);
 		await db.execute(
 			sql`insert into carrier (id, area_id, code, search_key, carrier_type_id, outside_note) values (${CAR}, ${A}, 'WG-0001', 'WG1', ${CT}, 'Werkstatt')`

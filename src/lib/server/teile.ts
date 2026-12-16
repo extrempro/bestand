@@ -193,10 +193,11 @@ async function resolvePlace(
 	if (!v) return { carrierId: null, slotId: null };
 	const [a] = await tx.select({ profiles: areas.profiles }).from(areas).where(eq(areas.id, areaId));
 	const mitTraegern = featuresOf(a?.profiles ?? []).carriers;
-	const B = await begriffeFuerBereich(areaId);
+	// Begriffe nur laden, wenn eine Meldung entsteht
+	const B = () => begriffeFuerBereich(areaId);
 	if (!validLookup(v))
 		return mitTraegern
-			? `Ort: bitte Kennung (${B.traeger.ein}) oder Fach angeben.`
+			? `Ort: bitte Kennung (${(await B()).traeger.ein}) oder Fach angeben.`
 			: 'Ort: bitte Fach angeben.';
 	const key = searchKey(v);
 	const [c] = mitTraegern
@@ -213,15 +214,18 @@ async function resolvePlace(
 		.where(
 			and(eq(locations.areaId, areaId), eq(locations.kind, 'slot'), eq(locations.searchKey, key))
 		);
-	if (c && s) return `„${v}“ ist ${B.traeger.ein} und Fach zugleich; bitte genauer angeben.`;
+	if (c && s)
+		return `„${v}“ ist ${(await B()).traeger.ein} und Fach zugleich; bitte genauer angeben.`;
 	if (c) return { carrierId: c.id, slotId: null };
 	if (s) {
 		if (!s.active || !['parts', 'mixed'].includes(s.kind ?? '')) {
-			return `Fach „${v}“ nimmt keine losen ${B.teil.mehr} auf.`;
+			return `Fach „${v}“ nimmt keine losen ${(await B()).teil.mehr} auf.`;
 		}
 		return { carrierId: null, slotId: s.id };
 	}
-	return mitTraegern ? `„${v}“ ist weder ${B.traeger.ein} noch Fach.` : `„${v}“ ist kein Fach.`;
+	return mitTraegern
+		? `„${v}“ ist weder ${(await B()).traeger.ein} noch Fach.`
+		: `„${v}“ ist kein Fach.`;
 }
 
 function isUniqueViolation(err: unknown): boolean {

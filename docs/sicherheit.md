@@ -597,6 +597,23 @@ Berührt: Listenseiten unter `/bereich/[slug]` (Teile, Mengenartikel, Träger, T
 
 **Nicht geprüft:** Filter-Blatt im Browser durch den Prüfer (E2E-Tests decken es ab); CSV-Exporte (nicht geändert).
 
+## Nachprüfung Begriffe (0.22.0, 16.12.2026)
+
+Berührt: neue Spalte `area_document.terms` (Migration 0024, `GRANT UPDATE (terms)`), Einstellung `begriffe.projekt` in `app_setting`, Aktionen `…/einstellungen?/begriffe` und `/verwaltung/begriffe?/projekt`, Begriffe in Oberfläche, Servermeldungen, Benachrichtigungen, CSV- und Notfall-Export und Belegen. Unabhängiger Prüfer mit Code-Diff, laufender Instanz und Datenbank (ohne diese Datei).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| B1 | Konkrete Fachbegriffe in Kommentaren, Tests und einem Hilfetext (Projektregel: nur in Konfiguration bzw. Datenbank); gleiche Begriffe auch in älteren Tests | mittel (Vertraulichkeit) | behoben: neutrale Beispiele, auch in den älteren Tests |
+| B2 | Ortsprüfung beim Speichern eines Teils lud die Begriffe bei jedem Aufruf, nicht nur im Fehlerfall | niedrig | behoben: nur noch bei einer Meldung |
+| B3 | Begriffe ohne Unicode-Normalisierung (zerlegte Umlaute abgewiesen) | Info | behoben: NFC vor der Prüfung, Test |
+| B4 | Meldungen beim Ändern von Fächern laden die Begriffe, während die Fachsperre gehalten wird | Info | akzeptiert: nur im Fehlerzweig, getrennter Verbindungspool, kein Deadlock |
+| B5 | Projektbegriff ist je Prozess 30 s zwischengespeichert; Worker zeigt den alten Wert bis zu 30 s | Info | akzeptiert |
+| B6 | Datenbank prüft nur Objekt und Größe (2 KB), nicht den Aufbau | Info | akzeptiert: jeder Wert wird beim Lesen geprüft, ungültige fallen auf die Vorgabe zurück |
+
+**Ohne Fund geprüft:** Ändern nur durch die Bereichsverwaltung im eigenen Bereich (Live: Lesen und Bearbeiten 403, fremder Bereich 404; RLS und Spaltenrechte in der Datenbank), Projektbegriff nur System-Admin (403 sonst), fremder Origin 403; Wörter nur aus Buchstaben, Ziffern, Leerzeichen, Bindestrich (kein XSS, keine CSV-Formel; `csvCell` zusätzlich), PDF über `pdfText`; kein Durchsickern fremder Bereichsbegriffe (`begriffeFuerBereich` nur nach Rechteprüfung bzw. im Worker); ungültige gespeicherte Werte (`__proto__`, Arrays, falsches Geschlecht) ohne Absturz; Audit `area.terms` und `settings.project_term` mit Person und IP; Benachrichtigungstext bleibt unter 80 Zeichen und enthält nur den eingestellten Begriff und die Nummer.
+
+**Nicht geprüft:** Darstellung von Mail und Push beim Empfänger; Last auf den Verbindungspools.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |

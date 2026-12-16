@@ -23,8 +23,8 @@ const gueltig = {
 	'teil-ein': 'Stück',
 	'teil-mehr': 'Stücke',
 	'teil-genus': 'n',
-	'traeger-ein': 'Wagen',
-	'traeger-mehr': 'Wagen',
+	'traeger-ein': 'Behälter',
+	'traeger-mehr': 'Behälter',
 	'traeger-genus': 'm',
 	'aenderung-ein': 'Reparatur',
 	'aenderung-mehr': 'Reparaturen',
@@ -69,7 +69,7 @@ describe.skipIf(!url)('Begriffe', () => {
 	it('Bereichsverwaltung speichert, Begriffe gelten nur im eigenen Bereich, Audit', async () => {
 		expect(await S.saveBegriffe(who(P.verwaltungA), A, form(gueltig))).toEqual({ ok: true });
 		const a = await S.loadBegriffe(P.bearbeitenA, A);
-		expect(a.traeger).toEqual({ ein: 'Wagen', mehr: 'Wagen', genus: 'm' });
+		expect(a.traeger).toEqual({ ein: 'Behälter', mehr: 'Behälter', genus: 'm' });
 		expect(a.aenderung.genus).toBe('f');
 		expect((await S.begriffeFuerBereich(A)).teil.ein).toBe('Stück');
 		expect((await S.begriffeFuerBereich(B)).teil.ein).toBe('Teil');

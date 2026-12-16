@@ -43,8 +43,8 @@ export const validWort = (s: string) => WORT.test(s) && !/\s{2,}/.test(s);
 export function parseBegriff(v: unknown): Begriff | null {
 	if (!v || typeof v !== 'object') return null;
 	const o = v as Record<string, unknown>;
-	const ein = typeof o.ein === 'string' ? o.ein.trim() : '';
-	const mehr = typeof o.mehr === 'string' ? o.mehr.trim() : '';
+	const ein = typeof o.ein === 'string' ? o.ein.normalize('NFC').trim() : '';
+	const mehr = typeof o.mehr === 'string' ? o.mehr.normalize('NFC').trim() : '';
 	const genus = o.genus;
 	if (!validWort(ein) || !validWort(mehr)) return null;
 	if (typeof genus !== 'string' || !(GENERA as readonly string[]).includes(genus)) return null;
@@ -92,7 +92,7 @@ export const dies = (b: Begriff) => `Dies${{ m: 'er', f: 'e', n: 'es' }[b.genus]
 /** Adjektiv ohne Artikel: „Neues Teil“, „Neuer Träger“, „Neue Liste“ */
 export const neu = (b: Begriff, wort = 'Neu') =>
 	`${wort}${{ m: 'er', f: 'e', n: 'es' }[b.genus]} ${b.ein}`;
-/** Mehrzahl im Dativ: „mit Trägern“, „mit Teilen“, aber „mit Wagen“ */
+/** Mehrzahl im Dativ: „mit Trägern“, „mit Teilen“, aber „mit Kisten“ (endet schon auf -n oder -s) */
 export const mehrDativ = (b: Begriff) => (/[ns]$/.test(b.mehr) ? b.mehr : `${b.mehr}n`);
 /** Einzahl oder Mehrzahl mit Zahl: „1 Teil“, „3 Teile“ */
 export const anzahl = (n: number, b: Begriff) => `${n} ${n === 1 ? b.ein : b.mehr}`;
