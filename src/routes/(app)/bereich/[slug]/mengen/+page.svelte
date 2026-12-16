@@ -13,36 +13,92 @@
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›
 	<a href={resolve('/(app)/bereich/[slug]/teile', { slug })}>Teile</a> › <span>Mengenartikel</span>
 </nav>
-<h1>Mengenartikel</h1>
-
-<form method="get" class="filter" role="search">
-	<div class="feld">
-		<label for="q">Kennung oder Bezeichnung</label>
-		<input id="q" name="q" value={data.q} maxlength="60" autocomplete="off" />
+<div class="kopfzeile">
+	<div>
+		<h1>Mengenartikel</h1>
+		<p class="untertitel">Standardmaterial mit Bestand und Mindestbestand.</p>
 	</div>
+</div>
+
+<form method="get" class="filterleiste" role="search">
+	<label class="unsichtbar" for="q">Kennung oder Bezeichnung</label>
+	<input
+		id="q"
+		class="suche"
+		type="search"
+		name="q"
+		value={data.q}
+		maxlength="60"
+		autocomplete="off"
+		placeholder="Kennung, Bezeichnung …"
+	/>
 	<label class="ankreuzen">
 		<input type="checkbox" name="unter" value="1" checked={data.unter} /> nur unter Mindestbestand
 	</label>
 	<button class="knopf" type="submit">Suchen</button>
 </form>
 
-<Export
-	action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'mengen' })}
-	params={{ q: data.q, ...(data.unter ? { unter: '1' } : {}) }}
-/>
-
 {#if data.liste.length === 0}
 	<p>Keine Mengenartikel.</p>
 {:else}
-	<ul class="zeilen">
+	<div class="zaehlzeile">
+		<span role="status">{data.liste.length} Mengenartikel</span>
+		<Export
+			action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'mengen' })}
+			params={{ q: data.q, ...(data.unter ? { unter: '1' } : {}) }}
+		/>
+	</div>
+	<div class="tabelle nur-breit">
+		<table>
+			<thead>
+				<tr>
+					<th scope="col">Mengenartikel</th>
+					<th scope="col">Bestand</th>
+					<th scope="col">Mindestbestand</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each data.liste as m (m.id)}
+					<tr data-eintrag>
+						<td>
+							<a
+								class="ziel"
+								href={resolve('/(app)/bereich/[slug]/mengen/[id]', { slug, id: m.id })}
+							>
+								{m.title}
+							</a>
+							<span class="unterzeile kennung">{m.code}</span>
+						</td>
+						<td>
+							<span class="pille {m.min !== null && m.total < m.min ? 'warn' : 'ok'}">
+								{m.total}
+								{m.unit}
+							</span>
+						</td>
+						<td>
+							{#if m.min === null}–{:else}{m.min}
+								{m.unit}{#if m.total < m.min}
+									· <span class="warnung">darunter</span>{/if}{/if}
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+	<ul class="karten nur-schmal">
 		{#each data.liste as m (m.id)}
-			<li>
-				<a class="zeile" href={resolve('/(app)/bereich/[slug]/mengen/[id]', { slug, id: m.id })}>
-					<strong>{m.code} · {m.title}</strong>
-					<span class="leise">
+			<li data-eintrag>
+				<a href={resolve('/(app)/bereich/[slug]/mengen/[id]', { slug, id: m.id })}>
+					<span class="text">
+						<strong>{m.title}</strong>
+						<span class="unterzeile">
+							<span class="kennung">{m.code}</span>{#if m.min !== null && m.total < m.min}
+								· unter Mindestbestand ({m.min}){/if}
+						</span>
+					</span>
+					<span class="pille {m.min !== null && m.total < m.min ? 'warn' : 'ok'}">
 						{m.total}
-						{m.unit}{#if m.min !== null && m.total < m.min}
-							· <span class="warnung">unter Mindestbestand ({m.min})</span>{/if}
+						{m.unit}
 					</span>
 				</a>
 			</li>
@@ -106,16 +162,8 @@
 		margin-bottom: var(--abstand-3);
 		color: var(--text-leise);
 	}
-	.filter {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		gap: var(--abstand-2) var(--abstand-3);
-		margin-bottom: var(--abstand-4);
-	}
-	.filter .feld {
-		flex: 1 1 14rem;
-		margin: 0;
+	details.abschnitt {
+		margin-top: var(--abstand-4);
 	}
 	.ankreuzen {
 		display: flex;

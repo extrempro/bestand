@@ -4,6 +4,9 @@
 	let { data } = $props();
 	const slug = $derived(data.area.slug);
 	const STATUS = { offen: 'offen', in_arbeit: 'in Arbeit', erledigt: 'erledigt' } as const;
+	/** Status und Dringlichkeit als Pillen (docs/design.md) */
+	const STATUS_PILLE = { offen: 'warn', in_arbeit: 'info', erledigt: '' } as const;
+	const DRINGLICH_PILLE: Record<string, string> = { sofort: 'fehler', eilig: 'warn' };
 	const datum = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short' });
 </script>
 
@@ -14,9 +17,9 @@
 	<span>Änderungsscheine</span>
 </nav>
 <h1>Änderungsscheine</h1>
-<p class="leise">Neue Änderungsscheine auf der Seite eines Teils anlegen.</p>
+<p class="untertitel">Neue Änderungsscheine auf der Seite eines Teils anlegen.</p>
 
-<form method="get" class="filter">
+<form method="get" class="filterleiste">
 	<label class="ankreuzen">
 		<input type="radio" name="status" value="offen" checked={data.status === 'offen'} /> offene
 	</label>
@@ -29,19 +32,53 @@
 {#if data.liste.length === 0}
 	<p>{data.status === 'offen' ? 'Keine offenen Änderungsscheine.' : 'Keine Änderungsscheine.'}</p>
 {:else}
-	<ul class="zeilen">
+	<div class="tabelle nur-breit">
+		<table>
+			<thead>
+				<tr>
+					<th scope="col">Nr.</th>
+					<th scope="col">Teil</th>
+					<th scope="col">Angelegt</th>
+					<th scope="col">Status</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each data.liste as r (r.id)}
+					<tr data-eintrag>
+						<td>
+							<a
+								class="ziel"
+								href={resolve('/(app)/bereich/[slug]/aenderungen/[id]', { slug, id: r.id })}
+							>
+								Nr. {r.number}
+							</a>
+						</td>
+						<td>
+							{r.itemTitle}<span class="unterzeile kennung">{r.itemCode}</span>
+						</td>
+						<td>{datum.format(new Date(r.createdAt))}{r.photo ? ' · mit Foto' : ''}</td>
+						<td>
+							<span class="pille {STATUS_PILLE[r.status]}">{STATUS[r.status]}</span>
+							{#if r.urgency !== 'normal'}<span class="pille {DRINGLICH_PILLE[r.urgency]}">
+									{r.urgency}
+								</span>{/if}
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+	<ul class="karten nur-schmal">
 		{#each data.liste as r (r.id)}
-			<li>
-				<a
-					class="zeile"
-					href={resolve('/(app)/bereich/[slug]/aenderungen/[id]', { slug, id: r.id })}
-				>
-					<strong>Nr. {r.number} · {r.itemCode} · {r.itemTitle}</strong>
-					<span class="leise">
-						{STATUS[r.status]}{r.urgency !== 'normal' ? ` · ${r.urgency}` : ''} · {datum.format(
-							new Date(r.createdAt)
-						)}{r.photo ? ' · mit Foto' : ''}
+			<li data-eintrag>
+				<a href={resolve('/(app)/bereich/[slug]/aenderungen/[id]', { slug, id: r.id })}>
+					<span class="text">
+						<strong>Nr. {r.number} · {r.itemTitle}</strong>
+						<span class="unterzeile">
+							<span class="kennung">{r.itemCode}</span> · {datum.format(new Date(r.createdAt))}
+						</span>
 					</span>
+					<span class="pille {STATUS_PILLE[r.status]}">{STATUS[r.status]}</span>
 				</a>
 			</li>
 		{/each}
@@ -52,13 +89,6 @@
 	.pfad {
 		margin-bottom: var(--abstand-3);
 		color: var(--text-leise);
-	}
-	.filter {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-2) var(--abstand-4);
-		align-items: center;
-		margin-bottom: var(--abstand-4);
 	}
 	.ankreuzen {
 		display: flex;

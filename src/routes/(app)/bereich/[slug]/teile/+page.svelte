@@ -16,6 +16,14 @@
 	const mehr = $derived(
 		[...page.url.searchParams.entries()].filter(([k]) => k !== 'n').slice(0, 20)
 	);
+	/** Status als Pille (docs/design.md): Farbe hilft, der Text sagt es */
+	const STATUS_PILLE: Record<string, string> = { stock: 'info', out: 'ok', retired: '' };
+	let filterOffen = $state(false);
+	/** Spalte „Größe“ nur, wenn ein Eintrag eine hat */
+	const mitGroesse = $derived(data.rows.some((r) => r.size));
+	const gesetzt = $derived(
+		[f.typeId, f.status, f.tagId, f.size, f.attr?.id].filter((x) => x).length
+	);
 	const ort = (r: (typeof data.rows)[number]) =>
 		r.carrier
 			? `auf ${r.carrier}${r.carrierSlot ? ` (Fach ${r.carrierSlot})` : ''}`
@@ -30,138 +38,197 @@
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> › <span>Teile</span>
 </nav>
 <div class="kopfzeile">
-	<h1>Teile</h1>
+	<div>
+		<h1>Teile</h1>
+		<p class="untertitel">Alle Teile in {data.area.name} – suchen, filtern, öffnen.</p>
+	</div>
 	<div class="aktionen">
 		<a class="knopf" href={resolve('/(app)/bereich/[slug]/mengen', { slug })}>Mengenartikel</a>
 		{#if data.may.bearbeiten}
 			<a class="knopf haupt" href={resolve('/(app)/bereich/[slug]/teile/neu', { slug })}>
-				Teil erfassen
+				+ Teil erfassen
 			</a>
 		{/if}
 	</div>
 </div>
 
-<form method="get" class="filter" role="search">
-	<div class="feld breit">
-		<label for="q">Kennung, Bezeichnung oder Träger</label>
-		<input id="q" name="q" value={f.q} maxlength="60" autocomplete="off" spellcheck="false" />
-	</div>
-	<div class="feld">
-		<label for="art">Art</label>
-		<select id="art" name="art">
-			<option value="">alle</option>
+<form method="get" class="filterleiste" role="search">
+	<label class="unsichtbar" for="q">Kennung, Bezeichnung oder Träger</label>
+	<input
+		id="q"
+		class="suche"
+		type="search"
+		name="q"
+		value={f.q}
+		maxlength="60"
+		autocomplete="off"
+		spellcheck="false"
+		placeholder={data.features.carriers
+			? 'Kennung, Bezeichnung, Träger …'
+			: 'Kennung, Bezeichnung …'}
+	/>
+	<button
+		class="knopf filterknopf"
+		type="button"
+		aria-expanded={filterOffen}
+		aria-controls="filter-blatt"
+		onclick={() => (filterOffen = !filterOffen)}
+	>
+		Filter{gesetzt ? ` (${gesetzt})` : ''}
+	</button>
+	<div id="filter-blatt" class="blatt-inhalt" class:offen={filterOffen}>
+		<label class="unsichtbar" for="art">Art</label>
+		<select id="art" class="auswahl" name="art">
+			<option value="">Alle Arten</option>
 			{#each data.ctx.types as t (t.id)}<option value={t.id} selected={f.typeId === t.id}>
 					{t.name}
 				</option>{/each}
 		</select>
-	</div>
-	<div class="feld">
-		<label for="status">Status</label>
-		<select id="status" name="status">
-			<option value="" selected={!f.status}>ohne Ausgesonderte</option>
+		<label class="unsichtbar" for="status">Status</label>
+		<select id="status" class="auswahl" name="status">
+			<option value="" selected={!f.status}>Status: ohne Ausgesonderte</option>
 			{#each ITEM_STATUSES as s (s)}<option value={s} selected={f.status === s}>
 					{ITEM_STATUS_LABELS[s]}
 				</option>{/each}
-			<option value="all" selected={f.status === 'all'}>alle</option>
+			<option value="all" selected={f.status === 'all'}>Status: alle</option>
 		</select>
-	</div>
-	{#if data.ctx.tags.length}
-		<div class="feld">
-			<label for="tag">Tag</label>
-			<select id="tag" name="tag">
-				<option value="">alle</option>
+		{#if data.ctx.tags.length}
+			<label class="unsichtbar" for="tag">Tag</label>
+			<select id="tag" class="auswahl" name="tag">
+				<option value="">Alle Tags</option>
 				{#each data.ctx.tags as t (t.id)}<option value={t.id} selected={f.tagId === t.id}>
 						{t.label}
 					</option>{/each}
 			</select>
-		</div>
-	{/if}
-	<div class="feld">
-		<label for="groesse">Größe</label>
+		{/if}
+		<label class="unsichtbar" for="groesse">Größe (Zahlen ± 1)</label>
 		<input
 			id="groesse"
+			class="groesse"
 			name="groesse"
 			value={f.size}
 			maxlength="10"
-			aria-describedby="groesse-hilfe"
+			placeholder="Größe ± 1"
 		/>
-		<p class="hilfe" id="groesse-hilfe">Zahlen ± 1</p>
-	</div>
-	{#if auswahl.length}
-		<div class="feld">
-			<label for="merkmal">Merkmal</label>
-			<select id="merkmal" name="merkmal" bind:value={merkmal}>
-				<option value="">–</option>
+		{#if auswahl.length}
+			<label class="unsichtbar" for="merkmal">Merkmal</label>
+			<select id="merkmal" class="auswahl" name="merkmal" bind:value={merkmal}>
+				<option value="">Alle Merkmale</option>
 				{#each auswahl as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
 			</select>
-		</div>
-		{#if werte.length}
-			<div class="feld">
-				<label for="wert">Wert</label>
-				<select id="wert" name="wert">
+			{#if werte.length}
+				<label class="unsichtbar" for="wert">Wert</label>
+				<select id="wert" class="auswahl" name="wert">
 					{#each werte as w (w.label)}<option value={w.label} selected={f.attr?.value === w.label}>
 							{w.label}
 						</option>{/each}
 				</select>
-			</div>
+			{/if}
 		{/if}
-	{/if}
+	</div>
 	<button class="knopf" type="submit">Anzeigen</button>
+	{#if f.q || gesetzt}
+		<a class="knopf" href={resolve('/(app)/bereich/[slug]/teile', { slug })}>Filter aufheben</a>
+	{/if}
 </form>
 
-<Export
-	action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'teile' })}
-	params={{
-		q: f.q,
-		art: f.typeId,
-		status: f.status,
-		tag: f.tagId,
-		groesse: f.size,
-		merkmal: f.attr?.id,
-		wert: f.attr?.value
-	}}
-/>
-
 {#if data.rows.length === 0}
-	<p>Keine Teile gefunden.</p>
+	<p>Keine Treffer. Ändere die Suche oder hebe die Filter auf.</p>
 {:else}
-	<p class="leise" role="status">{data.total} {data.total === 1 ? 'Teil' : 'Teile'}</p>
-	<ul class="zeilen">
+	<div class="zaehlzeile">
+		<span role="status">{data.total} {data.total === 1 ? 'Teil' : 'Teile'}</span>
+		<Export
+			action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'teile' })}
+			params={{
+				q: f.q,
+				art: f.typeId,
+				status: f.status,
+				tag: f.tagId,
+				groesse: f.size,
+				merkmal: f.attr?.id,
+				wert: f.attr?.value
+			}}
+		/>
+	</div>
+	<div class="tabelle nur-breit">
+		<table>
+			<thead>
+				<tr>
+					<th scope="col">Teil</th>
+					<th scope="col">Ort</th>
+					{#if mitGroesse}<th scope="col">Größe</th>{/if}
+					<th scope="col">Status</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each data.rows as r (r.id)}
+					<tr data-eintrag>
+						<td>
+							<span class="mit-bild">
+								{#if r.photo}
+									<img
+										class="vorschau"
+										src={resolve('/(app)/dateien/[id]/[groesse]', {
+											id: r.photo,
+											groesse: 'klein'
+										})}
+										alt=""
+										width="40"
+										height="40"
+										loading="lazy"
+									/>
+								{:else}<span class="vorschau" aria-hidden="true"></span>{/if}
+								<span>
+									<a
+										class="ziel"
+										href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: r.id })}
+									>
+										{r.title}
+									</a>
+									<span class="unterzeile"><span class="kennung">{r.code}</span> · {r.type}</span>
+								</span>
+							</span>
+						</td>
+						<td>{ort(r)}</td>
+						{#if mitGroesse}<td>{r.size ?? '–'}</td>{/if}
+						<td>
+							<span class="pille {STATUS_PILLE[r.status]}">{ITEM_STATUS_LABELS[r.status]}</span>
+							{#if r.condition !== 'good'}
+								<span class="pille {r.condition === 'worn' ? '' : 'warn'}">
+									{CONDITION_LABELS[r.condition]}
+								</span>
+							{/if}
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+	<ul class="karten nur-schmal">
 		{#each data.rows as r (r.id)}
-			<li>
-				<a
-					class="zeile teil"
-					href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: r.id })}
-				>
+			<li data-eintrag>
+				<a href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: r.id })}>
 					{#if r.photo}
 						<img
+							class="vorschau"
 							src={resolve('/(app)/dateien/[id]/[groesse]', { id: r.photo, groesse: 'klein' })}
 							alt=""
-							width="56"
-							height="56"
+							width="40"
+							height="40"
 							loading="lazy"
 						/>
-					{:else}<span class="ohne-bild" aria-hidden="true"></span>{/if}
+					{/if}
 					<span class="text">
-						<strong>{r.code} · {r.title}</strong>
-						<span class="leise">
-							{[
-								r.type,
-								r.size ? `Gr. ${r.size}` : null,
-								ITEM_STATUS_LABELS[r.status],
-								r.condition !== 'good' ? CONDITION_LABELS[r.condition] : null,
-								ort(r)
-							]
-								.filter(Boolean)
-								.join(' · ')}
-						</span>
+						<strong>{r.title}</strong>
+						<span class="unterzeile"><span class="kennung">{r.code}</span> · {ort(r)}</span>
 					</span>
+					<span class="pille {STATUS_PILLE[r.status]}">{ITEM_STATUS_LABELS[r.status]}</span>
 				</a>
 			</li>
 		{/each}
 	</ul>
 	{#if data.total > data.rows.length && data.rows.length < 500}
-		<form method="get" data-sveltekit-noscroll>
+		<form method="get" class="mehr" data-sveltekit-noscroll>
 			{#each mehr as [k, v], i (i)}<input type="hidden" name={k} value={v} />{/each}
 			<input type="hidden" name="n" value={data.n + PAGE_SIZE} />
 			<button class="knopf" type="submit">
@@ -172,14 +239,10 @@
 {/if}
 
 <style>
-	.pfad {
-		margin-bottom: var(--abstand-3);
-		color: var(--text-leise);
-	}
 	.kopfzeile {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
+		align-items: flex-start;
 		justify-content: space-between;
 		gap: var(--abstand-2) var(--abstand-4);
 	}
@@ -188,40 +251,22 @@
 		flex-wrap: wrap;
 		gap: var(--abstand-2);
 	}
-	.filter {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		gap: var(--abstand-2) var(--abstand-3);
-		margin-bottom: var(--abstand-4);
+	.groesse {
+		flex: 0 1 9rem;
 	}
-	.filter .feld {
-		flex: 1 1 9rem;
-		margin: 0;
-		min-width: 0;
-	}
-	.filter .feld.breit {
-		flex-basis: 16rem;
-	}
-	.filter .hilfe {
-		margin: 0;
-	}
-	.teil {
+	.mit-bild {
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-3);
 	}
-	.teil img,
-	.ohne-bild {
-		flex: none;
-		width: 56px;
-		height: 56px;
-		object-fit: cover;
-		border-radius: var(--rund-knopf);
-		background: var(--flaeche-2, var(--linie));
+	.zaehlzeile :global(.export) {
+		margin: 0;
 	}
-	.text {
-		display: grid;
-		min-width: 0;
+	.mehr {
+		text-align: center;
+		margin-top: var(--abstand-3);
+	}
+	td .pille + .pille {
+		margin-left: var(--abstand-1);
 	}
 </style>
