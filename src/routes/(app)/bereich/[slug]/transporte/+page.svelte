@@ -67,7 +67,13 @@
 	<span>Transporte</span>
 </nav>
 <div class="kopfzeile">
-	<h1>Transporte</h1>
+	<div>
+		<h1>Transporte</h1>
+		<p class="untertitel">
+			Fahrten zwischen Lager und anderen Orten. Wer etwas braucht, fragt an; der Transport sagt zu,
+			schlägt einen anderen Termin vor oder meldet es als erledigt.
+		</p>
+	</div>
 	{#if data.may.bearbeiten}
 		<div class="aktionen">
 			<a class="knopf haupt" href={resolve('/(app)/bereich/[slug]/transporte/neu', { slug })}>
@@ -164,7 +170,10 @@
 		{/each}
 	</div>
 {:else if data.liste.length === 0}
-	<p>Keine Transporte.</p>
+	<p>
+		Keine Transporte mit diesen Filtern. {#if data.may.bearbeiten}
+			Mit „Transport anfragen“ bestellst du eine Fahrt.{/if}
+	</p>
 {:else}
 	<div class="zaehlzeile"><span role="status">{data.liste.length} Transporte</span></div>
 	<!-- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->

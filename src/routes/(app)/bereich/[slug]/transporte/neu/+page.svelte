@@ -21,6 +21,10 @@
 	<span>Anfragen</span>
 </nav>
 <h1>Transport anfragen</h1>
+<p class="untertitel">
+	Sag, was wohin soll und wann. Der Transport bekommt die Anfrage und antwortet mit Zusage oder
+	einem anderen Termin.
+</p>
 
 {#if e.form}<p class="meldung fehler" role="alert">{e.form}</p>{/if}
 

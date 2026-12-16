@@ -84,6 +84,10 @@ test.describe('Scannen: Abläufe', () => {
 		await anmelden(page, 'max');
 		await page.goto(S);
 		await expect(page.getByRole('heading', { level: 1, name: 'Scannen' })).toBeVisible();
+		// jede Kachel sagt, wozu die Aufgabe dient, und den Ablauf
+		const einlagern = page.getByRole('link', { name: /^Einlagern/ });
+		await expect(einlagern).toContainText('in ein Fach im Lager stellen');
+		await expect(einlagern).toContainText('Ablauf:');
 		await keineA11yFehler(page);
 		await nichtZuBreit(page);
 		for (const a of ['einlagern', 'auslagern', 'beladen', 'alles', 'status']) {

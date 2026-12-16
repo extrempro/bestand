@@ -478,6 +478,14 @@ details.abschnitt > summary {
 	font-weight: 600;
 }
 
+/* Titel und Kurzbeschreibung eines Abschnitts, auch zugeklappt sichtbar */
+.abschnitt-kurz {
+	margin-left: var(--abstand-2);
+	color: var(--text-leise);
+	font-size: var(--text-s);
+	font-weight: normal;
+}
+
 details.abschnitt[open] > summary {
 	border-bottom: 1px solid var(--linie);
 	margin-bottom: var(--abstand-3);

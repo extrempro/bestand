@@ -627,6 +627,18 @@ Berührt: Einstellungsseite eines Bereichs (Aufbau, Texte, Rückmeldeschlüssel 
 
 **Nicht geprüft:** Darstellung mit Screenreader; Aktionen zum Ändern von Arten, Merkmalen und Katalogeinträgen nur im Code (gleiche Rechteprüfung).
 
+## Nachprüfung Orientierung (0.24.0, 16.12.2026)
+
+Berührt: nur Darstellung auf Lager, Lagerort, Fach, Lager einrichten, Scannen, Scan-Aufgabe, Transporte, Transport anfragen und Auslastung (Einleitungssätze, Hilfetexte, Erklärungsblasen), Zweck-Text je Scan-Aufgabe, eine globale CSS-Klasse. Keine Server- oder Rechteänderung. Unabhängiger Prüfer nur mit Code-Diff (ohne diese Datei).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| R1 | Drei Erklärungen bildeten ein Adjektiv mit fester männlicher Endung vor dem frei benennbaren Begriff für Träger | Info | behoben: Formulierung ohne Adjektiv |
+
+**Ohne Fund geprüft:** keine HTML-Ausgabe neuer Texte, Begriffe nur aus der geprüften Konfiguration; neue Bedingungen zeigen nichts zusätzlich an (nur `data.may.*` und eine Einschränkung auf das Profil „Träger“); keine Serverdateien geändert; Aussagen der Texte stimmen mit Rechten und Abläufen im Code überein.
+
+**Nicht geprüft:** Laufzeitverhalten durch den Prüfer (E2E-Tests decken es ab).
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |

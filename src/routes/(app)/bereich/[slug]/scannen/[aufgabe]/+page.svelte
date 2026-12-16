@@ -183,6 +183,7 @@
 	</form>
 </div>
 <h1>{TASKS[task].label}</h1>
+<p class="zweck">{TASKS[task].zweck(B)}</p>
 <p class="schritt" aria-live="polite"><strong>{ziel}</strong></p>
 
 {#if task === 'status'}
@@ -260,6 +261,11 @@
 	}
 	.pfad {
 		color: var(--text-leise);
+	}
+	.zweck {
+		margin: 0;
+		color: var(--text-leise);
+		font-size: var(--text-s);
 	}
 	.schritt {
 		font-size: 1.25rem;
