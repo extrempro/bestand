@@ -11,11 +11,11 @@ test('Belege: Absender in den Einstellungen, PDF aus einer Merkliste, Rechte', a
 	// Absender pflegt die Bereichsverwaltung
 	await anmelden(page, 'eva');
 	await page.goto(`${A}/einstellungen`);
-	await page.getByText('Belege und Werkstatt', { exact: true }).click();
+	await page.locator('summary').filter({ hasText: 'Absender' }).click();
 	await page
 		.getByLabel('Absender im Kopf von Lieferschein und Zoll-Warenliste')
 		.fill('Firma A\nStraße 1\n12345 Ort');
-	await page.getByRole('button', { name: 'Speichern' }).first().click();
+	await page.getByRole('button', { name: 'Absender speichern' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Gespeichert.' })).toBeVisible();
 
 	// Merkliste mit Teil und Träger, Beleg erstellen (Bearbeiten)

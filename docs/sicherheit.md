@@ -614,6 +614,19 @@ Berührt: neue Spalte `area_document.terms` (Migration 0024, `GRANT UPDATE (term
 
 **Nicht geprüft:** Darstellung von Mail und Push beim Empfänger; Last auf den Verbindungspools.
 
+## Nachprüfung Einstellungen (0.23.0, 16.12.2026)
+
+Berührt: Einstellungsseite eines Bereichs (Aufbau, Texte, Rückmeldeschlüssel der Aktion `werkstatt`), neue Bausteine `Info.svelte` (Erklärungsblase) und `KennungFelder.svelte` (Vorschau der Kennung), Katalog-Hinweise mit Begriffen des Bereichs, „Schlagworte“ statt „Tags“ in Teile-Liste, Teil-Detail und CSV-Kopf. Rechteprüfung und Abfragen unverändert. Unabhängiger Prüfer mit Code-Diff und laufender Instanz (ohne diese Datei).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| O1 | Erklärungsblase blieb offen, wenn man per Tab aus ihr herausging (zulässig, weil per Klick geöffnet) | Info | behoben: schließt beim Verlassen per Tab, Test |
+| O2 | Werkstatt-Postfach meldete Erfolg und Fehler im Abschnitt „Absender“ | Info | behoben mit dem Umbau (eigener Schlüssel `werkstatt`) |
+
+**Ohne Fund geprüft:** Rechte aller Aktionen der Seite live (Lesen und Bearbeiten 403, fremder Bereich 404, System-Admin ohne Bereichsrolle 404, Verwaltung erlaubt); keine HTML-Ausgabe von Eingaben (Vorsilbe in der Vorschau, Katalogeinträge, Absender, Postfach, Begriffe), `style:`-Variable der Blase nur numerisch aus der Position; Blase zeigt nur feste Texte und Begriffe des eigenen Bereichs, geschlossen `hidden`; Rückmeldungen nur im eigenen Abschnitt; CSV-Formelschutz unverändert.
+
+**Nicht geprüft:** Darstellung mit Screenreader; Aktionen zum Ändern von Arten, Merkmalen und Katalogeinträgen nur im Code (gleiche Rechteprüfung).
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |

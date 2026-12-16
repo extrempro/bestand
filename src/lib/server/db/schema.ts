@@ -387,7 +387,7 @@ export const carrierMovements = pgTable(
 );
 
 /**
- * Kataloge je Bereich (Spec Kap. 8): Tags, Prüfstatus, Orte außerhalb.
+ * Kataloge je Bereich (Spec Kap. 8): Schlagworte, Prüfstatus, Orte außerhalb.
  * Einträge werden nicht gelöscht, nur ausgeblendet (Verlauf bleibt lesbar).
  */
 export const catalogEntries = pgTable(

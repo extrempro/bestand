@@ -1,8 +1,9 @@
 /**
  * Bereichseinstellungen ohne Datenbank (Spec Kap. 6.10, 8): Profile, Arten
- * mit Größenart und Kennungsaufbau, Merkmale, Kataloge.
+ * mit Größenart und Kennungsaufbau, Merkmale, Kataloge (Schlagworte, Prüfstatus, Orte außerhalb).
  * Gilt auf dem Server und im Browser.
  */
+import type { Begriffe } from './begriffe.ts';
 import { cleanLabel } from './lager.ts';
 
 export const PROFILES = ['carrier', 'textile', 'care'] as const;
@@ -61,17 +62,25 @@ export const ATTRIBUTE_TYPE_LABELS: Record<AttributeType, string> = {
 
 export const CATALOGS = ['tag', 'check', 'place'] as const;
 export type Catalog = (typeof CATALOGS)[number];
-export const CATALOG_LABELS: Record<Catalog, { titel: string; eintrag: string; hilfe: string }> = {
-	tag: { titel: 'Tags', eintrag: 'Tag', hilfe: 'Schlagworte zum Filtern, z. B. „empfindlich“.' },
+export const CATALOG_LABELS: Record<
+	Catalog,
+	{ titel: string; eintrag: string; hilfe: (B: Begriffe) => string }
+> = {
+	tag: {
+		titel: 'Schlagworte',
+		eintrag: 'Schlagwort',
+		hilfe: (B) => `Mehrere je ${B.teil.ein} möglich, vor allem zum Filtern, z. B. „empfindlich“.`
+	},
 	check: {
 		titel: 'Prüfstatus',
 		eintrag: 'Prüfstatus',
-		hilfe: 'z. B. „geprüft“, „Prüfung fällig“.'
+		hilfe: (B) => `Genau ein Zustand je ${B.teil.ein}, z. B. „geprüft“ oder „Prüfung fällig“.`
 	},
 	place: {
 		titel: 'Orte außerhalb',
 		eintrag: 'Ort',
-		hilfe: 'Ziele außerhalb des Lagers, z. B. für Transporte.'
+		hilfe: () =>
+			'Stehen als Ziel zur Auswahl, wenn etwas aus dem Lager gebracht wird, z. B. „Außenlager“.'
 	}
 };
 

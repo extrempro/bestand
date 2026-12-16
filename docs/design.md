@@ -34,6 +34,17 @@ Stand: Version 0.21.0. Grundlage sind die gemeinsamen Bedienregeln des Baukasten
 - **Darunter Karten** (`.karten`): Name fett, darunter Kennung und Ort, rechts die Pille; ganze Karte ist der Link.
 - Über der Liste Anzahl und Export in einer Zeile; am Handy ohne Hilfetext.
 
+## Info-Symbol „i“
+
+- Baustein `Info.svelte`: Knopf mit Name „Erklärung zu …“ öffnet eine Blase (höchstens zwei Sätze, „du“). Esc, erneuter Klick, Klick daneben oder Tab aus dem Baustein schließt; Esc gibt den Fokus an den Knopf zurück. Die Blase bleibt im Fenster.
+- Nur an Fachbegriffen, berechneten Werten und Feldern mit Folgen (z. B. „lässt sich später nicht ändern“), nicht neben Selbsterklärendem. Ein Satz, den man zum Entscheiden braucht, steht als Hilfetext direkt am Feld, nicht im „i“.
+
+## Einstellungsseiten
+
+- Gruppen nach Zweck mit `h2` und einem Satz, wo die Einstellungen wirken; jeder Abschnitt zeigt neben dem Titel eine Kurzbeschreibung, auch zugeklappt.
+- Knöpfe mit Gegenstand („Absender speichern“), „Zur Auswahl anbieten“ statt „sichtbar“.
+- `<details open={…}>` nicht im selben Block mit Werten, die sich beim Tippen ändern: Svelte setzt `open` dann neu und klappt zu. Solche Teile in einen eigenen Baustein (z. B. `KennungFelder.svelte`).
+
 ## Begriffe
 
 - Teil, Träger, Änderungsschein und Projekt nie fest in Texte schreiben, sondern aus `data.begriffe` (Seiten) bzw. `begriffeFuerBereich` (Server) nehmen; Hilfen in `src/lib/begriffe.ts` (`der`, `ein`, `kein`, `dies`, `neu`, `gross`, `mehrDativ`, `anzahl`).

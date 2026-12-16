@@ -154,7 +154,7 @@
 
 {#if tags.length}
 	<fieldset>
-		<legend>Tags</legend>
+		<legend>Schlagworte</legend>
 		{#each tags as t (t.id)}
 			<label class="ankreuzen">
 				<input type="checkbox" name="tags" value={t.id} checked={gewaehlt(t.id)} />
