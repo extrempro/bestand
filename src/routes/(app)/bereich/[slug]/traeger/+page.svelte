@@ -92,7 +92,8 @@
 			params={{ q: data.q, wo: data.wo }}
 		/>
 	</div>
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex -- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->
+	<!-- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="tabelle nur-breit" role="region" aria-label="Träger" tabindex="0">
 		<table>
 			<thead>
