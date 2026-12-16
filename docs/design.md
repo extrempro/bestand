@@ -34,6 +34,20 @@ Stand: Version 0.21.0. Grundlage sind die gemeinsamen Bedienregeln des Baukasten
 - **Darunter Karten** (`.karten`): Name fett, darunter Kennung und Ort, rechts die Pille; ganze Karte ist der Link.
 - Über der Liste Anzahl und Export in einer Zeile; am Handy ohne Hilfetext.
 
+## Ruhiges Design (Richtlinien)
+
+Grundlage ist der abgenommene Entwurf „ruhigeres Design“ (Dezember 2026). Werte stehen als Tokens in `src/app.css`.
+
+- **Eine Fläche je Inhalt.** Eine Liste, eine Tabelle oder ein Formular liegt auf genau einer Fläche; Zeilen trennt eine feine Linie (`--linie`). Keine Karte je Zeile, keine Karte in der Karte. Aufeinanderfolgende Abschnitte bilden eine gemeinsame Fläche.
+- **Abstand statt Rahmen.** Gruppen trennt Weißraum (24–48 px) und eine Überschrift; Abstände nur 4, 8, 12, 16, 24, 32, 48 px.
+- **Ein Akzent.** Blau (`--akzent`) nur für Hauptknopf, aktiven Menüpunkt und Links; je Seite höchstens ein Hauptknopf.
+- **Status als Pille** mit Punkt und Wort, gedämpfte Flächen. Grün nur für „in Ordnung“, Rot nur für Fehler und Sperren, Gelb für „achte darauf“, Blau für Zustände in Bewegung, Grau für Abgeschlossenes.
+- **Schrift:** Inter, gleich breite Ziffern. Seitentitel 28 px, Abschnitt 18 px, Text 16 px, Hilfe 14 px; fett (600) nur für Titel und Kennungen.
+- **Seitenaufbau:** Pfad → Überschrift → ein Satz, wozu die Seite dient → Werkzeugleiste (Suche, Filter, Sortierung) → Inhalt; Hauptknopf oben rechts.
+- **Rückmeldungen** als gedämpfte Fläche in Statusfarbe, ohne Rahmen.
+- **Ränder von Feldern und Knöpfen** behalten 3:1 zur Fläche (`--rand-feld`); der Entwurf zeigt hellere Knopfränder, die Regel hat Vorrang.
+- **Zähler** in der Seitenleiste nur als leise Zahl; an der Leiste unten als kleine Pille im Akzent.
+
 ## Info-Symbol „i“
 
 - Baustein `Info.svelte`: Knopf mit Name „Erklärung zu …“ öffnet eine Blase (höchstens zwei Sätze, „du“). Esc, erneuter Klick, Klick daneben oder Tab aus dem Baustein schließt; Esc gibt den Fokus an den Knopf zurück. Die Blase bleibt im Fenster.

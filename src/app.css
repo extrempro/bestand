@@ -5,42 +5,42 @@
  */
 :root {
 	/* Akzent: Text, Links, aktive Einträge (--marke-*) und Flächen von Hauptknöpfen */
-	--marke-hell: #1f5fae;
-	--marke-dunkel: #9dbbe9;
-	--marke-flaeche: #2f6fd6;
+	--marke-hell: #2d5b9a;
+	--marke-dunkel: #8fb2e6;
+	--marke-flaeche: #2d5b9a;
 
 	--grau-0: #ffffff;
 	--grau-50: #f6f7f9;
 	--grau-100: #eef0f4;
-	--grau-300: #d9dde4;
+	--grau-300: #e4e7ec;
 	/* Rand von Eingabefeldern und Knöpfen: mindestens 3:1 zur Fläche */
 	--grau-400: #8a93a1;
-	--grau-600: #566070;
+	--grau-600: #5a6472;
 	--grau-800: #1c2229;
 	--grau-900: #12171d;
 
-	--ok: #1f7a3a;
-	--fehler: #b42318;
-	--warnung: #8a5a00;
+	--ok: #1f6f47;
+	--fehler: #a8271f;
+	--warnung: #7d5400;
 
 	/* Status-Pillen: Fläche und Schrift (Text immer dabei, nie nur Farbe) */
-	--pille-info: #e4eefb;
-	--pille-info-text: #1f5fae;
-	--pille-ok: #e3f3e8;
-	--pille-ok-text: #1f7a3a;
-	--pille-warn: #fdf1d8;
-	--pille-warn-text: #8a5a00;
-	--pille-fehler: #fde7e5;
-	--pille-fehler-text: #b42318;
+	--pille-info: #eaf0f8;
+	--pille-info-text: #2d5b9a;
+	--pille-ok: #e6f3ec;
+	--pille-ok-text: #1f6f47;
+	--pille-warn: #fbf0d9;
+	--pille-warn-text: #7d5400;
+	--pille-fehler: #fbe8e6;
+	--pille-fehler-text: #a8271f;
 	--pille-lila: #efe8fb;
 	--pille-lila-text: #6b3fc4;
-	--pille-grau: #eef0f4;
+	--pille-grau: #f1f3f6;
 	--pille-grau-text: #566070;
 
 	--schrift: 'Inter Variable', system-ui, sans-serif;
 	--text-s: 0.875rem;
 	--text-m: 1rem;
-	--text-l: 1.25rem;
+	--text-l: 1.125rem;
 	--text-h1: 1.75rem;
 
 	--abstand-1: 4px;
@@ -49,6 +49,7 @@
 	--abstand-4: 16px;
 	--abstand-6: 24px;
 	--abstand-8: 32px;
+	--abstand-12: 48px;
 
 	--rund-knopf: 8px;
 	--rund-karte: 12px;
@@ -61,7 +62,7 @@
 	--flaeche-2: var(--grau-100);
 	--linie: var(--grau-300);
 	--rand-feld: var(--grau-400);
-	--text: #1c2129;
+	--text: #1b2029;
 	--text-leise: var(--grau-600);
 	--akzent: var(--marke-hell);
 	--akzent-flaeche: var(--marke-flaeche);
@@ -75,10 +76,10 @@
 		--bg: var(--grau-900);
 		--flaeche: var(--grau-800);
 		--flaeche-2: #262e37;
-		--linie: #2e3640;
+		--linie: #2c333e;
 		--rand-feld: #6b7685;
 		--text: #e8edf3;
-		--text-leise: #b3bcc8;
+		--text-leise: #a9b3c0;
 		--akzent: var(--marke-dunkel);
 		--akzent-flaeche: var(--marke-dunkel);
 		--akzent-hell: #22324a;
@@ -86,17 +87,17 @@
 		--ok: #6fd08f;
 		--fehler: #ff9b8f;
 		--warnung: #f2c063;
-		--pille-info: #1f3a6b;
-		--pille-info-text: #c9ddfb;
-		--pille-ok: #14532d;
-		--pille-ok-text: #b7ebc8;
-		--pille-warn: #4a3826;
+		--pille-info: #1f2d42;
+		--pille-info-text: #b9cff0;
+		--pille-ok: #17301f;
+		--pille-ok-text: #9edcb6;
+		--pille-warn: #33270f;
 		--pille-warn-text: #f2c063;
-		--pille-fehler: #5c1d17;
+		--pille-fehler: #3a1b18;
 		--pille-fehler-text: #ffb4a9;
 		--pille-lila: #3d2470;
 		--pille-lila-text: #d9c8fb;
-		--pille-grau: #2a2f36;
+		--pille-grau: #262d37;
 		--pille-grau-text: #c9ced6;
 	}
 }
@@ -109,6 +110,8 @@
 
 html {
 	font-family: var(--schrift);
+	/* gleich breite Ziffern: Kennungen und Zahlen stehen ruhig untereinander */
+	font-feature-settings: 'tnum' 1;
 	font-size: 100%;
 	line-height: 1.5;
 	background: var(--bg);
@@ -123,13 +126,22 @@ body {
 
 h1 {
 	font-size: var(--text-h1);
-	line-height: 1.2;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	line-height: 1.25;
 	margin: 0 0 var(--abstand-4);
 }
 
 h2 {
 	font-size: var(--text-l);
-	margin: var(--abstand-6) 0 var(--abstand-3);
+	font-weight: 600;
+	line-height: 1.35;
+	margin: var(--abstand-8) 0 var(--abstand-3);
+}
+
+h3 {
+	font-size: var(--text-m);
+	font-weight: 600;
 }
 
 a {
@@ -154,8 +166,9 @@ a {
 	background: var(--flaeche);
 	color: var(--text);
 	font: inherit;
-	font-weight: 600;
+	font-weight: 500;
 	text-decoration: none;
+	white-space: nowrap;
 	cursor: pointer;
 }
 
@@ -177,14 +190,24 @@ a {
 .pille {
 	display: inline-flex;
 	align-items: center;
-	font-size: 0.75rem;
-	font-weight: 600;
-	line-height: 1.4;
+	gap: 6px;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	line-height: 1.5;
 	border-radius: 999px;
-	padding: 2px 8px;
+	padding: 1px 10px;
 	white-space: nowrap;
 	background: var(--pille-grau);
 	color: var(--pille-grau-text);
+}
+/* Punkt vor dem Wort: Zustand auf einen Blick, das Wort sagt ihn immer mit */
+.pille::before {
+	content: '';
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
 }
 .pille.info {
 	background: var(--pille-info);
@@ -207,9 +230,10 @@ a {
 	color: var(--pille-lila-text);
 }
 
-/* Kennungen in Festbreite */
+/* Kennungen: gleich breite Ziffern, etwas kräftiger */
 .kennung {
-	font-family: ui-monospace, Consolas, monospace;
+	font-weight: 600;
+	letter-spacing: 0.02em;
 }
 
 .karte {
@@ -227,7 +251,7 @@ a {
 }
 
 .feld label {
-	font-weight: 600;
+	font-weight: 500;
 }
 
 .feld input,
@@ -252,16 +276,18 @@ a {
 .meldung {
 	border-radius: var(--rund-knopf);
 	padding: var(--abstand-3) var(--abstand-4);
-	border: 1px solid currentColor;
+	border: 1px solid transparent;
 	margin-bottom: var(--abstand-4);
 }
 
 .meldung.fehler {
-	color: var(--fehler);
+	background: var(--pille-fehler);
+	color: var(--pille-fehler-text);
 }
 
 .meldung.ok {
-	color: var(--ok);
+	background: var(--pille-ok);
+	color: var(--pille-ok-text);
 }
 
 .unsichtbar {
@@ -307,8 +333,8 @@ td {
 	flex-wrap: wrap;
 	align-items: flex-start;
 	justify-content: space-between;
-	gap: var(--abstand-3);
-	margin-bottom: var(--abstand-4);
+	gap: var(--abstand-3) var(--abstand-6);
+	margin-bottom: var(--abstand-6);
 }
 
 .kopfzeile h1 {
@@ -332,7 +358,7 @@ td {
 
 .kennzahl {
 	font-size: 1.75rem;
-	font-weight: 700;
+	font-weight: 600;
 	line-height: 1.2;
 }
 
@@ -348,15 +374,31 @@ td {
 	color: var(--fehler);
 }
 
+/* Liste: eine Fläche, Zeilen durch feine Linien getrennt (keine Karte je Zeile) */
 .zeilen {
 	list-style: none;
 	padding: 0;
 	margin: 0;
+	background: var(--flaeche);
+	border: 1px solid var(--linie);
+	border-radius: var(--rund-karte);
+	overflow: hidden;
+}
+
+.zeilen > li + li {
 	border-top: 1px solid var(--linie);
 }
 
-.zeilen > li {
-	border-bottom: 1px solid var(--linie);
+.zeilen > li:not(:has(> .zeile, > form > .zeile)) {
+	padding: var(--abstand-2) var(--abstand-4);
+}
+
+/* In einem Abschnitt liegt die Liste schon auf einer Fläche */
+details.abschnitt .zeilen {
+	border: 0;
+	border-radius: 0;
+	background: none;
+	border-block: 1px solid var(--linie);
 }
 
 /* Ganze Zeile klickbar (Link oder Knopf in einem Formular) */
@@ -366,15 +408,15 @@ td {
 	flex-wrap: wrap;
 	gap: var(--abstand-1) var(--abstand-4);
 	align-items: center;
-	min-height: var(--ziel);
-	padding: var(--abstand-2) var(--abstand-1);
+	min-height: 52px;
+	padding: var(--abstand-2) var(--abstand-4);
 	color: var(--text);
 	text-decoration: none;
 }
 
 .zeilen a.zeile:hover,
 .zeilen button.zeile:hover {
-	background: var(--bg);
+	background: var(--flaeche-2);
 }
 
 .leise {
@@ -385,11 +427,10 @@ td {
 /* Belegungsbalken: Farbe und Text (nicht nur Farbe) */
 .balken {
 	display: flex;
-	height: 12px;
-	border-radius: 6px;
+	height: 8px;
+	border-radius: 4px;
 	overflow: hidden;
-	border: 1px solid var(--rand-feld);
-	background: var(--flaeche);
+	background: var(--flaeche-2);
 }
 
 .balken span {
@@ -445,7 +486,6 @@ td {
 
 .fach.voll {
 	border-color: var(--akzent);
-	border-width: 2px;
 }
 
 .fach.gesperrt {
@@ -460,22 +500,59 @@ td {
 
 .fach.ueber {
 	border-color: var(--warnung);
-	border-width: 2px;
+	background: var(--pille-warn);
 }
 
 details.abschnitt {
 	border: 1px solid var(--linie);
 	border-radius: var(--rund-karte);
 	background: var(--flaeche);
-	padding: 0 var(--abstand-4);
-	margin-bottom: var(--abstand-2);
+	padding: 0 var(--abstand-6);
+	margin-bottom: var(--abstand-4);
+}
+/* Mehrere Abschnitte hintereinander bilden eine Fläche mit feinen Linien */
+details.abschnitt:has(+ details.abschnitt) {
+	margin-bottom: 0;
+	border-bottom-left-radius: 0;
+	border-bottom-right-radius: 0;
+}
+details.abschnitt + details.abschnitt {
+	border-top: 0;
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
+}
+details.abschnitt + details.abschnitt > summary {
+	border-top: 1px solid var(--linie);
 }
 
 details.abschnitt > summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
 	cursor: pointer;
-	min-height: var(--ziel);
-	padding: var(--abstand-3) 0;
+	min-height: 56px;
+	padding: var(--abstand-4) var(--abstand-6) var(--abstand-4) 0;
+	position: relative;
 	font-weight: 600;
+	list-style: none;
+}
+details.abschnitt > summary::-webkit-details-marker {
+	display: none;
+}
+/* Pfeil rechts: zeigt nach rechts, aufgeklappt nach unten */
+details.abschnitt > summary::after {
+	content: '';
+	position: absolute;
+	right: 2px;
+	top: 50%;
+	width: 8px;
+	height: 8px;
+	border-right: 2px solid var(--text-leise);
+	border-bottom: 2px solid var(--text-leise);
+	transform: translateY(-50%) rotate(-45deg);
+}
+details.abschnitt[open] > summary::after {
+	transform: translateY(-75%) rotate(45deg);
 }
 
 /* Titel und Kurzbeschreibung eines Abschnitts, auch zugeklappt sichtbar */
@@ -488,7 +565,10 @@ details.abschnitt > summary {
 
 details.abschnitt[open] > summary {
 	border-bottom: 1px solid var(--linie);
-	margin-bottom: var(--abstand-3);
+	margin-bottom: var(--abstand-4);
+}
+details.abschnitt[open] {
+	padding-bottom: var(--abstand-4);
 }
 
 .checkliste {
@@ -561,17 +641,17 @@ details.abschnitt[open] > summary {
 	min-width: 560px;
 }
 .tabelle th {
-	background: var(--flaeche-2);
+	background: none;
 	color: var(--text-leise);
-	font-size: 0.75rem;
-	font-weight: 600;
-	padding: 10px 12px;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	padding: 12px 16px;
 	border-bottom: 1px solid var(--linie);
 	white-space: nowrap;
 }
 .tabelle td {
-	padding: 10px 12px;
-	font-size: var(--text-s);
+	padding: 14px 16px;
+	font-size: 0.9375rem;
 	border-bottom: 1px solid var(--linie);
 	vertical-align: middle;
 }
@@ -585,7 +665,7 @@ details.abschnitt[open] > summary {
 	background: var(--flaeche-2);
 }
 .tabelle .ziel {
-	font-size: var(--text-m);
+	font-size: 0.9375rem;
 	font-weight: 600;
 	color: var(--text);
 	text-decoration: none;
@@ -618,14 +698,14 @@ details.abschnitt[open] > summary {
 	overflow: hidden;
 }
 .karten > li + li {
-	border-top: 1px solid var(--flaeche-2);
+	border-top: 1px solid var(--linie);
 }
 .karten a {
 	display: flex;
 	gap: var(--abstand-3);
 	align-items: center;
 	min-height: 64px;
-	padding: var(--abstand-3);
+	padding: var(--abstand-3) var(--abstand-4);
 	color: var(--text);
 	text-decoration: none;
 }
@@ -720,7 +800,11 @@ details.abschnitt[open] > summary {
 }
 .untertitel {
 	color: var(--text-leise);
-	margin: 0 0 var(--abstand-4);
+	margin: 0 0 var(--abstand-6);
+	max-width: 65ch;
+}
+.kopfzeile .untertitel {
+	margin-bottom: 0;
 }
 @media (max-width: 699.98px) {
 	.zaehlzeile .hilfe {

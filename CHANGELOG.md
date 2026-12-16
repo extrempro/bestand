@@ -4,6 +4,17 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.25.0] – 2026-12-16
+
+### Geändert
+
+- Ruhigeres Design: Listen und Abschnitte liegen auf einer Fläche mit feinen Linien, mehr Abstand zwischen Gruppen, ein gedämpfter Akzent, Status als Pille mit Punkt, Rückmeldungen als gedämpfte Fläche, Pfeile an aufklappbaren Abschnitten. Zähler in der Seitenleiste nur noch als leise Zahl.
+- Kennungen in derselben Schrift wie der Text, mit gleich breiten Ziffern.
+
+### Behoben
+
+- Fehlende Leerzeichen in einigen Sätzen (Lager, Transporte, Warenliste).
+
 ## [0.24.0] – 2026-12-16
 
 ### Geändert

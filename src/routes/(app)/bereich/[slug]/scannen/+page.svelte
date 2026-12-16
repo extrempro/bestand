@@ -55,7 +55,12 @@
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
 		gap: var(--abstand-3);
 	}
+	.kacheln > li {
+		display: flex;
+	}
 	.kachel {
+		flex: 1;
+		align-content: start;
 		display: grid;
 		gap: var(--abstand-1);
 		min-height: 5rem;
