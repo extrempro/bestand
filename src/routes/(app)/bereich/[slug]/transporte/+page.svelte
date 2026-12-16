@@ -171,7 +171,7 @@
 	</div>
 {:else if data.liste.length === 0}
 	<p>
-		Keine Transporte mit diesen Filtern.{#if data.may.bearbeiten}
+		Keine Transporte mit diesen Filtern.{#if data.may.bearbeiten}{' '}
 			Mit „Transport anfragen“ bestellst du eine Fahrt.{/if}
 	</p>
 {:else}
