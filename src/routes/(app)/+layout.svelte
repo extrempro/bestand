@@ -184,7 +184,9 @@
 
 <header class="kopf">
 	<a class="name" href={resolve('/(app)')} aria-label="Bestand – Startseite">
-		<span class="marke"><Symbol name="bestand" groesse={18} /></span><span class="appname">Bestand</span>
+		<span class="marke"><Symbol name="bestand" groesse={18} /></span><span class="appname">
+			Bestand
+		</span>
 	</a>
 	{#if data.areas.length > 0}
 		<details class="bereichswahl aufklapp">
