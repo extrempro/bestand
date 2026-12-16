@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { kein } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { MAX_LINES } from '#lib/transporte.ts';
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const v = $derived(form?.values);
 	const e = $derived((form?.errors ?? {}) as Record<string, string>);
 	let ziel = $derived(v?.ziel ?? 'place');
@@ -24,7 +26,7 @@
 
 <form method="post" action="?/anlegen" use:enhance class="formular">
 	<div class="feld">
-		<label for="kennungen">Träger und Teile</label>
+		<label for="kennungen">{B.traeger.mehr} und {B.teil.mehr}</label>
 		<textarea
 			id="kennungen"
 			name="kennungen"
@@ -127,9 +129,9 @@
 	</fieldset>
 
 	<div class="feld">
-		<label for="projekt">Projekt (optional)</label>
+		<label for="projekt">{B.projekt.ein} (optional)</label>
 		<select id="projekt" name="projekt" aria-invalid={e.projekt ? 'true' : undefined}>
-			<option value="">kein Projekt</option>
+			<option value="">{kein(B.projekt)}</option>
 			{#each data.projects as p (p.id)}
 				<option value={p.id} selected={v?.projekt === p.id}>{p.title}</option>
 			{/each}

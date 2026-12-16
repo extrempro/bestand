@@ -1,6 +1,7 @@
 import { featuresOf } from '#lib/bereich.ts';
 import { rolesAllow, ROLE_LABELS } from '#lib/roles.ts';
 import { countOpenRepairs } from '#lib/server/aenderungen.ts';
+import { loadBegriffe } from '#lib/server/begriffe.ts';
 import { areaFor } from '#lib/server/bereich.ts';
 import { countTodayOrders } from '#lib/server/stapler.ts';
 import type { LayoutServerLoad } from './$types';
@@ -13,12 +14,14 @@ export const load: LayoutServerLoad = async ({ params, locals }) => {
 	const transport = rolesAllow(roles, 'transport');
 	const personId = locals.principal!.personId;
 	// Zähler in der Navigation: offene Änderungsscheine, heutige Stapler-Aufträge
-	const [aenderungen, stapler] = await Promise.all([
+	const [aenderungen, stapler, begriffe] = await Promise.all([
 		countOpenRepairs(personId, area.id),
-		transport && features.transports ? countTodayOrders(personId, area.id) : 0
+		transport && features.transports ? countTodayOrders(personId, area.id) : 0,
+		loadBegriffe(personId, area.id)
 	]);
 	return {
 		zaehler: { aenderungen, stapler },
+		begriffe,
 		area,
 		features,
 		roles: [...(roles ?? [])].map((r) => ROLE_LABELS[r]),

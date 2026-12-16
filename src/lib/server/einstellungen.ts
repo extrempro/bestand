@@ -17,6 +17,7 @@ import {
 } from '../bereich.ts';
 import { cleanLabel } from '../lager.ts';
 import { audit } from './audit.ts';
+import { begriffeFuerBereich } from './begriffe.ts';
 import { scoped } from './db/index.ts';
 import { attributeDefs, carriers, catalogEntries, itemTypes } from './db/schema.ts';
 import { isUuid, lockPrefixes, type Errors, type Result, type Who } from './lager.ts';
@@ -125,7 +126,11 @@ export async function createItemType(
 			.where(and(eq(carriers.areaId, areaId), sql`${carriers.searchKey} ~ ${`^${prefix}[0-9]+$`}`))
 			.limit(1);
 		if (clash)
-			return { errors: { prefix: `Die Vorsilbe nutzen schon Träger (z. B. ${clash.code}).` } };
+			return {
+				errors: {
+					prefix: `Die Vorsilbe nutzen schon ${(await begriffeFuerBereich(areaId)).traeger.mehr} (z. B. ${clash.code}).`
+				}
+			};
 		const [row] = await tx
 			.insert(itemTypes)
 			.values({

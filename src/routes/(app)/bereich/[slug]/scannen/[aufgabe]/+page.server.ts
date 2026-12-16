@@ -6,6 +6,7 @@ import { listPlaces } from '#lib/server/einstellungen.ts';
 import { removeCarrier, setReady, storeCarrier } from '#lib/server/lager.ts';
 import { identify, loadItem, setItemStatus } from '#lib/server/scan/scannen.ts';
 import { isTask, TASKS, type Task } from '#lib/scannen.ts';
+import { begriffeFuerBereich } from '#lib/server/begriffe.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Aufgabe prüfen: unbekannt 404, ohne Recht 403 (Tätigkeit je Aufgabe). */
@@ -37,7 +38,13 @@ export const actions: Actions = {
 			formText(f, 'code', 80),
 			featuresOf(area.profiles).carriers
 		);
-		if (!hit) return fail(404, { message: 'Unbekannt – weder Träger, Fach noch Teil.' });
+		if (!hit) {
+			const B = await begriffeFuerBereich(area.id);
+			const was = featuresOf(area.profiles).carriers
+				? `weder ${B.traeger.ein}, Fach noch ${B.teil.ein}`
+				: `weder Fach noch ${B.teil.ein}`;
+			return fail(404, { message: `Unbekannt – ${was}.` });
+		}
 		return { hit };
 	},
 	einlagern: async ({ request, locals, params, getClientAddress }) => {
@@ -98,7 +105,10 @@ export const actions: Actions = {
 		if (task !== 'beladen') error(404, 'Nicht gefunden.');
 		const f = await readForm(request);
 		const ok = await setReady(who, area.id, formText(f, 'traeger', 40), true);
-		if (!ok) return fail(400, { message: 'Träger nicht gefunden.' });
+		if (!ok)
+			return fail(400, {
+				message: `${(await begriffeFuerBereich(area.id)).traeger.ein} nicht gefunden.`
+			});
 		return { message: 'Bereit zum Einlagern.' };
 	},
 	status: async ({ request, locals, params, getClientAddress }) => {

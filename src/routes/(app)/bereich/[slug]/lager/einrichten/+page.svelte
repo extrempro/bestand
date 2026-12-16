@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { SLOT_KIND_LABELS, SLOT_KINDS } from '#lib/lager.ts';
+	import { slotKindLabel, SLOT_KINDS } from '#lib/lager.ts';
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const b = $derived<Record<string, string>>((form && 'block' in form && form.block) || {});
 	const fb = $derived((form && 'fehler' in form && form.fehler) || {}) as Record<string, string>;
 	const fl = $derived(
@@ -162,7 +163,7 @@
 							value={k}
 							selected={v('art', 'carrier') === k}
 						>
-							{SLOT_KIND_LABELS[k]}
+							{slotKindLabel(k, B)}
 						</option>{/each}
 				</select>
 			</div>
@@ -174,7 +175,7 @@
 							value={k}
 							selected={v('art_unten', '') === k}
 						>
-							{SLOT_KIND_LABELS[k]}
+							{slotKindLabel(k, B)}
 						</option>{/each}
 				</select>
 			</div>
@@ -233,7 +234,7 @@
 							value={k}
 							selected={k === 'parts'}
 						>
-							{SLOT_KIND_LABELS[k]}
+							{slotKindLabel(k, B)}
 						</option>{/each}
 				</select>
 			</div>
@@ -244,10 +245,9 @@
 
 {#if data.features.carriers}
 	<p class="hilfe">
-		Trägertypen und Träger legst du unter <a
-			href={resolve('/(app)/bereich/[slug]/traeger', { slug })}
-		>
-			Träger
+		Typen und {B.traeger.mehr} legst du unter
+		<a href={resolve('/(app)/bereich/[slug]/traeger', { slug })}>
+			{B.traeger.mehr}
 		</a> an.
 	</p>
 {/if}

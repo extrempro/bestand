@@ -20,7 +20,9 @@ import {
 	type Answer,
 	type TransportStatus
 } from '../transporte.ts';
+import { ein, neu } from '../begriffe.ts';
 import { audit } from './audit.ts';
+import { begriffeFuerBereich } from './begriffe.ts';
 import { AttemptLimiter } from './rate-limit.ts';
 import { notify, peopleWithRole } from './benachrichtigungen.ts';
 import { scoped, type ScopedTx } from './db/index.ts';
@@ -199,12 +201,18 @@ async function resolveCodes(tx: ScopedTx, areaId: string, codes: string[], error
 	}
 	if (unknown.length)
 		errors.kennungen = `Nicht gefunden: ${unknown.slice(0, 5).join(', ')}${unknown.length > 5 ? ' …' : ''}`;
-	if (!lines.length && !errors.kennungen)
-		errors.kennungen = 'Bitte mindestens einen Träger oder ein Teil angeben.';
-	if (lines.length > MAX_LINES)
-		errors.kennungen = `Höchstens ${MAX_LINES} Träger bzw. Teile je Transport.`;
+	if (!lines.length && !errors.kennungen) {
+		const B = await begriffeFuerBereich(areaId);
+		errors.kennungen = `Bitte mindestens ${ein(B.traeger, 'akk')} oder ${ein(B.teil, 'akk')} angeben.`;
+	}
+	if (lines.length > MAX_LINES) errors.kennungen = await zuViele(areaId);
 	return lines;
 }
+
+const zuViele = async (areaId: string) => {
+	const B = await begriffeFuerBereich(areaId);
+	return `Höchstens ${MAX_LINES} ${B.traeger.mehr} bzw. ${B.teil.mehr} je Transport.`;
+};
 
 function auditChange(who: Who, areaId: string, id: string, what: string, number: number) {
 	return audit({
@@ -238,15 +246,13 @@ export async function createTransport(
 ): Promise<Result<{ id: string; number: number }>> {
 	const errors: Errors = {};
 	if (input.codes.length > MAX_LINES * 2) {
-		return {
-			ok: false,
-			errors: { kennungen: `Höchstens ${MAX_LINES} Träger bzw. Teile je Transport.` }
-		};
+		return { ok: false, errors: { kennungen: await zuViele(area.id) } };
 	}
 	const target = input.target === 'store' ? 'store' : input.target === 'place' ? 'place' : null;
 	if (!target) errors.ziel = 'Bitte ein Ziel wählen.';
 	if (target === 'place' && !isUuid(input.placeId)) errors.ziel = 'Bitte einen Ort wählen.';
-	if (input.projectId && !isUuid(input.projectId)) errors.projekt = 'Unbekanntes Projekt.';
+	if (input.projectId && !isUuid(input.projectId))
+		errors.projekt = neu((await begriffeFuerBereich(area.id)).projekt, 'Unbekannt') + '.';
 	const when = parseWhen(input.date, input.time, input.endDate, input.endTime, errors);
 	const note = cleanNote(input.note);
 
@@ -276,7 +282,7 @@ export async function createTransport(
 						eq(projects.ended, false)
 					)
 				);
-			if (!p) errors.projekt = 'Unbekanntes Projekt.';
+			if (!p) errors.projekt = neu((await begriffeFuerBereich(area.id)).projekt, 'Unbekannt') + '.';
 		}
 		const lines = await resolveCodes(tx, area.id, input.codes, errors);
 		if (Object.keys(errors).length || !when || !target) return null;

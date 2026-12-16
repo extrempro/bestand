@@ -5,13 +5,15 @@
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 </script>
 
 <svelte:head><title>Mengenartikel · {data.area.name} · Bestand</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›
-	<a href={resolve('/(app)/bereich/[slug]/teile', { slug })}>Teile</a> › <span>Mengenartikel</span>
+	<a href={resolve('/(app)/bereich/[slug]/teile', { slug })}>{B.teil.mehr}</a> ›
+	<span>Mengenartikel</span>
 </nav>
 <div class="kopfzeile">
 	<div>

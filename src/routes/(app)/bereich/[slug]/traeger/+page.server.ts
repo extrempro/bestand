@@ -7,6 +7,8 @@ import {
 	createCarrierType,
 	listCarriers
 } from '#lib/server/lager.ts';
+import { anzahl } from '#lib/begriffe.ts';
+import { begriffeFuerBereich } from '#lib/server/begriffe.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
@@ -37,7 +39,7 @@ export const actions: Actions = {
 			maxLoadKg: last ? formInt(form, 'last') : null
 		});
 		if (!r.ok) return fail(400, { typFehler: r.errors });
-		return { meldung: 'Trägertyp angelegt.' };
+		return { meldung: 'Typ angelegt.' };
 	},
 	serie: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
@@ -50,6 +52,8 @@ export const actions: Actions = {
 			digits: formInt(form, 'stellen')
 		});
 		if (!r.ok) return fail(400, { serieFehler: r.errors });
-		return { meldung: `${r.count} Träger angelegt.` };
+		return {
+			meldung: `${anzahl(r.count, (await begriffeFuerBereich(area.id)).traeger)} angelegt.`
+		};
 	}
 };

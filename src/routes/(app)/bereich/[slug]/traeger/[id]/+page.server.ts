@@ -4,6 +4,7 @@ import { areaFor, formText } from '#lib/server/bereich.ts';
 import { myLists } from '#lib/server/merklisten.ts';
 import { listPlaces } from '#lib/server/einstellungen.ts';
 import { getCarrier, lookup, removeCarrier, setReady, storeCarrier } from '#lib/server/lager.ts';
+import { begriffeFuerBereich } from '#lib/server/begriffe.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
@@ -64,7 +65,7 @@ export const actions: Actions = {
 		const ok = await setReady(who, area.id, params.id, formText(form, 'wert', 1) === '1');
 		if (!ok)
 			return fail(400, {
-				fehler: 'Nur Träger außerhalb des Lagers lassen sich als bereit markieren.'
+				fehler: `Nur ${(await begriffeFuerBereich(area.id)).traeger.mehr} außerhalb des Lagers lassen sich als bereit markieren.`
 			});
 		return { meldung: 'Gespeichert.' };
 	}

@@ -1,5 +1,7 @@
 <!-- Belegung als Balken mit Text (Farbe ist nie die einzige Information). -->
 <script lang="ts">
+	import { page } from '$app/state';
+	import { mehrDativ, STANDARD } from '#lib/begriffe.ts';
 	import { halves } from '#lib/lager.ts';
 
 	interface Usage {
@@ -10,12 +12,13 @@
 		overbooked: number;
 	}
 	let { usage }: { usage: Usage } = $props();
+	const B = $derived(page.data.begriffe ?? STANDARD);
 	const text = $derived(
 		'Plätze: ' +
 			[
 				`${halves(usage.free)} frei`,
-				usage.carriers && `${halves(usage.carriers)} mit Trägern`,
-				usage.parts && `${halves(usage.parts)} für lose Teile`,
+				usage.carriers && `${halves(usage.carriers)} mit ${mehrDativ(B.traeger)}`,
+				usage.parts && `${halves(usage.parts)} für lose ${B.teil.mehr}`,
 				usage.locked && `${halves(usage.locked)} gesperrt`,
 				usage.overbooked && `${usage.overbooked} überbelegt`
 			]

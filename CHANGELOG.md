@@ -4,6 +4,17 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.22.0] – 2026-12-16
+
+### Neu
+
+- Bezeichnungen je Bereich: Die Bereichsverwaltung benennt Teil, Träger und Änderungsschein unter „Einstellungen › Begriffe“ (Einzahl, Mehrzahl, Artikel). Der System-Admin benennt Projekt für alle Bereiche unter „Verwaltung › Begriffe“.
+- Die Wörter erscheinen überall: Menüs, Überschriften, Knöpfe, Meldungen, Benachrichtigungen, Exporte, Notfall-Export und Belege.
+
+### Geändert
+
+- Einige Texte umformuliert, damit sie mit jedem Wort stimmen (z. B. „Kennung (Träger)“, „Typ angelegt“).
+
 ## [0.21.0] – 2026-12-16
 
 ### Geändert

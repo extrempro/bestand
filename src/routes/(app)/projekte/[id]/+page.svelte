@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { der, dies, kein } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
 
 	let { data, form } = $props();
 	const p = $derived(data.project);
+	const B = $derived(data.begriffe);
 	const zeit = new Intl.DateTimeFormat('de-DE', {
 		timeZone: 'Europe/Berlin',
 		weekday: 'short',
@@ -17,10 +19,10 @@
 	const tag = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium' });
 </script>
 
-<svelte:head><title>{p.title} · Projekte · Bestand</title></svelte:head>
+<svelte:head><title>{p.title} · {B.projekt.mehr} · Bestand</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
-	<a href={resolve('/(app)/projekte')}>Projekte</a> › <span>{p.title}</span>
+	<a href={resolve('/(app)/projekte')}>{B.projekt.mehr}</a> › <span>{p.title}</span>
 </nav>
 <h1>{p.title}</h1>
 {#if p.subtitle}<p class="untertitel">{p.subtitle}</p>{/if}
@@ -70,7 +72,7 @@
 
 {#if data.mayEdit}
 	<details class="abschnitt">
-		<summary>Projekt ändern</summary>
+		<summary>{B.projekt.ein} ändern</summary>
 		<form method="post" action="?/aendern" use:enhance class="formular">
 			<div class="feld">
 				<label for="titel">Titel</label>
@@ -92,10 +94,10 @@
 	</details>
 
 	<details class="abschnitt" open={!!data.ziel}>
-		<summary>Mit Projekt aus dem Terminplan zusammenführen</summary>
+		<summary>Mit {der(B.projekt, 'dat')} aus dem Terminplan zusammenführen</summary>
 		<p class="hilfe">
-			Sobald das Projekt im Terminplan steht: hier zusammenführen. Dieses Projekt verschwindet dann
-			aus den Listen; Zuordnungen gehen auf das Projekt aus dem Terminplan über.
+			Sobald {der(B.projekt)} im Terminplan steht: hier zusammenführen. {dies(B.projekt)} verschwindet
+			dann aus den Listen; Zuordnungen gehen auf {der(B.projekt, 'akk')} aus dem Terminplan über.
 		</p>
 		<form method="get" class="formular">
 			<div class="feld">
@@ -106,7 +108,7 @@
 		</form>
 		{#if data.ziel}
 			{#if data.targets.length === 0}
-				<p>Kein Projekt aus dem Terminplan zu „{data.ziel}“.</p>
+				<p>{kein(B.projekt)} aus dem Terminplan zu „{data.ziel}“.</p>
 			{:else}
 				<ul class="zeilen">
 					{#each data.targets as t (t.id)}
@@ -116,7 +118,7 @@
 							</span>
 							<Rueckfrage
 								knopf="Zusammenführen"
-								titel="Projekte zusammenführen?"
+								titel={`${B.projekt.mehr} zusammenführen?`}
 								bestaetigen="Zusammenführen"
 								action="?/zusammenfuehren"
 								felder={{ ziel: t.id }}

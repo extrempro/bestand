@@ -3,6 +3,8 @@
   Fehler stehen am Feld (aria-invalid, aria-describedby).
 -->
 <script lang="ts">
+	import { page } from '$app/state';
+	import { STANDARD } from '#lib/begriffe.ts';
 	import type { SizeKind } from '#lib/bereich.ts';
 	import {
 		CONDITION_LABELS,
@@ -40,6 +42,7 @@
 		shoe: 'z. B. 42 oder 42,5'
 	};
 	const aktiv = $derived(attrs.filter((a) => a.active));
+	const B = $derived(page.data.begriffe ?? STANDARD);
 </script>
 
 {#snippet feld(
@@ -73,9 +76,9 @@
 	{@render feld('groesse', 'Größe', { max: 10, hilfe: groesseHilfe[sizeKind] })}
 {/if}
 {#if mitTraegern}
-	{@render feld('ort', 'Ort: Träger oder Fach', {
+	{@render feld('ort', `Ort: ${B.traeger.ein} oder Fach`, {
 		max: 40,
-		hilfe: 'Kennung des Trägers oder Fach für lose Teile, z. B. WG-0001 oder Feld 1'
+		hilfe: `Kennung (${B.traeger.ein}) oder Fach für lose ${B.teil.mehr}, z. B. WG-0001 oder Feld 1`
 	})}
 {:else}
 	{@render feld('ort', 'Ort: Fach', { max: 40, hilfe: 'Fach, z. B. Feld 1' })}

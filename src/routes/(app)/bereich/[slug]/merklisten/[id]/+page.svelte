@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { ein } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const l = $derived(data.liste);
 	const err = $derived((form?.errors ?? {}) as Record<string, string>);
 	// Transport nur für Träger und Teile (höchstens 50 je Anfrage)
@@ -14,7 +16,7 @@
 			.map((e) => e.code)
 			.slice(0, 50)
 	);
-	const ART = { teil: 'Teil', traeger: 'Träger', menge: 'Mengenartikel' } as const;
+	const ART = $derived({ teil: B.teil.ein, traeger: B.traeger.ein, menge: 'Mengenartikel' });
 
 	function ziel(e: (typeof l.entries)[number]) {
 		if (e.kind === 'teil')
@@ -58,7 +60,10 @@
 </div>
 
 {#if l.entries.length === 0}
-	<p>Die Liste ist leer. Auf der Seite eines Teils, Trägers oder Mengenartikels „Merken“ wählen.</p>
+	<p>
+		Die Liste ist leer. Bei {ein(B.teil, 'dat')}, {ein(B.traeger, 'dat')} oder Mengenartikel „Merken“
+		wählen.
+	</p>
 {:else}
 	<table>
 		<thead>
@@ -116,7 +121,7 @@
 				</fieldset>
 				<p class="hilfe" id="zoll-hilfe">
 					Warenliste: {data.zoll.positionen}
-					{data.zoll.positionen === 1 ? 'Position' : 'Positionen'} (Träger mit ihrer Ladung){#if data.zoll.fehlend},
+					{data.zoll.positionen === 1 ? 'Position' : 'Positionen'} ({B.traeger.mehr} mit ihrer Ladung){#if data.zoll.fehlend},
 						davon {data.zoll.fehlend} ohne Wert, Gewicht oder Ursprungsland (im Beleg „fehlt“){/if}.{#if data.zoll.mengen}
 						Mengenartikel ({data.zoll.mengen}) stehen nicht auf der Warenliste.{/if}{#if data.zoll.positionen > data.zoll.max}
 						<strong>
@@ -176,7 +181,9 @@
 			bestaetigen="Löschen"
 			action="?/loeschen"
 		>
-			<p>„{l.name}“ wird mit allen Einträgen gelöscht. Die Teile selbst bleiben unverändert.</p>
+			<p>
+				„{l.name}“ wird mit allen Einträgen gelöscht. Die {B.teil.mehr} selbst bleiben unverändert.
+			</p>
 		</Rueckfrage>
 	</details>
 {/if}

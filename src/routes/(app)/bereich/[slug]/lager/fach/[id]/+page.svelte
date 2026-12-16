@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { acceptsCarriers, halves, SLOT_KIND_LABELS, SLOT_KINDS } from '#lib/lager.ts';
+	import { acceptsCarriers, halves, slotKindLabel, SLOT_KINDS } from '#lib/lager.ts';
 	import Etiketten from '#lib/components/Etiketten.svelte';
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const f = $derived(data.fach);
 	const used = $derived(data.inSlot.reduce((a, c) => a + c.size, 0));
 	const zeit = new Intl.DateTimeFormat('de-DE', {
@@ -40,7 +41,7 @@
 
 <dl class="angaben">
 	<dt>Art</dt>
-	<dd>{f.active ? SLOT_KIND_LABELS[f.kind] : 'gesperrt'}</dd>
+	<dd>{f.active ? slotKindLabel(f.kind, B) : 'gesperrt'}</dd>
 	<dt>Fassung</dt>
 	<dd>
 		{halves(f.capacity)}
@@ -48,7 +49,7 @@
 			? ' (überbelegt)'
 			: ''}
 	</dd>
-	<dt>Zulässige Träger</dt>
+	<dt>Zulässige {B.traeger.mehr}</dt>
 	<dd>{data.allowed.length ? data.allowed.map((t) => t.name).join(', ') : 'alle Typen'}</dd>
 	{#if data.aliases.length}
 		<dt>Früher</dt>
@@ -60,7 +61,7 @@
 	{/if}
 </dl>
 
-<h2>Träger in diesem Fach</h2>
+<h2>{B.traeger.mehr} in diesem Fach</h2>
 {#if data.inSlot.length === 0}
 	<p>Keine.</p>
 {:else}
@@ -90,10 +91,10 @@
 {/if}
 
 {#if data.may.lagern && data.features.carriers && f.active && acceptsCarriers(f.kind)}
-	<h2>Träger einlagern</h2>
+	<h2>{B.traeger.ein} einlagern</h2>
 	<form method="post" action="?/einlagern" use:enhance class="formular">
 		<div class="feld">
-			<label for="traeger">Kennung des Trägers</label>
+			<label for="traeger">Kennung ({B.traeger.ein})</label>
 			<input
 				id="traeger"
 				name="traeger"
@@ -155,7 +156,7 @@
 			<label for="art">Art</label>
 			<select id="art" name="art">
 				{#each SLOT_KINDS.filter((k) => k !== 'locked') as k (k)}
-					<option value={k} selected={k === f.kind}>{SLOT_KIND_LABELS[k]}</option>
+					<option value={k} selected={k === f.kind}>{slotKindLabel(k, B)}</option>
 				{/each}
 			</select>
 		</div>
@@ -169,7 +170,7 @@
 			</select>
 		</div>
 		<fieldset class="checkliste">
-			<legend>Zulässige Trägertypen</legend>
+			<legend>Zulässige Typen ({B.traeger.mehr})</legend>
 			<label>
 				<input type="checkbox" name="typen_alle" value="1" bind:checked={alleTypen} /> alle Typen
 			</label>

@@ -4,6 +4,7 @@
 
 	let { data } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const a = $derived(data.auftraege);
 
 	const wann = new Intl.DateTimeFormat('de-DE', {
@@ -29,8 +30,8 @@
 </nav>
 <h1>Stapler-Aufträge</h1>
 <p class="hilfe">
-	Aus bestätigten Transporten: Träger aus dem Regal holen bzw. ins Regal bringen. „Start“ führt in
-	den Scan-Ablauf; sind alle Träger eines Transports erledigt, ist er erledigt.
+	Aus bestätigten Transporten: {B.traeger.mehr} aus dem Regal holen bzw. ins Regal bringen. „Start“ führt
+	in den Scan-Ablauf; sind alle {B.traeger.mehr} eines Transports erledigt, ist er erledigt.
 </p>
 
 {#snippet karte(o: O)}

@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { der } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import MarkierungEditor from '#lib/components/MarkierungEditor.svelte';
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const t = $derived(data.teil);
 	const e = $derived((form?.errors ?? {}) as Record<string, string>);
 	let foto: File | null = $state(null);
@@ -16,13 +18,13 @@
 	}
 </script>
 
-<svelte:head><title>Änderungsschein · {t.code} · Bestand</title></svelte:head>
+<svelte:head><title>{B.aenderung.ein} · {t.code} · Bestand</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: t.id })}>{t.code}</a> ›
-	<span>Änderungsschein</span>
+	<span>{B.aenderung.ein}</span>
 </nav>
-<h1>Änderungsschein für {t.code} · {t.title}</h1>
+<h1>{B.aenderung.ein} für {t.code} · {t.title}</h1>
 
 {#if e.form}<p class="meldung fehler" role="alert">{e.form}</p>{/if}
 
@@ -83,7 +85,7 @@
 			aria-describedby={e.foto ? 'foto-fehler' : 'foto-hilfe'}
 		/>
 		<p class="hilfe" id="foto-hilfe">
-			JPEG, PNG oder WebP bis 15 MB. Bitte nur das Teil fotografieren.
+			JPEG, PNG oder WebP bis 15 MB. Bitte nur {der(B.teil, 'akk')} fotografieren.
 		</p>
 		{#if e.foto}<p id="foto-fehler" class="fehlertext">{e.foto}</p>{/if}
 	</div>

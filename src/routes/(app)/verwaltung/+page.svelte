@@ -25,6 +25,12 @@
 		</a>
 	</li>
 	<li>
+		<a class="karte" href={resolve('/(app)/verwaltung/begriffe')}>
+			<strong>Begriffe</strong>
+			<span class="hilfe">Wie Projekte in allen Bereichen heißen</span>
+		</a>
+	</li>
+	<li>
 		<a class="karte" href={resolve('/(app)/verwaltung/protokoll')}>
 			<strong>Protokoll</strong>
 			<span class="hilfe">Anmeldungen und Änderungen an Rechten</span>

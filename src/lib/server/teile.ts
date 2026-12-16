@@ -28,6 +28,7 @@ import {
 	type ItemStatus
 } from '../teile.ts';
 import { audit } from './audit.ts';
+import { begriffeFuerBereich } from './begriffe.ts';
 import { AttemptLimiter } from './rate-limit.ts';
 import { scoped, type ScopedTx } from './db/index.ts';
 import {
@@ -173,6 +174,12 @@ function checkInput(
 	};
 }
 
+/** Meldungen mit den Begriffen des Bereichs (nur im Fehlerfall geladen). */
+const nichtGefunden = async (areaId: string) =>
+	`${(await begriffeFuerBereich(areaId)).teil.ein} nicht gefunden.`;
+const fotosJe = async (areaId: string) =>
+	`Höchstens ${MAX_PHOTOS} Fotos je ${(await begriffeFuerBereich(areaId)).teil.ein}.`;
+
 /**
  * Ort auflösen: Träger (beliebig) oder Fach für lose Teile; leer = ohne Ort.
  * Ohne Profil „Träger“ nur Fächer (Spec Kap. 6.10).
@@ -186,9 +193,10 @@ async function resolvePlace(
 	if (!v) return { carrierId: null, slotId: null };
 	const [a] = await tx.select({ profiles: areas.profiles }).from(areas).where(eq(areas.id, areaId));
 	const mitTraegern = featuresOf(a?.profiles ?? []).carriers;
+	const B = await begriffeFuerBereich(areaId);
 	if (!validLookup(v))
 		return mitTraegern
-			? 'Ort: bitte Kennung des Trägers oder Fach angeben.'
+			? `Ort: bitte Kennung (${B.traeger.ein}) oder Fach angeben.`
 			: 'Ort: bitte Fach angeben.';
 	const key = searchKey(v);
 	const [c] = mitTraegern
@@ -205,15 +213,15 @@ async function resolvePlace(
 		.where(
 			and(eq(locations.areaId, areaId), eq(locations.kind, 'slot'), eq(locations.searchKey, key))
 		);
-	if (c && s) return `„${v}“ ist Träger und Fach zugleich; bitte genauer angeben.`;
+	if (c && s) return `„${v}“ ist ${B.traeger.ein} und Fach zugleich; bitte genauer angeben.`;
 	if (c) return { carrierId: c.id, slotId: null };
 	if (s) {
 		if (!s.active || !['parts', 'mixed'].includes(s.kind ?? '')) {
-			return `Fach „${v}“ nimmt keine losen Teile auf.`;
+			return `Fach „${v}“ nimmt keine losen ${B.teil.mehr} auf.`;
 		}
 		return { carrierId: null, slotId: s.id };
 	}
-	return mitTraegern ? `„${v}“ ist weder Träger noch Fach.` : `„${v}“ ist kein Fach.`;
+	return mitTraegern ? `„${v}“ ist weder ${B.traeger.ein} noch Fach.` : `„${v}“ ist kein Fach.`;
 }
 
 function isUniqueViolation(err: unknown): boolean {
@@ -264,9 +272,10 @@ export async function createItem(
 		if (own) {
 			code = cleanLabel(own, 20);
 			if (await codeTaken(tx, areaId, searchKey(code))) {
+				const B = await begriffeFuerBereich(areaId);
 				return {
 					errors: {
-						code: 'Diese Kennung gibt es im Bereich schon (Träger, Fach oder Teil).'
+						code: `Diese Kennung gibt es im Bereich schon (${B.traeger.ein}, Fach oder ${B.teil.ein}).`
 					} as Errors
 				};
 			}
@@ -327,7 +336,7 @@ export async function updateItem(
 	id: string,
 	input: ItemInput
 ): Promise<Result> {
-	if (!isUuid(id)) return { ok: false, errors: { title: 'Teil nicht gefunden.' } };
+	if (!isUuid(id)) return { ok: false, errors: { title: await nichtGefunden(areaId) } };
 	const ctx = await formContext(who.personId, areaId);
 	const res = await scoped(who.personId, async (tx) => {
 		const [cur] = await tx
@@ -343,7 +352,7 @@ export async function updateItem(
 			.innerJoin(itemTypes, eq(itemTypes.id, items.itemTypeId))
 			.where(and(eq(items.id, id), eq(items.areaId, areaId)))
 			.for('update', { of: items });
-		if (!cur) return { errors: { title: 'Teil nicht gefunden.' } as Errors };
+		if (!cur) return { errors: { title: await nichtGefunden(areaId) } as Errors };
 		const c = checkInput(input, cur.sizeKind, ctx.attrs, {
 			tags: ctx.tags.map((t) => t.id),
 			checks: ctx.checks.map((t) => t.id)
@@ -573,7 +582,7 @@ export async function addPhoto(
 	itemId: string,
 	bytes: Uint8Array
 ): Promise<Result> {
-	if (!isUuid(itemId)) return { ok: false, errors: { photo: 'Teil nicht gefunden.' } };
+	if (!isUuid(itemId)) return { ok: false, errors: { photo: await nichtGefunden(areaId) } };
 	if (bytes.byteLength === 0) return { ok: false, errors: { photo: 'Bitte ein Foto wählen.' } };
 	if (bytes.byteLength > MAX_UPLOAD_BYTES) {
 		return { ok: false, errors: { photo: 'Foto zu groß (höchstens 15 MB).' } };
@@ -624,12 +633,12 @@ async function storePhoto(
 			.from(items)
 			.where(and(eq(items.id, itemId), eq(items.areaId, areaId)))
 			.for('update');
-		if (!it) return 'Teil nicht gefunden.';
+		if (!it) return nichtGefunden(areaId);
 		const [{ n }] = await tx
 			.select({ n: count() })
 			.from(itemPhotos)
 			.where(eq(itemPhotos.itemId, itemId));
-		if (n >= MAX_PHOTOS) return `Höchstens ${MAX_PHOTOS} Fotos je Teil.`;
+		if (n >= MAX_PHOTOS) return fotosJe(areaId);
 		await tx
 			.insert(files)
 			.values({ id: fileId, areaId, mime: `image/${kind}`, size: bytes.byteLength });
@@ -646,7 +655,7 @@ async function storePhoto(
 		await rm(tmp, { force: true });
 		const err = e as { code?: string; cause?: { code?: string } };
 		// Höchstzahl in der Datenbank (gleichzeitige Uploads)
-		if ((err.cause?.code ?? err.code) === '23514') return `Höchstens ${MAX_PHOTOS} Fotos je Teil.`;
+		if ((err.cause?.code ?? err.code) === '23514') return fotosJe(areaId);
 		throw e;
 	});
 	if (res) {

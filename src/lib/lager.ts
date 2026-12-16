@@ -3,6 +3,7 @@
  * Bezeichnungen erzeugen und für Suche und Scan vereinheitlichen.
  * Gilt auf dem Server und im Browser (Vorschau).
  */
+import type { Begriffe } from './begriffe.ts';
 
 export type SchemePart = 'row' | 'level' | 'place';
 
@@ -31,13 +32,21 @@ export const LIMITS = { rows: 99, levels: 26, places: 99, slots: 2000 } as const
 export const SLOT_KINDS = ['carrier', 'mixed', 'parts', 'stock', 'locked'] as const;
 export type SlotKind = (typeof SLOT_KINDS)[number];
 
-export const SLOT_KIND_LABELS: Record<SlotKind, string> = {
-	carrier: 'Träger',
-	mixed: 'Träger und lose Teile',
-	parts: 'lose Teile',
-	stock: 'Mengenartikel',
-	locked: 'gesperrt'
-};
+/** Beschriftung der Fach-Art mit den Begriffen des Bereichs. */
+export function slotKindLabel(k: SlotKind, B: Begriffe): string {
+	switch (k) {
+		case 'carrier':
+			return B.traeger.mehr;
+		case 'mixed':
+			return `${B.traeger.mehr} und lose ${B.teil.mehr}`;
+		case 'parts':
+			return `lose ${B.teil.mehr}`;
+		case 'stock':
+			return 'Mengenartikel';
+		default:
+			return 'gesperrt';
+	}
+}
 
 /** Dürfen in diesem Fach Träger stehen? */
 export function acceptsCarriers(kind: SlotKind): boolean {

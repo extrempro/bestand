@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { ein } from '#lib/begriffe.ts';
 	import { resolve } from '$app/paths';
 
 	let { data } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const STATUS = { offen: 'offen', in_arbeit: 'in Arbeit', erledigt: 'erledigt' } as const;
 	/** Status und Dringlichkeit als Pillen (docs/design.md) */
 	const STATUS_PILLE = { offen: 'warn', in_arbeit: 'info', erledigt: '' } as const;
@@ -10,14 +12,16 @@
 	const datum = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short' });
 </script>
 
-<svelte:head><title>Änderungsscheine · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>{B.aenderung.mehr} · {data.area.name} · Bestand</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›
-	<span>Änderungsscheine</span>
+	<span>{B.aenderung.mehr}</span>
 </nav>
-<h1>Änderungsscheine</h1>
-<p class="untertitel">Neue Änderungsscheine auf der Seite eines Teils anlegen.</p>
+<h1>{B.aenderung.mehr}</h1>
+<p class="untertitel">
+	Neue {B.aenderung.mehr} legst du direkt bei {ein(B.teil, 'dat')} an.
+</p>
 
 <form method="get" class="filterleiste">
 	<label class="ankreuzen">
@@ -30,16 +34,18 @@
 </form>
 
 {#if data.liste.length === 0}
-	<p>{data.status === 'offen' ? 'Keine offenen Änderungsscheine.' : 'Keine Änderungsscheine.'}</p>
+	<p>
+		{data.status === 'offen' ? `Keine offenen ${B.aenderung.mehr}.` : `Keine ${B.aenderung.mehr}.`}
+	</p>
 {:else}
 	<!-- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div class="tabelle nur-breit" role="region" aria-label="Änderungsscheine" tabindex="0">
+	<div class="tabelle nur-breit" role="region" aria-label={B.aenderung.mehr} tabindex="0">
 		<table>
 			<thead>
 				<tr>
 					<th scope="col">Nr.</th>
-					<th scope="col">Teil</th>
+					<th scope="col">{B.teil.ein}</th>
 					<th scope="col">Angelegt</th>
 					<th scope="col">Status</th>
 				</tr>

@@ -1,32 +1,34 @@
+import type { Begriffe } from './begriffe.ts';
+
 /** Scan-Aufgaben (Spec Kap. 6.3) und welche Tätigkeit sie brauchen. */
 export const TASKS = {
 	einlagern: {
 		label: 'Einlagern',
-		hilfe: 'Träger, dann Fach',
+		hilfe: (B: Begriffe) => `${B.traeger.ein}, dann Fach`,
 		action: 'lagern',
 		feature: 'carriers'
 	},
 	auslagern: {
 		label: 'Auslagern',
-		hilfe: 'Träger, dann Ziel',
+		hilfe: (B: Begriffe) => `${B.traeger.ein}, dann Ziel`,
 		action: 'lagern',
 		feature: 'carriers'
 	},
 	beladen: {
 		label: 'Beladen',
-		hilfe: 'Träger, dann Teile',
+		hilfe: (B: Begriffe) => `${B.traeger.ein}, dann ${B.teil.mehr}`,
 		action: 'bearbeiten',
 		feature: 'carriers'
 	},
 	alles: {
 		label: 'Alles in einem',
-		hilfe: 'Träger, Teile, dann Fach oder Ort',
+		hilfe: (B: Begriffe) => `${B.traeger.ein}, ${B.teil.mehr}, dann Fach oder Ort`,
 		action: 'bearbeiten',
 		feature: 'carriers'
 	},
 	status: {
 		label: 'Status setzen',
-		hilfe: 'Status wählen, dann Teile',
+		hilfe: (B: Begriffe) => `Status wählen, dann ${B.teil.mehr}`,
 		action: 'bearbeiten',
 		feature: null
 	}

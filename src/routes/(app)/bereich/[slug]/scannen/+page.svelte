@@ -31,7 +31,7 @@
 					href={resolve('/(app)/bereich/[slug]/scannen/[aufgabe]', { slug, aufgabe: t })}
 				>
 					<strong>{TASKS[t].label}</strong>
-					<span>{TASKS[t].hilfe}</span>
+					<span>{TASKS[t].hilfe(data.begriffe)}</span>
 				</a>
 			</li>
 		{/each}

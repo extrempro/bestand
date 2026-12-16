@@ -6,7 +6,9 @@
 import { and, asc, desc, eq, gte, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { cleanLabel, searchKey } from '../../lager.ts';
+import { begriffe, ein } from '../../begriffe.ts';
 import { audit } from '../audit.ts';
+import { loadProjektBegriff } from '../begriffe.ts';
 import { scoped } from '../db/index.ts';
 import { projects, scheduleEvents } from '../db/schema.ts';
 import { isUuid, type Errors, type Result, type Who } from '../lager.ts';
@@ -139,12 +141,16 @@ export async function createManualProject(
 	return { ok: true, id: row.id };
 }
 
+/** Wort für „Projekt“ aus der Verwaltung (Meldungen). */
+const projektWort = async () => begriffe(null, await loadProjektBegriff()).projekt.ein;
+
 export async function updateManualProject(
 	who: Who,
 	id: string,
 	input: ProjectInput & { ended: boolean }
 ): Promise<Result> {
-	if (!isUuid(id)) return { ok: false, errors: { title: 'Projekt nicht gefunden.' } };
+	if (!isUuid(id))
+		return { ok: false, errors: { title: `${await projektWort()} nicht gefunden.` } };
 	const c = checkInput(input);
 	if (!c.values) return { ok: false, errors: c.errors };
 	const rows = await scoped(who.personId, (tx) =>
@@ -155,7 +161,10 @@ export async function updateManualProject(
 			.returning({ id: projects.id })
 	);
 	if (!rows.length)
-		return { ok: false, errors: { title: 'Projekt nicht gefunden oder nicht änderbar.' } };
+		return {
+			ok: false,
+			errors: { title: `${await projektWort()} nicht gefunden oder nicht änderbar.` }
+		};
 	await audit({
 		category: 'admin',
 		action: 'project.changed',
@@ -197,19 +206,20 @@ export function mergeTargets(personId: string, q: string) {
  */
 export async function mergeProject(who: Who, id: string, targetId: string): Promise<Result> {
 	if (!isUuid(id) || !isUuid(targetId))
-		return { ok: false, errors: { target: 'Projekt nicht gefunden.' } };
+		return { ok: false, errors: { target: `${await projektWort()} nicht gefunden.` } };
 	const res = await scoped(who.personId, async (tx) => {
 		const [target] = await tx
 			.select({ id: projects.id })
 			.from(projects)
 			.where(and(eq(projects.id, targetId), eq(projects.source, 'import')));
-		if (!target) return 'Bitte ein Projekt aus dem Terminplan wählen.';
+		if (!target)
+			return `Bitte ${ein(begriffe(null, await loadProjektBegriff()).projekt, 'akk')} aus dem Terminplan wählen.`;
 		const rows = await tx
 			.update(projects)
 			.set({ mergedIntoId: targetId, updatedAt: sql`now()` })
 			.where(and(eq(projects.id, id), eq(projects.source, 'manual'), isNull(projects.mergedIntoId)))
 			.returning({ id: projects.id });
-		return rows.length ? null : 'Projekt nicht gefunden oder schon zusammengeführt.';
+		return rows.length ? null : `${await projektWort()} nicht gefunden oder schon zusammengeführt.`;
 	});
 	if (res) return { ok: false, errors: { target: res } };
 	await audit({

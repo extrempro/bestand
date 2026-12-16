@@ -14,6 +14,7 @@ import {
 	type Condition,
 	type ItemStatus
 } from '../../teile.ts';
+import { begriffeFuerBereich } from '../begriffe.ts';
 import { scoped } from '../db/index.ts';
 import {
 	attributeDefs,
@@ -51,14 +52,14 @@ function attrCell(v: AttributeValue | undefined): Cell {
 
 export const ITEM_BATCH = 1000;
 
-const ITEM_HEADER = [
+const itemHeader = (traeger: string) => [
 	'Kennung',
 	'Bezeichnung',
 	'Art',
 	'Größe',
 	'Status',
 	'Zustand',
-	'Träger',
+	traeger,
 	'Fach',
 	'Wert (Euro)',
 	'Ursprungsland',
@@ -74,6 +75,7 @@ const ITEM_HEADER = [
  * mit LIMIT je Block würde wegen der Richtlinien jedes Mal alle Teile prüfen.
  */
 export async function itemExportPlan(personId: string, areaId: string, f: ItemFilter) {
+	const B = await begriffeFuerBereich(areaId);
 	return scoped(personId, async (tx) => {
 		const defs = await tx
 			.select({ id: attributeDefs.id, name: attributeDefs.name })
@@ -92,7 +94,7 @@ export async function itemExportPlan(personId: string, areaId: string, f: ItemFi
 			defs,
 			ids,
 			total: ids.length,
-			header: [...ITEM_HEADER, ...defs.map((d) => d.name), 'Notiz']
+			header: [...itemHeader(B.traeger.ein), ...defs.map((d) => d.name), 'Notiz']
 		};
 	});
 }
@@ -242,6 +244,7 @@ export async function exportCarriers(
 	areaId: string,
 	opts: { q?: string; where?: 'all' | 'store' | 'outside' }
 ): Promise<Table> {
+	const B = await begriffeFuerBereich(areaId);
 	const key = opts.q ? searchKey(opts.q) : '';
 	return scoped(personId, async (tx) => {
 		const rows = await tx
@@ -273,7 +276,14 @@ export async function exportCarriers(
 			.limit(MAX_EXPORT_ROWS + 1);
 		if (rows.length > MAX_EXPORT_ROWS) throw new TooManyRows();
 		return {
-			header: ['Kennung', 'Typ', 'Fach', 'Außerhalb', 'Bereit zum Einlagern', 'Teile darauf'],
+			header: [
+				'Kennung',
+				'Typ',
+				'Fach',
+				'Außerhalb',
+				'Bereit zum Einlagern',
+				`${B.teil.mehr} darauf`
+			],
 			rows: rows.map((r) => [
 				r.code,
 				r.type,

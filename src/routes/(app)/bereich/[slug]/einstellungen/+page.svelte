@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import BegriffFelder from '#lib/components/BegriffFelder.svelte';
+	import { BEGRIFF_TITEL, BEREICHS_BEGRIFFE } from '#lib/begriffe.ts';
 	import { resolve } from '$app/paths';
 	import {
 		ATTRIBUTE_TYPE_LABELS,
@@ -14,6 +16,7 @@
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const offen = (b: string) => form?.bereich === b;
 	let neuerTyp = $state('select');
 </script>
@@ -39,6 +42,26 @@
 		</p>{/if}
 {/snippet}
 
+<details class="abschnitt" open={offen('begriffe')}>
+	<summary>Begriffe</summary>
+	{@render rueckmeldung('begriffe')}
+	<p class="hilfe">
+		So heißen diese Dinge überall in diesem Bereich: in Menüs, Überschriften, Knöpfen, Meldungen,
+		Exporten und Belegen. Der Artikel sorgt für passende Endungen („kein Teil“, „keinen Wagen“).
+	</p>
+	<form method="post" action="?/begriffe" use:enhance class="formular breit">
+		{#each BEREICHS_BEGRIFFE as k (k)}
+			<BegriffFelder
+				name={k}
+				titel={BEGRIFF_TITEL[k]}
+				wert={data.begriffe[k]}
+				fehler={form && 'begriffFehler' in form ? form.begriffFehler?.[k] : undefined}
+			/>
+		{/each}
+		<button class="knopf haupt" type="submit">Speichern</button>
+	</form>
+</details>
+
 <details class="abschnitt" open={offen('belege')}>
 	<summary>Belege und Werkstatt</summary>
 	{@render rueckmeldung('belege')}
@@ -62,7 +85,7 @@
 	</form>
 	<form method="post" action="?/werkstatt" use:enhance class="formular">
 		<div class="feld">
-			<label for="werkstatt">Postfach der Werkstatt für Änderungsscheine (optional)</label>
+			<label for="werkstatt">Postfach der Werkstatt für {B.aenderung.mehr} (optional)</label>
 			<input
 				id="werkstatt"
 				name="werkstatt"
@@ -72,8 +95,8 @@
 				aria-describedby="werkstatt-hilfe"
 			/>
 			<p class="hilfe" id="werkstatt-hilfe">
-				Bekommt bei jedem neuen Änderungsschein eine Mail mit Link (ohne Inhalte). Nur Adressen der
-				erlaubten Domains.
+				Bekommt bei neuen {B.aenderung.mehr} je eine Mail mit Link (ohne Inhalte). Nur Adressen der erlaubten
+				Domains.
 			</p>
 		</div>
 		<button class="knopf haupt" type="submit">Speichern</button>

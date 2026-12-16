@@ -5,6 +5,8 @@ import { searchKey, validLookup } from '#lib/lager.ts';
 import { removeCarrier, storeCarrier } from '#lib/server/lager.ts';
 import { identify } from '#lib/server/scan/scannen.ts';
 import { atGoal, carrierPlace, finishOrder, getOrder } from '#lib/server/stapler.ts';
+import { neu } from '#lib/begriffe.ts';
+import { begriffeFuerBereich } from '#lib/server/begriffe.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Ein Stapler-Auftrag im Scan-Ablauf (Spec Kap. 6.4): nur Rolle „Transport“. */
@@ -27,14 +29,17 @@ async function context(locals: App.Locals, slug: string, auftrag: string, ip: st
 	return { area, who, o };
 }
 
+/** „Falscher Träger“ mit dem Begriff des Bereichs */
+const falsch = async (areaId: string) => neu((await begriffeFuerBereich(areaId)).traeger, 'Falsch');
+
 export const actions: Actions = {
 	/** Träger prüfen (falscher Träger wird abgewiesen) */
 	traeger: async ({ request, locals, params, getClientAddress }) => {
-		const { o } = await context(locals, params.slug, params.auftrag, getClientAddress());
+		const { area, o } = await context(locals, params.slug, params.auftrag, getClientAddress());
 		const code = formText(await readForm(request), 'code', 40);
 		if (!sameCarrier(code, o.code))
 			return fail(400, {
-				message: `Falscher Träger: ${code.slice(0, 20) || '–'}. Erwartet ${o.code}.`
+				message: `${await falsch(area.id)}: ${code.slice(0, 20) || '–'}. Erwartet ${o.code}.`
 			});
 		return { ok: true, message: `${o.code} erkannt.` };
 	},
@@ -44,7 +49,7 @@ export const actions: Actions = {
 		if (o.kind !== 'holen') error(404, 'Nicht gefunden.');
 		const code = formText(await readForm(request), 'code', 40);
 		if (!sameCarrier(code, o.code))
-			return fail(400, { message: `Falscher Träger. Erwartet ${o.code}.` });
+			return fail(400, { message: `${await falsch(area.id)}. Erwartet ${o.code}.` });
 		const now = await carrierPlace(who.personId, area.id, o.carrierId);
 		if (!now) error(404, 'Nicht gefunden.');
 		if (!atGoal(o, now)) {
@@ -65,7 +70,7 @@ export const actions: Actions = {
 		if (o.kind !== 'bringen') error(404, 'Nicht gefunden.');
 		const f = await readForm(request);
 		if (!sameCarrier(formText(f, 'code', 40), o.code))
-			return fail(400, { message: `Falscher Träger. Erwartet ${o.code}.` });
+			return fail(400, { message: `${await falsch(area.id)}. Erwartet ${o.code}.` });
 		const hit = await identify(who.personId, area.id, formText(f, 'fach', 40));
 		if (!hit || hit.kind !== 'slot')
 			return fail(400, { message: 'Das ist kein Fach. Bitte das Fach scannen.' });

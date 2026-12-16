@@ -5,6 +5,7 @@
 
 	let { data } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const bereit = $derived(data.aussen.filter((c) => c.ready));
 	const draussen = $derived(data.aussen.filter((c) => !c.ready));
 </script>
@@ -27,7 +28,7 @@
 
 <form method="get" role="search" class="suche">
 	<div class="feld">
-		<label for="q">Fach oder Träger suchen</label>
+		<label for="q">Fach oder {B.traeger.ein} suchen</label>
 		<div class="zeile-eingabe">
 			<input
 				id="q"
@@ -60,7 +61,7 @@
 						: resolve('/(app)/bereich/[slug]/traeger/[id]', { slug, id: t.id })}
 				>
 					<strong>{t.label}</strong>
-					<span class="leise">{t.kind === 'slot' ? 'Fach' : 'Träger'} · {t.info}</span>
+					<span class="leise">{t.kind === 'slot' ? 'Fach' : B.traeger.ein} · {t.info}</span>
 				</a>
 			</li>
 		{/each}
@@ -114,7 +115,7 @@
 	</ul>
 {/if}
 
-<h2>Träger außerhalb des Lagers ({draussen.length})</h2>
+<h2>{B.traeger.mehr} außerhalb des Lagers ({draussen.length})</h2>
 {#if draussen.length === 0}
 	<p>Keine.</p>
 {:else}

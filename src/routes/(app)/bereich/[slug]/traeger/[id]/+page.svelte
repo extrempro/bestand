@@ -7,6 +7,7 @@
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
+	const B = $derived(data.begriffe);
 	const t = $derived(data.traeger);
 	const zeit = new Intl.DateTimeFormat('de-DE', {
 		dateStyle: 'short',
@@ -19,10 +20,11 @@
 	});
 </script>
 
-<svelte:head><title>{t.code} · Träger · Bestand</title></svelte:head>
+<svelte:head><title>{t.code} · {B.traeger.mehr} · Bestand</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
-	<a href={resolve('/(app)/bereich/[slug]/traeger', { slug })}>Träger</a> › <span>{t.code}</span>
+	<a href={resolve('/(app)/bereich/[slug]/traeger', { slug })}>{B.traeger.mehr}</a> ›
+	<span>{t.code}</span>
 </nav>
 <div class="kopfzeile">
 	<h1>{t.code}</h1>

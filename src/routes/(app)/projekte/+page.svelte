@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { der } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 
 	let { data, form } = $props();
+	const B = $derived(data.begriffe);
 	const datum = new Intl.DateTimeFormat('de-DE', {
 		timeZone: 'Europe/Berlin',
 		weekday: 'short',
@@ -12,12 +14,12 @@
 	});
 </script>
 
-<svelte:head><title>Projekte · Bestand</title></svelte:head>
+<svelte:head><title>{B.projekt.mehr} · Bestand</title></svelte:head>
 
-<h1>Projekte</h1>
+<h1>{B.projekt.mehr}</h1>
 <p class="hilfe">
-	Projekte kommen aus dem Terminplan. Was dort noch nicht steht, legt die Bereichsverwaltung von
-	Hand an und führt es später mit dem Projekt aus dem Terminplan zusammen.
+	{B.projekt.mehr} kommen aus dem Terminplan. Was dort noch nicht steht, legt die Bereichsverwaltung von
+	Hand an und führt es später mit {der(B.projekt, 'dat')} aus dem Terminplan zusammen.
 </p>
 
 <form method="get" class="suche" role="search">
@@ -32,7 +34,7 @@
 </form>
 
 {#if data.projects.length === 0}
-	<p>Keine Projekte{data.q ? ` zu „${data.q}“` : ''}.</p>
+	<p>Keine {B.projekt.mehr}{data.q ? ` zu „${data.q}“` : ''}.</p>
 {:else}
 	<ul class="zeilen">
 		{#each data.projects as p (p.id)}
@@ -55,13 +57,13 @@
 		{/each}
 	</ul>
 	{#if data.projects.length >= 300}<p class="hilfe">
-			Es werden höchstens 300 Projekte gezeigt; bitte die Suche eingrenzen.
+			Es werden höchstens 300 {B.projekt.mehr} gezeigt; bitte die Suche eingrenzen.
 		</p>{/if}
 {/if}
 
 {#if data.mayCreate}
 	<details class="abschnitt" open={!!form?.errors}>
-		<summary>Projekt von Hand anlegen</summary>
+		<summary>{B.projekt.ein} von Hand anlegen</summary>
 		<form method="post" action="?/anlegen" use:enhance class="formular">
 			<div class="feld">
 				<label for="titel">Titel</label>
