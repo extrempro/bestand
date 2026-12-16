@@ -1,6 +1,6 @@
 /**
  * Bereichseinstellungen (Spec Kap. 8): Arten mit Größenart und Kennungsaufbau,
- * Merkmale, Kataloge (Tags, Prüfstatus, Orte außerhalb). Pflege durch die
+ * Merkmale, Kataloge (Schlagworte, Prüfstatus, Orte außerhalb). Pflege durch die
  * Bereichsverwaltung; alles über scoped() (RLS). Nichts wird gelöscht, nur
  * ausgeblendet, damit Verlauf und spätere Teile lesbar bleiben.
  */

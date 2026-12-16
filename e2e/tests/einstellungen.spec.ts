@@ -85,7 +85,10 @@ test('Bereichsverwaltung legt Art, Merkmal und Ort an; Ort steht beim Auslagern 
 	await iKnopf.press('Escape');
 	await expect(iKnopf).toHaveAttribute('aria-expanded', 'false');
 	await expect(iKnopf).toBeFocused();
-	// Klick daneben schließt die Blase ebenfalls
+	// Tab weiter und Klick daneben schließen die Blase ebenfalls
+	await iKnopf.click();
+	await iKnopf.press('Tab');
+	await expect(iKnopf).toHaveAttribute('aria-expanded', 'false');
 	await iKnopf.click();
 	await page.getByRole('heading', { level: 1 }).click();
 	await expect(iKnopf).toHaveAttribute('aria-expanded', 'false');

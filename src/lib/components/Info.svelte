@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
 	 * Info-Symbol „i“: Knopf öffnet eine Blase mit kurzer Erklärung (höchstens zwei Sätze).
-	 * Muster „Aufklappen“ (aria-expanded); Esc, erneuter Klick oder Klick daneben schließt.
+	 * Muster „Aufklappen“ (aria-expanded); Esc, erneuter Klick, Klick daneben oder Tab weiter schließt.
 	 * Die Blase bleibt im Fenster: sie rückt nach links, wenn rechts der Platz fehlt.
 	 */
 	import type { Snippet } from 'svelte';
@@ -29,6 +29,9 @@
 	function daneben(e: PointerEvent) {
 		if (offen && huelle && !huelle.contains(e.target as Node)) offen = false;
 	}
+	function fokusWeg(e: FocusEvent) {
+		if (offen && huelle && !huelle.contains(e.relatedTarget as Node | null)) offen = false;
+	}
 	function taste(e: KeyboardEvent) {
 		if (e.key === 'Escape' && offen) {
 			e.preventDefault();
@@ -40,7 +43,7 @@
 
 <svelte:document onpointerdown={daneben} />
 
-<span class="info" bind:this={huelle} onkeydown={taste} role="presentation">
+<span class="info" bind:this={huelle} onkeydown={taste} onfocusout={fokusWeg} role="presentation">
 	<button
 		type="button"
 		class="info-knopf"

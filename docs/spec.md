@@ -145,7 +145,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 
 ### 6.1 Bestand und Suche (alle Bereiche)
 
-- **Muss** Liste bzw. Galerie mit Suche (Kennung, Bezeichnung, Träger, Merkmale) und Filtern nach Projekt, Zusammenstellung, Tag, Status, Art und bereichseigenen Merkmalen. Farbmerkmale als Farbfelder.
+- **Muss** Liste bzw. Galerie mit Suche (Kennung, Bezeichnung, Träger, Merkmale) und Filtern nach Projekt, Zusammenstellung, Schlagwort, Status, Art und bereichseigenen Merkmalen. Farbmerkmale als Farbfelder.
 - **Muss** Größenfilter richtet sich nach der Größenart der gewählten Art (Konfektion ± 1 Größe, Kopfumfang ± 1 cm).
 - **Muss** 20 Einträge, dann „Weitere N anzeigen“ (Galerie: 24).
 - **Muss** Detailseite: Angaben, Fotos und Dokumente, Kennung, Lagerort mit Pfad, Projekte, Zusammenstellung, Reservierungen, Verlauf, aktuelle Lieferung („Unterwegs bei … bis …“).

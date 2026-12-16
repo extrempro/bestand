@@ -36,7 +36,7 @@ Stand: Version 0.21.0. Grundlage sind die gemeinsamen Bedienregeln des Baukasten
 
 ## Info-Symbol „i“
 
-- Baustein `Info.svelte`: Knopf mit Name „Erklärung zu …“ öffnet eine Blase (höchstens zwei Sätze, „du“). Esc, erneuter Klick oder Klick daneben schließt; Esc gibt den Fokus an den Knopf zurück. Die Blase bleibt im Fenster.
+- Baustein `Info.svelte`: Knopf mit Name „Erklärung zu …“ öffnet eine Blase (höchstens zwei Sätze, „du“). Esc, erneuter Klick, Klick daneben oder Tab aus dem Baustein schließt; Esc gibt den Fokus an den Knopf zurück. Die Blase bleibt im Fenster.
 - Nur an Fachbegriffen, berechneten Werten und Feldern mit Folgen (z. B. „lässt sich später nicht ändern“), nicht neben Selbsterklärendem. Ein Satz, den man zum Entscheiden braucht, steht als Hilfetext direkt am Feld, nicht im „i“.
 
 ## Einstellungsseiten
