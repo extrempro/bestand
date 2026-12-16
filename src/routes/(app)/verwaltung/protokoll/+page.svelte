@@ -22,7 +22,8 @@
 {#if data.eintraege.length === 0}
 	<p>Noch keine Einträge.</p>
 {:else}
-	<div class="tabelle">
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->
+	<div class="tabelle" role="region" aria-label="Protokoll" tabindex="0">
 		<table>
 			<thead>
 				<tr>

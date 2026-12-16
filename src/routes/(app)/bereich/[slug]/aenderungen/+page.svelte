@@ -32,7 +32,8 @@
 {#if data.liste.length === 0}
 	<p>{data.status === 'offen' ? 'Keine offenen Änderungsscheine.' : 'Keine Änderungsscheine.'}</p>
 {:else}
-	<div class="tabelle nur-breit">
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->
+	<div class="tabelle nur-breit" role="region" aria-label="Änderungsscheine" tabindex="0">
 		<table>
 			<thead>
 				<tr>

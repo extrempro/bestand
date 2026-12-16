@@ -1,6 +1,6 @@
 # Gestaltung und Bausteine
 
-Stand: Version 0.20.0. Grundlage sind die gemeinsamen Bedienregeln des Baukastens; Farben, Rahmen und Navigation legt dieses Dokument verbindlich fest. Neue Seiten folgen diesen Vorgaben, Abweichungen werden hier mit Grund eingetragen.
+Stand: Version 0.21.0. Grundlage sind die gemeinsamen Bedienregeln des Baukastens; Farben, Rahmen und Navigation legt dieses Dokument verbindlich fest. Neue Seiten folgen diesen Vorgaben, Abweichungen werden hier mit Grund eingetragen.
 
 ## Farben und Dichte (Tokens in `src/app.css`)
 
@@ -25,6 +25,14 @@ Stand: Version 0.20.0. Grundlage sind die gemeinsamen Bedienregeln des Baukasten
 - **Leiste unten unter 1024 px:** vier Einträge mit Symbol und Text, **Scannen in der Mitte auf Akzentfläche**, dazu „Mehr“ als Blatt mit dem Rest. Mit der Rolle Transport stehen die Stapler-Aufträge statt des Lagers unten. Ohne Transporte rückt Merklisten nach.
 - **Einstieg:** Ein Bereich beginnt mit dem Bestand. Wer nur einen Bereich hat (und keine Verwaltung), kommt von der Startseite direkt dorthin.
 - **Symbole:** eigene Liniensymbole in `Symbol.svelte` (24 × 24, Strich 2), keine Bibliothek; immer mit Text, nie allein als Bedeutung.
+
+## Listen
+
+- **Seitenkopf:** Überschrift, ein Satz darunter (`.untertitel`), Aktionen rechts; die Hauptaktion als Hauptknopf („+ Teil erfassen“).
+- **Filterleiste** (`.filterleiste`) in einer Zeile: Suche mit Platzhalter und unsichtbarer Beschriftung, Auswahlfelder, deren erste Option sagt, was sie filtern („Alle Arten“), „Anzeigen“ und bei gesetzten Filtern „Filter aufheben“. Unter 700 px stehen Suche, „Filter (Zahl)“ und „Anzeigen“ oben; die Auswahlfelder öffnet „Filter“ als Blatt (`aria-expanded`).
+- **Ab 700 px Tabelle** (`.tabelle`) in einer Karte: Kopfzeile klein und leise, erste Spalte fett mit Link (über die ganze Zeile klickbar), darunter Kennung in Festbreite; Status als Pille. Spalten ohne Inhalt entfallen. Der Bereich ist per Tastatur erreichbar (`role="region"`, Name, `tabindex="0"`), weil er waagerecht scrollen kann.
+- **Darunter Karten** (`.karten`): Name fett, darunter Kennung und Ort, rechts die Pille; ganze Karte ist der Link.
+- Über der Liste Anzahl und Export in einer Zeile; am Handy ohne Hilfetext.
 
 ## Ergänzungen
 

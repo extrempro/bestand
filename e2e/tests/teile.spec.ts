@@ -57,13 +57,13 @@ test.describe('Teile: Rechte', () => {
 test('Liste: Suche, Filter und „Weitere anzeigen“', async ({ page }) => {
 	await anmelden(page, 'ina');
 	await page.goto(`${A}/teile`);
-	await expect(page.locator('.zeilen li')).toHaveCount(20);
+	await expect(page.locator('[data-eintrag]:visible')).toHaveCount(20);
 	await page.getByRole('button', { name: /Weitere \d+ anzeigen/ }).click();
-	await expect(page.locator('.zeilen li')).not.toHaveCount(20);
+	await expect(page.locator('[data-eintrag]:visible')).not.toHaveCount(20);
 	await page.getByLabel('Kennung, Bezeichnung oder Träger').fill('wg 1');
 	await page.getByRole('button', { name: 'Anzeigen' }).click();
 	await expect(page.getByText('1 Teil', { exact: true })).toBeVisible();
-	await expect(page.getByRole('link', { name: /TL-0001/ })).toBeVisible();
+	await expect(page.locator('[data-eintrag]:visible').filter({ hasText: 'TL-0001' })).toBeVisible();
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
 });
@@ -144,7 +144,7 @@ test('Mengenartikel: Filter „nur unter Mindestbestand“ auch im Export', asyn
 	await page.getByLabel('nur unter Mindestbestand').check();
 	await page.getByRole('button', { name: 'Suchen' }).click();
 	await expect(page).toHaveURL(/unter=1/);
-	await expect(page.getByText(titel)).toBeVisible();
+	await expect(page.locator('[data-eintrag]:visible').filter({ hasText: titel })).toBeVisible();
 	await expect(page.getByLabel('nur unter Mindestbestand')).toBeChecked();
 	await expect(page.locator('form.export input[name="unter"]')).toHaveValue('1');
 	await keineA11yFehler(page);

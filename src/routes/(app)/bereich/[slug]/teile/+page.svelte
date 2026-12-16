@@ -150,7 +150,8 @@
 			}}
 		/>
 	</div>
-	<div class="tabelle nur-breit">
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->
+	<div class="tabelle nur-breit" role="region" aria-label="Teile" tabindex="0">
 		<table>
 			<thead>
 				<tr>
