@@ -4,6 +4,13 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.28.0] – 2026-12-17
+
+### Geändert
+
+- Fächerraster im ruhigen Design: jedes Fach zeigt seinen Zustand mit einem Punkt (frei, Träger, lose Teile oder Mengenartikel, gesperrt, überbelegt) und Text, eine Legende erklärt die Punkte; ab Tablet steht die Ebene links neben ihren Fächern. Belegte Fächer ohne farbigen Rand.
+- Aufklappbare Abschnitte: Titel und Zusatz mit Abstand; Etiketten drucken als eigene Fläche unter den Reihen.
+
 ## [0.27.0] – 2026-12-17
 
 ### Geändert

@@ -148,4 +148,13 @@ test('Lagerblock mit Vorschau anlegen', async ({ page }, info) => {
 		page.getByRole('heading', { level: 1, name: `Block ${n}${info.retry}` })
 	).toBeVisible();
 	await expect(page.getByText('8 Fächer')).toBeVisible();
+	// Legende und Fächer mit Zustand; Ebenen stehen neben ihren Fächern
+	await expect(page.getByRole('list', { name: 'Legende' })).toContainText('gesperrt');
+	await page.locator('summary').filter({ hasText: 'Reihe 1' }).click();
+	await expect(page.getByRole('heading', { level: 3, name: /^Ebene A/ })).toBeVisible();
+	await expect(
+		page.getByRole('link', { name: new RegExp(`${n}${info.retry}01 A 01`) })
+	).toContainText('frei');
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
 });

@@ -483,15 +483,12 @@ details.abschnitt .zeilen {
 
 .fach strong {
 	font-size: var(--text-s);
+	font-weight: 600;
 }
 
 .fach .inhalt {
 	font-size: var(--text-s);
 	color: var(--text-leise);
-}
-
-.fach.voll {
-	border-color: var(--akzent);
 }
 
 .fach.gesperrt {
@@ -535,6 +532,7 @@ details.abschnitt > summary {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
+	column-gap: var(--abstand-2);
 	cursor: pointer;
 	min-height: 56px;
 	padding: var(--abstand-4) var(--abstand-6) var(--abstand-4) 0;
@@ -563,7 +561,6 @@ details.abschnitt[open] > summary::after {
 
 /* Titel und Kurzbeschreibung eines Abschnitts, auch zugeklappt sichtbar */
 .abschnitt-kurz {
-	margin-left: var(--abstand-2);
 	color: var(--text-leise);
 	font-size: var(--text-s);
 	font-weight: normal;
