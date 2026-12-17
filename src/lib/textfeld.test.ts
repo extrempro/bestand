@@ -16,7 +16,10 @@ describe('Textfelder', () => {
 	it('keine <textarea> mit vorbelegtem Inhalt außerhalb von Textfeld.svelte', () => {
 		const funde = svelteFiles('src')
 			.filter((f) => !f.endsWith('Textfeld.svelte'))
-			.filter((f) => /<textarea\b[^>]*>(?!\s*<\/textarea)/.test(readFileSync(f, 'utf8')));
+			.filter((f) => {
+				const s = readFileSync(f, 'utf8');
+				return /<textarea\b[^>]*>(?!\s*<\/textarea)/.test(s) || /<textarea\b[^>]*\bvalue=/.test(s);
+			});
 		expect(funde).toEqual([]);
 	});
 });

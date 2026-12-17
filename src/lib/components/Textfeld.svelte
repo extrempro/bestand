@@ -7,9 +7,18 @@
 <script lang="ts">
 	import type { HTMLTextareaAttributes } from 'svelte/elements';
 
-	let { wert = '', ...rest }: { wert?: string | null } & Omit<HTMLTextareaAttributes, 'value'> =
-		$props();
-	let value = $derived(wert ?? '');
+	let {
+		wert = '',
+		...rest
+	}: { wert?: string | null } & Omit<
+		HTMLTextareaAttributes,
+		'value' | 'defaultValue' | 'innerHTML' | 'textContent'
+	> = $props();
+	// Derive the text first: value only resets when the server text really changes, not when the
+	// surrounding data object is replaced (e.g. after another form on the page was saved).
+	const ausServer = $derived(wert ?? '');
+	let value = $derived(ausServer);
 </script>
 
-<textarea {...rest} bind:value></textarea>
+<!-- defaultValue makes a form reset return to the server text instead of an empty field -->
+<textarea {...rest} defaultValue={ausServer} bind:value></textarea>

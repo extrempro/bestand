@@ -708,6 +708,23 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung vorbelegte Textfelder (0.31.1, 17.12.2026)
+
+Berührt: Formulare unter `bereich/` (Transport anfragen, Änderungsschein anlegen, Lager einrichten, Einstellungen), neuer Baustein `Textfeld.svelte`, Merkmal „bereit“ im Wurzel-Layout. Unabhängiger Prüfer nur mit dem Commit, ohne diese Datei; Verhalten in einem eigenen Prüfaufbau und gegen die laufende Instanz nachgestellt.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| T1 | Ungespeicherte Eingabe im Feld „Absender“ wurde überschrieben, wenn auf derselben Seite ein anderes Formular gespeichert wurde | mittel | behoben: Wert wird nur bei geändertem Servertext neu gesetzt |
+| T2 | Feld „Felder“ in „Lager einrichten“ leerte sich nach Vorschau eines anderen Formulars | mittel | behoben wie T1 |
+| T3 | Feld „Werte“ eines Merkmals war nach dem Speichern leer (bestand vorher) | mittel | behoben: Zurücksetzen nach dem Speichern führt auf den Serverwert |
+| T4 | Einzeilige Felder mit Serverwert verlieren vor dem Laden Getipptes ebenso (bestand vorher) | niedrig | offen, eigener Schritt |
+| T5 | Wächter-Test erkannte `<textarea value=…>` nicht | niedrig | behoben |
+| T6 | Regressionstest konnte vor der Hydrierung prüfen | niedrig | behoben: wartet auf das Merkmal „bereit“ und zählt die zurückgehaltenen Skripte |
+| T7 | Vor dem Laden geleertes Feld bekam den Serverwert zurück | niedrig | behoben durch T3 |
+| T8 | Baustein reicht alle Attribute durch | Info | `innerHTML`, `textContent`, `defaultValue` und `value` im Typ ausgeschlossen; Nutzertext nur über `wert` |
+
+**Ohne Fund geprüft:** Ausgabe kodiert (Server und Browser, kein `{@html}`); alle Attribute erhalten; Werte nach Serverfehlern und bei Ratenbegrenzung; Label-Zuordnung; leere Textfelder nicht betroffen.
+
 ## Nachprüfung Orientierung, übrige Seiten (0.31.0, 17.12.2026)
 
 Berührt: nur Einleitungssätze und ein Hinweistext auf Seiten unter `bereich/`, `projekte/`, `verwaltung/`, Startseite und Benachrichtigungen. Keine Server- oder Rechtedateien. Unabhängiger Prüfer nur mit Code-Diff (ohne diese Datei), Aussagen gegen den Code geprüft.
