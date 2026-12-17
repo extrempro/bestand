@@ -3,7 +3,13 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { anzahl } from '#lib/begriffe.ts';
-	import { CONDITION_LABELS, ITEM_STATUS_LABELS, ITEM_STATUSES, PAGE_SIZE } from '#lib/teile.ts';
+	import {
+		CONDITION_LABELS,
+		ITEM_STATUS_LABELS,
+		ITEM_STATUS_PILLE,
+		ITEM_STATUSES,
+		PAGE_SIZE
+	} from '#lib/teile.ts';
 
 	let { data } = $props();
 	const slug = $derived(data.area.slug);
@@ -19,7 +25,6 @@
 		[...page.url.searchParams.entries()].filter(([k]) => k !== 'n').slice(0, 20)
 	);
 	/** Status als Pille (docs/design.md): Farbe hilft, der Text sagt es */
-	const STATUS_PILLE: Record<string, string> = { stock: 'info', out: 'ok', retired: '' };
 	let filterOffen = $state(false);
 	/** Spalte „Größe“ nur, wenn ein Eintrag eine hat */
 	const mitGroesse = $derived(data.rows.some((r) => r.size));
@@ -202,7 +207,9 @@
 						<td>{ort(r)}</td>
 						{#if mitGroesse}<td>{r.size ?? '–'}</td>{/if}
 						<td>
-							<span class="pille {STATUS_PILLE[r.status]}">{ITEM_STATUS_LABELS[r.status]}</span>
+							<span class="pille {ITEM_STATUS_PILLE[r.status]}">
+								{ITEM_STATUS_LABELS[r.status]}
+							</span>
 							{#if r.condition !== 'good'}
 								<span class="pille {r.condition === 'worn' ? '' : 'warn'}">
 									{CONDITION_LABELS[r.condition]}
@@ -232,7 +239,7 @@
 						<strong>{r.title}</strong>
 						<span class="unterzeile"><span class="kennung">{r.code}</span> · {ort(r)}</span>
 					</span>
-					<span class="pille {STATUS_PILLE[r.status]}">{ITEM_STATUS_LABELS[r.status]}</span>
+					<span class="pille {ITEM_STATUS_PILLE[r.status]}">{ITEM_STATUS_LABELS[r.status]}</span>
 				</a>
 			</li>
 		{/each}

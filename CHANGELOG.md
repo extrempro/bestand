@@ -4,6 +4,13 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.26.0] – 2026-12-17
+
+### Geändert
+
+- Teil-Detail nach dem ruhigen Design: Kennung über dem Namen, Status als Pille, Angaben als Zeilen auf einer Fläche mit dem Ort zuerst; ab Tablet quer zweispaltig mit Änderungsscheinen und Verlauf als Zeitleiste rechts.
+- Status-Pillen nach den Richtlinien: „im Bestand“ grün, „außer Haus“ blau, „ausgesondert“ grau.
+
 ## [0.25.0] – 2026-12-16
 
 ### Geändert
