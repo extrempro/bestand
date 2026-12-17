@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.30.0] – 2026-12-17
+
+### Geändert
+
+- Handy und Handscanner im ruhigen Design: Scan-Aufgaben am Handy als eine Liste auf einer Fläche; der aktuelle Scan-Schritt steht in einer ruhigen Akzentfläche; Angaben eines Fachs als Zeilen auf einer Fläche (auch am PC); Auslagern-Formular mit Abstand zum Rand.
+
 ## [0.29.0] – 2026-12-17
 
 ### Geändert
