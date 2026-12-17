@@ -42,6 +42,8 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	{ wer: 'max', pfad: '/bereich/bereich-a/transporte/neu', titel: 'Transport anfragen' },
 	{ wer: 'ina', pfad: '/benachrichtigungen', titel: 'Benachrichtigungen' },
 	{ wer: 'ina', pfad: '/neuigkeiten', titel: 'Neuigkeiten' },
+	{ wer: 'ina', pfad: '/rueckmeldung?von=/neuigkeiten', titel: 'Rückmeldung geben' },
+	{ wer: 'ada', pfad: '/verwaltung/rueckmeldungen', titel: 'Rückmeldungen' },
 	{ wer: 'tom', pfad: '/bereich/bereich-a/stapler', titel: 'Stapler-Aufträge' },
 	{ wer: 'ina', pfad: '/bereich/bereich-a/merklisten', titel: 'Merklisten' },
 	{ wer: 'uwe', pfad: '/bereich/bereich-a/aenderungen', titel: 'Änderungsscheine' },

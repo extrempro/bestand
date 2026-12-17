@@ -4,6 +4,13 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.33.0] – 2026-12-17
+
+### Neu
+
+- „Rückmeldung geben“ im Menü oben rechts: Fehler oder Idee an die IT schicken, mit Name und der Seite, von der man kommt.
+- System-Admins bekommen dazu einen Hinweis und sehen die Rückmeldungen unter „Verwaltung › Rückmeldungen“; dort als erledigt markieren, wieder öffnen oder löschen. Erledigte werden nach 90 Tagen gelöscht.
+
 ## [0.32.0] – 2026-12-17
 
 ### Neu

@@ -1,0 +1,38 @@
+import { fail } from '@sveltejs/kit';
+import { version } from '$app/env';
+import { requirePrincipal } from '#lib/server/auth/access.ts';
+import { formText } from '#lib/server/bereich.ts';
+import { readForm } from '#lib/server/form.ts';
+import { AttemptLimiter } from '#lib/server/rate-limit.ts';
+import { cleanPage, createFeedback, TEXT_MAX } from '#lib/server/rueckmeldung.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+/** Je Person 10 Rückmeldungen in einer Stunde */
+const limiter = new AttemptLimiter({ limit: 10, windowMs: 60 * 60_000 });
+
+export const load: PageServerLoad = async ({ locals, url }) => {
+	requirePrincipal(locals);
+	return { von: cleanPage(url.searchParams.get('von')) };
+};
+
+export const actions: Actions = {
+	senden: async ({ request, locals }) => {
+		const p = requirePrincipal(locals);
+		const f = await readForm(request);
+		const input = {
+			kind: formText(f, 'art', 10),
+			text: formText(f, 'text', TEXT_MAX + 100),
+			page: cleanPage(formText(f, 'von', 210))
+		};
+		if (limiter.acquire(p.personId) > 0)
+			return fail(429, {
+				werte: input,
+				errors: {},
+				fehler: 'Zu viele Rückmeldungen in kurzer Zeit. Bitte später noch einmal.'
+			});
+		const r = await createFeedback(input, p.personId, version);
+		if (!r.ok) return fail(400, { werte: input, errors: r.errors });
+		// „?/senden“ ersetzt die Adresse samt Rücksprungziel: es kommt mit der Antwort zurück
+		return { gesendet: true, von: input.page };
+	}
+};

@@ -55,6 +55,12 @@ Grundlage ist der abgenommene Entwurf „ruhigeres Design“ (Dezember 2026). We
 - Bei geänderter Bedienung ein Bild vorher und nachher: Testumgebung, erfundene Daten, WebP in `static/neuigkeiten`, höchstens 150 KB, Alternativtext Pflicht (Unit-Test). Die Bilder sind wie alles unter `static/` ohne Anmeldung abrufbar und werden vom Service Worker nicht vorab geladen.
 - „neu“ am Konto-Knopf (Punkt mit Text für Screenreader) und am Menüeintrag, solange die neueste Version auf diesem Gerät nicht angesehen wurde. Gemerkt nur im Browser, nicht auf dem Server.
 
+## Rückmeldung geben
+
+- Im Konto-Menü oben rechts auf jeder Seite; die aktuelle Seite geht als Pfad mit. Formular: Art (Fehler oder Idee), Text mit kurzer Anleitung, nach dem Senden Dank und Link zurück.
+- Der Satz unter der Überschrift sagt, dass der Name mitgeht.
+- System-Admins bekommen einen Hinweis „Neue Rückmeldung“ ohne Inhalt und sehen die Rückmeldungen unter „Verwaltung › Rückmeldungen“: offene zuerst, Art und Status als Pille mit Wort, „Als erledigt markieren“ bzw. „Wieder öffnen“, „Löschen“ mit Rückfrage.
+
 ## Info-Symbol „i“
 
 - Baustein `Info.svelte`: Knopf mit Name „Erklärung zu …“ öffnet eine Blase (höchstens zwei Sätze, „du“). Esc, erneuter Klick, Klick daneben oder Tab aus dem Baustein schließt; Esc gibt den Fokus an den Knopf zurück. Die Blase bleibt im Fenster.

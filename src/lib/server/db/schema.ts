@@ -1000,6 +1000,33 @@ export const pushSubscriptions = pgTable(
 );
 
 /**
+ * Rückmeldung an die System-Admins (Fehler oder Idee), mit Name der Person.
+ * Nur der Server liest und schreibt (Besitzer-Verbindung), die App-Rolle hat
+ * keinen Zugriff. Erledigte werden nach 90 Tagen gelöscht (docs/datenschutz.md).
+ */
+export const feedback = pgTable(
+	'feedback',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		personId: uuid('person_id').references(() => persons.id, { onDelete: 'set null' }),
+		kind: text('kind').notNull(),
+		text: text('text').notNull(),
+		/** Seite, von der aus die Rückmeldung kam (nur Pfad) */
+		page: text('page'),
+		appVersion: text('app_version').notNull(),
+		createdAt: createdAt(),
+		doneAt: timestamp('done_at', { withTimezone: true })
+	},
+	(t) => [
+		index('feedback_created_idx').on(t.createdAt),
+		check('feedback_kind', sql`${t.kind} in ('fehler', 'idee')`),
+		check('feedback_text_len', sql`char_length(${t.text}) between 3 and 2000`),
+		check('feedback_page', sql`${t.page} is null or ${t.page} ~ '^/[A-Za-z0-9/_.-]{0,200}$'`),
+		check('feedback_version', sql`char_length(${t.appVersion}) <= 40`)
+	]
+);
+
+/**
  * Ausgehende Mails (Etappe 4a): schreibt nur der Server, versendet der Worker
  * über Microsoft Graph. Nur Text, nur an erlaubte Domains. Gesendete und
  * endgültig gescheiterte werden nach 30 Tagen gelöscht.

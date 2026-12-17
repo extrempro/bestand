@@ -274,6 +274,17 @@
 							{#if neuigkeitenNeu}<span class="pille info">neu</span>{/if}
 						</a>
 					</li>
+					<li>
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur der eigene Pfad als Parameter -->
+						<a
+							href={`${resolve('/(app)/rueckmeldung')}?von=${encodeURIComponent(page.url.pathname)}`}
+							aria-current={page.url.pathname === '/rueckmeldung' ? 'page' : undefined}
+							onclick={() => (kontoOffen = false)}
+						>
+							Rückmeldung geben
+						</a>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					</li>
 				</ul>
 				<form method="post" action={resolve('/abmelden')}>
 					<button class="knopf" type="submit">Abmelden</button>
