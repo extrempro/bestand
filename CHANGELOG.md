@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.35.0] – 2026-12-17
+
+### Neu
+
+- Darstellung im Menü oben rechts: „Automatisch“ (folgt dem Gerät), „Hell“ oder „Dunkel“. Die Wahl wird im Konto gespeichert, gilt auf allen Geräten und ist sofort da, ohne Aufblitzen.
+
 ## [0.34.0] – 2026-12-17
 
 ### Neu

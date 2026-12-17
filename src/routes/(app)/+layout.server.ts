@@ -8,7 +8,10 @@ import type { LayoutServerLoad } from './$types';
 export const load: LayoutServerLoad = async ({ locals }) => {
 	const principal = requirePrincipal(locals);
 	return {
-		person: { displayName: locals.person?.displayName ?? '' },
+		person: {
+			displayName: locals.person?.displayName ?? '',
+			appearance: locals.person?.appearance ?? 'auto'
+		},
 		systemAdmin: principal.systemAdmin,
 		notfall: locals.session?.authMethod === 'local',
 		areas: await visibleAreas(principal.personId),

@@ -1,0 +1,2 @@
+ALTER TABLE "person" ADD COLUMN "appearance" text DEFAULT 'auto' NOT NULL;--> statement-breakpoint
+ALTER TABLE "person" ADD CONSTRAINT "person_appearance" CHECK ("person"."appearance" in ('auto', 'hell', 'dunkel'));

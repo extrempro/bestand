@@ -116,6 +116,11 @@ Gesetzt (Stand 14.12.2026):
 - Geteilte Geräte: Jede Person meldet sich zu Schichtbeginn selbst an und am Ende mit „Person wechseln“ ab. Die Sitzung läuft sonst bis zu 12 Stunden weiter.
 - [OFFEN] Modell und Betriebssystem.
 
+### Mindestversionen der Browser (seit 0.35.0)
+
+- Chrome, Edge und Android-WebView ab 123, Safari ab 17.5, Firefox ab 120. Ältere Browser kennen `light-dark()` nicht und zeigen die Seite ohne Farben.
+- Handscanner: Chrome bzw. WebView über den Play Store aktuell halten (bei verwalteten Geräten in der Geräteverwaltung freigeben).
+
 ### Kamera (Handy, Tablet)
 
 - Der Browser fragt beim ersten Scan nach der Kamera; „Erlauben“ wählen. Abgelehnt: in den Website-Einstellungen des Browsers wieder freigeben.

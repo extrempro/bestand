@@ -71,7 +71,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 				'Wähle oben links den Bereich. Hast du nur einen, öffnet Bestand ihn direkt (außer für System-Admins).',
 				'Links (am Handy unten und unter „Mehr“) stehen die Seiten des Bereichs. Was du nicht darfst, siehst du nicht.',
 				'Über jeder Seite zeigt der Pfad, wo du bist; ein Klick darauf führt zurück.',
-				'Oben rechts findest du die Glocke mit Benachrichtigungen und das Menü mit Handbuch, Neuigkeiten, „Rückmeldung geben“ und „Abmelden“.'
+				'Oben rechts findest du die Glocke mit Benachrichtigungen und das Menü mit Handbuch, Neuigkeiten, „Rückmeldung geben“, der Darstellung und „Abmelden“.'
 			],
 			begriffe: [
 				{
@@ -511,6 +511,28 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			gutZuWissen: [
 				'**Hinweise enthalten keine Inhalte und keine Namen,** nur einen kurzen Satz wie „Neuigkeiten zu …“ mit Link.',
 				'**Gelesene Hinweise werden nach 90 Tagen gelöscht,** alle anderen nach 365 Tagen.'
+			]
+		},
+		{
+			id: 'darstellung',
+			titel: 'Darstellung: hell, dunkel oder automatisch',
+			gruppe: 'Konto und Hilfe',
+			fuer: ['alle'],
+			einleitung:
+				'Im Menü oben rechts wählst du unter „Darstellung“, ob Bestand hell, dunkel oder wie dein Gerät aussieht.',
+			schritte: [
+				'Öffne das Menü oben rechts.',
+				'Wähle „Automatisch“, „Hell“ oder „Dunkel“. Die Wahl gilt sofort.'
+			],
+			begriffe: [
+				{
+					wort: 'Automatisch',
+					text: 'Folgt der Einstellung deines Geräts, zum Beispiel nachts dunkel.'
+				}
+			],
+			gutZuWissen: [
+				'**Die Wahl wird in deinem Konto gespeichert** und gilt auf allen Geräten, auf denen du angemeldet bist; auf einem geteilten Handscanner gilt jeweils die Wahl der angemeldeten Person.',
+				'**Vor der Anmeldung** gilt immer „Automatisch“.'
 			]
 		},
 		{

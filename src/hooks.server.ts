@@ -1,4 +1,5 @@
 import { redirect } from '@sveltejs/kit';
+import { inSeite } from '#lib/darstellung.ts';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { loadPrincipal } from '#lib/server/auth/access.ts';
 import { deleteSessionCookie, SESSION_COOKIE, validateSession } from '#lib/server/auth/session.ts';
@@ -84,7 +85,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 		});
 	}
 
-	const response = await resolve(event);
+	// Darstellung aus dem Konto schon im ausgelieferten HTML (kein Aufblitzen, kein Skript)
+	const d = event.locals.person?.appearance ?? 'auto';
+	const response = await resolve(event, {
+		transformPageChunk: ({ html }) => inSeite(html, d)
+	});
 	for (const [name, value] of Object.entries(securityHeaders)) {
 		response.headers.set(name, value);
 	}
