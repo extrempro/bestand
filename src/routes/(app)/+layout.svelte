@@ -186,7 +186,7 @@
 
 	// Darstellung: ohne Seitenwechsel speichern und sofort anwenden; ohne JavaScript per Formular
 	let gewaehlt = $derived<Darstellung>(data.person.appearance);
-	let darstellungFehler = $state(false);
+	let darstellungFehler = $state('');
 	async function darstellungWaehlen(e: SubmitEvent) {
 		const knopf = e.submitter as HTMLButtonElement | null;
 		if (!knopf) return;
@@ -199,12 +199,16 @@
 				body: fd,
 				headers: { 'x-bestand-hintergrund': '1' }
 			});
+			if (res.status === 401) {
+				darstellungFehler = 'Deine Anmeldung ist abgelaufen. Bitte lade die Seite neu.';
+				return;
+			}
 			if (!res.ok) throw new Error();
 			gewaehlt = knopf.value as Darstellung;
 			document.documentElement.dataset.darstellung = gewaehlt;
-			darstellungFehler = false;
+			darstellungFehler = '';
 		} catch {
-			darstellungFehler = true;
+			darstellungFehler = 'Nicht gespeichert. Bitte noch einmal versuchen.';
 		}
 	}
 
@@ -345,9 +349,7 @@
 							{/each}
 						</div>
 					</fieldset>
-					{#if darstellungFehler}<p class="fehlertext" role="alert">
-							Nicht gespeichert. Bitte noch einmal versuchen.
-						</p>{/if}
+					{#if darstellungFehler}<p class="fehlertext" role="alert">{darstellungFehler}</p>{/if}
 				</form>
 				<form method="post" action={resolve('/abmelden')}>
 					<button class="knopf" type="submit">Abmelden</button>
@@ -620,18 +622,18 @@
 		margin-bottom: var(--abstand-2);
 	}
 	.wahl-knoepfe {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--abstand-1);
 	}
 	.wahl-knoepfe .knopf {
-		width: 100%;
-		padding: 0 var(--abstand-2);
+		flex: 1 1 auto;
+		padding: 0 var(--abstand-3);
 	}
 	.wahl-knoepfe .knopf[aria-pressed='true'] {
-		background: var(--akzent-hell);
-		color: var(--akzent);
-		border-color: var(--akzent);
+		background: var(--akzent-flaeche);
+		color: var(--auf-akzent);
+		border-color: var(--akzent-flaeche);
 		font-weight: 600;
 	}
 	.konto form .knopf {

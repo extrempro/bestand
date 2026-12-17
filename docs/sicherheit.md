@@ -707,6 +707,22 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Darstellung (0.35.0, 17.12.2026)
+
+Neu: Spalte `person.appearance` (`drizzle/0026_darstellung.sql`, Prüfregel nur `auto`/`hell`/`dunkel`), Laden mit der Sitzung, `transformPageChunk` im Server-Hook (setzt `data-darstellung`, `color-scheme` und `theme-color` aus einer festen Liste), `POST /darstellung` (nur eigene Person), Farbtokens mit `light-dark()`. Unabhängiger Prüfer nur mit dem Commit, Angriffe gegen die laufende Instanz.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| D1 | Beschriftung „Automatisch“ lief aus dem Knopf | niedrig | behoben: Knöpfe umbrechen |
+| D2 | Ältere Browser ohne `light-dark()` zeigen keine Farben | niedrig | Mindestversionen in `docs/inbetriebnahme.md` |
+| D3 | E2E-Test setzte die Darstellung der Testperson nicht zurück | niedrig | behoben |
+| D4 | Bei abgelaufener Sitzung kein Hinweis auf neue Anmeldung | Info | behoben |
+| D5 | `color-scheme`-Meta folgte nicht der Wahl | Info | behoben |
+| D6 | Gewählter Knopf im Dunkelmodus schwach abgesetzt | Info | behoben: Akzentfläche |
+| D7 | Rücksprung ohne JavaScript verliert Filter bzw. Pfade mit Umlauten | Info | akzeptiert: nur ohne JavaScript, sicher |
+
+**Ohne Fund geprüft:** ohne Anmeldung 401 (auch mit dem Hintergrund-Header); fremde, fehlende oder `null`-Herkunft 403 für alle Inhaltstypen; GET/PUT 405; nur eigene Person änderbar; nur feste Werte (App, Lesen, Prüfregel der DB), keine Einschleusung ins HTML; Rücksprung mit `//`, `/\`, Tab, Zeilenumbruch, `%2F`, `javascript:` → `/`; `__data.json` und Endpunkte unverändert, `private, no-store`; Wirkung beim nächsten Aufruf, keine zusätzliche Abfrage.
+
 ## Nachprüfung Handbuch (0.34.0, 17.12.2026)
 
 Berührt: neue Seite `/handbuch` (Inhalt statisch, Begriffe des Bereichs), Konto-Menü, „Mehr im Handbuch“ im Info-Symbol (Seiten unter `bereich/` nur mit dem neuen Attribut `kapitel`). Unabhängiger Prüfer nur mit dem Commit; er hat jede Aussage des Handbuchs gegen den Code geprüft und die Instanz angefragt.

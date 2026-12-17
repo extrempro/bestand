@@ -31,6 +31,10 @@ export function inSeite(html: string, d: Darstellung): string {
 	return html
 		.replace('<html lang="de" data-darstellung="auto">', `<html lang="de" data-darstellung="${d}">`)
 		.replace(
+			'<meta name="color-scheme" content="light dark" />',
+			`<meta name="color-scheme" content="${d === 'hell' ? 'light' : 'dark'}" />`
+		)
+		.replace(
 			/<meta name="theme-color" content="[^"]*" media="\(prefers-color-scheme: light\)" \/>\s*<meta name="theme-color" content="[^"]*" media="\(prefers-color-scheme: dark\)" \/>/,
 			`<meta name="theme-color" content="${farbe}" />`
 		);

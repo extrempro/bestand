@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: Version 0.14.0 · 15.12.2026 (Löschfrist im Verlauf umgesetzt). Grundlage: [`spec.md`](spec.md), Kapitel 11.
+Stand: Version 0.35.0 · 17.12.2026 (zuletzt: Darstellung im Konto). Grundlage: [`spec.md`](spec.md), Kapitel 11.
 
 ## Verarbeitung
 

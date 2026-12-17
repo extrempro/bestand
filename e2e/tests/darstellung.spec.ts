@@ -5,6 +5,19 @@ const html = (page: import('@playwright/test').Page) => page.locator('html');
 const hintergrund = (page: import('@playwright/test').Page) =>
 	page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
 
+// max zurück auf „Automatisch“, auch wenn der Test abbricht (andere Tests nutzen max)
+test.afterEach(async ({ request }) => {
+	await request.post('/darstellung', {
+		headers: {
+			cookie: `__Host-bestand-sitzung=${token('max')}`,
+			origin: BASE.origin,
+			'content-type': 'application/x-www-form-urlencoded'
+		},
+		data: 'darstellung=auto',
+		maxRedirects: 0
+	});
+});
+
 test('Darstellung im Konto: dunkel, hell, automatisch – sofort und nach dem Neuladen', async ({
 	page
 }, info) => {
