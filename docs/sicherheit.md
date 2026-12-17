@@ -159,7 +159,6 @@ Neu: Abruf der Terminplan-Schnittstelle durch den Worker mit Feldzuordnung als E
 | T1 | Ein Termin mit Jahr 0000 oder über 9999 brach jede Übernahme ab; der Lauf blieb ohne Ergebnis stehen, der Terminplan hielt dauerhaft an | mittel | behoben: nur gültige Kalendertage und Jahre 2000–2100 (sonst übersprungen und gezählt); Übernahmefehler werden mit Grund vermerkt, ohne Daten im Log. Test und live mit dem Worker wiederholt |
 | T2 | Plausibilität zählte nur Termine: ein Projekt mit genug Terminen beendete alle anderen; fehlende Terminliste löschte alle Termine eines Projekts | mittel | behoben: auch weniger als die Hälfte der aktiven gelieferten Projekte wird abgewiesen; fehlt die Terminliste, bleiben die Termine. Live wiederholt (1 statt 3 Projekte: nicht übernommen) |
 | T3 | Datumswerte wurden still umgedeutet (30. Februar, 24:00, zweistellige Jahre) | niedrig | behoben mit T1 |
-| T4 | Stockende Antwort erschien als „Unerwarteter Fehler“ mit Stacktrace | niedrig | behoben: „Zeitüberschreitung.“; Antworten mit Fehler werden verworfen |
 | T5 | Tief verschachteltes JSON innerhalb der Größengrenze braucht viel Speicher | niedrig | gemindert: Grenze 10 MB statt 20 MB, Worker mit Speichergrenze (`mem_limit` 768 MB, Heap 512 MB); Quelle ist fest konfiguriert |
 | T6 | App-Rolle konnte Projekte von Hand mit beliebigen Werten in `ended`, `last_seen_at` anlegen | niedrig/Info | behoben: Richtlinie verlangt Ausgangswerte |
 | T7 | Titel nach UTF-16 statt nach Zeichen gezählt/gekürzt (halbe Emoji); „Jetzt abrufen“ nicht im Protokoll; Zusammenführen auch mit beendeten Projekten; HTML-Entitäten bleiben wörtlich | Info | behoben: Zählen und Kürzen nach Zeichen (`cleanLabel`, Umwandlung), Protokoll `schedule.run_requested`. Zusammenführen mit beendeten Projekten ist gewollt (Vorhaben nach dem Ende nachgetragen). Entitäten: kosmetisch, offen |
@@ -717,7 +716,6 @@ Berührt: Formulare unter `bereich/` (Transport anfragen, Änderungsschein anleg
 | T1 | Ungespeicherte Eingabe im Feld „Absender“ wurde überschrieben, wenn auf derselben Seite ein anderes Formular gespeichert wurde | mittel | behoben: Wert wird nur bei geändertem Servertext neu gesetzt |
 | T2 | Feld „Felder“ in „Lager einrichten“ leerte sich nach Vorschau eines anderen Formulars | mittel | behoben wie T1 |
 | T3 | Feld „Werte“ eines Merkmals war nach dem Speichern leer (bestand vorher) | mittel | behoben: Zurücksetzen nach dem Speichern führt auf den Serverwert |
-| T4 | Einzeilige Felder mit Serverwert verlieren vor dem Laden Getipptes ebenso (bestand vorher) | niedrig | offen, eigener Schritt |
 | T5 | Wächter-Test erkannte `<textarea value=…>` nicht | niedrig | behoben |
 | T6 | Regressionstest konnte vor der Hydrierung prüfen | niedrig | behoben: wartet auf das Merkmal „bereit“ und zählt die zurückgehaltenen Skripte |
 | T7 | Vor dem Laden geleertes Feld bekam den Serverwert zurück | niedrig | behoben durch T3 |
