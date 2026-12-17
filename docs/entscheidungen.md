@@ -4,6 +4,7 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 17.12.2026 | Vorbelegte mehrzeilige Felder über den Baustein `Textfeld` (gebundener Wert) statt Inhalt im `<textarea>` | Svelte setzt beim Hydrieren den Inhalt eines `<textarea>` zurück; Eingaben und Scans auf langsamen Geräten gingen verloren. Gebundene Werte übernehmen, was schon im Feld steht | 0.31.1 |
 | 16.12.2026 | Bezeichnungen je Bereich (Teil, Träger, Änderungsschein) in `area_document.terms`, Projekt global in `app_setting`; Grammatik über Artikel statt freier Satzbausteine, kein Genitiv | Bereiche nennen dieselben Dinge verschieden; Projekte gelten für alle Bereiche; drei Fälle mit Artikel reichen für alle Texte, Genitiv ließe sich nicht verlässlich bilden | 0.22.0 |
 | 16.12.2026 | Server lädt Begriffe erst, wenn eine Meldung entsteht (`begriffeFuerBereich`) | keine zusätzliche Abfrage im Normalfall, Funktionen behalten ihre Schnittstelle | 0.22.0 |
 | 15.12.2026 | Profile schalten Funktionen; Prüfung zentral in `areaFor` über die Route (Hook setzt `locals.feature`), nicht je Seite | eine Stelle für Laden, Aktionen und Endpunkte; Test stellt sicher, dass jede gesperrte Server-Datei `areaFor` nutzt | 0.19.0 |

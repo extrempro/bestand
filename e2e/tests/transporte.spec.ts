@@ -167,3 +167,25 @@ test('Fehler im Formular werden am Feld gezeigt', async ({ page }) => {
 	await expect(page.getByLabel('Träger und Teile')).toHaveAttribute('aria-invalid', 'true');
 	await keineA11yFehler(page);
 });
+
+test('Eingabe vor dem Laden der Seite bleibt erhalten', async ({ page }) => {
+	await anmelden(page, 'max');
+	// Hold back the app scripts so the form is filled before hydration, as on a slow device
+	let freigeben = () => {};
+	let zurueckgehalten = 0;
+	const freigabe = new Promise<void>((r) => (freigeben = r));
+	await page.route('**/_app/immutable/**/*.js', async (route) => {
+		zurueckgehalten++;
+		await freigabe;
+		await route.continue();
+	});
+	await page.goto(`${A}/transporte/neu`, { waitUntil: 'domcontentloaded' });
+	await page.getByLabel('Träger und Teile').fill('WG-0008');
+	await page.getByLabel('Bemerkung (optional)').fill('vor dem Laden');
+	await expect(page.locator('html')).not.toHaveAttribute('data-bereit');
+	expect(zurueckgehalten).toBeGreaterThan(0);
+	freigeben();
+	await expect(page.locator('html')).toHaveAttribute('data-bereit');
+	await expect(page.getByLabel('Träger und Teile')).toHaveValue('WG-0008');
+	await expect(page.getByLabel('Bemerkung (optional)')).toHaveValue('vor dem Laden');
+});

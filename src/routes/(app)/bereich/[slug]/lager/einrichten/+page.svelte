@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Textfeld from '#lib/components/Textfeld.svelte';
 	import { ein } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -237,9 +238,14 @@
 		</div>
 		<div class="feld">
 			<label for="felder">Felder, eins je Zeile</label>
-			<textarea id="felder" name="felder" rows="6" required aria-describedby="felder-hilfe"
-				>{fl.felder}</textarea
-			>
+			<Textfeld
+				id="felder"
+				name="felder"
+				rows={6}
+				required
+				aria-describedby="felder-hilfe"
+				wert={fl.felder}
+			/>
 			<p class="hilfe" id="felder-hilfe" class:fehlertext={!!ff.fields}>
 				{ff.fields ?? 'z. B. „Feld 1“, „Feld 2“ oder „1A“, „1B“. Später umbenennbar.'}
 			</p>

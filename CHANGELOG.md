@@ -4,6 +4,13 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.31.1] – 2026-12-17
+
+### Behoben
+
+- Was in „Transport anfragen“ (Träger und Teile, Bemerkung), „Änderungsschein anlegen“, „Lager einrichten“ und den Bereichseinstellungen in ein mehrzeiliges Feld getippt oder gescannt wurde, bevor die Seite fertig geladen war, ging verloren. Die mehrzeiligen Felder behalten die Eingabe jetzt.
+- Nach dem Speichern in den Bereichseinstellungen zeigt das Feld „Werte“ eines Merkmals wieder die gespeicherten Werte statt eines leeren Felds.
+
 ## [0.31.0] – 2026-12-17
 
 ### Geändert
