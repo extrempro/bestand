@@ -48,6 +48,13 @@ Grundlage ist der abgenommene Entwurf „ruhigeres Design“ (Dezember 2026). We
 - **Ränder von Feldern und Knöpfen** behalten 3:1 zur Fläche (`--rand-feld`); der Entwurf zeigt hellere Knopfränder, die Regel hat Vorrang.
 - **Zähler** in der Seitenleiste nur als leise Zahl; an der Leiste unten als kleine Pille im Akzent.
 
+## Neuigkeiten
+
+- Seite `/neuigkeiten`, Inhalt aus `src/lib/neuigkeiten.ts` (neueste zuerst): je Version ein Satz als Überschrift, darunter Abschnitte nach Teil der Anwendung mit kurzen Einträgen in einfacher Sprache, „du“. Nur, was man bemerkt; Technisches steht nur im CHANGELOG.
+- Keine Fachbegriffe eines Bereichs, weil jeder Bereich seine Dinge selbst benennt.
+- Bei geänderter Bedienung ein Bild vorher und nachher: Testumgebung, erfundene Daten, WebP in `static/neuigkeiten`, höchstens 150 KB, Alternativtext Pflicht (Unit-Test).
+- „neu“ am Konto-Knopf (Punkt mit Text für Screenreader) und am Menüeintrag, solange die neueste Version auf diesem Gerät nicht angesehen wurde. Gemerkt nur im Browser, nicht auf dem Server.
+
 ## Info-Symbol „i“
 
 - Baustein `Info.svelte`: Knopf mit Name „Erklärung zu …“ öffnet eine Blase (höchstens zwei Sätze, „du“). Esc, erneuter Klick, Klick daneben oder Tab aus dem Baustein schließt; Esc gibt den Fokus an den Knopf zurück. Die Blase bleibt im Fenster.

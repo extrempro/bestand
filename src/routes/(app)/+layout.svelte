@@ -4,6 +4,7 @@
 	import FeldFehler from '#lib/components/FeldFehler.svelte';
 	import Symbol, { type SymbolName } from '#lib/components/Symbol.svelte';
 	import VerlassenSchutz from '#lib/components/VerlassenSchutz.svelte';
+	import { GESEHEN_SCHLUESSEL, NEUESTE } from '#lib/neuigkeiten.ts';
 
 	let { data, children } = $props();
 
@@ -174,10 +175,27 @@
 	});
 	const mehr = $derived(eintraege.filter((e) => !unten.includes(e)));
 	let mehrOffen = $state(false);
+	let kontoOffen = $state(false);
 	$effect(() => {
 		// nach dem Wechsel der Seite schließen
 		void page.url.pathname;
 		mehrOffen = false;
+		kontoOffen = false;
+	});
+
+	// „neu“ an den Neuigkeiten, solange die neueste auf diesem Gerät nicht angesehen wurde
+	let neuigkeitenNeu = $state(false);
+	$effect(() => {
+		const pruefen = () => {
+			try {
+				neuigkeitenNeu = localStorage.getItem(GESEHEN_SCHLUESSEL) !== NEUESTE;
+			} catch {
+				neuigkeitenNeu = false;
+			}
+		};
+		pruefen();
+		window.addEventListener(GESEHEN_SCHLUESSEL, pruefen);
+		return () => window.removeEventListener(GESEHEN_SCHLUESSEL, pruefen);
 	});
 </script>
 
@@ -222,11 +240,16 @@
 				<span class="unsichtbar">ungelesen</span>
 			{/if}
 		</a>
-		<details class="konto aufklapp">
+		<details class="konto aufklapp" bind:open={kontoOffen}>
 			<summary class="knopf symbolknopf">
 				<Symbol name="person" />
 				<span class="personname">{data.person.displayName}</span>
 				<span class="unsichtbar">Konto</span>
+				{#if neuigkeitenNeu}<span class="punkt-neu" aria-hidden="true"></span><span
+						class="unsichtbar"
+					>
+						, neue Neuigkeiten
+					</span>{/if}
 			</summary>
 			<div class="menue">
 				<p class="wer">{data.person.displayName}</p>
@@ -235,6 +258,17 @@
 						Deine Rollen in {aktuell.name}: {page.data.roles.join(', ')}.
 					</p>
 				{/if}
+				<ul class="links">
+					<li>
+						<a
+							href={resolve('/(app)/neuigkeiten')}
+							aria-current={page.url.pathname === '/neuigkeiten' ? 'page' : undefined}
+						>
+							Neuigkeiten
+							{#if neuigkeitenNeu}<span class="pille info">neu</span>{/if}
+						</a>
+					</li>
+				</ul>
 				<form method="post" action={resolve('/abmelden')}>
 					<button class="knopf" type="submit">Abmelden</button>
 				</form>
@@ -452,6 +486,43 @@
 	}
 	.konto .rollen {
 		margin: 0 0 var(--abstand-3);
+	}
+	.konto summary {
+		position: relative;
+	}
+	.punkt-neu {
+		position: absolute;
+		top: 8px;
+		right: 6px;
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--akzent);
+		box-shadow: 0 0 0 2px var(--flaeche);
+	}
+	.konto .links {
+		list-style: none;
+		margin: 0 0 var(--abstand-3);
+		padding: var(--abstand-2) 0 0;
+		border-top: 1px solid var(--linie);
+	}
+	.konto .links a {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: var(--ziel);
+		padding: 0 var(--abstand-3);
+		margin: 0 calc(-1 * var(--abstand-3));
+		color: var(--text);
+		text-decoration: none;
+		border-radius: var(--rund-knopf);
+	}
+	.konto .links a:hover {
+		background: var(--flaeche-2);
+	}
+	.konto .links a[aria-current='page'] {
+		font-weight: 700;
+		color: var(--akzent);
 	}
 	.konto form {
 		margin: 0;

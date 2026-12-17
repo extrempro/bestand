@@ -8,6 +8,10 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 - Sprunglink „Zum Inhalt springen“, Fokusring 3 px, Ziele mindestens 44 px, Bereichswahl als natives `details`, Rückfrage als modaler `dialog`, Fehler am Feld mit `aria-invalid` und Beschreibung, Rückmeldungen als `role="status"` bzw. `role="alert"`.
 - Nicht automatisch geprüft: Bedienung mit Screenreader und reine Tastaturbedienung von Hand; Kontraste nur über axe.
 
+## Neuigkeiten (0.32.0)
+
+- Seite mit axe-core in allen Geräteprofilen, hell und dunkel; Überschriften je Version (`h2`) und Teil (`h3`), Bilder mit Pflicht-Alternativtext. Die Markierung „neu“ steht als Text im Menü; der Punkt am Konto-Knopf hat einen Text für Screenreader.
+
 ## Projektregeln
 
 - Jeder Screen mit Browsertest und axe-core in allen Geräteprofilen (PC, Tablet, Handy, Handscanner 360 × 640).

@@ -1,0 +1,231 @@
+/**
+ * Neuigkeiten für die Menschen, die mit Bestand arbeiten (Seite „Neuigkeiten“).
+ *
+ * Nur, was man in der Anwendung bemerkt: neue Funktionen, geänderte Bedienung, behobene
+ * Fehler. Technisches (CI, Abhängigkeiten, Doku, Tests) steht nur in CHANGELOG.md.
+ * Einfache Sprache, „du“, keine Fachbegriffe eines Bereichs (die benennt jeder Bereich selbst).
+ *
+ * Neueste Version zuerst. Jede Version steht auch in CHANGELOG.md (Test).
+ * Bilder: Screenshot aus der Testumgebung mit erfundenen Daten, WebP in
+ * static/neuigkeiten, höchstens 150 KB, Alternativtext Pflicht; bei geänderter Bedienung
+ * vorher und nachher.
+ */
+
+export interface NeuigkeitBild {
+	/** Dateiname in static/neuigkeiten, z. B. „0.32.0-neuigkeiten.webp“ */
+	datei: string;
+	/** Was das Bild zeigt (Pflicht, für Screenreader) */
+	alt: string;
+	/** z. B. „Vorher“ oder „Nachher“ */
+	beschriftung?: string;
+}
+
+export interface NeuigkeitAbschnitt {
+	/** Teil der Anwendung, z. B. „Lager“ */
+	bereich: string;
+	eintraege: string[];
+	bilder?: NeuigkeitBild[];
+}
+
+export interface Neuigkeit {
+	version: string;
+	/** JJJJ-MM-TT */
+	datum: string;
+	/** Ein Satz: das Wichtigste der Version */
+	kurz: string;
+	abschnitte: NeuigkeitAbschnitt[];
+}
+
+export const NEUIGKEITEN: readonly Neuigkeit[] = [
+	{
+		version: '0.32.0',
+		datum: '2026-12-17',
+		kurz: 'Hier stehen ab jetzt die Neuigkeiten.',
+		abschnitte: [
+			{
+				bereich: 'Neuigkeiten',
+				eintraege: [
+					'Was sich in Bestand ändert, steht auf dieser Seite, das Neueste zuerst. Du findest sie über das Menü oben rechts.',
+					'Gibt es etwas Neues, das du noch nicht gesehen hast, steht im Menü „neu“ daneben.'
+				]
+			}
+		]
+	},
+	{
+		version: '0.31.2',
+		datum: '2026-12-17',
+		kurz: 'Was du eingibst, während die Seite noch lädt, bleibt stehen.',
+		abschnitte: [
+			{
+				bereich: 'Formulare',
+				eintraege: [
+					'Tippst, scannst oder wählst du etwas, bevor eine Seite fertig geladen ist, ging es bisher manchmal verloren, zum Beispiel Datum und Uhrzeit beim Anfragen eines Transports. Jetzt bleibt es stehen.',
+					'Verlässt du danach die Seite, fragt Bestand wie gewohnt nach, ob du die Eingaben verwerfen willst.'
+				]
+			}
+		]
+	},
+	{
+		version: '0.31.1',
+		datum: '2026-12-17',
+		kurz: 'Mehrzeilige Felder verlieren keine Eingaben mehr.',
+		abschnitte: [
+			{
+				bereich: 'Formulare',
+				eintraege: [
+					'Mehrzeilige Felder, zum Beispiel die Kennungen beim Anfragen eines Transports, behalten, was du eingibst oder scannst, auch wenn die Seite noch lädt.'
+				]
+			},
+			{
+				bereich: 'Einstellungen',
+				eintraege: [
+					'Nach dem Speichern eines Merkmals stehen seine Werte wieder im Feld. Bisher war das Feld danach leer.'
+				]
+			}
+		]
+	},
+	{
+		version: '0.31.0',
+		datum: '2026-12-17',
+		kurz: 'Jede Seite sagt unter der Überschrift, wofür sie da ist.',
+		abschnitte: [
+			{
+				bereich: 'Alle Seiten',
+				eintraege: [
+					'Auch Startseite, Benachrichtigungen, Erfassen, Projekte und die Verwaltung haben jetzt einen Satz unter der Überschrift, der sagt, was du dort tust.'
+				]
+			}
+		]
+	},
+	{
+		version: '0.30.0',
+		datum: '2026-12-17',
+		kurz: 'Handy und Handscanner im ruhigeren Aussehen.',
+		abschnitte: [
+			{
+				bereich: 'Scannen',
+				eintraege: [
+					'Am Handy stehen die Scan-Aufgaben als eine Liste untereinander. Der aktuelle Schritt ist hervorgehoben.'
+				]
+			}
+		]
+	},
+	{
+		version: '0.29.0',
+		datum: '2026-12-17',
+		kurz: 'Einstellungen übersichtlicher.',
+		abschnitte: [
+			{
+				bereich: 'Einstellungen',
+				eintraege: [
+					'Auf großen Bildschirmen steht links, worum es in einer Gruppe geht, rechts stehen die Einstellungen dazu.'
+				]
+			}
+		]
+	},
+	{
+		version: '0.28.0',
+		datum: '2026-12-17',
+		kurz: 'Fächer zeigen ihren Zustand mit Punkt und Wort.',
+		abschnitte: [
+			{
+				bereich: 'Lager',
+				eintraege: [
+					'Jedes Fach zeigt mit einem Punkt und einem Wort, ob es frei, belegt, gesperrt oder überbelegt ist. Eine Legende erklärt die Punkte.'
+				]
+			}
+		]
+	},
+	{
+		version: '0.27.0',
+		datum: '2026-12-17',
+		kurz: 'Das Lager zeigt oben die wichtigsten Zahlen.',
+		abschnitte: [
+			{
+				bereich: 'Lager',
+				eintraege: [
+					'Oben siehst du auf einen Blick, wie viele Plätze frei sind, was bereitsteht und was außerhalb des Lagers wartet.'
+				]
+			}
+		]
+	},
+	{
+		version: '0.26.0',
+		datum: '2026-12-17',
+		kurz: 'Die Detailseite ist aufgeräumter.',
+		abschnitte: [
+			{
+				bereich: 'Bestand',
+				eintraege: [
+					'Auf der Detailseite steht die Kennung über dem Namen, der Ort ganz oben in den Angaben. Auf großen Bildschirmen stehen Änderungsscheine und Verlauf rechts daneben.',
+					'Der Status hat eine feste Farbe: im Bestand grün, außer Haus blau, ausgesondert grau.'
+				]
+			}
+		]
+	},
+	{
+		version: '0.25.0',
+		datum: '2026-12-16',
+		kurz: 'Bestand sieht ruhiger aus.',
+		abschnitte: [
+			{
+				bereich: 'Alle Seiten',
+				eintraege: [
+					'Listen und Abschnitte liegen auf einer gemeinsamen Fläche, zwischen den Gruppen ist mehr Platz, Farben sind gedämpfter.'
+				]
+			}
+		]
+	},
+	{
+		version: '0.24.0',
+		datum: '2026-12-16',
+		kurz: 'Lager, Scannen und Transporte erklären sich selbst.',
+		abschnitte: [
+			{
+				bereich: 'Scannen',
+				eintraege: ['Jede Scan-Aufgabe sagt, wofür sie da ist und wie sie abläuft.']
+			},
+			{
+				bereich: 'Lager einrichten',
+				eintraege: ['Das „i“ neben Fassung und Art der Fächer erklärt, was die Angaben bewirken.']
+			}
+		]
+	},
+	{
+		version: '0.23.0',
+		datum: '2026-12-16',
+		kurz: 'Einstellungen nach Zweck geordnet, Erklärungen über das „i“.',
+		abschnitte: [
+			{
+				bereich: 'Einstellungen',
+				eintraege: [
+					'Die Einstellungen eines Bereichs sind nach Zweck gegliedert: Erfassen, Wohin es geht, Belege und Mails, Bezeichnungen.',
+					'Beim Anlegen einer Art zeigt eine Vorschau die erste Kennung.'
+				]
+			},
+			{
+				bereich: 'Hilfe',
+				eintraege: ['Ein Klick auf das „i“ öffnet eine kurze Erklärung in einer Blase.']
+			}
+		]
+	},
+	{
+		version: '0.22.0',
+		datum: '2026-12-16',
+		kurz: 'Jeder Bereich benennt seine Dinge selbst.',
+		abschnitte: [
+			{
+				bereich: 'Einstellungen',
+				eintraege: [
+					'Unter „Einstellungen › Begriffe“ legt die Bereichsverwaltung fest, wie die Dinge im Bereich heißen. Die Wörter erscheinen dann überall: in Menüs, Knöpfen, Meldungen, Belegen und Exporten.'
+				]
+			}
+		]
+	}
+];
+
+/** Neueste Version mit Neuigkeiten */
+export const NEUESTE = NEUIGKEITEN[0]?.version ?? '';
+
+/** Schlüssel im Browser: zuletzt angesehene Neuigkeiten (nur Komfort, je Gerät) */
+export const GESEHEN_SCHLUESSEL = 'bestand-neuigkeiten-gesehen';
