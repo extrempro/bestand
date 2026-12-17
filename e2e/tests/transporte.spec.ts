@@ -168,7 +168,8 @@ test('Fehler im Formular werden am Feld gezeigt', async ({ page }) => {
 	await keineA11yFehler(page);
 });
 
-test('Eingabe vor dem Laden der Seite bleibt erhalten', async ({ page }) => {
+test('Eingabe vor dem Laden der Seite bleibt erhalten', async ({ page }, info) => {
+	test.skip(info.project.name !== 'pc', 'verändert Daten');
 	await anmelden(page, 'max');
 	// Hold back the app scripts so the form is filled before hydration, as on a slow device
 	let freigeben = () => {};
@@ -182,10 +183,19 @@ test('Eingabe vor dem Laden der Seite bleibt erhalten', async ({ page }) => {
 	await page.goto(`${A}/transporte/neu`, { waitUntil: 'domcontentloaded' });
 	await page.getByLabel('Träger und Teile').fill('WG-0008');
 	await page.getByLabel('Bemerkung (optional)').fill('vor dem Laden');
+	await page.getByLabel('ins Lager').check();
+	await page.getByLabel('Datum', { exact: true }).fill('2030-02-01');
+	await page.getByLabel('Uhrzeit', { exact: true }).fill('08:00');
 	await expect(page.locator('html')).not.toHaveAttribute('data-bereit');
 	expect(zurueckgehalten).toBeGreaterThan(0);
 	freigeben();
 	await expect(page.locator('html')).toHaveAttribute('data-bereit');
 	await expect(page.getByLabel('Träger und Teile')).toHaveValue('WG-0008');
 	await expect(page.getByLabel('Bemerkung (optional)')).toHaveValue('vor dem Laden');
+	await expect(page.getByLabel('ins Lager')).toBeChecked();
+	await expect(page.getByLabel('Datum', { exact: true })).toHaveValue('2030-02-01');
+	await expect(page.getByLabel('Uhrzeit', { exact: true })).toHaveValue('08:00');
+	// The restored values are live: the form submits them
+	await page.getByRole('button', { name: 'Anfragen' }).click();
+	await expect(page.getByText('angefragt', { exact: true })).toBeVisible();
 });

@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.31.2] – 2026-12-17
+
+### Behoben
+
+- Auch einzeilige Felder, Auswahllisten und Optionen behalten, was vor dem fertigen Laden der Seite eingegeben oder gescannt wurde (z. B. Datum und Uhrzeit in „Transport anfragen“).
+
 ## [0.31.1] – 2026-12-17
 
 ### Behoben
