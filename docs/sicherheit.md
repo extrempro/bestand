@@ -700,6 +700,14 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info): der Satz zu
 
 **Ohne Fund geprüft:** alle Aktionen, Felder, `enhance` und Aufklapp-Zustände unverändert; neue Texte fest und zutreffend (Orte als Transportziel, Mail an die Werkstatt); Regionsnamen, Überschriftenfolge und Lesereihenfolge.
 
+## Nachprüfung Handy-Ansichten (0.30.0, 17.12.2026)
+
+Berührt: nur Darstellung – Scan-Aufgaben am Handy als Liste, Scan-Schritt als Akzentfläche, globale Klasse `.angaben-zeilen` und ihre Nutzung auf der Fachseite, Abstand des Auslagern-Formulars. Keine Server- oder Rechtedateien. Unabhängiger Prüfer nur mit Code-Diff (ohne diese Datei), Kontraste nachgerechnet.
+
+Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert): am Handy kein Rahmenwechsel beim Überfahren der Scan-Aufgaben (Touch, Fokus bleibt sichtbar); Begriffe in Angaben nur über Farbe und Spalte abgesetzt (Kontrast 6,0:1 bzw. 7,6:1).
+
+**Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
