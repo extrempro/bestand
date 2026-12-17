@@ -22,7 +22,8 @@
 </nav>
 <h1>{B.teil.ein} erfassen</h1>
 <p class="untertitel">
-	Art, Ort und Angaben eintragen; ein Foto ist optional. Die Kennung ergibt sich aus der Art.
+	Art, Ort und Angaben eintragen; ein Foto ist optional. Die Kennung wird je Art fortlaufend
+	vergeben, außer du trägst ein vorhandenes Etikett ein.
 </p>
 
 {#if data.ctx.types.length === 0}

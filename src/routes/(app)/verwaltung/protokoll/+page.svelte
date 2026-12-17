@@ -15,8 +15,7 @@
 </nav>
 <h1>Protokoll</h1>
 <p class="untertitel">
-	Wer wann etwas Sicherheitsrelevantes getan hat, zum Beispiel Anmelden, Rechte ändern oder
-	exportieren.
+	Wer wann was getan hat: Anmeldungen, Änderungen an Rechten, Bestand und Lager, Exporte.
 </p>
 <p class="hilfe">
 	{data.vor ? 'Ältere Einträge' : 'Die neuesten Einträge'}, je Seite 200. IP-Adressen sind gekürzt.

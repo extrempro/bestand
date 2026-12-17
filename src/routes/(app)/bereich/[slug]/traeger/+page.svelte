@@ -43,8 +43,8 @@
 <h2>Typen</h2>
 {#if data.types.length === 0}
 	<p>
-		Noch keine Typen. Ein Typ legt Größe und Tragfähigkeit fest. {#if data.may.einrichten}Lege ihn
-			unten unter „Typ anlegen“ an.{/if}
+		Noch keine Typen. Ein Typ legt die Größe fest, auf Wunsch auch die Tragfähigkeit. {#if data.may.einrichten}Lege
+			ihn unten unter „Typ anlegen“ an.{/if}
 	</p>
 {:else}
 	<ul class="zeilen">

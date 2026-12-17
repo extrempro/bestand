@@ -708,6 +708,18 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Orientierung, übrige Seiten (0.31.0, 17.12.2026)
+
+Berührt: nur Einleitungssätze und ein Hinweistext auf Seiten unter `bereich/`, `projekte/`, `verwaltung/`, Startseite und Benachrichtigungen. Keine Server- oder Rechtedateien. Unabhängiger Prüfer nur mit Code-Diff (ohne diese Datei), Aussagen gegen den Code geprüft.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| O3 | „Teil erfassen“: Kennung ergibt sich nicht immer aus der Art (vorhandenes Etikett möglich) | niedrig | behoben: Satz nennt die Ausnahme |
+| O4 | Protokoll enthält mehr als Sicherheitsereignisse | Info | behoben: Satz nennt Bestand und Lager |
+| O5 | Tragfähigkeit eines Typs ist optional | Info | behoben: Satz angepasst |
+
+**Ohne Fund geprüft:** Verwaltung nur für System-Admins; Benachrichtigungen ohne Inhalte; Typen anlegen nur mit Recht „einrichten“; Begriffe grammatisch für jedes Geschlecht; Leerzeichen vor Bedingungen; Ausgabe kodiert; keine Fachbegriffe des Betreibers.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
