@@ -30,8 +30,6 @@
 	hier steht nur, welche Felder der Antwort wohin gehören. Personennamen werden nie übernommen.
 </p>
 
-{#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
-
 <h2>Stand</h2>
 <dl class="angaben">
 	<dt>{B.projekt.mehr} aus dem Terminplan</dt>

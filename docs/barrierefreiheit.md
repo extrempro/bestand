@@ -20,6 +20,10 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 
 - Seite mit axe-core in allen Geräteprofilen, hell und dunkel. Überschriften Gruppe (`h2`), Kapitel (`h3`), Abschnitte (`h4`); Inhalt als `nav` mit Sprungmarken; Zahl der Treffer als Statusmeldung; Link aus dem „i“ nennt den neuen Tab.
 
+## Schwebende Meldungen (0.36.0)
+
+- Zwei dauerhafte Live-Regionen im Layout (`role="status"` und `role="alert"`), die Meldung wird hineingeschrieben; der Fokus bleibt, wo er ist (außer bei Feldfehlern: erstes markiertes Feld). Erfolg bleibt bei Maus oder Fokus stehen und hat „Schließen“ (WCAG 2.2.1), Zeichen ✓ bzw. ! zusätzlich zur Farbe. `scroll-padding-bottom`, damit fokussierte Felder nicht dahinter liegen (WCAG 2.4.11).
+
 ## Projektregeln
 
 - Jeder Screen mit Browsertest und axe-core in allen Geräteprofilen (PC, Tablet, Handy, Handscanner 360 × 640).

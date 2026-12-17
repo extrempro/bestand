@@ -14,7 +14,7 @@ test('Notfallzugang: falscher Code abgelehnt, richtige Angaben melden an, Abmeld
 		.getByLabel('Code aus der Authenticator-App')
 		.fill(totp(z.schluessel) === '000000' ? '111111' : '000000');
 	await page.getByRole('button', { name: 'Anmelden' }).click();
-	await expect(page.getByRole('alert')).toHaveText('Kennung, Passwort oder Code stimmen nicht.');
+	await expect(page.getByRole('alert')).toContainText('Kennung, Passwort oder Code stimmen nicht.');
 	await keineA11yFehler(page);
 	await expect(page.getByLabel('Kennung')).toHaveValue(z.kennung);
 

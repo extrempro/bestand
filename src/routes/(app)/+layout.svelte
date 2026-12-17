@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
-	import FeldFehler from '#lib/components/FeldFehler.svelte';
+	import { page, updated } from '$app/state';
 	import Symbol, { type SymbolName } from '#lib/components/Symbol.svelte';
 	import VerlassenSchutz from '#lib/components/VerlassenSchutz.svelte';
 	import { GESEHEN_SCHLUESSEL, NEUESTE } from '#lib/neuigkeiten-stand.ts';
@@ -261,6 +260,11 @@
 			</ul>
 		</details>
 	{/if}
+	{#if updated.current && /\/(scannen\/\[aufgabe\]|stapler\/\[auftrag\])$/.test(page.route.id ?? '')}
+		<button class="knopf neu-laden" type="button" onclick={() => location.reload()}>
+			Neue Version · Neu laden
+		</button>
+	{/if}
 	<div class="person">
 		<a
 			class="knopf symbolknopf glocke"
@@ -430,7 +434,6 @@
 		{@render children()}
 	</main>
 	<VerlassenSchutz />
-	<FeldFehler />
 </div>
 
 <style>
@@ -638,6 +641,11 @@
 	}
 	.konto form .knopf {
 		width: 100%;
+	}
+	.neu-laden {
+		font-size: var(--text-s);
+		min-height: 36px;
+		padding: 0 var(--abstand-2);
 	}
 	.glocke {
 		position: relative;

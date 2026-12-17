@@ -6,7 +6,7 @@
 	import Belegung from '#lib/components/Belegung.svelte';
 	import Etiketten from '#lib/components/Etiketten.svelte';
 
-	let { data, form } = $props();
+	let { data } = $props();
 	const slug = $derived(data.area.slug);
 	const B = $derived(data.begriffe);
 	const st = $derived(data.storage);
@@ -77,9 +77,6 @@
 		: 'Ein Feld öffnest du mit einem Klick.'}
 	{#if data.may.einrichten}Unten änderst du mehrere {istBlock ? 'Fächer' : 'Felder'} auf einmal.{/if}
 </p>
-
-{#if form?.meldung}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
-{#if form?.fehler}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}
 
 {#if st.slots.length}
 	<h2 class="unsichtbar">{istBlock ? 'Fächer' : 'Felder'}</h2>

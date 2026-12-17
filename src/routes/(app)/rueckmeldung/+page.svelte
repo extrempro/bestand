@@ -23,7 +23,6 @@
 		{#if von}<a href={von}>Zurück zur Seite</a>{/if}
 	</p>
 {:else}
-	{#if form?.fehler}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}
 	<form method="post" action="?/senden" use:enhance class="formular">
 		<input type="hidden" name="von" value={von ?? ''} />
 		<fieldset class="feld">

@@ -38,8 +38,6 @@
 		.mehr}.
 </p>
 
-{#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
-
 <h2>Typen</h2>
 {#if data.types.length === 0}
 	<p>

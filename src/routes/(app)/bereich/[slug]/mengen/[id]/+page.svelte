@@ -24,11 +24,6 @@
 <h1>{m.code} · {m.title}</h1>
 <Merken {slug} kind="menge" targetId={m.id} lists={data.merklisten} />
 
-{#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
-{#if form?.fehler}<p class="meldung fehler" role="alert">
-		{Object.values(form.fehler).join(' ')}
-	</p>{/if}
-
 <p>
 	<strong>{gesamt} {m.unit}</strong> im Bestand{#if m.min !== null}
 		· Mindestbestand {m.min}{#if gesamt < m.min}

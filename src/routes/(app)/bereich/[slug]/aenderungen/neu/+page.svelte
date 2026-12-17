@@ -30,8 +30,6 @@
 	Beschreibe, was zu tun ist. Ein Foto mit Markierungen kann es zusätzlich zeigen.
 </p>
 
-{#if e.form}<p class="meldung fehler" role="alert">{e.form}</p>{/if}
-
 <form
 	method="post"
 	action="?/anlegen"

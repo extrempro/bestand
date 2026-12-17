@@ -41,11 +41,6 @@
 </div>
 <Merken {slug} kind="traeger" targetId={t.id} lists={data.merklisten} />
 
-{#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
-{#if form && 'fehler' in form && form.fehler}<p class="meldung fehler" role="alert">
-		{form.fehler}
-	</p>{/if}
-
 <dl class="angaben">
 	<dt>Typ</dt>
 	<dd>{t.type} · {halves(t.size)} {t.size === 2 ? 'Platz' : 'Plätze'}</dd>

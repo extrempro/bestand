@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { meldung } from '#lib/meldungen.svelte.ts';
 	import { deserialize, enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { onMount } from 'svelte';
 
-	let { data, form } = $props();
+	let { data } = $props();
 
 	// Push auf diesem Gerät (Etappe 3b)
 	let unterstuetzt = $state(true);
@@ -11,8 +12,9 @@
 	/** Server: „sitzung“, „dauerhaft“ oder null (nicht für diese Person) */
 	let aktiv = $state<string | null>(null);
 	let dauer = $state<'sitzung' | 'dauerhaft'>('sitzung');
-	let pushMeldung = $state('');
-	let pushFehler = $state('');
+	// Rückmeldungen zu Push erscheinen schwebend (docs/design.md, Regel 11)
+	const pushMeldung = (t: string) => meldung(t, 'ok');
+	const pushFehler = (t: string) => meldung(t, 'fehler');
 	let arbeitet = $state(false);
 
 	onMount(async () => {
@@ -59,22 +61,22 @@
 			headers: { 'x-sveltekit-action': 'true' }
 		});
 		const r = deserialize(await res.text());
-		if (r.type === 'success') pushMeldung = String((r.data as { meldung?: string })?.meldung ?? '');
+		if (r.type === 'success') pushMeldung(String((r.data as { meldung?: string })?.meldung ?? ''));
 		else if (r.type === 'failure')
-			pushFehler = String((r.data as { fehler?: string })?.fehler ?? 'Fehler');
-		else pushFehler = 'Das hat nicht geklappt.';
+			pushFehler(String((r.data as { fehler?: string })?.fehler ?? 'Fehler'));
+		else pushFehler('Das hat nicht geklappt.');
 		await invalidateAll();
 		return r.type === 'success';
 	}
 
 	async function einschalten() {
-		pushMeldung = pushFehler = '';
 		arbeitet = true;
 		try {
 			const erlaubt = await Notification.requestPermission();
 			if (erlaubt !== 'granted') {
-				pushFehler =
-					'Der Browser hat Hinweise nicht erlaubt. Bitte in den Website-Einstellungen freigeben.';
+				pushFehler(
+					'Der Browser hat Hinweise nicht erlaubt. Bitte in den Website-Einstellungen freigeben.'
+				);
 				return;
 			}
 			const reg = await navigator.serviceWorker.ready;
@@ -96,14 +98,13 @@
 				aktiv = dauer;
 			} else await neu.unsubscribe();
 		} catch {
-			pushFehler = 'Push ließ sich auf diesem Gerät nicht einschalten.';
+			pushFehler('Push ließ sich auf diesem Gerät nicht einschalten.');
 		} finally {
 			arbeitet = false;
 		}
 	}
 
 	async function ausschalten() {
-		pushMeldung = pushFehler = '';
 		if (!abo) return;
 		arbeitet = true;
 		const endpoint = abo.endpoint;
@@ -141,16 +142,9 @@
 		</form>
 	{/if}
 </div>
-<div role="status" aria-live="polite">
-	{#if form?.meldung}<p class="meldung ok">{form.meldung}</p>{/if}
-</div>
 
 <section class="abschnitt" aria-labelledby="h-push">
 	<h2 id="h-push">Push auf diesem Gerät</h2>
-	<div role="status" aria-live="polite">
-		{#if pushMeldung}<p class="meldung ok">{pushMeldung}</p>{/if}
-	</div>
-	{#if pushFehler}<p class="meldung fehler" role="alert">{pushFehler}</p>{/if}
 	{#if !data.push.publicKey}
 		<p>Push ist gerade nicht verfügbar. Hinweise erscheinen weiter hier in der App.</p>
 	{:else if !unterstuetzt}

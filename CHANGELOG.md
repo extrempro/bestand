@@ -4,6 +4,13 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.36.0] – 2026-12-17
+
+### Geändert
+
+- Rückmeldungen wie „Gespeichert.“ oder Fehler erscheinen schwebend unten in der Mitte (am Handy über der unteren Leiste) statt oben auf der Seite – auch auf langen Seiten sichtbar. Erfolg verschwindet nach 6 Sekunden, Fehler bleiben bis zum Schließen.
+- „Neue Version“ erscheint im selben Bereich mit „Neu laden“ und „Später“; auf Scan-Seiten klein in der Kopfzeile.
+
 ## [0.35.0] – 2026-12-17
 
 ### Neu
