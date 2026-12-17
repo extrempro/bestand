@@ -45,10 +45,6 @@
 	{l.entries.length === 1 ? 'Eintrag' : 'Einträge'}.
 </p>
 
-{#if form && 'message' in form && form.message && !err.name}
-	<p class="meldung ok nicht-drucken" role="status">{form.message}</p>
-{/if}
-
 <div class="aktionen nicht-drucken">
 	<button class="knopf" type="button" onclick={() => window.print()}>Drucken</button>
 	{#if data.may.bearbeiten && data.features.transports && transportCodes.length}

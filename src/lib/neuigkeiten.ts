@@ -38,6 +38,21 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.36.0',
+		datum: '2026-12-17',
+		kurz: 'Meldungen wie „Gespeichert“ siehst du jetzt immer.',
+		abschnitte: [
+			{
+				bereich: 'Alle Seiten',
+				eintraege: [
+					'Nach dem Speichern erscheint die Meldung unten in der Mitte, am Handy über der unteren Leiste – auch wenn du weit nach unten gescrollt hast.',
+					'Erfolgsmeldungen verschwinden nach ein paar Sekunden. Fehler bleiben stehen, bis du sie schließt oder weiter tippst.',
+					'Gibt es eine neue Version, kannst du „Neu laden“ oder „Später“ wählen.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.35.0',
 		datum: '2026-12-17',
 		kurz: 'Hell, dunkel oder automatisch – du hast die Wahl.',

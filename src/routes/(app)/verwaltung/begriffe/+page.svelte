@@ -17,9 +17,6 @@
 	unter Einstellungen.
 </p>
 
-{#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
-{#if form && 'fehler' in form}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}
-
 <form method="post" action="?/projekt" use:enhance class="formular breit">
 	<BegriffFelder
 		name="projekt"

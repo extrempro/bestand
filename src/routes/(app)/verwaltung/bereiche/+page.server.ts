@@ -20,7 +20,7 @@ export const actions: Actions = {
 			{ personId: p.personId, ip: getClientAddress() }
 		);
 		if (!result.ok) return fail(400, { name, slug, errors: result.errors });
-		return { angelegt: name.trim() };
+		return { angelegt: name.trim(), meldung: `Bereich „${name.trim()}“ angelegt.` };
 	},
 	aendern: async ({ request, locals, getClientAddress }) => {
 		const p = requireSystemAdmin(locals);
@@ -39,7 +39,10 @@ export const actions: Actions = {
 			{ personId: p.personId, ip: getClientAddress() }
 		);
 		if (!result.ok)
-			return fail(400, { aendernId: id, aendernFehler: Object.values(result.errors).join(' ') });
-		return { geaendert: id };
+			return fail(400, {
+				aendernId: id,
+				fehler: Object.values(result.errors).join(' ')
+			});
+		return { geaendert: id, meldung: 'Bereich gespeichert.' };
 	}
 };

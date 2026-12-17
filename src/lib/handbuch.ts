@@ -89,6 +89,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			],
 			gutZuWissen: [
 				'**Rollen kommen aus der Anmeldung.** Fehlt dir etwas, wende dich an die IT.',
+				'**Meldungen wie „Gespeichert.“** erscheinen unten in der Mitte. Erfolg verschwindet nach ein paar Sekunden, Fehler bleiben, bis du „Schließen“ wählst oder weiter tippst.',
 				'**Bestand läuft auch als App:** Im Browser „Zum Startbildschirm hinzufügen“ bzw. „Installieren“ wählen. Ohne Verbindung zeigt Bestand eine Hinweisseite.'
 			],
 			siehe: ['handbuch', 'benachrichtigungen']

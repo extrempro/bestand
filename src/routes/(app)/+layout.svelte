@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
-	import FeldFehler from '#lib/components/FeldFehler.svelte';
+	import { page, updated } from '$app/state';
 	import Symbol, { type SymbolName } from '#lib/components/Symbol.svelte';
 	import VerlassenSchutz from '#lib/components/VerlassenSchutz.svelte';
 	import { GESEHEN_SCHLUESSEL, NEUESTE } from '#lib/neuigkeiten-stand.ts';
+	import { istScanSeite } from '#lib/scanseite.ts';
 	import { DARSTELLUNGEN, DARSTELLUNG_LABELS, type Darstellung } from '#lib/darstellung.ts';
 
 	let { data, children } = $props();
@@ -261,6 +261,15 @@
 			</ul>
 		</details>
 	{/if}
+	{#if updated.current && istScanSeite(page.route.id)}
+		<span role="status" class="neu-laden-hinweis">
+			<button class="knopf neu-laden" type="button" onclick={() => location.reload()}>
+				<span aria-hidden="true">↻</span> Neu laden<span class="unsichtbar">
+					: Eine neue Version von Bestand ist da.
+				</span>
+			</button>
+		</span>
+	{/if}
 	<div class="person">
 		<a
 			class="knopf symbolknopf glocke"
@@ -430,7 +439,6 @@
 		{@render children()}
 	</main>
 	<VerlassenSchutz />
-	<FeldFehler />
 </div>
 
 <style>
@@ -638,6 +646,11 @@
 	}
 	.konto form .knopf {
 		width: 100%;
+	}
+	/* auf Scan-Seiten: kompakt, ein Wort, volle Zielgröße */
+	.neu-laden {
+		white-space: nowrap;
+		padding: 0 var(--abstand-2);
 	}
 	.glocke {
 		position: relative;

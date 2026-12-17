@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
 
-	let { data, form } = $props();
+	let { data } = $props();
 	const offen = $derived(data.liste.filter((r) => !r.doneAt).length);
 	const zeit = (d: Date | string) =>
 		new Date(d).toLocaleString('de-DE', {
@@ -26,9 +26,6 @@
 	Erledigte Rückmeldungen werden nach {data.keepDays} Tagen gelöscht. Angezeigt werden höchstens die
 	{data.limit} neuesten.
 </p>
-
-{#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
-{#if form && 'fehler' in form}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}
 
 {#if data.liste.length === 0}
 	<p>Noch keine Rückmeldungen.</p>

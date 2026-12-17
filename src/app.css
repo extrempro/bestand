@@ -94,6 +94,8 @@ html {
 	background: var(--bg);
 	color: var(--text);
 	-webkit-text-size-adjust: 100%;
+	/* schwebende Meldungen und untere Leiste verdecken kein fokussiertes Feld */
+	scroll-padding-bottom: 5rem;
 }
 
 body {

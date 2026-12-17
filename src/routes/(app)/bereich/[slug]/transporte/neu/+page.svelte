@@ -27,8 +27,6 @@
 	einem anderen Termin.
 </p>
 
-{#if e.form}<p class="meldung fehler" role="alert">{e.form}</p>{/if}
-
 <form method="post" action="?/anlegen" use:enhance class="formular">
 	<div class="feld">
 		<label for="kennungen">{B.traeger.mehr} und {B.teil.mehr}</label>

@@ -16,17 +16,6 @@
 	Bereiche trennen Bestände voneinander. Jeder hat eigene Rollen, Einstellungen und Begriffe.
 </p>
 
-{#if form?.angelegt}
-	<p class="meldung ok" role="status">Bereich „{form.angelegt}“ angelegt.</p>
-{/if}
-
-{#if form?.geaendert}
-	<p class="meldung ok" role="status">Bereich gespeichert.</p>
-{/if}
-{#if form?.aendernFehler}
-	<p class="meldung fehler" role="alert">{form.aendernFehler}</p>
-{/if}
-
 {#if data.areas.length === 0}
 	<p>Es gibt noch keinen Bereich.</p>
 {:else}

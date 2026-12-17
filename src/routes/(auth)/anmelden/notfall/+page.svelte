@@ -14,10 +14,6 @@
 	auf dem Server (siehe Betriebsdoku).
 </p>
 
-{#if form?.fehler}
-	<p class="meldung fehler" role="alert">{form.fehler}</p>
-{/if}
-
 <form
 	method="post"
 	action={`?ziel=${encodeURIComponent(data.ziel)}`}

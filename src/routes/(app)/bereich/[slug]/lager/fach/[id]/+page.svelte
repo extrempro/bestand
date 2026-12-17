@@ -37,11 +37,6 @@
 <h1>Fach {f.label}</h1>
 <p class="untertitel">Was hier steht, was hineindarf und was zuletzt bewegt wurde.</p>
 
-{#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
-{#if form && 'fehler' in form && form.fehler}<p class="meldung fehler" role="alert">
-		{form.fehler}
-	</p>{/if}
-
 <dl class="angaben-zeilen">
 	<dt>Art</dt>
 	<dd>{f.active ? slotKindLabel(f.kind, B) : 'gesperrt'}</dd>

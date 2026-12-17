@@ -21,13 +21,6 @@
 	Rolle. Ohne Rolle in einem Bereich ist keine Anmeldung möglich (außer für System-Admins).
 </p>
 
-{#if form && 'meldung' in form}
-	<p class="meldung ok" role="status">{form.meldung}</p>
-{/if}
-{#if form && 'fehler' in form}
-	<p class="meldung fehler" role="alert">{form.fehler}</p>
-{/if}
-
 {#if data.mappings.length === 0}
 	<p>Es gibt noch keine Zuordnung.</p>
 {:else}

@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
 
-	let { data, form } = $props();
+	let { data } = $props();
 	const p = $derived(data.project);
 	const B = $derived(data.begriffe);
 	const zeit = new Intl.DateTimeFormat('de-DE', {
@@ -26,9 +26,6 @@
 </nav>
 <h1>{p.title}</h1>
 {#if p.subtitle}<p class="untertitel">{p.subtitle}</p>{/if}
-
-{#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
-{#if form && 'fehler' in form}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}
 
 <dl class="angaben">
 	<dt>Herkunft</dt>

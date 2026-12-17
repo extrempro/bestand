@@ -4,6 +4,8 @@
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Merken from '#lib/components/Merken.svelte';
+	import { meldung } from '#lib/meldungen.svelte.ts';
+	import { onMount } from 'svelte';
 	import Etiketten from '#lib/components/Etiketten.svelte';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
 	import TeilFelder from '#lib/components/TeilFelder.svelte';
@@ -15,6 +17,16 @@
 	} from '#lib/teile.ts';
 
 	let { data, form } = $props();
+
+	// Hinweise nach dem Erfassen (Weiterleitung mit ?neu=1 bzw. ?foto=fehler)
+	onMount(() => {
+		if (data.fotoFehler)
+			meldung(
+				`${data.neu ? `${data.begriffe.teil.ein} erfasst. ` : ''}Das Foto konnte nicht übernommen werden. Bitte unten erneut hochladen.`,
+				'fehler'
+			);
+		else if (data.neu) meldung(`${data.begriffe.teil.ein} erfasst.`);
+	});
 	const slug = $derived(data.area.slug);
 	const B = $derived(data.begriffe);
 	const t = $derived(data.teil);
@@ -124,15 +136,6 @@
 		{/if}
 	</div>
 </div>
-
-{#if data.neu}<p class="meldung ok" role="status">{B.teil.ein} erfasst.</p>{/if}
-{#if data.fotoFehler}<p class="meldung fehler" role="alert">
-		Das Foto konnte nicht übernommen werden. Bitte unten erneut hochladen.
-	</p>{/if}
-{#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
-{#if form?.fehler && form.bereich !== 'aendern'}<p class="meldung fehler" role="alert">
-		{Object.values(form.fehler).join(' ')}
-	</p>{/if}
 
 <div class="spalten">
 	<div class="hauptspalte">

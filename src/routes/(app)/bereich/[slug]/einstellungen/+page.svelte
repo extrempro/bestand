@@ -36,15 +36,6 @@
 	Belege aussehen. Änderungen gelten sofort für alle in diesem Bereich.
 </p>
 
-{#snippet rueckmeldung(b: string)}
-	{#if form?.bereich === b && 'meldung' in form}<p class="meldung ok" role="status">
-			{form.meldung}
-		</p>{/if}
-	{#if form?.bereich === b && 'fehler' in form}<p class="meldung fehler" role="alert">
-			{form.fehler}
-		</p>{/if}
-{/snippet}
-
 {#snippet kopf(titel: string, kurz: string)}
 	<summary>{titel}<span class="abschnitt-kurz">{kurz}</span></summary>
 {/snippet}
@@ -63,7 +54,6 @@
 	{@const eintraege = data.entries.filter((e) => e.catalog === k)}
 	<details class="abschnitt" open={offen(k)}>
 		{@render kopf(`${CATALOG_LABELS[k].titel} (${eintraege.length})`, kurz)}
-		{@render rueckmeldung(k)}
 		<p class="hilfe">{CATALOG_LABELS[k].hilfe(B)}</p>
 		{#if eintraege.length}
 			<ul class="zeilen">
@@ -108,7 +98,6 @@
 	<div class="gruppe-inhalt">
 		<details class="abschnitt" open={offen('arten') || data.types.length === 0}>
 			{@render kopf(`Arten (${data.types.length})`, 'Gruppen und Kennungen')}
-			{@render rueckmeldung('arten')}
 			<p class="hilfe">
 				{B.teil.mehr} gehören jeweils zu genau einer Art. Die Art bestimmt, welche Größe erfasst wird
 				und wie die Kennung aussieht.
@@ -182,7 +171,6 @@
 
 		<details class="abschnitt" open={offen('merkmale')}>
 			{@render kopf(`Merkmale (${data.attrs.length})`, 'Eigenschaften mit einem Wert')}
-			{@render rueckmeldung('merkmale')}
 			<p class="hilfe">
 				Eigenschaften wie Material oder Farbe, je {B.teil.ein} ein Wert.
 			</p>
@@ -303,7 +291,6 @@
 	<div class="gruppe-inhalt">
 		<details class="abschnitt" open={offen('belege')}>
 			{@render kopf('Absender', 'Kopf von Lieferschein und Zoll-Warenliste')}
-			{@render rueckmeldung('belege')}
 			<form method="post" action="?/absender" use:enhance class="formular">
 				<div class="feld">
 					<label for="absender">Absender im Kopf von Lieferschein und Zoll-Warenliste</label>
@@ -326,7 +313,6 @@
 
 		<details class="abschnitt" open={offen('werkstatt')}>
 			{@render kopf('Werkstatt', `Mail bei neuen ${mehrDativ(B.aenderung)}`)}
-			{@render rueckmeldung('werkstatt')}
 			<form method="post" action="?/werkstatt" use:enhance class="formular">
 				<div class="feld">
 					<label for="werkstatt">Postfach der Werkstatt (optional)</label>
@@ -358,7 +344,6 @@
 	<div class="gruppe-inhalt">
 		<details class="abschnitt" open={offen('begriffe')}>
 			{@render kopf('Begriffe', 'wie Dinge in diesem Bereich heißen')}
-			{@render rueckmeldung('begriffe')}
 			<p class="hilfe">
 				So heißen diese Dinge überall in diesem Bereich: in Menüs, Überschriften, Knöpfen,
 				Meldungen, Exporten und Belegen. Der Artikel sorgt für passende Endungen („kein Teil“,

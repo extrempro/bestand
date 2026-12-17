@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 
-	let { data, form } = $props();
+	let { data } = $props();
 	const slug = $derived(data.area.slug);
 	const B = $derived(data.begriffe);
 	const s = $derived(data.schein);
@@ -45,11 +45,6 @@
 <h2>Was ist zu tun?</h2>
 <p class="text">{s.description}</p>
 
-{#if form && 'message' in form && form.message}
-	<p class={['meldung', form.message === 'Status gespeichert.' ? 'ok' : 'fehler']} role="status">
-		{form.message}
-	</p>
-{/if}
 {#if data.may.werkstatt}
 	<form method="post" action="?/status" use:enhance class="status" data-ohne-schutz>
 		{#each Object.entries(STATUS) as [v, l] (v)}

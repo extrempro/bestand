@@ -76,11 +76,6 @@
 <h1>{transportLabel(t.number)}</h1>
 <p class="status" data-status={status}><strong>{TRANSPORT_STATUS_LABELS[status]}</strong></p>
 
-<div role="status" aria-live="polite">
-	{#if form?.meldung}<p class="meldung ok">{form.meldung}</p>{/if}
-</div>
-{#if form?.fehler}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}
-
 <dl class="angaben">
 	<dt>Termin</dt>
 	<dd>{wann(t.startsAt, t.endsAt)}</dd>
