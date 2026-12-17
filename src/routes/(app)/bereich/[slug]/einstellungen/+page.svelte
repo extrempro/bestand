@@ -244,7 +244,7 @@
 				<div class="feld">
 					<div class="beschriftung">
 						<label for="m-typ">Typ</label>
-						<Info titel="Typ eines Merkmals">
+						<Info titel="Typ eines Merkmals" kapitel="einstellungen">
 							Bestimmt, wie der Wert eingegeben wird, z. B. als Auswahl aus festen Werten oder als
 							Zahl. Der Typ lässt sich nach dem Anlegen nicht mehr ändern.
 						</Info>
@@ -271,7 +271,7 @@
 					<label class="ankreuzen">
 						<input type="checkbox" name="pflicht" value="1" /> Pflicht beim Erfassen
 					</label>
-					<Info titel="Pflicht beim Erfassen">
+					<Info titel="Pflicht beim Erfassen" kapitel="einstellungen">
 						Ohne Wert lässt sich {ein(B.teil, 'akk')} weder anlegen noch ändern. Gilt auch für vorhandene
 						{B.teil.mehr}, sobald jemand sie bearbeitet.
 					</Info>

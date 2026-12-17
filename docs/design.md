@@ -48,6 +48,11 @@ Grundlage ist der abgenommene Entwurf „ruhigeres Design“ (Dezember 2026). We
 - **Ränder von Feldern und Knöpfen** behalten 3:1 zur Fläche (`--rand-feld`); der Entwurf zeigt hellere Knopfränder, die Regel hat Vorrang.
 - **Zähler** in der Seitenleiste nur als leise Zahl; an der Leiste unten als kleine Pille im Akzent.
 
+## Handbuch
+
+- Seite `/handbuch`, Inhalt aus `src/lib/handbuch.ts`, Regeln in `docs/handbuch-regeln.md`. Kapitel je Rolle in den Begriffen des gewählten Bereichs; Suche, „Alle Kapitel zeigen“, Inhalt links (am Handy zum Aufklappen).
+- Erreichbar über das Konto-Menü (mit dem aktuellen Bereich) und über „Mehr im Handbuch“ in einem „i“ mit `kapitel="…"` (neuer Tab).
+
 ## Neuigkeiten
 
 - Seite `/neuigkeiten`, Inhalt aus `src/lib/neuigkeiten.ts` (neueste zuerst): je Version ein Satz als Überschrift, darunter Abschnitte nach Teil der Anwendung mit kurzen Einträgen in einfacher Sprache, „du“. Nur, was man bemerkt; Technisches steht nur im CHANGELOG.

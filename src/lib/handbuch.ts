@@ -1,0 +1,528 @@
+/**
+ * Handbuch in der App (docs/handbuch-regeln.md): Kapitel je Rolle mit festem Aufbau –
+ * Einleitung (ein bis zwei Sätze), „So geht's“, „Begriffe“, „Gut zu wissen“.
+ *
+ * Die Kapitel sind Funktionen der Begriffe des Bereichs, weil jeder Bereich seine Dinge
+ * selbst benennt. Fachbegriffe eines Betreibers stehen nie hier (CLAUDE.md, Projektregel).
+ * Knöpfe und Menüpunkte wörtlich und in „Anführungszeichen“.
+ */
+import { der, ein, gross, type Begriffe } from './begriffe.ts';
+import type { Feature } from './bereich.ts';
+import type { AreaRole } from './roles.ts';
+
+export const GRUPPEN = [
+	'Erste Schritte',
+	'Bestand',
+	'Lager',
+	'Scannen',
+	'Transporte',
+	'Sammeln und Belege',
+	'Werkstatt',
+	'Bereich einrichten',
+	'Verwaltung',
+	'Konto und Hilfe'
+] as const;
+export type Gruppe = (typeof GRUPPEN)[number];
+
+/** Für wen ein Kapitel ist: Rollen im Bereich, „alle“ (jede angemeldete Person) oder „admin“ (System-Admins) */
+export type Zielgruppe = AreaRole | 'alle' | 'admin';
+
+export interface Kapitel {
+	/** Kennung für Verweise und Info-Symbole; bleibt, auch wenn sich der Titel ändert */
+	id: string;
+	titel: string;
+	gruppe: Gruppe;
+	fuer: readonly Zielgruppe[];
+	/** Nur in Bereichen mit dieser Funktion (Profil) */
+	funktion?: Feature;
+	/** Wozu ist das da, wo finde ich es? Ein bis zwei Sätze. */
+	einleitung: string;
+	schritte?: string[];
+	begriffe?: { wort: string; text: string }[];
+	gutZuWissen?: string[];
+	/** Kennungen verwandter Kapitel */
+	siehe?: string[];
+}
+
+const ALLE_ROLLEN: AreaRole[] = ['verwaltung', 'bearbeiten', 'transport', 'lesen', 'werkstatt'];
+const BEARBEITEN: AreaRole[] = ['verwaltung', 'bearbeiten'];
+const LAGERN: AreaRole[] = ['verwaltung', 'bearbeiten', 'transport'];
+
+export function kapitel(B: Begriffe): Kapitel[] {
+	const T = B.teil;
+	const Tr = B.traeger;
+	const A = B.aenderung;
+	const P = B.projekt;
+	return [
+		{
+			id: 'ueberblick',
+			titel: 'Bestand im Überblick',
+			gruppe: 'Erste Schritte',
+			fuer: ['alle'],
+			einleitung: `Bestand verwaltet, was ein Bereich hat, wo es steht und wohin es gebracht wird. Jeder Bereich hat eigene ${T.mehr}, ein eigenes Lager und eigene Rollen.`,
+			schritte: [
+				'Wähle oben links den Bereich. Hast du nur einen, öffnet Bestand ihn direkt.',
+				'Links (am Handy unten und unter „Mehr“) stehen die Seiten des Bereichs. Was du nicht darfst, siehst du nicht.',
+				'Über jeder Seite zeigt der Pfad, wo du bist; ein Klick darauf führt zurück.',
+				'Oben rechts findest du die Glocke mit Benachrichtigungen und das Menü mit Handbuch, Neuigkeiten, „Rückmeldung geben“ und „Abmelden“.'
+			],
+			begriffe: [
+				{
+					wort: 'Bereich',
+					text: 'Ein getrennter Bestand mit eigenen Rollen, Einstellungen und Begriffen.'
+				},
+				{
+					wort: 'Rolle',
+					text: 'Was du in einem Bereich darfst: Nur lesen, Bearbeiten, Transport, Werkstatt oder Bereichsverwaltung. Deine Rollen stehen im Menü oben rechts.'
+				},
+				{
+					wort: '„i“',
+					text: 'Ein Klick auf das „i“ öffnet eine kurze Erklärung. Esc, ein zweiter Klick oder ein Klick daneben schließt sie.'
+				}
+			],
+			gutZuWissen: [
+				'**Rollen kommen aus der Anmeldung.** Fehlt dir etwas, wende dich an die IT.',
+				'**Bestand läuft auch als App:** Im Browser „Zum Startbildschirm hinzufügen“ bzw. „Installieren“ wählen. Ohne Verbindung zeigt Bestand eine Hinweisseite.'
+			],
+			siehe: ['handbuch', 'benachrichtigungen']
+		},
+		{
+			id: 'handbuch',
+			titel: 'Das Handbuch benutzen',
+			gruppe: 'Erste Schritte',
+			fuer: ['alle'],
+			einleitung:
+				'Das Handbuch zeigt die Kapitel für deine Rollen im gewählten Bereich. Du öffnest es im Menü oben rechts oder über „Mehr im Handbuch“ in einem „i“.',
+			schritte: [
+				'Tippe ins Suchfeld, um Kapitel nach einem Wort zu filtern.',
+				'Mit „Alle Kapitel zeigen“ siehst du auch Kapitel für andere Rollen.',
+				'Die Wörter im Handbuch sind die deines Bereichs. Hast du mehrere Bereiche, wählst du oben den Bereich.'
+			],
+			gutZuWissen: [
+				'**Ein Link aus einem „i“ öffnet das Handbuch in einem neuen Tab,** damit deine Eingaben stehen bleiben.'
+			]
+		},
+		{
+			id: 'teile-finden',
+			titel: `${T.mehr} finden und filtern`,
+			gruppe: 'Bestand',
+			fuer: ALLE_ROLLEN,
+			einleitung: `Unter „${T.mehr}“ findest du alle ${T.mehr} des Bereichs. Ein Klick auf eine Zeile öffnet die Detailseite.`,
+			schritte: [
+				'Gib Kennung oder Bezeichnung ins Suchfeld ein und wähle „Anzeigen“.',
+				'Mit „Filter“ schränkst du nach Art, Status, Schlagwort, Größe oder Merkmal ein. Die Zahl am Knopf zeigt, wie viele Filter gesetzt sind.',
+				'„Filter aufheben“ zeigt wieder alles. Lange Listen laden mit „Weitere … anzeigen“ nach.',
+				'„Als CSV exportieren“ lädt die gefilterte Liste als Datei für Tabellen.'
+			],
+			begriffe: [
+				{ wort: 'Kennung', text: 'Die Nummer, die auch auf dem Etikett steht.' },
+				{ wort: 'im Bestand', text: 'Ist da und kann genutzt werden.' },
+				{ wort: 'außer Haus', text: 'Ist gerade woanders, zum Beispiel ausgeliehen.' },
+				{ wort: 'ausgesondert', text: 'Wird nicht mehr genutzt, bleibt aber in der Liste.' }
+			],
+			gutZuWissen: [
+				'**Die Adresse enthält die Filter.** Du kannst sie teilen oder als Lesezeichen speichern.',
+				'**Exporte werden protokolliert** (wer, welche Liste, welche Filter).'
+			],
+			siehe: ['teil-detail']
+		},
+		{
+			id: 'teil-erfassen',
+			titel: `${gross(ein(T, 'akk'))} erfassen`,
+			gruppe: 'Bestand',
+			fuer: BEARBEITEN,
+			einleitung: `Neue ${T.mehr} legst du unter „${T.mehr}“ mit „+ ${T.ein} erfassen“ an.`,
+			schritte: [
+				'Wähle die Art. Sie bestimmt die Kennung und welche Angaben gefragt sind.',
+				'Trage Ort und Angaben ein; Pflichtfelder sind markiert.',
+				'Hat es schon ein Etikett, trag dessen Nummer unter „Vorhandenes Etikett (optional)“ ein. Sonst vergibt Bestand die nächste Kennung der Art.',
+				'Füge auf Wunsch ein Foto hinzu und wähle „Erfassen“.'
+			],
+			gutZuWissen: [
+				'**Fotografiere nur den Gegenstand,** keine Personen. Bestand entfernt Ortsangaben und andere Metadaten aus Fotos.',
+				'**Arten und Merkmale** legt die Bereichsverwaltung unter „Einstellungen“ an.'
+			],
+			siehe: ['teil-detail', 'einstellungen']
+		},
+		{
+			id: 'teil-detail',
+			titel: 'Die Detailseite: Angaben, Foto und Verlauf',
+			gruppe: 'Bestand',
+			fuer: ALLE_ROLLEN,
+			einleitung: `Die Detailseite zeigt Kennung, Status, Ort, Angaben, Foto, ${A.mehr} und den Verlauf.`,
+			schritte: [
+				`Mit „${T.ein} ändern“ änderst du Angaben und Status (Rolle Bearbeiten).`,
+				'„Foto hinzufügen“ lädt ein Foto hoch; „Entfernen“ löscht es nach Rückfrage.',
+				'„Merken“ setzt den Eintrag auf eine Merkliste.',
+				'„Etikett drucken“ erzeugt ein PDF mit Code zum Aufkleben.'
+			],
+			begriffe: [
+				{ wort: 'Verlauf', text: 'Wer wann was geändert, bewegt oder gebucht hat.' },
+				{ wort: 'Schlagworte', text: 'Freie Stichworte zum Wiederfinden.' }
+			],
+			gutZuWissen: [
+				'**Namen im Verlauf werden nach zwei vollen Geschäftsjahren entfernt;** der Eintrag selbst bleibt.'
+			],
+			siehe: ['merklisten', 'aenderungen']
+		},
+		{
+			id: 'mengenartikel',
+			titel: 'Mengenartikel und Mindestbestand',
+			gruppe: 'Bestand',
+			fuer: ALLE_ROLLEN,
+			einleitung:
+				'Mengenartikel sind Standardmaterial, das gezählt statt einzeln erfasst wird. Du findest sie unter „Mengenartikel“.',
+			schritte: [
+				'Mit „Mengenartikel anlegen“ legst du Art, Bezeichnung, Einheit und auf Wunsch einen Mindestbestand fest (Rolle Bearbeiten).',
+				'Auf der Seite eines Mengenartikels wählst du unter „Buchen“ Zugang oder Abgang, das Fach und die Menge, dann „Buchen“.',
+				'„nur unter Mindestbestand“ zeigt, was nachbestellt werden sollte.'
+			],
+			begriffe: [
+				{ wort: 'Bestand', text: 'Die Summe über alle Fächer.' },
+				{ wort: 'Mindestbestand', text: 'Fällt der Bestand darunter, gibt es einen Hinweis.' }
+			],
+			gutZuWissen: [
+				'**Fällt der Bestand unter den Mindestbestand,** bekommt die Bereichsverwaltung einen Hinweis und eine Mail, höchstens einmal am Tag.',
+				'**Buchen dürfen** Bearbeiten, Transport und Bereichsverwaltung.'
+			]
+		},
+		{
+			id: 'lager',
+			titel: 'Das Lager lesen',
+			gruppe: 'Lager',
+			fuer: ALLE_ROLLEN,
+			funktion: 'carriers',
+			einleitung: `Unter „Lager“ siehst du, wie viele Plätze frei sind, welche ${Tr.mehr} bereitstehen und was außerhalb des Lagers ist. Ein Lagerort öffnet seine Fächer.`,
+			schritte: [
+				`Suche mit „Fach oder ${Tr.ein} suchen“ nach einer Fachbezeichnung oder Kennung.`,
+				'Öffne einen Lagerort: Die Fächer stehen nach Ebenen, die oberste zuerst; ein Punkt mit Wort zeigt den Zustand.',
+				'Ein Klick auf ein Fach zeigt, was darin steht, was hineindarf und was zuletzt bewegt wurde.',
+				'„Auslastung“ zeigt die freien Plätze je Lagerort und je Typ.'
+			],
+			begriffe: [
+				{ wort: 'Lagerblock', text: 'Regal mit Reihen, Ebenen und nummerierten Fächern.' },
+				{ wort: 'Fläche', text: 'Frei benannte Felder ohne Raster, zum Beispiel am Boden.' },
+				{
+					wort: 'Platz',
+					text: `Ein Fach hat eine Fassung in Plätzen; ${ein(Tr)} belegt je nach Typ einen halben oder ganzen Platz oder mehr.`
+				},
+				{ wort: 'überbelegt', text: 'Im Fach steht mehr, als die Fassung erlaubt.' },
+				{ wort: 'gesperrt', text: 'In das Fach darf nichts eingelagert werden.' }
+			],
+			siehe: ['einlagern', 'lager-einrichten']
+		},
+		{
+			id: 'einlagern',
+			titel: `${Tr.mehr} ein- und auslagern`,
+			gruppe: 'Lager',
+			fuer: LAGERN,
+			funktion: 'carriers',
+			einleitung:
+				'Ein- und Auslagern geht auf der Detailseite, auf der Fachseite oder schneller unter „Scannen“.',
+			schritte: [
+				`Öffne ${der(Tr, 'akk')} und wähle unter „Einlagern“ das Fach, dann „Einlagern“.`,
+				'Zum Auslagern wählst du unter „Wohin“ das Ziel und „Auslagern“.',
+				'Ist das Fach zu voll, fragt Bestand nach. „Trotzdem einlagern“ markiert es als überbelegt.',
+				'„Als bereit zum Einlagern markieren“ zeigt dem Transport, was ins Lager soll.'
+			],
+			gutZuWissen: [
+				'**Jede Bewegung steht im Verlauf** mit Name und Zeit.',
+				'**Zwei gleichzeitige Buchungen** auf dasselbe Fach können die Fassung nicht unbemerkt überschreiten.'
+			],
+			siehe: ['scannen']
+		},
+		{
+			id: 'scannen',
+			titel: 'Scannen mit Handscanner, Kamera oder Tastatur',
+			gruppe: 'Scannen',
+			fuer: ALLE_ROLLEN,
+			einleitung:
+				'Unter „Scannen“ wählst du eine Aufgabe und scannst die Codes in der angezeigten Reihenfolge. Die Kachel nennt Zweck und Ablauf.',
+			schritte: [
+				'Wähle die Aufgabe, zum Beispiel „Einlagern“ oder „Status setzen“.',
+				'Wähle „Handscanner“ oder „Kamera“. Im Handscanner-Modus bleibt das Eingabefeld immer bereit; der Scanner schließt mit Enter ab.',
+				'Ohne Scanner tippst du den Code ein und drückst Enter.',
+				'„Letzter Scan“ zeigt groß, was erkannt wurde: grün für erledigt, rot mit Grund für einen Fehler.'
+			],
+			begriffe: [
+				{ wort: 'Einlagern', text: `${Tr.ein}, dann Fach scannen.` },
+				{ wort: 'Auslagern', text: `${Tr.ein}, dann Ziel scannen oder wählen.` },
+				{ wort: 'Beladen', text: `${Tr.ein}, dann ${T.mehr} scannen.` },
+				{ wort: 'Alles in einem', text: `${Tr.ein}, ${T.mehr}, dann Fach oder Ort.` },
+				{ wort: 'Status setzen', text: `Status wählen, dann ${T.mehr} nacheinander scannen.` }
+			],
+			gutZuWissen: [
+				'**Was du siehst, hängt von deiner Rolle ab.** Aufgaben, die du nicht darfst, fehlen.',
+				'**Geteilter Handscanner:** „Person wechseln“ meldet dich ab, damit die nächste Person sich anmeldet.',
+				'**Was du eingibst, während die Seite noch lädt,** geht nicht verloren.'
+			]
+		},
+		{
+			id: 'transport-anfragen',
+			titel: 'Einen Transport anfragen',
+			gruppe: 'Transporte',
+			fuer: BEARBEITEN,
+			funktion: 'transports',
+			einleitung: `Mit einer Anfrage bittest du den Transport, ${Tr.mehr} oder ${T.mehr} an einen Ort oder ins Lager zu bringen.`,
+			schritte: [
+				'Wähle unter „Transporte“ „Transport anfragen“ – oder auf einer Detailseite bzw. einer Merkliste „Transport anfragen“, dann sind die Kennungen schon eingetragen.',
+				'Trage die Kennungen ein (eine je Zeile, höchstens 50) oder scanne sie ins Feld.',
+				'Wähle „an einen Ort“ mit dem Ort oder „ins Lager“.',
+				`Gib Datum und Uhrzeit an, für einen Zeitraum zusätzlich das Ende, auf Wunsch ${ein(P, 'akk')} und eine Bemerkung, dann „Anfragen“.`
+			],
+			begriffe: [
+				{ wort: 'angefragt', text: 'Wartet auf die Antwort des Transports.' },
+				{ wort: 'bestätigt', text: 'Der Transport kommt zum Termin.' },
+				{ wort: 'unter Vorbehalt', text: 'Zugesagt, aber noch nicht sicher.' },
+				{
+					wort: 'anderer Termin vorgeschlagen',
+					text: 'Du nimmst ihn mit „Vorschlag annehmen“ an oder ziehst die Anfrage zurück.'
+				},
+				{ wort: 'erledigt', text: 'Der Transport ist abgeschlossen.' }
+			],
+			gutZuWissen: [
+				'**Du bekommst einen Hinweis,** sobald der Transport antwortet.',
+				'**„Anfrage zurückziehen“** geht, solange der Transport nicht erledigt ist; Bestand fragt vorher nach.'
+			],
+			siehe: ['transport-antworten']
+		},
+		{
+			id: 'transport-antworten',
+			titel: 'Transporte beantworten und erledigen',
+			gruppe: 'Transporte',
+			fuer: ['transport'],
+			funktion: 'transports',
+			einleitung:
+				'Als Transport siehst du unter „Transporte“ alle Anfragen und antwortest auf der Seite eines Transports.',
+			schritte: [
+				'Öffne den Transport aus der Liste oder der Woche.',
+				'Wähle unter „Antwort“ „Bestätigen“, „Unter Vorbehalt“, „Anderen Termin vorschlagen“ (mit Datum und Uhrzeit) oder „Erledigt“.',
+				'Schreib bei Bedarf eine Notiz und wähle „Antwort senden“.',
+				`Unter „Stapler-Aufträge“ holst bzw. bringst du die ${Tr.mehr} eines bestätigten Transports per Scan.`
+			],
+			begriffe: [
+				{ wort: 'Woche', text: 'Ansicht aller Transporte einer Woche nach Tagen.' },
+				{
+					wort: 'Stapler-Auftrag',
+					text: `${gross(ein(Tr, 'akk'))} aus dem Regal holen oder ins Regal bringen; sind alle erledigt, ist der Transport erledigt.`
+				}
+			],
+			gutZuWissen: ['**Die anfragende Person bekommt zu jeder Antwort einen Hinweis.**'],
+			siehe: ['transport-anfragen', 'scannen']
+		},
+		{
+			id: 'merklisten',
+			titel: 'Merklisten anlegen und teilen',
+			gruppe: 'Sammeln und Belege',
+			fuer: ALLE_ROLLEN,
+			einleitung: `Mit „Merken“ sammelst du ${T.mehr}, ${Tr.mehr} und Mengenartikel auf einer Liste, zum Beispiel für eine Planung oder einen Transport.`,
+			schritte: [
+				'Wähle auf einer Detailseite „Merken“ und die Liste – oder lege unter „Merklisten“ mit „Neue Liste“ eine an.',
+				'Öffne die Liste: „Mit allen im Bereich teilen“ macht sie für alle im Bereich sichtbar.',
+				'„Transport anfragen“ übernimmt die Einträge in eine Anfrage; „Drucken“ druckt die Liste.',
+				'Unter „Liste ändern“ benennst du sie um; „Liste löschen“ löscht sie nach Rückfrage.'
+			],
+			gutZuWissen: [
+				'**Eigene Listen siehst nur du,** bis du sie teilst.',
+				'**Listen werden 12 Monate nach der letzten Änderung gelöscht.**'
+			],
+			siehe: ['belege']
+		},
+		{
+			id: 'belege',
+			titel: 'Lieferschein und Warenliste erstellen',
+			gruppe: 'Sammeln und Belege',
+			fuer: BEARBEITEN,
+			einleitung:
+				'Aus einer Merkliste erstellst du unter „Beleg erstellen (PDF)“ einen Lieferschein und, wenn der Bereich das nutzt, eine Zoll-Warenliste.',
+			schritte: [
+				'Öffne die Merkliste und klappe „Beleg erstellen (PDF)“ auf.',
+				'Wähle die Art, trage auf Wunsch Empfänger und Zweck ein und prüfe das Datum.',
+				'„PDF erstellen“ lädt den Beleg.'
+			],
+			gutZuWissen: [
+				'**Empfänger und Zweck werden nicht gespeichert,** sie stehen nur im PDF.',
+				'**Den Absender im Kopf** legt die Bereichsverwaltung unter „Einstellungen“ fest.'
+			]
+		},
+		{
+			id: 'aenderungen',
+			titel: `${A.mehr} anlegen und bearbeiten`,
+			gruppe: 'Werkstatt',
+			fuer: ['verwaltung', 'bearbeiten', 'werkstatt', 'lesen', 'transport'],
+			einleitung: `Mit ${ein(A, 'dat')} sagst du der Werkstatt, was an ${ein(T, 'dat')} zu tun ist. Unter „${A.mehr}“ siehst du alle offenen.`,
+			schritte: [
+				`Öffne ${der(T, 'akk')} und wähle „${A.ein} anlegen“ (Rolle Bearbeiten).`,
+				'Beschreibe unter „Was ist zu tun?“ die Arbeit, wähle die Dringlichkeit und füge auf Wunsch ein Foto hinzu.',
+				'Auf dem Foto setzt du Nummern, Kreise oder Pfeile und schreibst zu jeder Nummer einen Text. Ohne Zeichnen genügen die Texte.',
+				'Die Werkstatt setzt den Status auf „in Arbeit“ und „erledigt“.'
+			],
+			begriffe: [
+				{ wort: 'offen', text: 'Noch nicht begonnen.' },
+				{ wort: 'in Arbeit', text: 'Die Werkstatt arbeitet daran.' },
+				{ wort: 'erledigt', text: 'Fertig.' }
+			],
+			gutZuWissen: [
+				'**Die Werkstatt bekommt einen Hinweis** und, wenn hinterlegt, eine Mail an ihr Postfach.',
+				`**Wer ${der(A, 'akk')} angelegt hat,** erfährt jede Statusänderung.`
+			]
+		},
+		{
+			id: 'traeger',
+			titel: `${Tr.mehr} und ihre Typen`,
+			gruppe: 'Bereich einrichten',
+			fuer: ['verwaltung'],
+			funktion: 'carriers',
+			einleitung: `Unter „${Tr.mehr}“ legst du Typen mit Größe und auf Wunsch Tragfähigkeit an und erzeugst ${Tr.mehr} als Serie.`,
+			schritte: [
+				'Lege unter „Typ anlegen“ Name, Größe in Plätzen und auf Wunsch Maße und Tragfähigkeit fest.',
+				`Unter „${Tr.mehr} als Serie anlegen“ wählst du Typ, Vorsilbe und den Nummernbereich.`,
+				'Drucke die Etiketten von der Seite des Eintrags oder des Fachs.'
+			],
+			siehe: ['lager-einrichten']
+		},
+		{
+			id: 'lager-einrichten',
+			titel: 'Das Lager einrichten',
+			gruppe: 'Bereich einrichten',
+			fuer: ['verwaltung'],
+			funktion: 'carriers',
+			einleitung:
+				'Unter „Lager › Lager einrichten“ legst du Lagerblöcke mit nummerierten Fächern und Flächen mit frei benannten Feldern an.',
+			schritte: [
+				'Wähle „Lagerblock anlegen“: Bezeichnung, Reihen, Ebenen und Plätze je Ebene.',
+				'Lege unter „Bezeichnung der Fächer“ fest, wie die Fächer heißen; die Vorschau zeigt Beispiele.',
+				'Bestimme Fassung und Art der Fächer, dann „Vorschau“ und „Lagerblock anlegen“.',
+				'Für eine Fläche wählst du „Fläche anlegen“ und schreibst die Felder untereinander.'
+			],
+			begriffe: [
+				{ wort: 'Fassung', text: 'Wie viele Plätze ein Fach hat.' },
+				{ wort: 'Art der Fächer', text: `Welche Typen von ${mehrDat(Tr)} hineindürfen.` }
+			],
+			gutZuWissen: [
+				'**Mehrere Fächer eines Lagerorts änderst du gemeinsam** auf der Seite des Lagerorts unter „Fächer gemeinsam ändern“.',
+				'**Das Einrichten wird protokolliert.**'
+			]
+		},
+		{
+			id: 'einstellungen',
+			titel: 'Einstellungen des Bereichs',
+			gruppe: 'Bereich einrichten',
+			fuer: ['verwaltung'],
+			einleitung:
+				'Unter „Einstellungen“ legst du fest, was man beim Erfassen auswählen kann, wohin Dinge gebracht werden, wie Belege aussehen und wie die Dinge im Bereich heißen.',
+			schritte: [
+				'„Erfassen“: Arten mit Kennung und Größe, Merkmale mit Typ und Werten.',
+				'„Wohin es geht“: Orte und weitere Auswahllisten.',
+				'„Belege und Mails“: Absender der Belege und Postfach der Werkstatt.',
+				`„Bezeichnungen“: wie ${T.mehr}, ${Tr.mehr} und ${A.mehr} in diesem Bereich heißen.`
+			],
+			gutZuWissen: [
+				'**Änderungen gelten sofort für alle im Bereich.**',
+				'**Nicht mehr benötigte Einträge** blendest du mit „Zur Auswahl anbieten“ aus; gelöscht wird nichts, damit alte Einträge lesbar bleiben.'
+			]
+		},
+		{
+			id: 'projekte',
+			titel: `${P.mehr} und Termine`,
+			gruppe: 'Bereich einrichten',
+			fuer: ALLE_ROLLEN,
+			einleitung: `${P.mehr} kommen aus dem Terminplan. Unter „${P.mehr}“ siehst du sie mit ihren nächsten Terminen.`,
+			schritte: [
+				'Suche nach dem Titel; „auch beendete“ zeigt ältere.',
+				`Was noch nicht im Terminplan steht, legt die Bereichsverwaltung mit „${P.ein} von Hand anlegen“ an.`,
+				`Steht es später im Terminplan, führt sie beide auf der Seite des Eintrags mit „Zusammenführen“ zusammen.`
+			]
+		},
+		{
+			id: 'verwaltung',
+			titel: 'Bereiche, Rollen und Begriffe verwalten',
+			gruppe: 'Verwaltung',
+			fuer: ['admin'],
+			einleitung:
+				'Unter „Verwaltung“ richten System-Admins Bestand für alle ein. Inhalte eines Bereichs sehen sie nur mit einer eigenen Rolle dort.',
+			schritte: [
+				'„Bereiche“: anlegen, Profile wählen, aktiv schalten.',
+				'„Rollen“: einer Entra-Gruppe in einem Bereich eine Rolle geben. Neue Zuordnungen gelten ab der nächsten Anmeldung, entfernte sofort.',
+				`„Begriffe“: wie ${P.mehr} in allen Bereichen heißen.`,
+				'„Terminplan“: Abrufe und Feldzuordnung der Schnittstelle.'
+			],
+			gutZuWissen: [
+				'**Jede Änderung an Rechten steht im Protokoll.**',
+				'**Der Notfallzugang** wird nur auf dem Server eingerichtet und ist für die IT.'
+			]
+		},
+		{
+			id: 'protokoll-rueckmeldungen',
+			titel: 'Protokoll und Rückmeldungen',
+			gruppe: 'Verwaltung',
+			fuer: ['admin'],
+			einleitung:
+				'Das Protokoll zeigt, wer wann was getan hat. Unter „Rückmeldungen“ stehen Fehler und Ideen aus „Rückmeldung geben“.',
+			schritte: [
+				'Öffne „Verwaltung › Protokoll“; „Ältere Einträge“ blättert zurück.',
+				'Öffne „Verwaltung › Rückmeldungen“: offene stehen oben, mit Name, Zeit, Version und Seite.',
+				'„Als erledigt markieren“ bzw. „Wieder öffnen“ ändert den Stand; „Löschen“ löscht nach Rückfrage.'
+			],
+			gutZuWissen: [
+				'**Protokolleinträge werden nach 365 Tagen gelöscht,** erledigte Rückmeldungen nach 90 Tagen.',
+				'**Zu neuen Rückmeldungen gibt es einen Hinweis** ohne Inhalt.'
+			]
+		},
+		{
+			id: 'benachrichtigungen',
+			titel: 'Benachrichtigungen und Push',
+			gruppe: 'Konto und Hilfe',
+			fuer: ['alle'],
+			einleitung:
+				'Die Glocke oben rechts zeigt Hinweise, die dich betreffen. Ein Klick auf einen Hinweis öffnet die Seite dazu.',
+			schritte: [
+				'Öffne die Glocke; ungelesene Hinweise sind mit „neu“ markiert.',
+				'„Alle als gelesen markieren“ leert die Zahl an der Glocke.',
+				'Unter „Push auf diesem Gerät“ wählst du, wie lange, und „Push einschalten“. „Testhinweis senden“ prüft es.'
+			],
+			begriffe: [
+				{
+					wort: 'nur bis zum Abmelden',
+					text: 'Für geteilte Geräte wie Handscanner: Push endet mit dem Abmelden.'
+				}
+			],
+			gutZuWissen: [
+				'**Hinweise enthalten keine Inhalte und keine Namen,** nur „Neuigkeiten zu …“ mit Link.',
+				'**Gelesene Hinweise werden nach 90 Tagen gelöscht,** alle anderen nach 365 Tagen.'
+			]
+		},
+		{
+			id: 'rueckmeldung',
+			titel: 'Rückmeldung geben und Neuigkeiten lesen',
+			gruppe: 'Konto und Hilfe',
+			fuer: ['alle'],
+			einleitung:
+				'Über „Rückmeldung geben“ im Menü oben rechts schickst du der IT einen Fehler oder eine Idee. Unter „Neuigkeiten“ steht, was sich geändert hat.',
+			schritte: [
+				'Wähle „Etwas funktioniert nicht“ oder „Ich habe eine Idee“.',
+				'Beschreibe, was du tun wolltest, was passiert ist und was du erwartet hast.',
+				'„Rückmeldung senden“ schickt sie ab; „Zurück zur Seite“ führt zurück.'
+			],
+			gutZuWissen: [
+				'**Die IT sieht deinen Namen,** die Seite, von der du kommst, und die Version.',
+				'**„neu“ am Menü** zeigt, dass es Neuigkeiten gibt, die du auf diesem Gerät noch nicht gelesen hast.'
+			]
+		}
+	];
+}
+
+function mehrDat(b: { mehr: string }): string {
+	return /[ns]$/.test(b.mehr) ? b.mehr : `${b.mehr}n`;
+}
+
+/** Sichtbar für jemanden mit diesen Rollen im Bereich (und ggf. System-Admin)? */
+export function sichtbar(
+	k: Kapitel,
+	rollen: ReadonlySet<AreaRole>,
+	admin: boolean,
+	funktionen: Record<Feature, boolean> | null
+): boolean {
+	if (k.funktion && funktionen && !funktionen[k.funktion]) return false;
+	return k.fuer.some((z) => z === 'alle' || (z === 'admin' ? admin : rollen.has(z)));
+}

@@ -38,6 +38,21 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.34.0',
+		datum: '2026-12-17',
+		kurz: 'Das Handbuch ist da.',
+		abschnitte: [
+			{
+				bereich: 'Handbuch',
+				eintraege: [
+					'Im Menü oben rechts findest du das Handbuch. Es zeigt die Kapitel für deine Rollen, mit den Wörtern deines Bereichs.',
+					'Über das Suchfeld findest du ein Kapitel schnell. Mit „Alle Kapitel zeigen“ siehst du auch die für andere Rollen.',
+					'Wo ein „i“ steht, führt „Mehr im Handbuch“ direkt zum passenden Kapitel.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.33.0',
 		datum: '2026-12-17',
 		kurz: 'Fehler und Ideen kannst du direkt an die IT schicken.',

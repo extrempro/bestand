@@ -265,6 +265,17 @@
 				{/if}
 				<ul class="links">
 					<li>
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu der aktuelle Bereich -->
+						<a
+							href={`${resolve('/(app)/handbuch')}${aktuell ? `?bereich=${aktuell.slug}` : ''}`}
+							aria-current={page.url.pathname === '/handbuch' ? 'page' : undefined}
+							onclick={() => (kontoOffen = false)}
+						>
+							Handbuch
+						</a>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					</li>
+					<li>
 						<a
 							href={resolve('/(app)/neuigkeiten')}
 							onclick={() => (kontoOffen = false)}
