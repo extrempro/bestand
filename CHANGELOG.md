@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.32.0] – 2026-12-17
+
+### Neu
+
+- Seite „Neuigkeiten“ im Menü oben rechts: Was sich in Bestand ändert, in einfacher Sprache, das Neueste zuerst. Solange etwas Neues auf diesem Gerät nicht angesehen wurde, zeigen Konto-Knopf und Menü „neu“.
+
 ## [0.31.2] – 2026-12-17
 
 ### Behoben
