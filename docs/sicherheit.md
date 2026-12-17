@@ -720,7 +720,7 @@ Berührt: Baustein `Meldungen.svelte` im Wurzel-Layout (ersetzt `FeldFehler.svel
 | M5 | „… erfasst.“ fehlte bei gleichzeitigem Fotofehler | niedrig | behoben |
 | M6 | Abgelehnte Formulare ohne markiertes Feld und ohne Text blieben stumm | niedrig | behoben: allgemeiner Hinweis |
 | M7 | Meldung stand in der Tab-Reihenfolge vor „Zum Inhalt springen“ | niedrig | behoben |
-| M8 | Live-Regionen mit `display: contents`; gleiche Meldung zweimal ohne Ansage | Info | behoben |
+| M8 | Live-Regionen mit `display: contents`; gleiche Meldung zweimal ohne Ansage | Info | gleiche Meldung: behoben (neu gezeichnet); `display: contents` bleibt (Chrome führt die Regionen im Baum, Zielgeräte Chrome) |
 | M9 | Zustand der Meldungen im Modul könnte auf dem Server zwischen Sitzungen geteilt werden | Info | behoben: nur im Browser |
 
 **Ohne Fund geprüft:** jede entfernte Meldung wird erkannt (`meldung`, `message`, `fehler` als Text oder je Feld, `errors.form`, Status), auch ohne `use:enhance` (Rückfrage-Dialog); Rückfrage mit 409 unverändert; Texte nur kodiert, Link aus „Merken“ nur über `resolve()`; Kontraste und axe hell und dunkel; Druck ausgeblendet; „Neue Version“ mit „Neu laden“/„Später“, kein automatisches Neuladen.

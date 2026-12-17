@@ -261,15 +261,15 @@
 			</ul>
 		</details>
 	{/if}
-	<span role="status" class="neu-laden-hinweis">
-		{#if updated.current && istScanSeite(page.route.id)}
+	{#if updated.current && istScanSeite(page.route.id)}
+		<span role="status" class="neu-laden-hinweis">
 			<button class="knopf neu-laden" type="button" onclick={() => location.reload()}>
 				<span aria-hidden="true">↻</span> Neu laden<span class="unsichtbar">
 					: Eine neue Version von Bestand ist da.
 				</span>
 			</button>
-		{/if}
-	</span>
+		</span>
+	{/if}
 	<div class="person">
 		<a
 			class="knopf symbolknopf glocke"

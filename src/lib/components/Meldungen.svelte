@@ -192,12 +192,9 @@
 		gap: var(--abstand-2);
 		pointer-events: none;
 	}
+	/* Live-Regionen ohne eigene Box (Chrome führt sie im Barrierefreiheitsbaum weiter) */
 	.meldungen > div {
-		display: grid;
-		gap: var(--abstand-2);
-	}
-	.meldungen > div:empty {
-		display: none;
+		display: contents;
 	}
 	.meldung-schwebend {
 		pointer-events: auto;
