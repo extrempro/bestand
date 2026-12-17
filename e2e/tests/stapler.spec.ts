@@ -98,6 +98,8 @@ test('Einlagern und Holen über Stapler-Aufträge bis „erledigt“', async ({
 	await page.goto(tf);
 	await page.getByLabel('Bestätigen').check();
 	await page.getByRole('button', { name: 'Antwort senden' }).click();
+	// erst weiter, wenn die Antwort gespeichert ist (sonst Wettlauf mit dem Seitenwechsel)
+	await expect(page.getByText('Antwort gespeichert.')).toBeVisible();
 	await page.goto(`${A}/stapler`);
 	await page.getByRole('link', { name: `Start: ${code} einlagern` }).click();
 	await expect(page.getByText(/steht schon in Fach/)).toBeVisible();
@@ -115,6 +117,8 @@ test('Einlagern und Holen über Stapler-Aufträge bis „erledigt“', async ({
 	await expect(page.getByText(new RegExp(`${code} steht auch in Transport \\d+`))).toBeVisible();
 	await page.getByLabel('Bestätigen').check();
 	await page.getByRole('button', { name: 'Antwort senden' }).click();
+	// erst weiter, wenn die Antwort gespeichert ist (sonst Wettlauf mit dem Seitenwechsel)
+	await expect(page.getByText('Antwort gespeichert.')).toBeVisible();
 	await page.goto(`${A}/stapler`);
 	await page.getByRole('link', { name: `Start: ${code} holen` }).click();
 	await expect(page.getByText(/Fach .* → Bereitstellung/).first()).toBeVisible();

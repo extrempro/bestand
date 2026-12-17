@@ -692,6 +692,14 @@ Berührt: nur Darstellung des Fächerrasters (Punkte, Legende, Ebenen links) und
 
 **Ohne Fund geprüft:** Ausgabe kodiert; Punkte nur zusätzlich zum Text, Legende mit Namen; Legende ohne Profil „Träger“ korrekt; Lesereihenfolge; globale Abstände ohne Doppelung auf anderen Seiten.
 
+## Nachprüfung Einstellungen-Aufbau (0.29.0, 17.12.2026)
+
+Berührt: nur Aufbau der Einstellungsseite (Gruppentitel links, je ein Satz unter jeder Gruppe). Formulare, Aktionen, Rückmeldungen und Rechte unverändert. Unabhängiger Prüfer nur mit Code-Diff (ohne diese Datei).
+
+Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info): der Satz zu „Belege und Mails“ nennt die Zoll-Warenliste nicht – behoben; die Werkstatt-Mail geht nur bei eingetragenem Postfach – steht am Feld.
+
+**Ohne Fund geprüft:** alle Aktionen, Felder, `enhance` und Aufklapp-Zustände unverändert; neue Texte fest und zutreffend (Orte als Transportziel, Mail an die Werkstatt); Regionsnamen, Überschriftenfolge und Lesereihenfolge.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |

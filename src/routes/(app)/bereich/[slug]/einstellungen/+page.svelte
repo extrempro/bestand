@@ -294,7 +294,7 @@
 <section class="gruppe" aria-labelledby="g-belege">
 	<div class="gruppe-kopf">
 		<h2 id="g-belege">Belege und Mails</h2>
-		<p class="hilfe">Kopf der Lieferscheine und die Mail an die Werkstatt.</p>
+		<p class="hilfe">Kopf von Lieferschein und Zoll-Warenliste, Mail an die Werkstatt.</p>
 	</div>
 	<div class="gruppe-inhalt">
 		<details class="abschnitt" open={offen('belege')}>
