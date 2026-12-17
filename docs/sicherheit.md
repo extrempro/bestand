@@ -707,6 +707,20 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Eingaben vor dem Laden (0.31.2, 17.12.2026)
+
+Berührt: `src/hooks.client.ts` (Hook `init`), neues `src/lib/vorLaden.ts`, Wurzel-Layout, Verlassen-Schutz. Die Werte bleiben nur im Speicher der Seite, an dasselbe Element gebunden; nichts wird abgelegt oder gesendet. Unabhängiger Prüfer nur mit dem Commit, Verhalten in Chromium gegen die laufende Instanz nachgestellt.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| V1 | Verlassen-Schutz fragte nach wieder eingesetzten Eingaben nicht nach | mittel | behoben: eigenes Ereignis vor dem Einsetzen, Test ergänzt |
+| V2 | Vom Browser wiederhergestellte, ggf. veraltete Werte (Zurück, Neuladen) wurden in die Seite übernommen, z. B. die Kennung der Notfallanmeldung | niedrig | behoben: erste Durchsicht nur bei frischem Laden |
+| V3 | `change` auf abgewählten Optionsfeldern konnte eine Gruppenbindung falsch setzen | niedrig | behoben: nur gewählte Optionen werden eingesetzt |
+| V4 | Auswahlliste ohne Vorauswahl galt als geändert; Mehrfachauswahl würde verkürzt | niedrig | behoben: Vergleich mit der Vorgabe, Mehrfachauswahl ausgenommen |
+| V5 | Listener bleiben, wenn das Wurzel-Layout nie geladen wird | Info | akzeptiert: nur Speicher der Seite, keine Ablage |
+
+**Ohne Fund geprüft:** Reihenfolge (Hook vor dem Hydrieren, Wiederherstellen nach den Effekten der Seiten); keine Übertragung in andere Felder oder Seiten (Element-Identität, `isConnected`, einmalig); Passwort-, Datei- und versteckte Felder ausgenommen; keine Speicherung; Scan-Felder und Feldfehler lösen durch die Ereignisse nichts aus.
+
 ## Nachprüfung vorbelegte Textfelder (0.31.1, 17.12.2026)
 
 Berührt: Formulare unter `bereich/` (Transport anfragen, Änderungsschein anlegen, Lager einrichten, Einstellungen), neuer Baustein `Textfeld.svelte`, Merkmal „bereit“ im Wurzel-Layout. Unabhängiger Prüfer nur mit dem Commit, ohne diese Datei; Verhalten in einem eigenen Prüfaufbau und gegen die laufende Instanz nachgestellt.

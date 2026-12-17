@@ -6,6 +6,7 @@
   erfolgreichen Antwort, nicht schon beim Absenden. Ausnahme: `data-ohne-schutz`.
 -->
 <script lang="ts">
+	import { VOR_EINGABE } from '#lib/vorLaden.ts';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
@@ -45,7 +46,8 @@
 	}
 
 	onMount(() => {
-		// Stand vor der ersten Bedienung merken (vor der Änderung selbst)
+		// Stand vor der ersten Bedienung merken (vor der Änderung selbst; auch vor dem Einsetzen
+		// einer Eingabe, die vor dem Laden der Seite gemacht wurde)
 		const merken = (e: Event) => {
 			const form = geschuetzt(e.target);
 			if (form && !stand.has(form)) stand.set(form, inhalt(form));
@@ -54,11 +56,11 @@
 			const form = geschuetzt(e.target);
 			if (form) abgeschickt.add(form);
 		};
-		for (const typ of ['pointerdown', 'focusin', 'keydown'])
+		for (const typ of ['pointerdown', 'focusin', 'keydown', VOR_EINGABE])
 			document.addEventListener(typ, merken, true);
 		document.addEventListener('submit', senden, true);
 		return () => {
-			for (const typ of ['pointerdown', 'focusin', 'keydown'])
+			for (const typ of ['pointerdown', 'focusin', 'keydown', VOR_EINGABE])
 				document.removeEventListener(typ, merken, true);
 			document.removeEventListener('submit', senden, true);
 		};

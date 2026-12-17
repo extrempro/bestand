@@ -195,6 +195,15 @@ test('Eingabe vor dem Laden der Seite bleibt erhalten', async ({ page }, info) =
 	await expect(page.getByLabel('ins Lager')).toBeChecked();
 	await expect(page.getByLabel('Datum', { exact: true })).toHaveValue('2030-02-01');
 	await expect(page.getByLabel('Uhrzeit', { exact: true })).toHaveValue('08:00');
+	// The leave guard counts the restored values as changes
+	await page
+		.getByRole('navigation', { name: 'Pfad' })
+		.getByRole('link', { name: 'Transporte' })
+		.click();
+	const frage = page.getByRole('dialog', { name: 'Seite verlassen?' });
+	await expect(frage).toBeVisible();
+	await frage.getByRole('button', { name: 'Bleiben' }).click();
+	await expect(page.getByLabel('Datum', { exact: true })).toHaveValue('2030-02-01');
 	// The restored values are live: the form submits them
 	await page.getByRole('button', { name: 'Anfragen' }).click();
 	await expect(page.getByText('angefragt', { exact: true })).toBeVisible();
