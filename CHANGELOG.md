@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.29.0] – 2026-12-17
+
+### Geändert
+
+- Einstellungen im ruhigen Design: ab Tablet quer stehen Gruppentitel und ihr Satz links, die Einstellungen rechts; Gruppen sind durch eine feine Linie getrennt. Jede Gruppe sagt jetzt in einem Satz, wo sie wirkt.
+
 ## [0.28.0] – 2026-12-17
 
 ### Geändert
