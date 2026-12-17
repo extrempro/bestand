@@ -707,6 +707,25 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Führung (0.37.0, 17.12.2026)
+
+Berührt: Spalte `person.guided_at` (Migration 0027), Sitzungsdaten (`guided`), `POST /fuehrung` (setzt nur den eigenen Zeitpunkt, einmalig), Autostart im App-Layout, Baustein `Fuehrung.svelte`, Stationen in `fuehrung.ts`. Unabhängiger Prüfer nur mit dem Commit, Browserproben in allen Rollen und bei 1280, 390, 360 und 320 px.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| F1 | Am Handy und Tablet zeigten Stationen auf „Mehr“, auch wenn der Menüpunkt für die Rolle fehlt (z. B. „Verwaltung“ für Nur lesen) | mittel | behoben: Ausweichen auf „Mehr“ nur, wenn der Eintrag dort steht; E2E je Rolle in allen Profilen |
+| F2 | Nach „Fertig“, „Beenden“ oder Esc lag der Fokus auf `<body>` | mittel | behoben: Fokus auf das Konto-Menü; E2E |
+| F3 | Wechsel der Station wurde mit Screenreader nicht angesagt | mittel | behoben: Live-Region um Titel und Text |
+| F4 | Browsertest nutzte eine Person für zwei Profile, Tablet und Handscanner fehlten, Ring nur auf Vorhandensein geprüft | mittel | behoben: eine neue Person je Profil, alle Profile, Ring auf dem Ziel, Scan-Seite ohne Autostart, Rollen, Fokus, `/fuehrung` ohne Anmeldung (401) und fremde Herkunft (403) |
+| F5 | Texte versprachen Aktionen, die nicht jede Rolle hat; Wort „Schein“ fest im Text | niedrig | behoben: „je nach Rolle“, Begriff nur aus den Begriffen |
+| F6 | Ring verrutschte beim Scrollen und ragte am Rand aus dem Fenster | niedrig | behoben |
+| F7 | „Am Handy …“ auch auf dem Tablet | niedrig | behoben: „unten unter „Mehr““ |
+| F8 | Bei 320 × 256 (400 % Zoom) verdeckt der Dialog das Ziel teilweise | niedrig | akzeptiert: Dialog scrollt in sich, Text beschreibt das Ziel ohne Bild |
+| F9 | Autostart nur beim ersten Laden des Layouts; Fehler beim Merken wird nicht wiederholt | Info | akzeptiert: dann kommt die Führung beim nächsten Laden wieder |
+| F10 | Schwebende Meldungen und „Neue Version“ sind während der Führung nicht bedienbar | Info | akzeptiert: modal gewollt, danach wieder bedienbar |
+
+**Ohne Fund geprüft:** `/fuehrung` ohne Anmeldung 401, fremde Herkunft 403, GET 405; nur der eigene Datensatz, erster Zeitpunkt bleibt; Antwort ohne Daten; Ziele nur über feste Werte aus dem Code; Texte kodiert; kein Autostart im Notfallzugang (serverseitig) und auf Scan-Seiten; Name und Beschreibung des Dialogs; keine Überdeckung bei 1280, 390 und 360 px in allen Rollen.
+
 ## Nachprüfung schwebende Meldungen (0.36.0, 17.12.2026)
 
 Berührt: Baustein `Meldungen.svelte` im Wurzel-Layout (ersetzt `FeldFehler.svelte` und `NeueVersion.svelte`), `meldungen.svelte.ts`, Meldungen oben auf rund 20 Seiten unter `bereich/`, `verwaltung/`, `projekte/` entfernt, Antwort von `verwaltung/bereiche` vereinheitlicht. Unabhängiger Prüfer nur mit dem Commit; er hat jede entfernte Stelle gegen die Server-Aktionen geprüft und im Browser nachgestellt.

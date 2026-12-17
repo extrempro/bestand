@@ -442,7 +442,7 @@
 						<ul class="blatt">
 							{#each mehr as e (e.href)}
 								<li>
-									<a href={e.href} aria-current={e.aktiv ? 'page' : undefined}>
+									<a href={e.href} aria-current={e.aktiv ? 'page' : undefined} data-fuehrung={e.id}>
 										<Symbol name={e.symbol} />
 										<span class="text">{e.label}</span>
 										{#if e.zahl}<span class="zaehler">

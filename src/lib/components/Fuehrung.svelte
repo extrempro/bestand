@@ -25,8 +25,13 @@
 
 	function ziel(s: Station): { el: HTMLElement | null; mehr: boolean } | null {
 		for (const k of s.ziel ?? []) {
-			const el = [...document.querySelectorAll(`[data-fuehrung="${k}"]`)].find(sichtbar);
-			if (el) return { el, mehr: k === 'mehr' };
+			const alle = [...document.querySelectorAll(`[data-fuehrung="${k}"]`)];
+			const el = alle.find(sichtbar);
+			if (el) return { el, mehr: false };
+			// am Handy im zugeklappten „Mehr“: die Station zeigt auf „Mehr“
+			const mehr = document.querySelector('[data-fuehrung="mehr"]');
+			if (alle.some((a) => a.closest('details.mehr')) && sichtbar(mehr))
+				return { el: mehr, mehr: true };
 		}
 		return s.nurMitZiel ? null : { el: null, mehr: false };
 	}
@@ -52,8 +57,19 @@
 		}
 		el.scrollIntoView({ block: 'nearest' });
 		await tick();
+		messen();
+	}
+
+	/** Ring aufs Ziel legen – auch nach Scrollen und Größenänderung – und im Fenster halten */
+	function messen() {
+		const el = liste[i]?.el;
+		if (!el || !dialog?.open) return;
 		const r = el.getBoundingClientRect();
-		ring = { top: r.top - 4, left: r.left - 4, width: r.width + 8, height: r.height + 8 };
+		const left = Math.max(2, r.left - 4);
+		const top = Math.max(2, r.top - 4);
+		const right = Math.min(document.documentElement.clientWidth - 2, r.right + 4);
+		const bottom = Math.min(window.innerHeight - 2, r.bottom + 4);
+		ring = { top, left, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
 		// Dialog auf die andere Hälfte, damit er das Ziel nicht verdeckt
 		oben = r.top + r.height / 2 > window.innerHeight / 2;
 	}
@@ -75,6 +91,9 @@
 
 	async function geschlossen() {
 		ring = null;
+		// Fokus aufs Konto-Menü (dort startet man die Führung neu), sonst auf den Inhalt
+		const konto = document.querySelector('[data-fuehrung="konto"]');
+		(sichtbar(konto) ? konto : document.querySelector<HTMLElement>('#inhalt'))?.focus();
 		if (gemerkt) return;
 		gemerkt = true;
 		try {
@@ -87,7 +106,7 @@
 	const aktuell = $derived(liste[i]);
 </script>
 
-<svelte:window onresize={() => dialog?.open && zeigen()} />
+<svelte:window onresize={messen} onscrollcapture={messen} />
 
 {#if ring}
 	<div
@@ -109,11 +128,14 @@
 	onclose={geschlossen}
 >
 	{#if aktuell}
-		<p class="schritt">Schritt {i + 1} von {liste.length}</p>
-		<h2 id="fuehrung-titel">{aktuell.station.titel}</h2>
-		<p id="fuehrung-text">
-			{aktuell.station.text}{aktuell.mehr ? ' Am Handy findest du das unter „Mehr“.' : ''}
-		</p>
+		<!-- Wechsel der Station wird angesagt; der Fokus bleibt auf „Weiter“ -->
+		<div aria-live="polite">
+			<p class="schritt">Schritt {i + 1} von {liste.length}</p>
+			<h2 id="fuehrung-titel">{aktuell.station.titel}</h2>
+			<p id="fuehrung-text">
+				{aktuell.station.text}{aktuell.mehr ? ' Du findest das unten unter „Mehr“.' : ''}
+			</p>
+		</div>
 		<div class="knoepfe">
 			<button class="knopf" type="button" onclick={beenden}>Beenden</button>
 			<span class="rechts">

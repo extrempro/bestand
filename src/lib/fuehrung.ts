@@ -2,7 +2,7 @@
  * Führung beim ersten Anmelden (Baukasten „Hilfe in der App“): wenige Stationen, jede hebt
  * ein echtes Element der Oberfläche hervor. Welche Stationen vorkommen, ergibt sich aus dem,
  * was die Person sieht: Fehlt das Ziel (andere Rolle, Funktion des Bereichs), entfällt die Station.
- * Liegt ein Menüpunkt am Handy unter „Mehr“, zeigt die Station auf „Mehr“.
+ * Liegt ein Menüpunkt am Handy unter „Mehr“ (zugeklappt), zeigt die Station auf „Mehr“.
  */
 import type { Begriffe } from './begriffe.ts';
 
@@ -41,21 +41,21 @@ export function stationen(B: Begriffe): Station[] {
 			id: 'lager',
 			titel: 'Lager',
 			text: 'Wo etwas steht und wie viel Platz noch frei ist.',
-			ziel: ['lager', 'mehr'],
+			ziel: ['lager'],
 			nurMitZiel: true
 		},
 		{
 			id: 'scannen',
 			titel: 'Scannen',
-			text: 'Ein- und auslagern, beladen oder den Status setzen – mit Handscanner, Kamera oder Tastatur.',
+			text: 'Je nach Rolle ein- und auslagern, beladen oder den Status setzen – mit Handscanner, Kamera oder Tastatur.',
 			ziel: ['scannen'],
 			nurMitZiel: true
 		},
 		{
 			id: 'transporte',
 			titel: 'Transporte',
-			text: 'Hier fragst du Transporte an bzw. beantwortest sie. Über jede Antwort bekommst du einen Hinweis.',
-			ziel: ['transporte', 'mehr'],
+			text: 'Fahrten zwischen Lager und anderen Orten. Je nach Rolle fragst du sie an oder beantwortest sie.',
+			ziel: ['transporte'],
 			nurMitZiel: true
 		},
 		{
@@ -68,22 +68,22 @@ export function stationen(B: Begriffe): Station[] {
 		{
 			id: 'aenderungen',
 			titel: B.aenderung.mehr,
-			text: `Hier stehen die offenen ${B.aenderung.mehr}. Den Status setzt du auf der Seite des Scheins.`,
-			ziel: ['aenderungen', 'mehr'],
+			text: `Hier stehen die ${B.aenderung.mehr}. Je nach Rolle legst du neue an oder setzt den Status.`,
+			ziel: ['aenderungen'],
 			nurMitZiel: true
 		},
 		{
 			id: 'einstellungen',
 			titel: 'Einstellungen',
 			text: 'Als Bereichsverwaltung legst du hier fest, was man erfassen kann, wohin Dinge gehen und wie sie heißen.',
-			ziel: ['einstellungen', 'mehr'],
+			ziel: ['einstellungen'],
 			nurMitZiel: true
 		},
 		{
 			id: 'verwaltung',
 			titel: 'Verwaltung',
 			text: 'Bereiche, Rollen, Begriffe, Terminplan, Rückmeldungen und Protokoll – nur für System-Admins.',
-			ziel: ['verwaltung', 'mehr'],
+			ziel: ['verwaltung'],
 			nurMitZiel: true
 		},
 		{
