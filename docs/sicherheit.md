@@ -667,6 +667,18 @@ Berührt: nur Darstellung der Teil-Detailseite und der Teile-Liste (zweispaltige
 
 **Nicht geprüft:** Kontraste neu gemessen (Farbpaare unverändert aus `app.css`).
 
+## Nachprüfung Lager-Übersicht (0.27.0, 17.12.2026)
+
+Berührt: nur Darstellung der Lagerübersicht (Kennzahlen-Kacheln, zwei Spalten). Suche, Weiterleitung, Server- und Rechtedateien unverändert. Unabhängiger Prüfer nur mit Code-Diff (ohne diese Datei).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| L1 | Kachel „Bereit zum Einlagern“ ohne bereite Träger sah klickbar aus, war aber kein Link | niedrig | behoben: dann eine Fläche ohne Link |
+| L2 | Langer eingestellter Begriff konnte in den kleinen Handy-Kacheln überlaufen | niedrig | behoben: Umbruch erlaubt |
+| L3 | „Außerhalb des Lagers“ zählt nur nicht bereite Träger | Info | akzeptiert: passt zur gleichnamigen Liste darunter |
+
+**Ohne Fund geprüft:** Ausgabe kodiert; Kacheln nur mit Profil „Träger“, keine neuen Daten; Anker-Ziele vorhanden; Überschriftenfolge und Lesereihenfolge; Suche und 303-Weiterleitung unverändert.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |

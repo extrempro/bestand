@@ -43,10 +43,13 @@
 			</a>
 		</li>
 		<li>
-			<a href={bereit.length ? '#bereit' : undefined}>
-				<span class="leise">Bereit zum Einlagern</span>
-				<span class="kennzahl">{bereit.length} <span class="von">{B.traeger.mehr}</span></span>
-			</a>
+			{#if bereit.length}<a href="#bereit">
+					<span class="leise">Bereit zum Einlagern</span>
+					<span class="kennzahl">{bereit.length} <span class="von">{B.traeger.mehr}</span></span>
+				</a>{:else}<div class="kachel">
+					<span class="leise">Bereit zum Einlagern</span>
+					<span class="kennzahl">{bereit.length} <span class="von">{B.traeger.mehr}</span></span>
+				</div>{/if}
 		</li>
 		<li>
 			<a href="#aussen">
@@ -187,8 +190,10 @@
 		grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
 		gap: var(--abstand-4);
 	}
-	.kennzahlen a {
+	.kennzahlen a,
+	.kennzahlen .kachel {
 		display: grid;
+		overflow-wrap: anywhere;
 		gap: var(--abstand-1);
 		padding: var(--abstand-4) var(--abstand-6);
 		background: var(--flaeche);
@@ -204,7 +209,8 @@
 			gap: var(--abstand-2);
 			margin-bottom: var(--abstand-6);
 		}
-		.kennzahlen a {
+		.kennzahlen a,
+		.kennzahlen .kachel {
 			padding: var(--abstand-3);
 			font-size: var(--text-s);
 			align-content: start;
