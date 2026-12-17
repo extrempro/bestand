@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Textfeld from '#lib/components/Textfeld.svelte';
 	import { kein } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -31,17 +32,18 @@
 <form method="post" action="?/anlegen" use:enhance class="formular">
 	<div class="feld">
 		<label for="kennungen">{B.traeger.mehr} und {B.teil.mehr}</label>
-		<textarea
+		<Textfeld
 			id="kennungen"
 			name="kennungen"
-			rows="4"
+			rows={4}
 			required
-			maxlength="3000"
+			maxlength={3000}
 			autocapitalize="characters"
 			spellcheck="false"
 			aria-describedby="kennungen-hilfe{e.kennungen ? ' kennungen-fehler' : ''}"
-			aria-invalid={e.kennungen ? 'true' : undefined}>{v?.kennungen ?? data.vorbelegt}</textarea
-		>
+			aria-invalid={e.kennungen ? 'true' : undefined}
+			wert={v?.kennungen ?? data.vorbelegt}
+		/>
 		<p class="hilfe" id="kennungen-hilfe">
 			Kennungen eintippen oder scannen, eine je Zeile (höchstens {MAX_LINES}). Woher sie kommen,
 			ergibt sich aus dem aktuellen Ort.
@@ -145,9 +147,7 @@
 
 	<div class="feld">
 		<label for="bemerkung">Bemerkung (optional)</label>
-		<textarea id="bemerkung" name="bemerkung" rows="3" maxlength="500"
-			>{v?.bemerkung ?? ''}</textarea
-		>
+		<Textfeld id="bemerkung" name="bemerkung" rows={3} maxlength={500} wert={v?.bemerkung} />
 	</div>
 
 	<button class="knopf haupt" type="submit">Anfragen</button>

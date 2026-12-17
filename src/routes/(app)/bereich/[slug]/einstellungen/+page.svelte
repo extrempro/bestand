@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Textfeld from '#lib/components/Textfeld.svelte';
 	import { enhance } from '$app/forms';
 	import BegriffFelder from '#lib/components/BegriffFelder.svelte';
 	import Info from '#lib/components/Info.svelte';
@@ -212,9 +213,12 @@
 									{#if m.type === 'select' || m.type === 'color'}
 										<div class="feld">
 											<label for={`m-w-${m.id}`}>Werte, einer je Zeile</label>
-											<textarea id={`m-w-${m.id}`} name="werte" rows="5"
-												>{choicesToText(m.choices)}</textarea
-											>
+											<Textfeld
+												id={`m-w-${m.id}`}
+												name="werte"
+												rows={5}
+												wert={choicesToText(m.choices)}
+											/>
 											{#if m.type === 'color'}<p class="hilfe">
 													Optional mit Farbcode, z. B. „Dunkelrot #8b0000“.
 												</p>{/if}
@@ -303,15 +307,15 @@
 			<form method="post" action="?/absender" use:enhance class="formular">
 				<div class="feld">
 					<label for="absender">Absender im Kopf von Lieferschein und Zoll-Warenliste</label>
-					<textarea
+					<Textfeld
 						id="absender"
 						name="absender"
-						rows="6"
-						maxlength="400"
+						rows={6}
+						maxlength={400}
 						aria-describedby="absender-hilfe"
 						aria-invalid={form?.bereich === 'belege' && 'fehler' in form ? 'true' : undefined}
-						>{data.absender}</textarea
-					>
+						wert={data.absender}
+					/>
 					<p class="hilfe" id="absender-hilfe">
 						Höchstens 6 Zeilen zu je 60 Zeichen, z. B. Name und Anschrift.
 					</p>

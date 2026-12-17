@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Textfeld from '#lib/components/Textfeld.svelte';
 	import { der } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -46,16 +47,16 @@
 	<input type="hidden" name="teil" value={t.id} />
 	<div class="feld">
 		<label for="beschreibung">Was ist zu tun?</label>
-		<textarea
+		<Textfeld
 			id="beschreibung"
 			name="beschreibung"
-			rows="4"
-			maxlength="2000"
+			rows={4}
+			maxlength={2000}
 			required
 			aria-invalid={e.beschreibung ? 'true' : undefined}
 			aria-describedby={e.beschreibung ? 'beschreibung-fehler' : 'beschreibung-hilfe'}
-			>{form?.werte?.beschreibung ?? ''}</textarea
-		>
+			wert={form?.werte?.beschreibung}
+		/>
 		<p class="hilfe" id="beschreibung-hilfe">
 			Alles Nötige hier beschreiben; das Foto mit Markierungen ist eine Ergänzung.
 		</p>
