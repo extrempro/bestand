@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { GESEHEN_SCHLUESSEL, NEUESTE, NEUIGKEITEN } from '#lib/neuigkeiten.ts';
+	import { NEUIGKEITEN } from '#lib/neuigkeiten.ts';
+	import { GESEHEN_SCHLUESSEL, NEUESTE } from '#lib/neuigkeiten-stand.ts';
 
 	const datum = (d: string) =>
 		new Date(`${d}T12:00:00Z`).toLocaleDateString('de-DE', {
@@ -33,11 +34,11 @@
 			{#each n.abschnitte as a (a.bereich)}
 				<h3>{a.bereich}</h3>
 				<ul>
-					{#each a.eintraege as e (e)}<li>{e}</li>{/each}
+					{#each a.eintraege as e, i (i)}<li>{e}</li>{/each}
 				</ul>
 				{#if a.bilder?.length}
 					<div class="bilder">
-						{#each a.bilder as b (b.datei)}
+						{#each a.bilder as b, i (i)}
 							<figure>
 								<img src={`/neuigkeiten/${b.datei}`} alt={b.alt} loading="lazy" />
 								{#if b.beschriftung}<figcaption>{b.beschriftung}</figcaption>{/if}

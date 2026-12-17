@@ -4,7 +4,7 @@
 	import FeldFehler from '#lib/components/FeldFehler.svelte';
 	import Symbol, { type SymbolName } from '#lib/components/Symbol.svelte';
 	import VerlassenSchutz from '#lib/components/VerlassenSchutz.svelte';
-	import { GESEHEN_SCHLUESSEL, NEUESTE } from '#lib/neuigkeiten.ts';
+	import { GESEHEN_SCHLUESSEL, NEUESTE } from '#lib/neuigkeiten-stand.ts';
 
 	let { data, children } = $props();
 
@@ -195,7 +195,12 @@
 		};
 		pruefen();
 		window.addEventListener(GESEHEN_SCHLUESSEL, pruefen);
-		return () => window.removeEventListener(GESEHEN_SCHLUESSEL, pruefen);
+		// andere Tabs
+		window.addEventListener('storage', pruefen);
+		return () => {
+			window.removeEventListener(GESEHEN_SCHLUESSEL, pruefen);
+			window.removeEventListener('storage', pruefen);
+		};
 	});
 </script>
 
@@ -262,6 +267,7 @@
 					<li>
 						<a
 							href={resolve('/(app)/neuigkeiten')}
+							onclick={() => (kontoOffen = false)}
 							aria-current={page.url.pathname === '/neuigkeiten' ? 'page' : undefined}
 						>
 							Neuigkeiten

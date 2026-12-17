@@ -16,8 +16,11 @@ const CACHE = `${PREFIX}${version}`;
 const FILES = new Set(
 	[...immutable, ...assets]
 		.map((a) => `/${String(a.path).replace(/^\//, '')}`)
-		// nur Dateien des Builds und aus static/, keine Sonderdateien
-		.filter((p) => p !== '/robots.txt')
+		// nur Dateien des Builds und aus static/, keine Sonderdateien; Bilder der
+		// Neuigkeiten lädt die Seite bei Bedarf (sonst wächst jede Installation mit)
+		.filter((p) => p !== '/robots.txt' && !p.startsWith('/neuigkeiten/'))
+		// Dateien mit Punkt am Anfang liefert der Server nicht aus
+		.filter((p) => !p.split('/').some((teil) => teil.startsWith('.')))
 );
 const OFFLINE = '/offline.html';
 
@@ -33,6 +36,7 @@ const TYPES: Record<string, RegExp> = {
 	webmanifest: /manifest\+json|json/,
 	svg: /image\/svg\+xml/,
 	png: /image\/png/,
+	webp: /image\/webp/,
 	woff2: /font\/woff2|octet-stream/,
 	wasm: /application\/wasm/
 };

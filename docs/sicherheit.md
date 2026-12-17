@@ -707,6 +707,22 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Neuigkeiten (0.32.0, 17.12.2026)
+
+Berührt: neue Seite `/neuigkeiten` (statischer Inhalt), Konto-Menü im Layout (Merker im Browser), `static/neuigkeiten/` für Bilder, Service Worker. Unabhängiger Prüfer nur mit dem Commit, gegen die laufende Instanz.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| N1 | Platzhalterdatei mit Punkt unter `static/` landete in der Vorab-Liste des Service Workers, die der Server nicht ausliefert; Installation und Updates des Service Workers scheiterten | hoch | behoben vor dem Ausrollen: Datei entfernt, Service Worker überspringt Dateien mit Punkt, Unit-Test verbietet sie unter `static/` |
+| N2 | Bilder der Neuigkeiten wären auf jedem Gerät vorab geladen worden; Inhaltstyp WebP ungeprüft | mittel | behoben: nicht vorab geladen, WebP in der Typprüfung. Öffentlich wie `static/`: nur Testumgebung mit erfundenen Daten |
+| N3 | Einstellbare Begriffe in den Texten | niedrig | behoben, Unit-Test |
+| N4 | Doppelte Einträge hätten die Seite abbrechen lassen | niedrig | behoben |
+| N5 | Menü blieb bei Klick auf die aktuelle Seite offen; andere Tabs zeigten „neu“ weiter | niedrig | behoben |
+| N6 | Test prüfte das Schließen des Menüs nicht | niedrig | behoben |
+| N7 | Layout lud alle Texte der Neuigkeiten | Info | behoben: Stand in eigener Datei |
+
+**Ohne Fund geprüft:** `/neuigkeiten` nur angemeldet (303, `__data.json`, 401 bei JSON), `private, no-store`; kein Konflikt zwischen Route und `static/neuigkeiten`; Ausgabe kodiert, Merker im Browser wird nie ausgegeben; gesperrter Speicher ohne Absturz; Screenreader-Text und Kontrast der Markierung.
+
 ## Nachprüfung Eingaben vor dem Laden (0.31.2, 17.12.2026)
 
 Berührt: `src/hooks.client.ts` (Hook `init`), neues `src/lib/vorLaden.ts`, Wurzel-Layout, Verlassen-Schutz. Die Werte bleiben nur im Speicher der Seite, an dasselbe Element gebunden; nichts wird abgelegt oder gesendet. Unabhängiger Prüfer nur mit dem Commit, Verhalten in Chromium gegen die laufende Instanz nachgestellt.

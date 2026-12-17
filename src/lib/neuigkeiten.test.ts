@@ -1,6 +1,7 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NEUIGKEITEN } from './neuigkeiten.ts';
+import { NEUESTE } from './neuigkeiten-stand.ts';
 
 const teile = (v: string) => v.split('.').map(Number);
 const vergleich = (a: string, b: string) => {
@@ -14,6 +15,7 @@ const paket = JSON.parse(readFileSync('package.json', 'utf8')) as { version: str
 describe('Neuigkeiten', () => {
 	it('neueste zuerst, nicht neuer als die App, jede Version im CHANGELOG', () => {
 		expect(NEUIGKEITEN.length).toBeGreaterThan(0);
+		expect(NEUESTE).toBe(NEUIGKEITEN[0].version);
 		expect(vergleich(NEUIGKEITEN[0].version, paket.version)).toBeLessThanOrEqual(0);
 		for (let i = 0; i < NEUIGKEITEN.length; i++) {
 			const n = NEUIGKEITEN[i];
@@ -29,6 +31,9 @@ describe('Neuigkeiten', () => {
 			expect(n.kurz.trim()).not.toBe('');
 			expect(n.abschnitte.length).toBeGreaterThan(0);
 			const bereiche = n.abschnitte.map((a) => a.bereich);
+			// keine einstellbaren Begriffe: die benennt jeder Bereich selbst
+			const text = [n.kurz, ...n.abschnitte.flatMap((a) => [a.bereich, ...a.eintraege])].join(' ');
+			expect(text).not.toMatch(/Teil(e|en)?\b|Träger|Änderungsschein|Projekt/);
 			expect(new Set(bereiche).size).toBe(bereiche.length);
 			for (const a of n.abschnitte) {
 				expect(a.eintraege.length).toBeGreaterThan(0);
@@ -47,5 +52,15 @@ describe('Neuigkeiten', () => {
 					expect(statSync(pfad).size).toBeLessThanOrEqual(150 * 1024);
 					expect(b.alt.trim().length).toBeGreaterThan(10);
 				}
+	});
+
+	it('static/ enthält keine Dateien mit Punkt am Anfang (Service Worker könnte sie nicht laden)', () => {
+		const suche = (dir: string): string[] =>
+			readdirSync(dir).flatMap((name) => {
+				const pfad = `${dir}/${name}`;
+				if (name.startsWith('.')) return [pfad];
+				return statSync(pfad).isDirectory() ? suche(pfad) : [];
+			});
+		expect(suche('static')).toEqual([]);
 	});
 });

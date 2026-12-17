@@ -13,6 +13,7 @@ test('Neuigkeiten: „neu“ bis zum Ansehen, dann weg', async ({ page }) => {
 	await link.click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Neuigkeiten' })).toBeVisible();
 	// Menü schließt beim Seitenwechsel; die Markierung ist weg
+	await expect(page.locator('details.konto')).not.toHaveAttribute('open');
 	await expect(konto).not.toContainText('neue Neuigkeiten');
 	await konto.click();
 	await expect(page.getByRole('link', { name: 'Neuigkeiten', exact: true })).toBeVisible();

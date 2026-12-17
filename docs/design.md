@@ -52,7 +52,7 @@ Grundlage ist der abgenommene Entwurf „ruhigeres Design“ (Dezember 2026). We
 
 - Seite `/neuigkeiten`, Inhalt aus `src/lib/neuigkeiten.ts` (neueste zuerst): je Version ein Satz als Überschrift, darunter Abschnitte nach Teil der Anwendung mit kurzen Einträgen in einfacher Sprache, „du“. Nur, was man bemerkt; Technisches steht nur im CHANGELOG.
 - Keine Fachbegriffe eines Bereichs, weil jeder Bereich seine Dinge selbst benennt.
-- Bei geänderter Bedienung ein Bild vorher und nachher: Testumgebung, erfundene Daten, WebP in `static/neuigkeiten`, höchstens 150 KB, Alternativtext Pflicht (Unit-Test).
+- Bei geänderter Bedienung ein Bild vorher und nachher: Testumgebung, erfundene Daten, WebP in `static/neuigkeiten`, höchstens 150 KB, Alternativtext Pflicht (Unit-Test). Die Bilder sind wie alles unter `static/` ohne Anmeldung abrufbar und werden vom Service Worker nicht vorab geladen.
 - „neu“ am Konto-Knopf (Punkt mit Text für Screenreader) und am Menüeintrag, solange die neueste Version auf diesem Gerät nicht angesehen wurde. Gemerkt nur im Browser, nicht auf dem Server.
 
 ## Info-Symbol „i“

@@ -92,7 +92,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
 			{
 				bereich: 'Alle Seiten',
 				eintraege: [
-					'Auch Startseite, Benachrichtigungen, Erfassen, Projekte und die Verwaltung haben jetzt einen Satz unter der Überschrift, der sagt, was du dort tust.'
+					'Auch Startseite, Benachrichtigungen, Erfassen und die Verwaltung haben jetzt einen Satz unter der Überschrift, der sagt, was du dort tust.'
 				]
 			}
 		]
@@ -155,9 +155,9 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
 		kurz: 'Die Detailseite ist aufgeräumter.',
 		abschnitte: [
 			{
-				bereich: 'Bestand',
+				bereich: 'Detailseite',
 				eintraege: [
-					'Auf der Detailseite steht die Kennung über dem Namen, der Ort ganz oben in den Angaben. Auf großen Bildschirmen stehen Änderungsscheine und Verlauf rechts daneben.',
+					'Auf der Detailseite steht die Kennung über dem Namen, der Ort ganz oben in den Angaben. Auf großen Bildschirmen steht der Verlauf rechts daneben.',
 					'Der Status hat eine feste Farbe: im Bestand grün, außer Haus blau, ausgesondert grau.'
 				]
 			}
@@ -223,9 +223,3 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
 		]
 	}
 ];
-
-/** Neueste Version mit Neuigkeiten */
-export const NEUESTE = NEUIGKEITEN[0]?.version ?? '';
-
-/** Schlüssel im Browser: zuletzt angesehene Neuigkeiten (nur Komfort, je Gerät) */
-export const GESEHEN_SCHLUESSEL = 'bestand-neuigkeiten-gesehen';
