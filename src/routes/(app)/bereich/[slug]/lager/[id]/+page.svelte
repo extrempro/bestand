@@ -43,6 +43,17 @@
 				: s.carriers.length
 					? s.carriers.map((c) => c.code).join(', ') + (s.used > s.capacity! ? ' · überbelegt' : '')
 					: `frei · ${halves(s.capacity!)} ${s.capacity === 2 ? 'Platz' : 'Plätze'}`;
+	/** Zustand als Punktfarbe; der Text daneben sagt ihn immer mit */
+	const punkt = (s: Slot) =>
+		!s.active || s.kind === 'locked'
+			? 'gesperrt'
+			: s.used > s.capacity!
+				? 'ueber'
+				: s.kind === 'parts' || s.kind === 'stock'
+					? 'lose'
+					: s.carriers.length
+						? 'traeger'
+						: 'frei';
 	let typenModus = $state('');
 </script>
 
@@ -70,20 +81,38 @@
 {#if form?.meldung}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
 {#if form?.fehler}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}
 
+{#if st.slots.length}
+	<ul class="legende" aria-label="Legende">
+		<li><span class="punkt frei" aria-hidden="true"></span>frei</li>
+		{#if data.features.carriers}<li>
+				<span class="punkt traeger" aria-hidden="true"></span>{B.traeger.mehr}
+			</li>{/if}
+		<li>
+			<span class="punkt lose" aria-hidden="true"></span>lose {B.teil.mehr} oder Mengenartikel
+		</li>
+		<li><span class="punkt gesperrt" aria-hidden="true"></span>gesperrt</li>
+		<li><span class="punkt ueber" aria-hidden="true"></span>überbelegt</li>
+	</ul>
+{/if}
+
 {#if istBlock}
-	{#each reihen as r (r.row)}
-		<details class="abschnitt">
-			<summary>Reihe {r.row} <span class="leise">· {halves(r.frei)} Plätze frei</span></summary>
-			{#each r.levels as l (l.level)}
-				<h3 class="ebene">{ebeneName(l.level)}</h3>
-				<ul class="raster" role="list">
-					{#each l.slots as s (s.id)}
-						<li>{@render fach(s)}</li>
-					{/each}
-				</ul>
-			{/each}
-		</details>
-	{/each}
+	<div class="reihen">
+		{#each reihen as r (r.row)}
+			<details class="abschnitt">
+				<summary>Reihe {r.row} <span class="leise">· {halves(r.frei)} Plätze frei</span></summary>
+				{#each r.levels as l (l.level)}
+					<div class="ebene-zeile">
+						<h3 class="ebene">{ebeneName(l.level)}</h3>
+						<ul class="raster" role="list">
+							{#each l.slots as s (s.id)}
+								<li>{@render fach(s)}</li>
+							{/each}
+						</ul>
+					</div>
+				{/each}
+			</details>
+		{/each}
+	</div>
 {:else}
 	<ul class="raster" role="list">
 		{#each st.slots as s (s.id)}
@@ -100,8 +129,10 @@
 		class:ueber={s.used > s.capacity!}
 		href={resolve('/(app)/bereich/[slug]/lager/fach/[id]', { slug, id: s.id })}
 	>
-		<strong>{s.label}</strong>
-		<span class="inhalt">{zustand(s)}</span>
+		<strong class="kennung">{s.label}</strong>
+		<span class="inhalt">
+			<span class="punkt {punkt(s)}" aria-hidden="true"></span>{zustand(s)}
+		</span>
 	</a>
 {/snippet}
 
@@ -203,6 +234,9 @@
 {/if}
 
 <style>
+	.reihen {
+		margin-bottom: var(--abstand-6);
+	}
 	.zusammenfassung {
 		max-width: 32rem;
 		margin-bottom: var(--abstand-4);
@@ -214,8 +248,62 @@
 	}
 	.ebene {
 		font-size: var(--text-s);
+		font-weight: 500;
 		color: var(--text-leise);
 		margin: var(--abstand-2) 0;
+	}
+	/* Ab Tablet: Ebene links neben ihren Fächern, oberste Ebene oben */
+	@media (min-width: 700px) {
+		.ebene-zeile {
+			display: grid;
+			grid-template-columns: 6rem minmax(0, 1fr);
+			align-items: center;
+			gap: var(--abstand-3);
+		}
+		.ebene-zeile .raster {
+			margin-bottom: var(--abstand-2);
+		}
+	}
+	.legende {
+		list-style: none;
+		padding: 0;
+		margin: 0 0 var(--abstand-4);
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2) var(--abstand-4);
+		font-size: var(--text-s);
+		color: var(--text-leise);
+	}
+	.legende li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.punkt {
+		display: inline-block;
+		flex: none;
+		width: 8px;
+		height: 8px;
+		margin-right: 6px;
+		border-radius: 50%;
+		background: var(--rand-feld);
+		vertical-align: 0.05em;
+	}
+	.legende .punkt {
+		margin-right: 0;
+	}
+	.punkt.frei {
+		background: transparent;
+		border: 1.5px solid var(--rand-feld);
+	}
+	.punkt.traeger {
+		background: var(--akzent);
+	}
+	.punkt.lose {
+		background: var(--ok);
+	}
+	.punkt.ueber {
+		background: var(--warnung);
 	}
 	.nebeneinander {
 		display: flex;
