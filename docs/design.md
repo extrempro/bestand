@@ -106,3 +106,20 @@ Grundlage ist der abgenommene Entwurf „ruhigeres Design“ (Dezember 2026). We
   - Dialog „Seite verlassen?“ mit „Bleiben“ (vorausgewählt) und „Verlassen“; Escape bleibt. Gilt auch für die Zurück-Taste. Beim Schließen, Neuladen und bei fremden Seiten fragt der Browser selbst.
   - Gespeichert ist erst nach einer erfolgreichen Antwort; lehnt der Server ab, bleibt der Schutz.
   - Nicht geschützt: GET-Formulare (Filter, Suche, Scanfeld) und Formulare mit `data-ohne-schutz`. Scan-Seiten speichern jeden Scan sofort.
+
+## Regeln aus der Praxis (seit 0.34.0)
+
+Diese Regeln verhindern Fehler, die schon einmal aufgetreten sind.
+
+1. **Eingaben vor dem Laden:** Vorbelegte Felder werden gebunden statt mit festem Wert gerendert (`Textfeld.svelte`); Eingaben vor dem Hydrieren setzt `vorLaden.ts` wieder ein. Browser-Tests warten auf `data-bereit` am `<html>` statt auf feste Zeiten.
+2. **Prüfen wie die Datenbank:** Textlängen in Zeichen (Codepoints) zählen, Steuerzeichen außer Zeilenumbruch und Tab ablehnen – mit Meldung am Feld statt Serverfehler.
+3. **Hinweise, die jede Person auslösen kann,** erzeugen keinen Push-Strom: solange ein Hinweis ungelesen ist, kommt kein neuer (`nurNeu`).
+4. **`static/`:** keine Dateien mit Punkt am Anfang. Der Service Worker lädt nur Build-Dateien vorab, keine wachsenden Inhalte wie Bilder.
+5. **Formular-Aktionen `?/name`** verwerfen die Adressparameter: Was danach gebraucht wird (z. B. ein Rücksprungziel), kommt mit der Antwort zurück.
+6. **Texte mit Begriffen des Bereichs** (Handbuch, Neuigkeiten, Hinweise): keine Pronomen, die vom Geschlecht abhängen; Test mit anderen Begriffen in allen drei Geschlechtern.
+7. **Jede neue Seite** bekommt ein Handbuch-Kapitel, jede bemerkbare Änderung einen Eintrag in den Neuigkeiten; Tests prüfen Aufbau, Verweise und den Abgleich mit dem CHANGELOG.
+8. **Einstellungen je Person** (z. B. Darstellung) werden im Konto gespeichert und vom Server in die Seite geschrieben – nicht im Browser, keine Cookies.
+9. **Schwebende und angeheftete Elemente** (Meldungen, Menüs) verdecken nie Bedienelemente oder das fokussierte Element; axe läuft auch mit geöffnetem Menü.
+10. **Nachprüfung prüft auch Inhalte:** Bei Handbuch und Hilfetexten gleicht der unabhängige Prüfer jede Aussage mit dem Code ab.
+11. **Rückmeldungen auf Aktionen** erscheinen in einem schwebenden Hinweis unten in der Mitte (am Handy über der unteren Leiste), nie nur oben auf der Seite. Erfolg mit Häkchen und Text, `role="status"`, verschwindet nach 6 Sekunden, bleibt bei Maus oder Fokus darauf stehen und hat „Schließen“. Fehler mit Ausrufezeichen und Text, `role="alert"`, bleiben bis zum Schließen oder zur nächsten Eingabe. Der Hinweis verdeckt nie das fokussierte Element, erscheint nicht im Druck, der Fokus bleibt, wo er ist. Scan-Seiten zeigen stattdessen „Letzter Scan“. *(Umsetzung folgt.)*
+12. **Systemhinweise wie „Neue Version“** erscheinen im selben schwebenden Bereich, bleiben bis „Neu laden“ oder „Später“ stehen und stehen unter Aktionsmeldungen; auf Scan-Seiten klein in der Kopfzeile. Neu geladen wird nie automatisch. *(Umsetzung folgt.)*
