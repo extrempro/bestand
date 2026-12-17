@@ -23,6 +23,13 @@ export const ITEM_STATUS_LABELS: Record<ItemStatus, string> = {
 	retired: 'ausgesondert'
 };
 
+/** Farbe der Status-Pille (Richtlinien: Grün = in Ordnung, Blau = in Bewegung, Grau = abgeschlossen) */
+export const ITEM_STATUS_PILLE: Record<ItemStatus, string> = {
+	stock: 'ok',
+	out: 'info',
+	retired: ''
+};
+
 /** Einträge je Seite in Listen (Spec 6.1), dann „Weitere N anzeigen“ */
 export const PAGE_SIZE = 20;
 /** Fotos je Teil */
