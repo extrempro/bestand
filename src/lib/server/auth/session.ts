@@ -6,6 +6,7 @@
  * (Sperren und Gruppen aus Entra wirken spätestens am nächsten Arbeitstag);
  * Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden.
  */
+import { darstellung, type Darstellung } from '../../darstellung.ts';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Cookies } from '@sveltejs/kit';
 import { and, eq, lt, or, sql } from 'drizzle-orm';
@@ -34,6 +35,7 @@ export interface SessionPerson {
 	email: string;
 	displayName: string;
 	systemAdmin: boolean;
+	appearance: Darstellung;
 }
 
 export interface ValidSession {
@@ -76,6 +78,7 @@ export async function validateSession(token: string): Promise<ValidSession | nul
 				email: persons.email,
 				displayName: persons.displayName,
 				systemAdmin: persons.systemAdmin,
+				appearance: persons.appearance,
 				status: persons.status
 			}
 		})
@@ -100,7 +103,13 @@ export async function validateSession(token: string): Promise<ValidSession | nul
 	return {
 		id: row.id,
 		authMethod: row.authMethod,
-		person: { id: personId, email, displayName, systemAdmin }
+		person: {
+			id: personId,
+			email,
+			displayName,
+			systemAdmin,
+			appearance: darstellung(row.person.appearance)
+		}
 	};
 }
 

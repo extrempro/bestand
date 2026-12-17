@@ -5,6 +5,7 @@
 	import Symbol, { type SymbolName } from '#lib/components/Symbol.svelte';
 	import VerlassenSchutz from '#lib/components/VerlassenSchutz.svelte';
 	import { GESEHEN_SCHLUESSEL, NEUESTE } from '#lib/neuigkeiten-stand.ts';
+	import { DARSTELLUNGEN, DARSTELLUNG_LABELS, type Darstellung } from '#lib/darstellung.ts';
 
 	let { data, children } = $props();
 
@@ -183,6 +184,30 @@
 		kontoOffen = false;
 	});
 
+	// Darstellung: ohne Seitenwechsel speichern und sofort anwenden; ohne JavaScript per Formular
+	let gewaehlt = $derived<Darstellung>(data.person.appearance);
+	let darstellungFehler = $state(false);
+	async function darstellungWaehlen(e: SubmitEvent) {
+		const knopf = e.submitter as HTMLButtonElement | null;
+		if (!knopf) return;
+		e.preventDefault();
+		const fd = new FormData(e.currentTarget as HTMLFormElement);
+		fd.set('darstellung', knopf.value);
+		try {
+			const res = await fetch(resolve('/(app)/darstellung'), {
+				method: 'POST',
+				body: fd,
+				headers: { 'x-bestand-hintergrund': '1' }
+			});
+			if (!res.ok) throw new Error();
+			gewaehlt = knopf.value as Darstellung;
+			document.documentElement.dataset.darstellung = gewaehlt;
+			darstellungFehler = false;
+		} catch {
+			darstellungFehler = true;
+		}
+	}
+
 	// „neu“ an den Neuigkeiten, solange die neueste auf diesem Gerät nicht angesehen wurde
 	let neuigkeitenNeu = $state(false);
 	$effect(() => {
@@ -297,6 +322,33 @@
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					</li>
 				</ul>
+				<form
+					method="post"
+					action={resolve('/(app)/darstellung')}
+					class="darstellung"
+					onsubmit={darstellungWaehlen}
+				>
+					<input type="hidden" name="zurueck" value={page.url.pathname} />
+					<fieldset>
+						<legend>Darstellung</legend>
+						<div class="wahl-knoepfe">
+							{#each DARSTELLUNGEN as d (d)}
+								<button
+									class="knopf"
+									type="submit"
+									name="darstellung"
+									value={d}
+									aria-pressed={gewaehlt === d}
+								>
+									{DARSTELLUNG_LABELS[d]}
+								</button>
+							{/each}
+						</div>
+					</fieldset>
+					{#if darstellungFehler}<p class="fehlertext" role="alert">
+							Nicht gespeichert. Bitte noch einmal versuchen.
+						</p>{/if}
+				</form>
 				<form method="post" action={resolve('/abmelden')}>
 					<button class="knopf" type="submit">Abmelden</button>
 				</form>
@@ -554,6 +606,33 @@
 	}
 	.konto form {
 		margin: 0;
+	}
+	.darstellung fieldset {
+		border: 0;
+		margin: 0 0 var(--abstand-3);
+		padding: var(--abstand-2) 0 0;
+		border-top: 1px solid var(--linie);
+	}
+	.darstellung legend {
+		font-size: var(--text-s);
+		color: var(--text-leise);
+		padding: 0;
+		margin-bottom: var(--abstand-2);
+	}
+	.wahl-knoepfe {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--abstand-1);
+	}
+	.wahl-knoepfe .knopf {
+		width: 100%;
+		padding: 0 var(--abstand-2);
+	}
+	.wahl-knoepfe .knopf[aria-pressed='true'] {
+		background: var(--akzent-hell);
+		color: var(--akzent);
+		border-color: var(--akzent);
+		font-weight: 600;
 	}
 	.konto form .knopf {
 		width: 100%;

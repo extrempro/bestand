@@ -38,6 +38,20 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.35.0',
+		datum: '2026-12-17',
+		kurz: 'Hell, dunkel oder automatisch – du hast die Wahl.',
+		abschnitte: [
+			{
+				bereich: 'Darstellung',
+				eintraege: [
+					'Im Menü oben rechts wählst du unter „Darstellung“ „Automatisch“, „Hell“ oder „Dunkel“. „Automatisch“ folgt der Einstellung deines Geräts.',
+					'Deine Wahl gilt auf allen Geräten, auf denen du angemeldet bist.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.34.0',
 		datum: '2026-12-17',
 		kurz: 'Das Handbuch ist da.',

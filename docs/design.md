@@ -48,6 +48,12 @@ Grundlage ist der abgenommene Entwurf „ruhigeres Design“ (Dezember 2026). We
 - **Ränder von Feldern und Knöpfen** behalten 3:1 zur Fläche (`--rand-feld`); der Entwurf zeigt hellere Knopfränder, die Regel hat Vorrang.
 - **Zähler** in der Seitenleiste nur als leise Zahl; an der Leiste unten als kleine Pille im Akzent.
 
+## Darstellung (hell, dunkel, automatisch)
+
+- Wahl im Konto-Menü: „Automatisch“, „Hell“, „Dunkel“ als Knöpfe mit `aria-pressed`; wirkt sofort, das Menü bleibt offen. Gespeichert im Konto (`person.appearance`), nicht im Browser.
+- Der Server schreibt `data-darstellung` und die Farbe der Browserleiste schon ins ausgelieferte HTML (`transformPageChunk`): kein Aufblitzen, kein Skript, keine Cookies. Vor der Anmeldung gilt „Automatisch“.
+- Farben: jeder Token mit `light-dark(hell, dunkel)`; welcher Wert gilt, bestimmt `color-scheme` (`light dark` bei „Automatisch“). Neue Farben immer als Paar anlegen, keine eigenen `prefers-color-scheme`-Blöcke.
+
 ## Handbuch
 
 - Seite `/handbuch`, Inhalt aus `src/lib/handbuch.ts`, Regeln in `docs/handbuch-regeln.md`. Kapitel je Rolle in den Begriffen des gewählten Bereichs; Suche, „Alle Kapitel zeigen“, Inhalt links (am Handy zum Aufklappen).

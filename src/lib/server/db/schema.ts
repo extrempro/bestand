@@ -58,12 +58,15 @@ export const persons = pgTable(
 		status: personStatusEnum('status').notNull().default('active'),
 		/** Aus der Admin-Gruppe in Entra bzw. immer bei lokalen Notfallkonten */
 		systemAdmin: boolean('system_admin').notNull().default(false),
+		/** Darstellung der Oberfläche (auto, hell, dunkel); nur die Person selbst ändert sie */
+		appearance: text('appearance').notNull().default('auto'),
 		createdAt: createdAt(),
 		lastLoginAt: timestamp('last_login_at', { withTimezone: true })
 	},
 	(t) => [
 		uniqueIndex('person_entra_oid_key').on(t.entraOid),
-		uniqueIndex('person_email_key').on(sql`lower(${t.email})`)
+		uniqueIndex('person_email_key').on(sql`lower(${t.email})`),
+		check('person_appearance', sql`${t.appearance} in ('auto', 'hell', 'dunkel')`)
 	]
 );
 

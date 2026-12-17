@@ -19,23 +19,23 @@
 	--grau-800: #1c2229;
 	--grau-900: #12171d;
 
-	--ok: #1f6f47;
-	--fehler: #a8271f;
-	--warnung: #7d5400;
+	--ok: light-dark(#1f6f47, #6fd08f);
+	--fehler: light-dark(#a8271f, #ff9b8f);
+	--warnung: light-dark(#7d5400, #f2c063);
 
 	/* Status-Pillen: Fläche und Schrift (Text immer dabei, nie nur Farbe) */
-	--pille-info: #eaf0f8;
-	--pille-info-text: #2d5b9a;
-	--pille-ok: #e6f3ec;
-	--pille-ok-text: #1f6f47;
-	--pille-warn: #fbf0d9;
-	--pille-warn-text: #7d5400;
-	--pille-fehler: #fbe8e6;
-	--pille-fehler-text: #a8271f;
-	--pille-lila: #efe8fb;
-	--pille-lila-text: #6b3fc4;
-	--pille-grau: #f1f3f6;
-	--pille-grau-text: #566070;
+	--pille-info: light-dark(#eaf0f8, #1f2d42);
+	--pille-info-text: light-dark(#2d5b9a, #b9cff0);
+	--pille-ok: light-dark(#e6f3ec, #17301f);
+	--pille-ok-text: light-dark(#1f6f47, #9edcb6);
+	--pille-warn: light-dark(#fbf0d9, #33270f);
+	--pille-warn-text: light-dark(#7d5400, #f2c063);
+	--pille-fehler: light-dark(#fbe8e6, #3a1b18);
+	--pille-fehler-text: light-dark(#a8271f, #ffb4a9);
+	--pille-lila: light-dark(#efe8fb, #3d2470);
+	--pille-lila-text: light-dark(#6b3fc4, #d9c8fb);
+	--pille-grau: light-dark(#f1f3f6, #262d37);
+	--pille-grau-text: light-dark(#566070, #c9ced6);
 
 	--schrift: 'Inter Variable', system-ui, sans-serif;
 	--text-s: 0.875rem;
@@ -56,50 +56,27 @@
 	--ziel: 44px;
 	--ziel-scan: 56px;
 
-	color-scheme: light;
-	--bg: var(--grau-50);
-	--flaeche: var(--grau-0);
-	--flaeche-2: var(--grau-100);
-	--linie: var(--grau-300);
-	--rand-feld: var(--grau-400);
-	--text: #1b2029;
-	--text-leise: var(--grau-600);
-	--akzent: var(--marke-hell);
-	--akzent-flaeche: var(--marke-flaeche);
-	--akzent-hell: var(--pille-info);
-	--auf-akzent: #ffffff;
+	/* hell und dunkel in einem Wert; welcher gilt, bestimmt color-scheme (Darstellung im Konto) */
+	color-scheme: light dark;
+	--bg: light-dark(var(--grau-50), var(--grau-900));
+	--flaeche: light-dark(var(--grau-0), var(--grau-800));
+	--flaeche-2: light-dark(var(--grau-100), #262e37);
+	--linie: light-dark(var(--grau-300), #2c333e);
+	--rand-feld: light-dark(var(--grau-400), #6b7685);
+	--text: light-dark(#1b2029, #e8edf3);
+	--text-leise: light-dark(var(--grau-600), #a9b3c0);
+	--akzent: light-dark(var(--marke-hell), var(--marke-dunkel));
+	--akzent-flaeche: light-dark(var(--marke-flaeche), var(--marke-dunkel));
+	--akzent-hell: light-dark(var(--pille-info), #22324a);
+	--auf-akzent: light-dark(#ffffff, #0b0e12);
 }
 
-@media (prefers-color-scheme: dark) {
-	:root {
-		color-scheme: dark;
-		--bg: var(--grau-900);
-		--flaeche: var(--grau-800);
-		--flaeche-2: #262e37;
-		--linie: #2c333e;
-		--rand-feld: #6b7685;
-		--text: #e8edf3;
-		--text-leise: #a9b3c0;
-		--akzent: var(--marke-dunkel);
-		--akzent-flaeche: var(--marke-dunkel);
-		--akzent-hell: #22324a;
-		--auf-akzent: #0b0e12;
-		--ok: #6fd08f;
-		--fehler: #ff9b8f;
-		--warnung: #f2c063;
-		--pille-info: #1f2d42;
-		--pille-info-text: #b9cff0;
-		--pille-ok: #17301f;
-		--pille-ok-text: #9edcb6;
-		--pille-warn: #33270f;
-		--pille-warn-text: #f2c063;
-		--pille-fehler: #3a1b18;
-		--pille-fehler-text: #ffb4a9;
-		--pille-lila: #3d2470;
-		--pille-lila-text: #d9c8fb;
-		--pille-grau: #262d37;
-		--pille-grau-text: #c9ced6;
-	}
+/* Darstellung aus dem Konto (Server setzt data-darstellung); „auto“ folgt dem System */
+:root[data-darstellung='hell'] {
+	color-scheme: light;
+}
+:root[data-darstellung='dunkel'] {
+	color-scheme: dark;
 }
 
 *,
