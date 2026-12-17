@@ -6,7 +6,7 @@
  * selbst benennt. Fachbegriffe eines Betreibers stehen nie hier (CLAUDE.md, Projektregel).
  * Knöpfe und Menüpunkte wörtlich und in „Anführungszeichen“.
  */
-import { der, ein, gross, type Begriffe } from './begriffe.ts';
+import { der, ein, gross, mehrDativ, type Begriffe } from './begriffe.ts';
 import type { Feature } from './bereich.ts';
 import type { AreaRole } from './roles.ts';
 
@@ -48,7 +48,14 @@ const ALLE_ROLLEN: AreaRole[] = ['verwaltung', 'bearbeiten', 'transport', 'lesen
 const BEARBEITEN: AreaRole[] = ['verwaltung', 'bearbeiten'];
 const LAGERN: AreaRole[] = ['verwaltung', 'bearbeiten', 'transport'];
 
-export function kapitel(B: Begriffe): Kapitel[] {
+const ALLE_FUNKTIONEN: Record<Feature, boolean> = {
+	carriers: true,
+	transports: true,
+	customs: true
+};
+
+/** Kapitel in den Begriffen des Bereichs; Sätze zu Funktionen, die der Bereich nicht hat, entfallen. */
+export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTIONEN): Kapitel[] {
 	const T = B.teil;
 	const Tr = B.traeger;
 	const A = B.aenderung;
@@ -61,7 +68,7 @@ export function kapitel(B: Begriffe): Kapitel[] {
 			fuer: ['alle'],
 			einleitung: `Bestand verwaltet, was ein Bereich hat, wo es steht und wohin es gebracht wird. Jeder Bereich hat eigene ${T.mehr}, ein eigenes Lager und eigene Rollen.`,
 			schritte: [
-				'Wähle oben links den Bereich. Hast du nur einen, öffnet Bestand ihn direkt.',
+				'Wähle oben links den Bereich. Hast du nur einen, öffnet Bestand ihn direkt (außer für System-Admins).',
 				'Links (am Handy unten und unter „Mehr“) stehen die Seiten des Bereichs. Was du nicht darfst, siehst du nicht.',
 				'Über jeder Seite zeigt der Pfad, wo du bist; ein Klick darauf führt zurück.',
 				'Oben rechts findest du die Glocke mit Benachrichtigungen und das Menü mit Handbuch, Neuigkeiten, „Rückmeldung geben“ und „Abmelden“.'
@@ -73,7 +80,7 @@ export function kapitel(B: Begriffe): Kapitel[] {
 				},
 				{
 					wort: 'Rolle',
-					text: 'Was du in einem Bereich darfst: Nur lesen, Bearbeiten, Transport, Werkstatt oder Bereichsverwaltung. Deine Rollen stehen im Menü oben rechts.'
+					text: 'Was du in einem Bereich darfst: Nur lesen, Bearbeiten, Transport, Werkstatt oder Bereichsverwaltung. Deine Rollen im aktuellen Bereich stehen im Menü oben rechts.'
 				},
 				{
 					wort: '„i“',
@@ -118,7 +125,10 @@ export function kapitel(B: Begriffe): Kapitel[] {
 				{ wort: 'Kennung', text: 'Die Nummer, die auch auf dem Etikett steht.' },
 				{ wort: 'im Bestand', text: 'Ist da und kann genutzt werden.' },
 				{ wort: 'außer Haus', text: 'Ist gerade woanders, zum Beispiel ausgeliehen.' },
-				{ wort: 'ausgesondert', text: 'Wird nicht mehr genutzt, bleibt aber in der Liste.' }
+				{
+					wort: 'ausgesondert',
+					text: 'Wird nicht mehr genutzt. Die Liste blendet es aus; mit dem Filter Status „alle“ oder „ausgesondert“ siehst du es.'
+				}
 			],
 			gutZuWissen: [
 				'**Die Adresse enthält die Filter.** Du kannst sie teilen oder als Lesezeichen speichern.',
@@ -135,7 +145,7 @@ export function kapitel(B: Begriffe): Kapitel[] {
 			schritte: [
 				'Wähle die Art. Sie bestimmt die Kennung und welche Angaben gefragt sind.',
 				'Trage Ort und Angaben ein; Pflichtfelder sind markiert.',
-				'Hat es schon ein Etikett, trag dessen Nummer unter „Vorhandenes Etikett (optional)“ ein. Sonst vergibt Bestand die nächste Kennung der Art.',
+				'Gibt es schon ein Etikett, trag dessen Nummer unter „Vorhandenes Etikett (optional)“ ein. Sonst vergibt Bestand die nächste Kennung der Art.',
 				'Füge auf Wunsch ein Foto hinzu und wähle „Erfassen“.'
 			],
 			gutZuWissen: [
@@ -152,16 +162,16 @@ export function kapitel(B: Begriffe): Kapitel[] {
 			einleitung: `Die Detailseite zeigt Kennung, Status, Ort, Angaben, Foto, ${A.mehr} und den Verlauf.`,
 			schritte: [
 				`Mit „${T.ein} ändern“ änderst du Angaben und Status (Rolle Bearbeiten).`,
-				'„Foto hinzufügen“ lädt ein Foto hoch; „Entfernen“ löscht es nach Rückfrage.',
+				'„Foto hinzufügen“ lädt ein Foto hoch, „Entfernen“ löscht es nach Rückfrage (Rolle Bearbeiten, bis zu 8 Fotos).',
 				'„Merken“ setzt den Eintrag auf eine Merkliste.',
-				'„Etikett drucken“ erzeugt ein PDF mit Code zum Aufkleben.'
+				'„Etikett drucken“ erzeugt ein PDF mit Code zum Aufkleben (Rolle Bearbeiten).'
 			],
 			begriffe: [
 				{ wort: 'Verlauf', text: 'Wer wann was geändert, bewegt oder gebucht hat.' },
 				{ wort: 'Schlagworte', text: 'Freie Stichworte zum Wiederfinden.' }
 			],
 			gutZuWissen: [
-				'**Namen im Verlauf werden nach zwei vollen Geschäftsjahren entfernt;** der Eintrag selbst bleibt.'
+				'**Namen im Verlauf werden entfernt,** wenn nach dem Geschäftsjahr des Eintrags zwei weitere volle Geschäftsjahre vergangen sind; der Eintrag selbst bleibt.'
 			],
 			siehe: ['merklisten', 'aenderungen']
 		},
@@ -182,7 +192,7 @@ export function kapitel(B: Begriffe): Kapitel[] {
 				{ wort: 'Mindestbestand', text: 'Fällt der Bestand darunter, gibt es einen Hinweis.' }
 			],
 			gutZuWissen: [
-				'**Fällt der Bestand unter den Mindestbestand,** bekommt die Bereichsverwaltung einen Hinweis und eine Mail, höchstens einmal am Tag.',
+				'**Fällt der Bestand unter den Mindestbestand,** bekommt die Bereichsverwaltung einen Hinweis und, wenn Mail eingerichtet ist, eine Mail – je Mengenartikel höchstens einmal am Tag.',
 				'**Buchen dürfen** Bearbeiten, Transport und Bereichsverwaltung.'
 			]
 		},
@@ -191,11 +201,14 @@ export function kapitel(B: Begriffe): Kapitel[] {
 			titel: 'Das Lager lesen',
 			gruppe: 'Lager',
 			fuer: ALLE_ROLLEN,
-			funktion: 'carriers',
-			einleitung: `Unter „Lager“ siehst du, wie viele Plätze frei sind, welche ${Tr.mehr} bereitstehen und was außerhalb des Lagers ist. Ein Lagerort öffnet seine Fächer.`,
+			einleitung: f.carriers
+				? `Unter „Lager“ siehst du, wie viele Plätze frei sind, welche ${Tr.mehr} bereitstehen und was außerhalb des Lagers ist. Ein Lagerort öffnet seine Fächer.`
+				: 'Unter „Lager“ siehst du, wie viele Plätze frei sind. Ein Lagerort öffnet seine Fächer.',
 			schritte: [
-				`Suche mit „Fach oder ${Tr.ein} suchen“ nach einer Fachbezeichnung oder Kennung.`,
-				'Öffne einen Lagerort: Die Fächer stehen nach Ebenen, die oberste zuerst; ein Punkt mit Wort zeigt den Zustand.',
+				f.carriers
+					? `Suche mit „Fach oder ${Tr.ein} suchen“ nach einer Fachbezeichnung oder Kennung.`
+					: 'Suche nach einer Fachbezeichnung.',
+				'Öffne einen Lagerort. Bei einem Lagerblock klappst du eine Reihe auf; die Fächer stehen nach Ebenen, die oberste zuerst, und ein Punkt mit Wort zeigt den Zustand.',
 				'Ein Klick auf ein Fach zeigt, was darin steht, was hineindarf und was zuletzt bewegt wurde.',
 				'„Auslastung“ zeigt die freien Plätze je Lagerort und je Typ.'
 			],
@@ -204,12 +217,14 @@ export function kapitel(B: Begriffe): Kapitel[] {
 				{ wort: 'Fläche', text: 'Frei benannte Felder ohne Raster, zum Beispiel am Boden.' },
 				{
 					wort: 'Platz',
-					text: `Ein Fach hat eine Fassung in Plätzen; ${ein(Tr)} belegt je nach Typ einen halben oder ganzen Platz oder mehr.`
+					text: f.carriers
+						? `Ein Fach hat eine Fassung in Plätzen; ${ein(Tr)} belegt je nach Typ einen halben oder ganzen Platz oder mehr.`
+						: 'Ein Fach hat eine Fassung in Plätzen.'
 				},
 				{ wort: 'überbelegt', text: 'Im Fach steht mehr, als die Fassung erlaubt.' },
 				{ wort: 'gesperrt', text: 'In das Fach darf nichts eingelagert werden.' }
 			],
-			siehe: ['einlagern', 'lager-einrichten']
+			siehe: f.carriers ? ['einlagern', 'lager-einrichten'] : ['lager-einrichten']
 		},
 		{
 			id: 'einlagern',
@@ -220,8 +235,8 @@ export function kapitel(B: Begriffe): Kapitel[] {
 			einleitung:
 				'Ein- und Auslagern geht auf der Detailseite, auf der Fachseite oder schneller unter „Scannen“.',
 			schritte: [
-				`Öffne ${der(Tr, 'akk')} und wähle unter „Einlagern“ das Fach, dann „Einlagern“.`,
-				'Zum Auslagern wählst du unter „Wohin“ das Ziel und „Auslagern“.',
+				`Öffne ${der(Tr, 'akk')}. Die Seite zeigt, was zum Ort passt: im Lager „Auslagern“, sonst „Einlagern“.`,
+				'Zum Einlagern trägst du das Fach ein und wählst „Einlagern“; zum Auslagern wählst du unter „Wohin“ das Ziel und „Auslagern“.',
 				'Ist das Fach zu voll, fragt Bestand nach. „Trotzdem einlagern“ markiert es als überbelegt.',
 				'„Als bereit zum Einlagern markieren“ zeigt dem Transport, was ins Lager soll.'
 			],
@@ -235,26 +250,29 @@ export function kapitel(B: Begriffe): Kapitel[] {
 			id: 'scannen',
 			titel: 'Scannen mit Handscanner, Kamera oder Tastatur',
 			gruppe: 'Scannen',
-			fuer: ALLE_ROLLEN,
+			fuer: LAGERN,
 			einleitung:
 				'Unter „Scannen“ wählst du eine Aufgabe und scannst die Codes in der angezeigten Reihenfolge. Die Kachel nennt Zweck und Ablauf.',
 			schritte: [
-				'Wähle die Aufgabe, zum Beispiel „Einlagern“ oder „Status setzen“.',
+				'Wähle die Aufgabe, zum Beispiel „Status setzen“.',
 				'Wähle „Handscanner“ oder „Kamera“. Im Handscanner-Modus bleibt das Eingabefeld immer bereit; der Scanner schließt mit Enter ab.',
 				'Ohne Scanner tippst du den Code ein und drückst Enter.',
 				'„Letzter Scan“ zeigt groß, was erkannt wurde: grün für erledigt, rot mit Grund für einen Fehler.'
 			],
 			begriffe: [
-				{ wort: 'Einlagern', text: `${Tr.ein}, dann Fach scannen.` },
-				{ wort: 'Auslagern', text: `${Tr.ein}, dann Ziel scannen oder wählen.` },
-				{ wort: 'Beladen', text: `${Tr.ein}, dann ${T.mehr} scannen.` },
-				{ wort: 'Alles in einem', text: `${Tr.ein}, ${T.mehr}, dann Fach oder Ort.` },
+				...(f.carriers
+					? [
+							{ wort: 'Einlagern', text: `${Tr.ein}, dann Fach scannen.` },
+							{ wort: 'Auslagern', text: `${Tr.ein}, dann Ziel scannen oder wählen.` },
+							{ wort: 'Beladen', text: `${Tr.ein}, dann ${T.mehr} scannen.` },
+							{ wort: 'Alles in einem', text: `${Tr.ein}, ${T.mehr}, dann Fach oder Ort.` }
+						]
+					: []),
 				{ wort: 'Status setzen', text: `Status wählen, dann ${T.mehr} nacheinander scannen.` }
 			],
 			gutZuWissen: [
 				'**Was du siehst, hängt von deiner Rolle ab.** Aufgaben, die du nicht darfst, fehlen.',
-				'**Geteilter Handscanner:** „Person wechseln“ meldet dich ab, damit die nächste Person sich anmeldet.',
-				'**Was du eingibst, während die Seite noch lädt,** geht nicht verloren.'
+				'**Geteilter Handscanner:** „Person wechseln“ meldet dich ab, damit die nächste Person sich anmeldet.'
 			]
 		},
 		{
@@ -318,9 +336,8 @@ export function kapitel(B: Begriffe): Kapitel[] {
 			einleitung: `Mit „Merken“ sammelst du ${T.mehr}, ${Tr.mehr} und Mengenartikel auf einer Liste, zum Beispiel für eine Planung oder einen Transport.`,
 			schritte: [
 				'Wähle auf einer Detailseite „Merken“ und die Liste – oder lege unter „Merklisten“ mit „Neue Liste“ eine an.',
-				'Öffne die Liste: „Mit allen im Bereich teilen“ macht sie für alle im Bereich sichtbar.',
-				'„Transport anfragen“ übernimmt die Einträge in eine Anfrage; „Drucken“ druckt die Liste.',
-				'Unter „Liste ändern“ benennst du sie um; „Liste löschen“ löscht sie nach Rückfrage.'
+				'Öffne die Liste. „Drucken“ druckt sie; „Transport anfragen“ übernimmt die Einträge in eine Anfrage.',
+				'Bei eigenen Listen teilst du unter „Liste ändern“ mit „Mit allen im Bereich teilen“, benennst sie um oder löschst sie mit „Liste löschen“ nach Rückfrage.'
 			],
 			gutZuWissen: [
 				'**Eigene Listen siehst nur du,** bis du sie teilst.',
@@ -355,7 +372,7 @@ export function kapitel(B: Begriffe): Kapitel[] {
 				`Öffne ${der(T, 'akk')} und wähle „${A.ein} anlegen“ (Rolle Bearbeiten).`,
 				'Beschreibe unter „Was ist zu tun?“ die Arbeit, wähle die Dringlichkeit und füge auf Wunsch ein Foto hinzu.',
 				'Auf dem Foto setzt du Nummern, Kreise oder Pfeile und schreibst zu jeder Nummer einen Text. Ohne Zeichnen genügen die Texte.',
-				'Die Werkstatt setzt den Status auf „in Arbeit“ und „erledigt“.'
+				'Den Status „in Arbeit“ und „erledigt“ setzen Werkstatt, Bearbeiten und Bereichsverwaltung.'
 			],
 			begriffe: [
 				{ wort: 'offen', text: 'Noch nicht begonnen.' },
@@ -386,7 +403,6 @@ export function kapitel(B: Begriffe): Kapitel[] {
 			titel: 'Das Lager einrichten',
 			gruppe: 'Bereich einrichten',
 			fuer: ['verwaltung'],
-			funktion: 'carriers',
 			einleitung:
 				'Unter „Lager › Lager einrichten“ legst du Lagerblöcke mit nummerierten Fächern und Flächen mit frei benannten Feldern an.',
 			schritte: [
@@ -397,7 +413,12 @@ export function kapitel(B: Begriffe): Kapitel[] {
 			],
 			begriffe: [
 				{ wort: 'Fassung', text: 'Wie viele Plätze ein Fach hat.' },
-				{ wort: 'Art der Fächer', text: `Welche Typen von ${mehrDat(Tr)} hineindürfen.` }
+				{
+					wort: 'Art der Fächer',
+					text: f.carriers
+						? `Was im Fach stehen darf: nur ${Tr.mehr}, lose ${T.mehr}, beides oder Mengenartikel. Welche Typen von ${mehrDativ(Tr)} erlaubt sind, legst du auf der Seite des Lagerorts unter „Zulässige Typen“ fest.`
+						: `Was im Fach stehen darf, zum Beispiel lose ${T.mehr} oder Mengenartikel.`
+				}
 			],
 			gutZuWissen: [
 				'**Mehrere Fächer eines Lagerorts änderst du gemeinsam** auf der Seite des Lagerorts unter „Fächer gemeinsam ändern“.',
@@ -425,7 +446,7 @@ export function kapitel(B: Begriffe): Kapitel[] {
 		{
 			id: 'projekte',
 			titel: `${P.mehr} und Termine`,
-			gruppe: 'Bereich einrichten',
+			gruppe: 'Bestand',
 			fuer: ALLE_ROLLEN,
 			einleitung: `${P.mehr} kommen aus dem Terminplan. Unter „${P.mehr}“ siehst du sie mit ihren nächsten Terminen.`,
 			schritte: [
@@ -488,7 +509,7 @@ export function kapitel(B: Begriffe): Kapitel[] {
 				}
 			],
 			gutZuWissen: [
-				'**Hinweise enthalten keine Inhalte und keine Namen,** nur „Neuigkeiten zu …“ mit Link.',
+				'**Hinweise enthalten keine Inhalte und keine Namen,** nur einen kurzen Satz wie „Neuigkeiten zu …“ mit Link.',
 				'**Gelesene Hinweise werden nach 90 Tagen gelöscht,** alle anderen nach 365 Tagen.'
 			]
 		},
@@ -510,10 +531,6 @@ export function kapitel(B: Begriffe): Kapitel[] {
 			]
 		}
 	];
-}
-
-function mehrDat(b: { mehr: string }): string {
-	return /[ns]$/.test(b.mehr) ? b.mehr : `${b.mehr}n`;
 }
 
 /** Sichtbar für jemanden mit diesen Rollen im Bereich (und ggf. System-Admin)? */

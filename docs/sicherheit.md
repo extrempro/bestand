@@ -707,6 +707,19 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Handbuch (0.34.0, 17.12.2026)
+
+Berührt: neue Seite `/handbuch` (Inhalt statisch, Begriffe des Bereichs), Konto-Menü, „Mehr im Handbuch“ im Info-Symbol (Seiten unter `bereich/` nur mit dem neuen Attribut `kapitel`). Unabhängiger Prüfer nur mit dem Commit; er hat jede Aussage des Handbuchs gegen den Code geprüft und die Instanz angefragt.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| H1 | Inhalt: Kapitel für Rollen ohne Zugriff (Scannen), Kapitel zum Lager fehlten in Bereichen ohne Träger, falsche Erklärung „Art der Fächer“ und weitere ungenaue Schritte und Fristen | mittel | behoben; Kapitel hängen an den Funktionen des Bereichs, Test ohne Träger |
+| H2 | „Siehe auch“ verlinkte ausgeblendete Kapitel | niedrig | behoben: nur sichtbare als Link |
+| H3 | Pronomen abhängig vom Geschlecht eines Begriffs | niedrig | behoben, Test mit weiblichem Begriff |
+| H4 | Neuer Tab nur für Screenreader angekündigt | niedrig | behoben: sichtbar „(neuer Tab)“ |
+
+**Ohne Fund geprüft:** ohne Anmeldung 303; fremder Bereich in `?bereich=` fällt auf einen eigenen zurück, Begriffe nur aus eigenen Bereichen (RLS); keine HTML-Ausgabe von Begriffen oder Namen; Link im „i“ über `resolve()`, Bereich kodiert, `rel="noopener"`.
+
 ## Nachprüfung Rückmeldung geben (0.33.0, 17.12.2026)
 
 Neu: Tabelle `feedback` (`drizzle/0025_rueckmeldung.sql`; nur Besitzer-Verbindung, App-Rolle ohne Rechte, RLS ohne Policy), `src/lib/server/rueckmeldung.ts`, Seiten `/rueckmeldung` und `/verwaltung/rueckmeldungen`, Löschfrist im Worker, Option `nurNeu` für Benachrichtigungen. Unabhängiger Prüfer nur mit dem Commit, Angriffe gegen die laufende Instanz.

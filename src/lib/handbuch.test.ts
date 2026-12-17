@@ -77,7 +77,7 @@ describe('Handbuch', () => {
 		).toBeGreaterThan(0);
 		const ohne = { carriers: false, transports: false, customs: false };
 		expect(
-			liste.some((k) => k.id === 'lager' && sichtbar(k, new Set(['verwaltung']), false, ohne))
+			liste.some((k) => k.id === 'einlagern' && sichtbar(k, new Set(['verwaltung']), false, ohne))
 		).toBe(false);
 		// Nur-lesen sieht keine Kapitel nur für Bearbeiten
 		expect(

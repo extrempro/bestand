@@ -5,7 +5,7 @@
 	import { ROLE_LABELS } from '#lib/roles.ts';
 
 	let { data } = $props();
-	const alleKapitel = $derived(kapitel(data.handbuchBegriffe));
+	const alleKapitel = $derived(kapitel(data.handbuchBegriffe, data.funktionen ?? undefined));
 	const titelVon = $derived(new Map(alleKapitel.map((k) => [k.id, k.titel])));
 	let alle = $state(false);
 	let suche = $state('');
@@ -33,6 +33,7 @@
 		const q = suche.trim().toLowerCase();
 		return q ? passend.filter((k) => text(k).includes(q)) : passend;
 	});
+	const angezeigt = $derived(new Set(gefunden.map((k) => k.id)));
 	const gruppen = $derived(
 		GRUPPEN.map((g) => ({ g, liste: gefunden.filter((k) => k.gruppe === g) })).filter(
 			(x) => x.liste.length
@@ -138,7 +139,9 @@
 								<p class="leise">
 									Siehe auch:
 									{#each k.siehe as id, i (id)}{#if i > 0},
-										{/if}<a href={`#${id}`}>{titelVon.get(id)}</a>{/each}
+										{/if}{#if angezeigt.has(id)}<a href={`#${id}`}>
+												{titelVon.get(id)}
+											</a>{:else}„{titelVon.get(id)}“ (andere Rolle){/if}{/each}
 								</p>
 							{/if}
 						</article>
