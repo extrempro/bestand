@@ -117,6 +117,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`, `?/push_an`, `?/push_status`, `?/push_aus`, `?/push_alle_aus`, `?/push_test`) | → Anmeldung | jede angemeldete Person, nur eigene Hinweise und Geräte | ja | fremde ID 404; fremdes Gerät ohne Wirkung; unbekannter Push-Dienst 400; 10 Anmeldungen bzw. Testhinweise in 15 Minuten |
 | `/rueckmeldung` (Seite, `?/senden`) | → Anmeldung | jede angemeldete Person | ja | 10 Rückmeldungen je Stunde; Rücksprungziel nur eigener Pfad |
 | `/verwaltung/rueckmeldungen` (Seite, `?/erledigt`, `?/offen`, `?/loeschen`) | → Anmeldung | System-Admins | ja | 403 (unbekannte Rückmeldung 404) |
+| `/fuehrung` (POST) | → 401 | jede angemeldete Person, nur die eigene Führung | ja | – |
 | `/darstellung` (POST) | → 401 | jede angemeldete Person, nur die eigene Darstellung | ja | unbekannter Wert 400; Rücksprung nur eigener Pfad |
 | `/handbuch` (Seite, `?bereich=`) | → Anmeldung | jede angemeldete Person; Kapitel nach eigenen Rollen, Bereich nur aus den eigenen | ja | unbekannter Bereich: erster eigener Bereich |
 | `/neuigkeiten` (Seite) | → Anmeldung | jede angemeldete Person | ja | – (keine Daten aus der Datenbank) |

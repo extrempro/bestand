@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: Version 0.35.0 · 17.12.2026 (zuletzt: Darstellung im Konto). Grundlage: [`spec.md`](spec.md), Kapitel 11.
+Stand: Version 0.37.0 · 17.12.2026 (zuletzt: Führung beim ersten Anmelden). Grundlage: [`spec.md`](spec.md), Kapitel 11.
 
 ## Verarbeitung
 
@@ -23,6 +23,7 @@ Stand: Version 0.35.0 · 17.12.2026 (zuletzt: Darstellung im Konto). Grundlage: 
 | Belege (Empfänger und Zweck als freier Text, Absender des Bereichs) | Lieferschein, Zoll-Warenliste | wer den Beleg erstellt; Absender alle Rollen des Bereichs | Empfänger und Zweck nur im erzeugten PDF, nicht gespeichert; im Protokoll nur Art und Anzahl (365 Tage) |
 | Änderungsscheine (wer angelegt und wer den Status geändert hat, Name und Zeit; Foto des Teils) | Auftrag an die Werkstatt, Nachvollziehbarkeit | alle Rollen des Bereichs | Personenbezug bei erledigten Scheinen nach 2 Geschäftsjahren entfernen (Worker); Foto mit dem Schein |
 | Ausgehende Mails (Empfängeradresse, Betreff und Text ohne fachliche Inhalte: „Neuigkeiten zu …“ mit Link) | Hinweis per Mail (Mindestbestand) | niemand in der App; Protokoll nur mit Domain | gesendet bzw. gescheitert 30 Tage, dann gelöscht (Worker, täglich) |
+| Zeitpunkt, zu dem die Führung beim ersten Anmelden beendet oder abgebrochen wurde (seit 0.37.0) | Führung nur einmal zeigen | niemand in der App (nur der Server) | mit dem Konto |
 | Darstellung der Oberfläche (automatisch, hell, dunkel; seit 0.35.0) | Bedienung | nur die Person selbst (und der Server beim Ausliefern der Seiten) | mit dem Konto |
 | Rückmeldungen (Name der Person, Art Fehler/Idee, freier Text, Seite, App-Version, Zeit, erledigt ja/nein; seit 0.33.0) | Fehler beheben, Ideen sammeln, Rückfragen | System-Admins | erledigte 90 Tage nach „erledigt“, dann gelöscht (Worker, täglich); offene bis zur Bearbeitung; Löschen von Hand jederzeit (Protokoll). Der Name bleibt sichtbar, auch wenn die Person deaktiviert ist; nur beim Löschen der Person bleibt die Rückmeldung ohne Namen |
 | Wer welche Liste mit welchen Filtern exportiert hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |

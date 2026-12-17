@@ -48,6 +48,12 @@ Grundlage ist der abgenommene Entwurf „ruhigeres Design“ (Dezember 2026). We
 - **Ränder von Feldern und Knöpfen** behalten 3:1 zur Fläche (`--rand-feld`); der Entwurf zeigt hellere Knopfränder, die Regel hat Vorrang.
 - **Zähler** in der Seitenleiste nur als leise Zahl; an der Leiste unten als kleine Pille im Akzent.
 
+## Führung beim ersten Anmelden
+
+- Startet einmal nach der ersten Anmeldung (nicht im Notfallzugang, nicht auf Scan-Seiten), jederzeit neu über „Führung starten“ im Konto-Menü. Dialog mit „Schritt n von m“, „Beenden“, „Zurück“, „Weiter“/„Fertig“; Esc beendet. Beenden oder Abbrechen merkt das Konto (`person.guided_at`).
+- Stationen in `src/lib/fuehrung.ts`, jede hebt ein echtes Element mit `data-fuehrung` hervor; fehlt es (Rolle, Funktion), entfällt die Station; liegt ein Menüpunkt am Handy unter „Mehr“, zeigt sie auf „Mehr“. Ein Unit-Test prüft, dass jedes Ziel im Layout vorkommt.
+- Der Dialog steht auf der dem Ziel gegenüberliegenden Bildschirmhälfte; der Rest der Seite ist abgedunkelt.
+
 ## Darstellung (hell, dunkel, automatisch)
 
 - Wahl im Konto-Menü: „Automatisch“, „Hell“, „Dunkel“ als Knöpfe mit `aria-pressed`; wirkt sofort, das Menü bleibt offen. Gespeichert im Konto (`person.appearance`), nicht im Browser.

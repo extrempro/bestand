@@ -12,6 +12,9 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 			displayName: locals.person?.displayName ?? '',
 			appearance: locals.person?.appearance ?? 'auto'
 		},
+		// Führung beim ersten Anmelden; nicht im Notfallzugang
+		fuehrungStarten:
+			!!locals.person && !locals.person.guided && locals.session?.authMethod !== 'local',
 		systemAdmin: principal.systemAdmin,
 		notfall: locals.session?.authMethod === 'local',
 		areas: await visibleAreas(principal.personId),

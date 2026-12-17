@@ -1,0 +1,1 @@
+ALTER TABLE "person" ADD COLUMN "guided_at" timestamp with time zone;

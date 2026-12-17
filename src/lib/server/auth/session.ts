@@ -36,6 +36,8 @@ export interface SessionPerson {
 	displayName: string;
 	systemAdmin: boolean;
 	appearance: Darstellung;
+	/** Führung schon gesehen (beendet oder abgebrochen) */
+	guided: boolean;
 }
 
 export interface ValidSession {
@@ -79,6 +81,7 @@ export async function validateSession(token: string): Promise<ValidSession | nul
 				displayName: persons.displayName,
 				systemAdmin: persons.systemAdmin,
 				appearance: persons.appearance,
+				guidedAt: persons.guidedAt,
 				status: persons.status
 			}
 		})
@@ -108,7 +111,8 @@ export async function validateSession(token: string): Promise<ValidSession | nul
 			email,
 			displayName,
 			systemAdmin,
-			appearance: darstellung(row.person.appearance)
+			appearance: darstellung(row.person.appearance),
+			guided: row.person.guidedAt !== null
 		}
 	};
 }

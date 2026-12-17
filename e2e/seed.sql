@@ -138,3 +138,13 @@ select encode(sha256(convert_to(rpad('e2e-' || split_part(email, '@', 1), 43, '0
 from person where email = 'ida@example.com';
 insert into item_type (area_id, name, size_kind, code_prefix, code_separator, code_digits) values
 	('00000000-0000-4000-8000-0000000000a3', 'Teil', 'none', 'TC', '-', 4);
+
+-- Führung beim ersten Anmelden: alle Testpersonen haben sie gesehen, außer Ole (Bearbeiten in Bereich A)
+update person set guided_at = now();
+insert into person (id, entra_oid, email, display_name, auth_source) values
+	('00000000-0000-4000-8000-0000000000c8', '00000000-0000-4000-8000-0000000000e8', 'ole@example.com', 'Ole Beispiel', 'entra');
+insert into person_area_role (person_id, area_id, role, group_id) values
+	('00000000-0000-4000-8000-0000000000c8', '00000000-0000-4000-8000-0000000000a1', 'bearbeiten', '00000000-0000-4000-8000-0000000000f2');
+insert into session (id, person_id, auth_method, expires_at)
+select encode(sha256(convert_to(rpad('e2e-' || split_part(email, '@', 1), 43, '0'), 'UTF8')), 'hex'), id, 'entra', now() + interval '1 day'
+from person where email = 'ole@example.com';

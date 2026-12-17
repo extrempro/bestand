@@ -60,6 +60,8 @@ export const persons = pgTable(
 		systemAdmin: boolean('system_admin').notNull().default(false),
 		/** Darstellung der Oberfläche (auto, hell, dunkel); nur die Person selbst ändert sie */
 		appearance: text('appearance').notNull().default('auto'),
+		/** Führung beim ersten Anmelden beendet oder abgebrochen (nur, ob sie noch kommt) */
+		guidedAt: timestamp('guided_at', { withTimezone: true }),
 		createdAt: createdAt(),
 		lastLoginAt: timestamp('last_login_at', { withTimezone: true })
 	},
