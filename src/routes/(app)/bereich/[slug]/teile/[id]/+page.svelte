@@ -111,7 +111,7 @@
 		</h1>
 		<p class="status-zeile">
 			<span class="pille {ITEM_STATUS_PILLE[it.status]}">{ITEM_STATUS_LABELS[it.status]}</span>
-			<span class="leise">{t.type} · {CONDITION_LABELS[it.condition]}</span>
+			<span class="leise">Zustand: {CONDITION_LABELS[it.condition]}</span>
 		</p>
 	</div>
 	<div class="aktionen">
@@ -180,14 +180,6 @@
 				<div>
 					<dt>Art</dt>
 					<dd>{t.type}</dd>
-				</div>
-				<div>
-					<dt>Status</dt>
-					<dd>{ITEM_STATUS_LABELS[it.status]}</dd>
-				</div>
-				<div>
-					<dt>Zustand</dt>
-					<dd>{CONDITION_LABELS[it.condition]}</dd>
 				</div>
 				{#if it.size}<div>
 						<dt>Größe</dt>
@@ -292,7 +284,7 @@
 		{/if}
 	</div>
 
-	<aside class="seitenspalte" aria-label="Änderungen und Verlauf">
+	<aside class="seitenspalte" aria-label={`${B.aenderung.mehr} und Verlauf`}>
 		{#if data.aenderungen.length || data.may.bearbeiten}
 			<section class="aenderungen" aria-labelledby="aenderungen-titel">
 				<h2 id="aenderungen-titel">{B.aenderung.mehr}</h2>

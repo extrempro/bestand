@@ -654,6 +654,19 @@ Berührt: nur Darstellung – Farbwerte und Bausteine in `src/app.css`, Stile de
 
 **Nicht geprüft:** Windows-Kontrastmodus.
 
+## Nachprüfung Teil-Detail (0.26.0, 17.12.2026)
+
+Berührt: nur Darstellung der Teil-Detailseite und der Teile-Liste (zweispaltiger Aufbau, Status-Pille, Zuordnung Status → Pillenfarbe zentral in `src/lib/teile.ts`). Keine Server-, Rechte- oder Hook-Dateien. Unabhängiger Prüfer nur mit Code-Diff (ohne diese Datei).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| D1 | Regionsname der Seitenspalte nutzte ein festes Wort statt des eingestellten Begriffs | niedrig | behoben: Name aus dem Begriff des Bereichs |
+| D2 | Status und Zustand standen doppelt (Statuszeile und Angaben) | Info | behoben: nur noch in der Statuszeile |
+
+**Ohne Fund geprüft:** keine HTML-Ausgabe von Nutzerdaten; Sichtbarkeit aller Bedienelemente unverändert an `data.may.*` und `data.features.*`; Formulare und Aktionen (Ändern, Foto, Foto entfernen, Etikett, Transport, Änderungsschein) unverändert; Überschriftenfolge, h1-Name, Lesereihenfolge, `dl` mit `div`-Gruppen.
+
+**Nicht geprüft:** Kontraste neu gemessen (Farbpaare unverändert aus `app.css`).
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
