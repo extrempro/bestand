@@ -40,6 +40,12 @@ describe.skipIf(!url)('Rückmeldungen', () => {
 		expect(R.validate({ kind: 'lob', text: 'Hallo Welt', page: null }).kind).toBeTruthy();
 		expect(R.validate({ kind: 'idee', text: '  a ', page: null }).text).toBeTruthy();
 		expect(R.validate({ kind: 'idee', text: 'x'.repeat(2001), page: null }).text).toBeTruthy();
+		// Steuerzeichen: abgelehnt statt 500; Zeilenumbruch und Tab erlaubt
+		expect(R.validate({ kind: 'idee', text: 'Pr\u0000ufer', page: null }).text).toBeTruthy();
+		expect(R.validate({ kind: 'idee', text: 'Zeile\n\tzwei', page: null })).toEqual({});
+		// Länge in Zeichen wie die Datenbank: ein Emoji zählt als eins
+		expect(R.validate({ kind: 'idee', text: '😀a', page: null }).text).toBeTruthy();
+		expect(R.validate({ kind: 'idee', text: '😀'.repeat(2000), page: null })).toEqual({});
 		expect(R.cleanPage('/bereich/bereich-a/teile')).toBe('/bereich/bereich-a/teile');
 		for (const bad of [
 			'//example.com',
@@ -47,7 +53,11 @@ describe.skipIf(!url)('Rückmeldungen', () => {
 			'/a/../b',
 			'/a?b=1',
 			'/a\nb',
-			'javascript:x'
+			'javascript:x',
+			'/.//example.com',
+			'/a//b',
+			'/\\example.com',
+			'/\texample.com'
 		])
 			expect(R.cleanPage(bad)).toBeNull();
 		const r = await R.createFeedback({ kind: 'lob', text: 'Hallo', page: null }, P.ina, '1.0.0');
@@ -82,18 +92,44 @@ describe.skipIf(!url)('Rückmeldungen', () => {
 			'1.2.3'
 		);
 		expect((await hinweise(P.ada)).length).toBe(1);
-		expect(await R.countOpen()).toBe(2);
+		// weitere Rückmeldungen frischen den ungelesenen Hinweis nicht auf (kein Push je Rückmeldung)
+		await dbm.db.execute(
+			sql`update notification set push_pending = false where person_id = ${P.ada}`
+		);
+		await R.createFeedback({ kind: 'idee', text: 'Noch eine Idee', page: null }, P.ina, '1.2.3');
+		const [n] = await dbm.db.execute(
+			sql`select push_pending from notification where person_id = ${P.ada}`
+		);
+		expect(n.push_pending).toBe(false);
+		expect(await R.countOpen()).toBe(3);
 	});
 
 	it('App-Rolle hat keinen Zugriff', async () => {
-		await expect(
-			dbm.scoped(P.ina, (tx) => tx.execute(sql`select count(*) from feedback`))
-		).rejects.toThrow();
-		await expect(
-			dbm.scoped(P.ina, (tx) =>
-				tx.execute(sql`insert into feedback (kind, text, app_version) values ('idee', 'abc', '1')`)
+		const code = (p: Promise<unknown>) =>
+			p.then(
+				() => 'ok',
+				(e: { cause?: { code?: string } }) => e.cause?.code
+			);
+		expect(
+			await code(dbm.scoped(P.ina, (tx) => tx.execute(sql`select count(*) from feedback`)))
+		).toBe('42501');
+		expect(
+			await code(
+				dbm.scoped(P.ina, (tx) =>
+					tx.execute(
+						sql`insert into feedback (kind, text, app_version) values ('idee', 'abc', '1')`
+					)
+				)
 			)
-		).rejects.toThrow();
+		).toBe('42501');
+		// Prüfregel der Datenbank: keine doppelten Schrägstriche in der Seite
+		expect(
+			await code(
+				dbm.db.execute(
+					sql`insert into feedback (kind, text, app_version, page) values ('idee', 'abc', '1', '/.//x')`
+				)
+			)
+		).toBe('23514');
 	});
 
 	it('erledigt, wieder offen, löschen mit Protokoll; unbekannte ID ohne Wirkung', async () => {

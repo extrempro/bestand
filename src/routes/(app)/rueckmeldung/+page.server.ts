@@ -1,5 +1,5 @@
 import { fail } from '@sveltejs/kit';
-import { version } from '$app/env';
+import paket from '../../../../package.json';
 import { requirePrincipal } from '#lib/server/auth/access.ts';
 import { formText } from '#lib/server/bereich.ts';
 import { readForm } from '#lib/server/form.ts';
@@ -21,7 +21,8 @@ export const actions: Actions = {
 		const f = await readForm(request);
 		const input = {
 			kind: formText(f, 'art', 10),
-			text: formText(f, 'text', TEXT_MAX + 100),
+			// großzügig abschneiden; die Prüfung meldet zu lange Texte (kein stilles Kürzen)
+			text: formText(f, 'text', TEXT_MAX * 4),
 			page: cleanPage(formText(f, 'von', 210))
 		};
 		if (limiter.acquire(p.personId) > 0)
@@ -30,7 +31,7 @@ export const actions: Actions = {
 				errors: {},
 				fehler: 'Zu viele Rückmeldungen in kurzer Zeit. Bitte später noch einmal.'
 			});
-		const r = await createFeedback(input, p.personId, version);
+		const r = await createFeedback(input, p.personId, paket.version);
 		if (!r.ok) return fail(400, { werte: input, errors: r.errors });
 		// „?/senden“ ersetzt die Adresse samt Rücksprungziel: es kommt mit der Antwort zurück
 		return { gesendet: true, von: input.page };

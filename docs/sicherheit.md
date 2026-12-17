@@ -707,6 +707,22 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Rückmeldung geben (0.33.0, 17.12.2026)
+
+Neu: Tabelle `feedback` (`drizzle/0025_rueckmeldung.sql`; nur Besitzer-Verbindung, App-Rolle ohne Rechte, RLS ohne Policy), `src/lib/server/rueckmeldung.ts`, Seiten `/rueckmeldung` und `/verwaltung/rueckmeldungen`, Löschfrist im Worker, Option `nurNeu` für Benachrichtigungen. Unabhängiger Prüfer nur mit dem Commit, Angriffe gegen die laufende Instanz.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| R1 | Steuerzeichen (z. B. NUL) im Text führten zu einem Serverfehler | niedrig | behoben: werden mit Meldung am Feld abgelehnt; Test |
+| R2 | Länge in der App anders gezählt als in der Datenbank (Emoji) führte zu einem Serverfehler | niedrig | behoben: Zählung in Zeichen wie die Datenbank; Test |
+| R3 | Jede Rückmeldung löste erneut Push an alle System-Admins aus | niedrig | behoben: Hinweis nur, wenn noch keiner ungelesen ist; Test |
+| R4 | Seite mit `/.` oder `//` wurde angenommen (ohne Folgen: Ziel blieb die eigene Herkunft) | Info | behoben in App und Prüfregel der Datenbank; Test |
+| R5 | Gespeicherte Version war der Build-Stempel statt der App-Version | Info | behoben |
+| R6 | Sehr lange Texte konnten still gekürzt werden | Info | behoben: zu lange Texte werden gemeldet |
+| R7 | Name deaktivierter Personen bleibt sichtbar | Info | so gewollt, in `docs/datenschutz.md` festgehalten |
+
+**Ohne Fund geprüft:** Seiten und Aktionen ohne Anmeldung (303/401), als Nicht-Admin (403, auch `__data.json`); fremde oder fehlende Herkunft (403); IDs mit SQL-Zeichen (404); XSS in Text und Seite (kodiert); Rücksprungziel mit `javascript:`, `//`, `/\`, Tab, `..`, `%2F` (verworfen); Ratenbegrenzung (11. Anfrage 429); Hinweis an Admins ohne Inhalt und Namen, nur an aktive; Löschfrist nur für Erledigte; Protokoll beim Löschen ohne Inhalt.
+
 ## Nachprüfung Neuigkeiten (0.32.0, 17.12.2026)
 
 Berührt: neue Seite `/neuigkeiten` (statischer Inhalt), Konto-Menü im Layout (Merker im Browser), `static/neuigkeiten/` für Bilder, Service Worker. Unabhängiger Prüfer nur mit dem Commit, gegen die laufende Instanz.

@@ -1,5 +1,5 @@
 {
-  "id": "17a41e92-ac1c-4fe4-bc46-4a58ed801c09",
+  "id": "e68dbe7b-e428-4a40-a646-1fa9aa4652cf",
   "prevId": "a8bb42ef-eef5-4190-8d78-714e8f705c22",
   "version": "7",
   "dialect": "postgresql",
@@ -1229,7 +1229,7 @@
         },
         "feedback_page": {
           "name": "feedback_page",
-          "value": "\"feedback\".\"page\" is null or \"feedback\".\"page\" ~ '^/[A-Za-z0-9/_.-]{0,200}$'"
+          "value": "\"feedback\".\"page\" is null or (\"feedback\".\"page\" ~ '^/[A-Za-z0-9/_.-]{0,200}$' and position('//' in \"feedback\".\"page\") = 0 and position('/.' in \"feedback\".\"page\") = 0)"
         },
         "feedback_version": {
           "name": "feedback_version",

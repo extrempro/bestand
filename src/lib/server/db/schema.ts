@@ -1021,7 +1021,10 @@ export const feedback = pgTable(
 		index('feedback_created_idx').on(t.createdAt),
 		check('feedback_kind', sql`${t.kind} in ('fehler', 'idee')`),
 		check('feedback_text_len', sql`char_length(${t.text}) between 3 and 2000`),
-		check('feedback_page', sql`${t.page} is null or ${t.page} ~ '^/[A-Za-z0-9/_.-]{0,200}$'`),
+		check(
+			'feedback_page',
+			sql`${t.page} is null or (${t.page} ~ '^/[A-Za-z0-9/_.-]{0,200}$' and position('//' in ${t.page}) = 0 and position('/.' in ${t.page}) = 0)`
+		),
 		check('feedback_version', sql`char_length(${t.appVersion}) <= 40`)
 	]
 );

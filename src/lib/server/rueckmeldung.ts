@@ -18,12 +18,15 @@ export const LIST_LIMIT = 200;
 export const LINK = '/verwaltung/rueckmeldungen';
 
 const PAGE = /^\/[A-Za-z0-9/_.-]{0,200}$/;
+/** Steuerzeichen außer Tab, Zeilenumbruch und Wagenrücklauf */
+// eslint-disable-next-line no-control-regex -- genau diese Zeichen sind gemeint
+const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Rücksprungseite: nur ein Pfad der eigenen App, sonst keine. */
 export function cleanPage(raw: string | null | undefined): string | null {
 	const v = (raw ?? '').trim();
-	if (!PAGE.test(v) || v.startsWith('//') || v.includes('..')) return null;
+	if (!PAGE.test(v) || v.includes('//') || v.includes('/.')) return null;
 	return v;
 }
 
@@ -33,8 +36,10 @@ export type Errors = Partial<Record<'kind' | 'text', string>>;
 export function validate(input: Input): Errors {
 	const errors: Errors = {};
 	if (!KINDS.includes(input.kind as Kind)) errors.kind = 'Bitte wählen: Fehler oder Idee.';
-	const len = input.text.trim().length;
-	if (len < TEXT_MIN) errors.text = 'Bitte beschreibe kurz, worum es geht.';
+	// Länge in Zeichen (Codepoints), wie die Datenbank zählt
+	const len = [...input.text.trim()].length;
+	if (CONTROL.test(input.text)) errors.text = 'Der Text enthält unzulässige Zeichen.';
+	else if (len < TEXT_MIN) errors.text = 'Bitte beschreibe kurz, worum es geht.';
 	else if (len > TEXT_MAX) errors.text = `Höchstens ${TEXT_MAX} Zeichen.`;
 	return errors;
 }
@@ -60,7 +65,7 @@ export async function createFeedback(
 		.where(and(eq(persons.systemAdmin, true), eq(persons.status, 'active')));
 	await notify(
 		admins.map((a) => a.id),
-		{ kind: 'rueckmeldung', label: 'Neue Rückmeldung', link: LINK, areaId: null },
+		{ kind: 'rueckmeldung', label: 'Neue Rückmeldung', link: LINK, areaId: null, nurNeu: true },
 		personId
 	);
 	return { ok: true };

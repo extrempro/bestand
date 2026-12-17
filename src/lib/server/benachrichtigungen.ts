@@ -16,6 +16,11 @@ export const KEEP_ALL_DAYS = 365;
 
 export interface Notice {
 	areaId: string | null;
+	/**
+	 * Nur anlegen, wenn es noch keinen ungelesenen Hinweis zur Seite gibt; ein vorhandener
+	 * wird nicht aufgefrischt und löst keinen neuen Push aus (Hinweise, die jede Person auslösen kann).
+	 */
+	nurNeu?: boolean;
 	kind: string;
 	label: string;
 	link: string;
@@ -44,21 +49,23 @@ export async function notify(personIds: string[], n: Notice, actorId?: string): 
 		ids = ok.map((r) => r.id);
 		if (!ids.length) return 0;
 		// Gibt es zur selben Seite schon einen ungelesenen Hinweis, wird er nur
-		// aufgefrischt: kein Fluten, ältere Hinweise werden nicht verdrängt.
-		await db
-			.insert(notifications)
-			.values(
-				ids.map((personId) => ({
-					personId,
-					areaId: n.areaId,
-					kind: n.kind,
-					label: n.label,
-					link: n.link
-				}))
-			)
-			.onConflictDoUpdate({
-				target: [notifications.personId, notifications.link],
-				targetWhere: sql`${notifications.readAt} is null`,
+		// aufgefrischt (mit „nurNeu“ gar nicht): kein Fluten, ältere Hinweise werden nicht verdrängt.
+		const neu = db.insert(notifications).values(
+			ids.map((personId) => ({
+				personId,
+				areaId: n.areaId,
+				kind: n.kind,
+				label: n.label,
+				link: n.link
+			}))
+		);
+		const target = [notifications.personId, notifications.link];
+		const ungelesen = sql`${notifications.readAt} is null`;
+		if (n.nurNeu) await neu.onConflictDoNothing({ target, where: ungelesen });
+		else
+			await neu.onConflictDoUpdate({
+				target,
+				targetWhere: ungelesen,
 				set: { kind: n.kind, label: n.label, createdAt: sql`now()`, pushPending: true }
 			});
 		return ids.length;
