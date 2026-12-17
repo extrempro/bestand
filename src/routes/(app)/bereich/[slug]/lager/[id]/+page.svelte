@@ -39,7 +39,7 @@
 		!s.active || s.kind === 'locked'
 			? 'gesperrt'
 			: s.kind === 'parts' || s.kind === 'stock'
-				? slotKindLabel(s.kind, B)
+				? slotKindLabel(s.kind, B) + (s.used > s.capacity! ? ' · überbelegt' : '')
 				: s.carriers.length
 					? s.carriers.map((c) => c.code).join(', ') + (s.used > s.capacity! ? ' · überbelegt' : '')
 					: `frei · ${halves(s.capacity!)} ${s.capacity === 2 ? 'Platz' : 'Plätze'}`;
@@ -82,6 +82,7 @@
 {#if form?.fehler}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}
 
 {#if st.slots.length}
+	<h2 class="unsichtbar">{istBlock ? 'Fächer' : 'Felder'}</h2>
 	<ul class="legende" aria-label="Legende">
 		<li><span class="punkt frei" aria-hidden="true"></span>frei</li>
 		{#if data.features.carriers}<li>
@@ -125,7 +126,6 @@
 	<a
 		class="fach"
 		class:gesperrt={!s.active || s.kind === 'locked'}
-		class:voll={s.carriers.length > 0}
 		class:ueber={s.used > s.capacity!}
 		href={resolve('/(app)/bereich/[slug]/lager/fach/[id]', { slug, id: s.id })}
 	>
@@ -286,7 +286,7 @@
 		height: 8px;
 		margin-right: 6px;
 		border-radius: 50%;
-		background: var(--rand-feld);
+		background: var(--text-leise);
 		vertical-align: 0.05em;
 	}
 	.legende .punkt {
@@ -294,7 +294,7 @@
 	}
 	.punkt.frei {
 		background: transparent;
-		border: 1.5px solid var(--rand-feld);
+		border: 1.5px solid var(--text-leise);
 	}
 	.punkt.traeger {
 		background: var(--akzent);

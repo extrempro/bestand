@@ -679,6 +679,19 @@ Berührt: nur Darstellung der Lagerübersicht (Kennzahlen-Kacheln, zwei Spalten)
 
 **Ohne Fund geprüft:** Ausgabe kodiert; Kacheln nur mit Profil „Träger“, keine neuen Daten; Anker-Ziele vorhanden; Überschriftenfolge und Lesereihenfolge; Suche und 303-Weiterleitung unverändert.
 
+## Nachprüfung Fächerraster (0.28.0, 17.12.2026)
+
+Berührt: nur Darstellung des Fächerrasters (Punkte, Legende, Ebenen links) und zwei kleine globale Stile. Keine Server- oder Rechtedateien. Unabhängiger Prüfer nur mit Code-Diff (ohne diese Datei), Kontraste nachgerechnet.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| F1 | Überbelegtes Fach für lose Teile oder Mengenartikel: Punkt zeigte „überbelegt“, der Text nicht | niedrig | behoben: Text nennt „überbelegt“ |
+| F2 | Punkte „frei“ und „gesperrt“ auf dem Seitenhintergrund unter 3:1 | niedrig | behoben: dunkleres Grau, hell und dunkel |
+| F3 | Nach der Hauptüberschrift folgten direkt Ebenen-Überschriften (h3), schon vorher so | niedrig | behoben: Zwischenüberschrift für Hilfstechnik |
+| F4 | Ungenutzte Klasse am Fach | Info | behoben |
+
+**Ohne Fund geprüft:** Ausgabe kodiert; Punkte nur zusätzlich zum Text, Legende mit Namen; Legende ohne Profil „Träger“ korrekt; Lesereihenfolge; globale Abstände ohne Doppelung auf anderen Seiten.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel | Stand | Umsetzung und Belege |
