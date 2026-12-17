@@ -29,7 +29,7 @@
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> › <span>Stapler</span>
 </nav>
 <h1>Stapler-Aufträge</h1>
-<p class="hilfe">
+<p class="untertitel">
 	Aus bestätigten Transporten: {B.traeger.mehr} aus dem Regal holen bzw. ins Regal bringen. „Start“ führt
 	in den Scan-Ablauf; sind alle {B.traeger.mehr} eines Transports erledigt, ist er erledigt.
 </p>

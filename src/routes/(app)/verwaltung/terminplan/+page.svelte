@@ -23,6 +23,7 @@
 	<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Terminplan</span>
 </nav>
 <h1>Terminplan</h1>
+<p class="untertitel">Woher {B.projekt.mehr} und Termine kommen und welche Felder wohin gehören.</p>
 <p class="hilfe">
 	Der Worker holt {B.projekt.mehr} und Termine alle {data.interval} Minuten. Adresse und Zugang stehen
 	in der Konfiguration des Servers (<code>TERMINPLAN_URL</code>, <code>TERMINPLAN_TOKEN</code>);

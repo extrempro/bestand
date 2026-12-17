@@ -5,6 +5,9 @@
 <svelte:head><title>Verwaltung · Bestand</title></svelte:head>
 
 <h1>Verwaltung</h1>
+<p class="untertitel">
+	Einstellungen für die ganze Anwendung. Nur System-Admins sehen diese Seiten.
+</p>
 <ul class="liste">
 	<li>
 		<a class="karte" href={resolve('/(app)/verwaltung/bereiche')}>

@@ -33,12 +33,19 @@
 	<span>{B.traeger.mehr}</span>
 </nav>
 <h1>{B.traeger.mehr}</h1>
+<p class="untertitel">
+	Welche Typen es gibt, wie viele {B.traeger.mehr} davon wo stehen, und die Liste aller {B.traeger
+		.mehr}.
+</p>
 
 {#if form && 'meldung' in form}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
 
 <h2>Typen</h2>
 {#if data.types.length === 0}
-	<p>Noch keine Typen.</p>
+	<p>
+		Noch keine Typen. Ein Typ legt Größe und Tragfähigkeit fest. {#if data.may.einrichten}Lege ihn
+			unten unter „Typ anlegen“ an.{/if}
+	</p>
 {:else}
 	<ul class="zeilen">
 		{#each data.types as t (t.id)}

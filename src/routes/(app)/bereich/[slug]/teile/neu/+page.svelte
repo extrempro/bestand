@@ -21,6 +21,9 @@
 	<span>Erfassen</span>
 </nav>
 <h1>{B.teil.ein} erfassen</h1>
+<p class="untertitel">
+	Art, Ort und Angaben eintragen; ein Foto ist optional. Die Kennung ergibt sich aus der Art.
+</p>
 
 {#if data.ctx.types.length === 0}
 	<p class="meldung fehler" role="alert">
