@@ -128,7 +128,13 @@
 <svelte:head><title>Benachrichtigungen · Bestand</title></svelte:head>
 
 <div class="kopfzeile">
-	<h1>Benachrichtigungen</h1>
+	<div>
+		<h1>Benachrichtigungen</h1>
+		<p class="untertitel">
+			Hinweise auf Neuigkeiten, die dich betreffen. Was genau passiert ist, siehst du nach einem
+			Klick.
+		</p>
+	</div>
 	{#if ungelesen > 0}
 		<form method="post" action="?/gelesen" use:enhance class="aktionen">
 			<button class="knopf" type="submit">Alle als gelesen markieren</button>

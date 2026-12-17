@@ -25,6 +25,9 @@
 	<span>{B.aenderung.ein}</span>
 </nav>
 <h1>{B.aenderung.ein} für {t.code} · {t.title}</h1>
+<p class="untertitel">
+	Beschreibe, was zu tun ist. Ein Foto mit Markierungen kann es zusätzlich zeigen.
+</p>
 
 {#if e.form}<p class="meldung fehler" role="alert">{e.form}</p>{/if}
 

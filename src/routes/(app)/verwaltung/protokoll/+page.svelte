@@ -14,6 +14,9 @@
 	<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Protokoll</span>
 </nav>
 <h1>Protokoll</h1>
+<p class="untertitel">
+	Wer wann was getan hat: Anmeldungen, Änderungen an Rechten, Bestand und Lager, Exporte.
+</p>
 <p class="hilfe">
 	{data.vor ? 'Ältere Einträge' : 'Die neuesten Einträge'}, je Seite 200. IP-Adressen sind gekürzt.
 	Einträge werden nach 365 Tagen gelöscht.

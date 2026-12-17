@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.31.0] – 2026-12-17
+
+### Geändert
+
+- Orientierung auf den übrigen Seiten: Startseite, Benachrichtigungen, Teil erfassen, Änderungsschein anlegen, Projekte, Träger, Stapler-Aufträge und die Verwaltung (Übersicht, Bereiche, Rollen, Protokoll, Terminplan) sagen unter der Überschrift, wozu sie dienen. Eine leere Typen-Liste erklärt, was ein Typ ist.
+
 ## [0.30.0] – 2026-12-17
 
 ### Geändert

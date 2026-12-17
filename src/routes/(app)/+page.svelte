@@ -6,6 +6,7 @@
 <svelte:head><title>Start · Bestand</title></svelte:head>
 
 <h1>Hallo {data.person.displayName}</h1>
+<p class="untertitel">Wähle einen Bereich. Dort findest du Bestand, Lager und alles Weitere.</p>
 
 {#if data.areas.length > 0}
 	<h2>Deine Bereiche</h2>

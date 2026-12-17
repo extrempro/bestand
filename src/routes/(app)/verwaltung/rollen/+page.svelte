@@ -15,6 +15,7 @@
 	<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Rollen</span>
 </nav>
 <h1>Rollen</h1>
+<p class="untertitel">Welche Gruppe in welchem Bereich welche Rolle bekommt.</p>
 <p class="hilfe">
 	Rollen gelten je Bereich. Wer in einer Gruppe ist, bekommt bei der Anmeldung die zugeordnete
 	Rolle. Ohne Rolle in einem Bereich ist keine Anmeldung möglich (außer für System-Admins).

@@ -12,6 +12,9 @@
 	<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Bereiche</span>
 </nav>
 <h1>Bereiche</h1>
+<p class="untertitel">
+	Bereiche trennen Bestände voneinander. Jeder hat eigene Rollen, Einstellungen und Begriffe.
+</p>
 
 {#if form?.angelegt}
 	<p class="meldung ok" role="status">Bereich „{form.angelegt}“ angelegt.</p>

@@ -17,7 +17,7 @@
 <svelte:head><title>{B.projekt.mehr} · Bestand</title></svelte:head>
 
 <h1>{B.projekt.mehr}</h1>
-<p class="hilfe">
+<p class="untertitel">
 	{B.projekt.mehr} kommen aus dem Terminplan. Was dort noch nicht steht, legt die Bereichsverwaltung von
 	Hand an und führt es später mit {der(B.projekt, 'dat')} aus dem Terminplan zusammen.
 </p>
