@@ -38,6 +38,20 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.37.0',
+		datum: '2026-12-17',
+		kurz: 'Eine kurze Führung zeigt dir, wo was ist.',
+		abschnitte: [
+			{
+				bereich: 'Führung',
+				eintraege: [
+					'Beim ersten Anmelden zeigt dir Bestand in wenigen Schritten die wichtigsten Stellen – passend zu deinen Rollen.',
+					'Du kannst sie jederzeit beenden und über „Führung starten“ im Menü oben rechts noch einmal ansehen.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.36.0',
 		datum: '2026-12-17',
 		kurz: 'Meldungen wie „Gespeichert“ siehst du jetzt immer.',

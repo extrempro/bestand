@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.37.0] – 2026-12-17
+
+### Neu
+
+- Führung beim ersten Anmelden: In wenigen Schritten zeigt Bestand, wo was ist – passend zu den eigenen Rollen. Jederzeit beenden (Esc) und über „Führung starten“ im Menü oben rechts neu starten.
+
 ## [0.36.0] – 2026-12-17
 
 ### Geändert

@@ -5,6 +5,9 @@
 	import VerlassenSchutz from '#lib/components/VerlassenSchutz.svelte';
 	import { GESEHEN_SCHLUESSEL, NEUESTE } from '#lib/neuigkeiten-stand.ts';
 	import { istScanSeite } from '#lib/scanseite.ts';
+	import Fuehrung from '#lib/components/Fuehrung.svelte';
+	import { stationen } from '#lib/fuehrung.ts';
+	import { onMount } from 'svelte';
 	import { DARSTELLUNGEN, DARSTELLUNG_LABELS, type Darstellung } from '#lib/darstellung.ts';
 
 	let { data, children } = $props();
@@ -212,6 +215,12 @@
 		}
 	}
 
+	// Führung beim ersten Anmelden (nicht auf Scan-Seiten); neu starten über das Konto-Menü
+	let fuehrung: Fuehrung | undefined = $state();
+	onMount(() => {
+		if (data.fuehrungStarten && !istScanSeite(page.route.id)) fuehrung?.starten();
+	});
+
 	// „neu“ an den Neuigkeiten, solange die neueste auf diesem Gerät nicht angesehen wurde
 	let neuigkeitenNeu = $state(false);
 	$effect(() => {
@@ -243,7 +252,7 @@
 	</a>
 	{#if data.areas.length > 0}
 		<details class="bereichswahl aufklapp">
-			<summary class="knopf">
+			<summary class="knopf" data-fuehrung="bereich">
 				<span class="unsichtbar">Bereich:</span>
 				<span class="kuerzen">{aktuell?.name ?? 'Bereich wählen'}</span>
 			</summary>
@@ -273,6 +282,7 @@
 	<div class="person">
 		<a
 			class="knopf symbolknopf glocke"
+			data-fuehrung="glocke"
 			href={resolve('/(app)/benachrichtigungen')}
 			aria-current={page.url.pathname === '/benachrichtigungen' ? 'page' : undefined}
 		>
@@ -284,7 +294,7 @@
 			{/if}
 		</a>
 		<details class="konto aufklapp" bind:open={kontoOffen}>
-			<summary class="knopf symbolknopf">
+			<summary class="knopf symbolknopf" data-fuehrung="konto">
 				<Symbol name="person" />
 				<span class="personname">{data.person.displayName}</span>
 				<span class="unsichtbar">Konto</span>
@@ -322,6 +332,18 @@
 							Neuigkeiten
 							{#if neuigkeitenNeu}<span class="pille info">neu</span>{/if}
 						</a>
+					</li>
+					<li>
+						<button
+							class="link-knopf"
+							type="button"
+							onclick={() => {
+								kontoOffen = false;
+								fuehrung?.starten();
+							}}
+						>
+							Führung starten
+						</button>
 					</li>
 					<li>
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur der eigene Pfad als Parameter -->
@@ -383,7 +405,7 @@
 					<li class="gruppe" aria-hidden="true">{e.ueberschrift}</li>
 				{/if}
 				<li>
-					<a href={e.href} aria-current={e.aktiv ? 'page' : undefined}>
+					<a href={e.href} aria-current={e.aktiv ? 'page' : undefined} data-fuehrung={e.id}>
 						<Symbol name={e.symbol} />
 						<span class="text">{e.label}</span>
 						{#if e.zahl}<span class="zaehler">
@@ -398,6 +420,7 @@
 				<li>
 					<a
 						href={e.href}
+						data-fuehrung={e.id}
 						class:scan={e.id === 'scannen'}
 						aria-current={e.aktiv ? 'page' : undefined}
 					>
@@ -412,14 +435,14 @@
 			{#if mehr.length}
 				<li>
 					<details class="mehr" bind:open={mehrOffen}>
-						<summary class:aktiv={mehr.some((e) => e.aktiv)}>
+						<summary class:aktiv={mehr.some((e) => e.aktiv)} data-fuehrung="mehr">
 							<span class="symbolfeld"><Symbol name="mehr" groesse={22} /></span>
 							<span>Mehr</span>
 						</summary>
 						<ul class="blatt">
 							{#each mehr as e (e.href)}
 								<li>
-									<a href={e.href} aria-current={e.aktiv ? 'page' : undefined}>
+									<a href={e.href} aria-current={e.aktiv ? 'page' : undefined} data-fuehrung={e.id}>
 										<Symbol name={e.symbol} />
 										<span class="text">{e.label}</span>
 										{#if e.zahl}<span class="zaehler">
@@ -435,6 +458,7 @@
 		</ul>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	</nav>
+	<Fuehrung bind:this={fuehrung} stationen={stationen(page.data.begriffe ?? data.begriffe)} />
 	<main id="inhalt" tabindex="-1">
 		{@render children()}
 	</main>
@@ -607,6 +631,22 @@
 		text-decoration: none;
 		border-radius: var(--rund-knopf);
 	}
+	.konto .links .link-knopf {
+		display: flex;
+		align-items: center;
+		width: calc(100% + 2 * var(--abstand-3));
+		min-height: var(--ziel);
+		padding: 0 var(--abstand-3);
+		margin: 0 calc(-1 * var(--abstand-3));
+		border: 0;
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		border-radius: var(--rund-knopf);
+	}
+	.konto .links .link-knopf:hover,
 	.konto .links a:hover {
 		background: var(--flaeche-2);
 	}

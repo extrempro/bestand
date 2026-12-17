@@ -138,3 +138,18 @@ select encode(sha256(convert_to(rpad('e2e-' || split_part(email, '@', 1), 43, '0
 from person where email = 'ida@example.com';
 insert into item_type (area_id, name, size_kind, code_prefix, code_separator, code_digits) values
 	('00000000-0000-4000-8000-0000000000a3', 'Teil', 'none', 'TC', '-', 4);
+
+-- Führung beim ersten Anmelden: alle Testpersonen haben sie gesehen, außer je einer Person
+-- pro Geräteprofil (Bearbeiten in Bereich A), damit jedes Profil den ersten Start sieht
+update person set guided_at = now();
+insert into person (id, entra_oid, email, display_name, auth_source) values
+	('00000000-0000-4000-8000-0000000000c8', '00000000-0000-4000-8000-0000000000e8', 'neu-pc@example.com', 'Neu PC', 'entra'),
+	('00000000-0000-4000-8000-0000000000c9', '00000000-0000-4000-8000-0000000000e9', 'neu-tablet@example.com', 'Neu Tablet', 'entra'),
+	('00000000-0000-4000-8000-0000000000ca', '00000000-0000-4000-8000-0000000000ea', 'neu-handy@example.com', 'Neu Handy', 'entra'),
+	('00000000-0000-4000-8000-0000000000cb', '00000000-0000-4000-8000-0000000000eb', 'neu-handscanner@example.com', 'Neu Handscanner', 'entra');
+insert into person_area_role (person_id, area_id, role, group_id)
+select id, '00000000-0000-4000-8000-0000000000a1', 'bearbeiten', '00000000-0000-4000-8000-0000000000f2'
+from person where email like 'neu-%@example.com';
+insert into session (id, person_id, auth_method, expires_at)
+select encode(sha256(convert_to(rpad('e2e-' || split_part(email, '@', 1), 43, '0'), 'UTF8')), 'hex'), id, 'entra', now() + interval '1 day'
+from person where email like 'neu-%@example.com';

@@ -104,6 +104,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			schritte: [
 				'Tippe ins Suchfeld, um Kapitel nach einem Wort zu filtern.',
 				'Mit „Alle Kapitel zeigen“ siehst du auch Kapitel für andere Rollen.',
+				'Lieber geführt? „Führung starten“ im Menü oben rechts zeigt dir in wenigen Schritten die wichtigsten Stellen.',
 				'Die Wörter im Handbuch sind die deines Bereichs. Hast du mehrere Bereiche, wählst du oben den Bereich.'
 			],
 			gutZuWissen: [

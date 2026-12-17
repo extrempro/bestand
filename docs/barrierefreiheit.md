@@ -24,6 +24,10 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 
 - Zwei dauerhafte Live-Regionen im Layout (`role="status"` und `role="alert"`), die Meldung wird hineingeschrieben; der Fokus bleibt, wo er ist (außer bei Feldfehlern: erstes markiertes Feld). Erfolg bleibt bei Maus oder Fokus stehen und hat „Schließen“ (WCAG 2.2.1), Zeichen ✓ bzw. ! zusätzlich zur Farbe. `scroll-padding-bottom`, damit fokussierte Felder nicht dahinter liegen (WCAG 2.4.11).
 
+## Führung (0.37.0)
+
+- Modaler `dialog` mit Titel und Text als Name und Beschreibung, Fokus auf „Weiter“ bzw. „Fertig“, Esc beendet; Titel und Text stehen in einer Live-Region, damit der Wechsel der Station angesagt wird, obwohl der Fokus auf „Weiter“ bleibt; nach dem Schließen Fokus auf das Konto-Menü (WCAG 2.4.3); die Hervorhebung ist zusätzlich zur Beschreibung im Text (nie nur optisch). axe in der E2E.
+
 ## Projektregeln
 
 - Jeder Screen mit Browsertest und axe-core in allen Geräteprofilen (PC, Tablet, Handy, Handscanner 360 × 640).
