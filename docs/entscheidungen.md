@@ -4,6 +4,7 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 | Datum | Entscheidung | Grund | Version |
 |---|---|---|---|
+| 17.12.2026 | Eingaben vor dem Hydrieren werden für alle Formularfelder im Client-Hook gemerkt und danach wieder eingesetzt; Merkmal `data-bereit` am `<html>` | Svelte setzt beim Hydrieren Serverwerte auch in einzeilige Felder zurück; eine Stelle für alle Seiten statt jedes Feld umzubauen | 0.31.2 |
 | 17.12.2026 | Vorbelegte mehrzeilige Felder über den Baustein `Textfeld` (gebundener Wert) statt Inhalt im `<textarea>` | Svelte setzt beim Hydrieren den Inhalt eines `<textarea>` zurück; Eingaben und Scans auf langsamen Geräten gingen verloren. Gebundene Werte übernehmen, was schon im Feld steht | 0.31.1 |
 | 16.12.2026 | Bezeichnungen je Bereich (Teil, Träger, Änderungsschein) in `area_document.terms`, Projekt global in `app_setting`; Grammatik über Artikel statt freier Satzbausteine, kein Genitiv | Bereiche nennen dieselben Dinge verschieden; Projekte gelten für alle Bereiche; drei Fälle mit Artikel reichen für alle Texte, Genitiv ließe sich nicht verlässlich bilden | 0.22.0 |
 | 16.12.2026 | Server lädt Begriffe erst, wenn eine Meldung entsteht (`begriffeFuerBereich`) | keine zusätzliche Abfrage im Normalfall, Funktionen behalten ihre Schnittstelle | 0.22.0 |
