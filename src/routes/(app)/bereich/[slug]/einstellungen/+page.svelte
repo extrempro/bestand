@@ -98,263 +98,281 @@
 {/snippet}
 
 <section class="gruppe" aria-labelledby="g-erfassen">
-	<h2 id="g-erfassen">Erfassen</h2>
-	<p class="hilfe">
-		Das erscheint, wenn jemand {ein(B.teil, 'akk')} anlegt oder bearbeitet, und in den Filtern der Liste.
-	</p>
-
-	<details class="abschnitt" open={offen('arten') || data.types.length === 0}>
-		{@render kopf(`Arten (${data.types.length})`, 'Gruppen und Kennungen')}
-		{@render rueckmeldung('arten')}
+	<div class="gruppe-kopf">
+		<h2 id="g-erfassen">Erfassen</h2>
 		<p class="hilfe">
-			{B.teil.mehr} gehören jeweils zu genau einer Art. Die Art bestimmt, welche Größe erfasst wird und
-			wie die Kennung aussieht.
+			Das erscheint, wenn jemand {ein(B.teil, 'akk')} anlegt oder bearbeitet, und in den Filtern der Liste.
 		</p>
-		{#if data.types.length}
-			<ul class="zeilen">
-				{#each data.types as t (t.id)}
-					<li>
-						<details class="eintrag">
-							<summary>
-								<strong>{t.name}</strong>
-								<span class="leise">
-									Größe: {SIZE_KIND_LABELS[t.sizeKind]} · nächste Kennung {itemCode(
-										t.prefix,
-										t.separator as '' | '-',
-										t.digits,
-										t.nextNumber
-									)}{t.active ? '' : ' · nicht angeboten'}
-								</span>
-							</summary>
-							<form method="post" action="?/art_aendern" use:enhance class="formular">
-								<input type="hidden" name="id" value={t.id} />
-								<div class="feld">
-									<label for={`a-name-${t.id}`}>Name</label><input
-										id={`a-name-${t.id}`}
-										name="name"
-										required
-										maxlength="40"
-										value={t.name}
-									/>
-								</div>
-								<div class="feld">
-									<label for={`a-gr-${t.id}`}>Welche Größe wird erfasst?</label>
-									<select id={`a-gr-${t.id}`} name="groesse">
-										{#each SIZE_KINDS as k (k)}<option value={k} selected={k === t.sizeKind}>
-												{SIZE_KIND_LABELS[k]}
-											</option>{/each}
-									</select>
-								</div>
-								{@render anbieten(t.active, t.name)}
-								<p class="hilfe">
-									Die Vorsilbe „{t.prefix}“ bleibt, weil Kennungen damit schon vergeben sind.
-								</p>
-								<button class="knopf haupt" type="submit">Art speichern</button>
-							</form>
-						</details>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-		<h3>Art anlegen</h3>
-		<form method="post" action="?/art_neu" use:enhance class="formular">
-			<div class="feld">
-				<label for="art-name">Name</label><input
-					id="art-name"
-					name="name"
-					required
-					maxlength="40"
-				/>
-			</div>
-			<div class="feld">
-				<label for="art-gr">Welche Größe wird erfasst?</label>
-				<select id="art-gr" name="groesse">
-					{#each SIZE_KINDS as k (k)}<option value={k}>{SIZE_KIND_LABELS[k]}</option>{/each}
-				</select>
-			</div>
-			<KennungFelder mehr={B.teil.mehr} />
-			<button class="knopf haupt" type="submit">Art anlegen</button>
-		</form>
-	</details>
-
-	<details class="abschnitt" open={offen('merkmale')}>
-		{@render kopf(`Merkmale (${data.attrs.length})`, 'Eigenschaften mit einem Wert')}
-		{@render rueckmeldung('merkmale')}
-		<p class="hilfe">
-			Eigenschaften wie Material oder Farbe, je {B.teil.ein} ein Wert.
-		</p>
-		{#if data.attrs.length}
-			<ul class="zeilen">
-				{#each data.attrs as m (m.id)}
-					<li>
-						<details class="eintrag">
-							<summary>
-								<strong>{m.name}</strong>
-								<span class="leise">
-									{ATTRIBUTE_TYPE_LABELS[m.type]}{m.required ? ' · Pflicht' : ''}{m.choices.length
-										? ` · ${m.choices.length} ${m.choices.length === 1 ? 'Wert' : 'Werte'}`
-										: ''}{m.active ? '' : ' · nicht angeboten'}
-								</span>
-							</summary>
-							<form method="post" action="?/merkmal_aendern" use:enhance class="formular">
-								<input type="hidden" name="id" value={m.id} />
-								<div class="feld">
-									<label for={`m-name-${m.id}`}>Name</label><input
-										id={`m-name-${m.id}`}
-										name="name"
-										required
-										maxlength="40"
-										value={m.name}
-									/>
-								</div>
-								{#if m.type === 'select' || m.type === 'color'}
+	</div>
+	<div class="gruppe-inhalt">
+		<details class="abschnitt" open={offen('arten') || data.types.length === 0}>
+			{@render kopf(`Arten (${data.types.length})`, 'Gruppen und Kennungen')}
+			{@render rueckmeldung('arten')}
+			<p class="hilfe">
+				{B.teil.mehr} gehören jeweils zu genau einer Art. Die Art bestimmt, welche Größe erfasst wird
+				und wie die Kennung aussieht.
+			</p>
+			{#if data.types.length}
+				<ul class="zeilen">
+					{#each data.types as t (t.id)}
+						<li>
+							<details class="eintrag">
+								<summary>
+									<strong>{t.name}</strong>
+									<span class="leise">
+										Größe: {SIZE_KIND_LABELS[t.sizeKind]} · nächste Kennung {itemCode(
+											t.prefix,
+											t.separator as '' | '-',
+											t.digits,
+											t.nextNumber
+										)}{t.active ? '' : ' · nicht angeboten'}
+									</span>
+								</summary>
+								<form method="post" action="?/art_aendern" use:enhance class="formular">
+									<input type="hidden" name="id" value={t.id} />
 									<div class="feld">
-										<label for={`m-w-${m.id}`}>Werte, einer je Zeile</label>
-										<textarea id={`m-w-${m.id}`} name="werte" rows="5"
-											>{choicesToText(m.choices)}</textarea
-										>
-										{#if m.type === 'color'}<p class="hilfe">
-												Optional mit Farbcode, z. B. „Dunkelrot #8b0000“.
-											</p>{/if}
+										<label for={`a-name-${t.id}`}>Name</label><input
+											id={`a-name-${t.id}`}
+											name="name"
+											required
+											maxlength="40"
+											value={t.name}
+										/>
 									</div>
-								{/if}
-								<label class="ankreuzen">
-									<input type="checkbox" name="pflicht" value="1" checked={m.required} /> Pflicht beim
-									Erfassen
-								</label>
-								{@render anbieten(m.active, m.name)}
-								<button class="knopf haupt" type="submit">Merkmal speichern</button>
-							</form>
-						</details>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-		<h3>Merkmal anlegen</h3>
-		<form method="post" action="?/merkmal_neu" use:enhance class="formular">
-			<div class="feld">
-				<label for="m-name">Name</label><input id="m-name" name="name" required maxlength="40" />
-			</div>
-			<div class="feld">
+									<div class="feld">
+										<label for={`a-gr-${t.id}`}>Welche Größe wird erfasst?</label>
+										<select id={`a-gr-${t.id}`} name="groesse">
+											{#each SIZE_KINDS as k (k)}<option value={k} selected={k === t.sizeKind}>
+													{SIZE_KIND_LABELS[k]}
+												</option>{/each}
+										</select>
+									</div>
+									{@render anbieten(t.active, t.name)}
+									<p class="hilfe">
+										Die Vorsilbe „{t.prefix}“ bleibt, weil Kennungen damit schon vergeben sind.
+									</p>
+									<button class="knopf haupt" type="submit">Art speichern</button>
+								</form>
+							</details>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			<h3>Art anlegen</h3>
+			<form method="post" action="?/art_neu" use:enhance class="formular">
+				<div class="feld">
+					<label for="art-name">Name</label><input
+						id="art-name"
+						name="name"
+						required
+						maxlength="40"
+					/>
+				</div>
+				<div class="feld">
+					<label for="art-gr">Welche Größe wird erfasst?</label>
+					<select id="art-gr" name="groesse">
+						{#each SIZE_KINDS as k (k)}<option value={k}>{SIZE_KIND_LABELS[k]}</option>{/each}
+					</select>
+				</div>
+				<KennungFelder mehr={B.teil.mehr} />
+				<button class="knopf haupt" type="submit">Art anlegen</button>
+			</form>
+		</details>
+
+		<details class="abschnitt" open={offen('merkmale')}>
+			{@render kopf(`Merkmale (${data.attrs.length})`, 'Eigenschaften mit einem Wert')}
+			{@render rueckmeldung('merkmale')}
+			<p class="hilfe">
+				Eigenschaften wie Material oder Farbe, je {B.teil.ein} ein Wert.
+			</p>
+			{#if data.attrs.length}
+				<ul class="zeilen">
+					{#each data.attrs as m (m.id)}
+						<li>
+							<details class="eintrag">
+								<summary>
+									<strong>{m.name}</strong>
+									<span class="leise">
+										{ATTRIBUTE_TYPE_LABELS[m.type]}{m.required ? ' · Pflicht' : ''}{m.choices.length
+											? ` · ${m.choices.length} ${m.choices.length === 1 ? 'Wert' : 'Werte'}`
+											: ''}{m.active ? '' : ' · nicht angeboten'}
+									</span>
+								</summary>
+								<form method="post" action="?/merkmal_aendern" use:enhance class="formular">
+									<input type="hidden" name="id" value={m.id} />
+									<div class="feld">
+										<label for={`m-name-${m.id}`}>Name</label><input
+											id={`m-name-${m.id}`}
+											name="name"
+											required
+											maxlength="40"
+											value={m.name}
+										/>
+									</div>
+									{#if m.type === 'select' || m.type === 'color'}
+										<div class="feld">
+											<label for={`m-w-${m.id}`}>Werte, einer je Zeile</label>
+											<textarea id={`m-w-${m.id}`} name="werte" rows="5"
+												>{choicesToText(m.choices)}</textarea
+											>
+											{#if m.type === 'color'}<p class="hilfe">
+													Optional mit Farbcode, z. B. „Dunkelrot #8b0000“.
+												</p>{/if}
+										</div>
+									{/if}
+									<label class="ankreuzen">
+										<input type="checkbox" name="pflicht" value="1" checked={m.required} /> Pflicht beim
+										Erfassen
+									</label>
+									{@render anbieten(m.active, m.name)}
+									<button class="knopf haupt" type="submit">Merkmal speichern</button>
+								</form>
+							</details>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			<h3>Merkmal anlegen</h3>
+			<form method="post" action="?/merkmal_neu" use:enhance class="formular">
+				<div class="feld">
+					<label for="m-name">Name</label><input id="m-name" name="name" required maxlength="40" />
+				</div>
+				<div class="feld">
+					<div class="beschriftung">
+						<label for="m-typ">Typ</label>
+						<Info titel="Typ eines Merkmals">
+							Bestimmt, wie der Wert eingegeben wird, z. B. als Auswahl aus festen Werten oder als
+							Zahl. Der Typ lässt sich nach dem Anlegen nicht mehr ändern.
+						</Info>
+					</div>
+					<select id="m-typ" name="typ" bind:value={neuerTyp}>
+						{#each ATTRIBUTE_TYPES as t (t)}<option value={t}>
+								{ATTRIBUTE_TYPE_LABELS[t]}
+							</option>{/each}
+					</select>
+				</div>
+				{#if neuerTyp === 'select' || neuerTyp === 'color'}
+					<div class="feld">
+						<label for="m-werte">Werte, einer je Zeile</label>
+						<textarea id="m-werte" name="werte" rows="5" aria-describedby="m-werte-hilfe"
+						></textarea>
+						<p class="hilfe" id="m-werte-hilfe">
+							{neuerTyp === 'color'
+								? 'Optional mit Farbcode, z. B. „Dunkelrot #8b0000“.'
+								: 'z. B. „Holz“, „Metall“.'}
+						</p>
+					</div>
+				{/if}
 				<div class="beschriftung">
-					<label for="m-typ">Typ</label>
-					<Info titel="Typ eines Merkmals">
-						Bestimmt, wie der Wert eingegeben wird, z. B. als Auswahl aus festen Werten oder als
-						Zahl. Der Typ lässt sich nach dem Anlegen nicht mehr ändern.
+					<label class="ankreuzen">
+						<input type="checkbox" name="pflicht" value="1" /> Pflicht beim Erfassen
+					</label>
+					<Info titel="Pflicht beim Erfassen">
+						Ohne Wert lässt sich {ein(B.teil, 'akk')} weder anlegen noch ändern. Gilt auch für vorhandene
+						{B.teil.mehr}, sobald jemand sie bearbeitet.
 					</Info>
 				</div>
-				<select id="m-typ" name="typ" bind:value={neuerTyp}>
-					{#each ATTRIBUTE_TYPES as t (t)}<option value={t}>
-							{ATTRIBUTE_TYPE_LABELS[t]}
-						</option>{/each}
-				</select>
-			</div>
-			{#if neuerTyp === 'select' || neuerTyp === 'color'}
-				<div class="feld">
-					<label for="m-werte">Werte, einer je Zeile</label>
-					<textarea id="m-werte" name="werte" rows="5" aria-describedby="m-werte-hilfe"></textarea>
-					<p class="hilfe" id="m-werte-hilfe">
-						{neuerTyp === 'color'
-							? 'Optional mit Farbcode, z. B. „Dunkelrot #8b0000“.'
-							: 'z. B. „Holz“, „Metall“.'}
-					</p>
-				</div>
-			{/if}
-			<div class="beschriftung">
-				<label class="ankreuzen">
-					<input type="checkbox" name="pflicht" value="1" /> Pflicht beim Erfassen
-				</label>
-				<Info titel="Pflicht beim Erfassen">
-					Ohne Wert lässt sich {ein(B.teil, 'akk')} weder anlegen noch ändern. Gilt auch für vorhandene
-					{B.teil.mehr}, sobald jemand sie bearbeitet.
-				</Info>
-			</div>
-			<button class="knopf haupt" type="submit">Merkmal anlegen</button>
-		</form>
-	</details>
+				<button class="knopf haupt" type="submit">Merkmal anlegen</button>
+			</form>
+		</details>
 
-	{@render katalog('tag', 'zum Filtern, mehrere möglich')}
-	{@render katalog('check', 'ein Zustand')}
+		{@render katalog('tag', 'zum Filtern, mehrere möglich')}
+		{@render katalog('check', 'ein Zustand')}
+	</div>
 </section>
 
 <section class="gruppe" aria-labelledby="g-transporte">
-	<h2 id="g-transporte">Wohin es geht</h2>
-	{@render katalog('place', 'Ziele außerhalb des Lagers')}
+	<div class="gruppe-kopf">
+		<h2 id="g-transporte">Wohin es geht</h2>
+		<p class="hilfe">Ziele, wenn etwas aus dem Lager gebracht wird.</p>
+	</div>
+	<div class="gruppe-inhalt">
+		{@render katalog('place', 'Ziele außerhalb des Lagers')}
+	</div>
 </section>
 
 <section class="gruppe" aria-labelledby="g-belege">
-	<h2 id="g-belege">Belege und Mails</h2>
+	<div class="gruppe-kopf">
+		<h2 id="g-belege">Belege und Mails</h2>
+		<p class="hilfe">Kopf der Lieferscheine und die Mail an die Werkstatt.</p>
+	</div>
+	<div class="gruppe-inhalt">
+		<details class="abschnitt" open={offen('belege')}>
+			{@render kopf('Absender', 'Kopf von Lieferschein und Zoll-Warenliste')}
+			{@render rueckmeldung('belege')}
+			<form method="post" action="?/absender" use:enhance class="formular">
+				<div class="feld">
+					<label for="absender">Absender im Kopf von Lieferschein und Zoll-Warenliste</label>
+					<textarea
+						id="absender"
+						name="absender"
+						rows="6"
+						maxlength="400"
+						aria-describedby="absender-hilfe"
+						aria-invalid={form?.bereich === 'belege' && 'fehler' in form ? 'true' : undefined}
+						>{data.absender}</textarea
+					>
+					<p class="hilfe" id="absender-hilfe">
+						Höchstens 6 Zeilen zu je 60 Zeichen, z. B. Name und Anschrift.
+					</p>
+				</div>
+				<button class="knopf haupt" type="submit">Absender speichern</button>
+			</form>
+		</details>
 
-	<details class="abschnitt" open={offen('belege')}>
-		{@render kopf('Absender', 'Kopf von Lieferschein und Zoll-Warenliste')}
-		{@render rueckmeldung('belege')}
-		<form method="post" action="?/absender" use:enhance class="formular">
-			<div class="feld">
-				<label for="absender">Absender im Kopf von Lieferschein und Zoll-Warenliste</label>
-				<textarea
-					id="absender"
-					name="absender"
-					rows="6"
-					maxlength="400"
-					aria-describedby="absender-hilfe"
-					aria-invalid={form?.bereich === 'belege' && 'fehler' in form ? 'true' : undefined}
-					>{data.absender}</textarea
-				>
-				<p class="hilfe" id="absender-hilfe">
-					Höchstens 6 Zeilen zu je 60 Zeichen, z. B. Name und Anschrift.
-				</p>
-			</div>
-			<button class="knopf haupt" type="submit">Absender speichern</button>
-		</form>
-	</details>
-
-	<details class="abschnitt" open={offen('werkstatt')}>
-		{@render kopf('Werkstatt', `Mail bei neuen ${mehrDativ(B.aenderung)}`)}
-		{@render rueckmeldung('werkstatt')}
-		<form method="post" action="?/werkstatt" use:enhance class="formular">
-			<div class="feld">
-				<label for="werkstatt">Postfach der Werkstatt (optional)</label>
-				<input
-					id="werkstatt"
-					name="werkstatt"
-					type="email"
-					maxlength="254"
-					value={data.werkstatt}
-					aria-describedby="werkstatt-hilfe"
-					aria-invalid={form?.bereich === 'werkstatt' && 'fehler' in form ? 'true' : undefined}
-				/>
-				<p class="hilfe" id="werkstatt-hilfe">
-					Bekommt bei neuen {mehrDativ(B.aenderung)} je eine Mail mit Link, ohne Inhalte. Nur Adressen
-					der erlaubten Domains; leer lassen, wenn niemand eine Mail bekommen soll.
-				</p>
-			</div>
-			<button class="knopf haupt" type="submit">Postfach speichern</button>
-		</form>
-	</details>
+		<details class="abschnitt" open={offen('werkstatt')}>
+			{@render kopf('Werkstatt', `Mail bei neuen ${mehrDativ(B.aenderung)}`)}
+			{@render rueckmeldung('werkstatt')}
+			<form method="post" action="?/werkstatt" use:enhance class="formular">
+				<div class="feld">
+					<label for="werkstatt">Postfach der Werkstatt (optional)</label>
+					<input
+						id="werkstatt"
+						name="werkstatt"
+						type="email"
+						maxlength="254"
+						value={data.werkstatt}
+						aria-describedby="werkstatt-hilfe"
+						aria-invalid={form?.bereich === 'werkstatt' && 'fehler' in form ? 'true' : undefined}
+					/>
+					<p class="hilfe" id="werkstatt-hilfe">
+						Bekommt bei neuen {mehrDativ(B.aenderung)} je eine Mail mit Link, ohne Inhalte. Nur Adressen
+						der erlaubten Domains; leer lassen, wenn niemand eine Mail bekommen soll.
+					</p>
+				</div>
+				<button class="knopf haupt" type="submit">Postfach speichern</button>
+			</form>
+		</details>
+	</div>
 </section>
 
 <section class="gruppe" aria-labelledby="g-begriffe">
-	<h2 id="g-begriffe">Bezeichnungen</h2>
-	<details class="abschnitt" open={offen('begriffe')}>
-		{@render kopf('Begriffe', 'wie Dinge in diesem Bereich heißen')}
-		{@render rueckmeldung('begriffe')}
-		<p class="hilfe">
-			So heißen diese Dinge überall in diesem Bereich: in Menüs, Überschriften, Knöpfen, Meldungen,
-			Exporten und Belegen. Der Artikel sorgt für passende Endungen („kein Teil“, „keinen
-			Behälter“).
-		</p>
-		<form method="post" action="?/begriffe" use:enhance class="formular breit">
-			{#each BEREICHS_BEGRIFFE as k (k)}
-				<BegriffFelder
-					name={k}
-					titel={BEGRIFF_TITEL[k]}
-					wert={data.begriffe[k]}
-					fehler={form && 'begriffFehler' in form ? form.begriffFehler?.[k] : undefined}
-				/>
-			{/each}
-			<button class="knopf haupt" type="submit">Begriffe speichern</button>
-		</form>
-	</details>
+	<div class="gruppe-kopf">
+		<h2 id="g-begriffe">Bezeichnungen</h2>
+		<p class="hilfe">Wie Dinge in diesem Bereich heißen.</p>
+	</div>
+	<div class="gruppe-inhalt">
+		<details class="abschnitt" open={offen('begriffe')}>
+			{@render kopf('Begriffe', 'wie Dinge in diesem Bereich heißen')}
+			{@render rueckmeldung('begriffe')}
+			<p class="hilfe">
+				So heißen diese Dinge überall in diesem Bereich: in Menüs, Überschriften, Knöpfen,
+				Meldungen, Exporten und Belegen. Der Artikel sorgt für passende Endungen („kein Teil“,
+				„keinen Behälter“).
+			</p>
+			<form method="post" action="?/begriffe" use:enhance class="formular breit">
+				{#each BEREICHS_BEGRIFFE as k (k)}
+					<BegriffFelder
+						name={k}
+						titel={BEGRIFF_TITEL[k]}
+						wert={data.begriffe[k]}
+						fehler={form && 'begriffFehler' in form ? form.begriffFehler?.[k] : undefined}
+					/>
+				{/each}
+				<button class="knopf haupt" type="submit">Begriffe speichern</button>
+			</form>
+		</details>
+	</div>
 </section>
 
 <style>
@@ -403,13 +421,34 @@
 		font-size: var(--text-m);
 	}
 	.gruppe {
-		margin-top: var(--abstand-5, 2rem);
+		margin-top: var(--abstand-8);
 	}
-	.gruppe > h2 {
-		margin-bottom: var(--abstand-1);
+	.gruppe-kopf h2 {
+		margin: 0 0 var(--abstand-1);
 	}
-	.gruppe > .hilfe {
-		margin-bottom: var(--abstand-3);
+	.gruppe-kopf .hilfe {
+		margin: 0 0 var(--abstand-3);
+	}
+	/* Ab Tablet quer: Gruppentitel links, Einstellungen rechts, Gruppen durch feine Linie getrennt */
+	@media (min-width: 1024px) {
+		.gruppe {
+			display: grid;
+			grid-template-columns: 15rem minmax(0, 1fr);
+			gap: var(--abstand-8);
+			margin-top: 0;
+			padding: var(--abstand-8) 0;
+			border-top: 1px solid var(--linie);
+		}
+		.gruppe:first-of-type {
+			border-top: 0;
+			padding-top: var(--abstand-2);
+		}
+		.gruppe-kopf .hilfe {
+			margin-bottom: 0;
+		}
+	}
+	.gruppe-inhalt {
+		min-width: 0;
 	}
 	.beschriftung {
 		display: flex;
