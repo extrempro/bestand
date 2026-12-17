@@ -12,6 +12,10 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 
 - Seite mit axe-core in allen Geräteprofilen, hell und dunkel; Überschriften je Version (`h2`) und Teil (`h3`), Bilder mit Pflicht-Alternativtext. Die Markierung „neu“ steht als Text im Menü; der Punkt am Konto-Knopf hat einen Text für Screenreader.
 
+## Rückmeldung geben (0.33.0)
+
+- Formular und Verwaltungsliste mit axe-core in allen Geräteprofilen, hell und dunkel. Art als Optionsgruppe mit Legende, Fehler am Feld, Dank als `role="status"`, Löschen mit Rückfrage-Dialog.
+
 ## Projektregeln
 
 - Jeder Screen mit Browsertest und axe-core in allen Geräteprofilen (PC, Tablet, Handy, Handscanner 360 × 640).

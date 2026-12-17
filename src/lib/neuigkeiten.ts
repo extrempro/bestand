@@ -38,6 +38,20 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.33.0',
+		datum: '2026-12-17',
+		kurz: 'Fehler und Ideen kannst du direkt an die IT schicken.',
+		abschnitte: [
+			{
+				bereich: 'Rückmeldung geben',
+				eintraege: [
+					'Im Menü oben rechts findest du „Rückmeldung geben“. Schreib, was nicht funktioniert oder was du dir wünschst. Die Seite, von der du kommst, geht mit.',
+					'Die IT sieht deine Rückmeldung mit deinem Namen und kann bei dir nachfragen.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.32.0',
 		datum: '2026-12-17',
 		kurz: 'Hier stehen ab jetzt die Neuigkeiten.',

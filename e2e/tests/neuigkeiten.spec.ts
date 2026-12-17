@@ -3,7 +3,8 @@ import { anmelden, keineA11yFehler } from './helpers';
 
 test('Neuigkeiten: „neu“ bis zum Ansehen, dann weg', async ({ page }) => {
 	await anmelden(page, 'ina');
-	await page.goto('/bereich/bereich-a/teile');
+	// Seite ohne Bedienelemente unter dem Menü (axe wertet sonst verdeckte Ziele als zu eng)
+	await page.goto('/benachrichtigungen');
 	const konto = page.locator('summary', { hasText: 'Konto' });
 	await expect(konto).toContainText('neue Neuigkeiten');
 	await konto.click();

@@ -176,6 +176,13 @@
       "when": 1797427680046,
       "tag": "0024_begriffe",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797512939111,
+      "tag": "0025_rueckmeldung",
+      "breakpoints": true
     }
   ]
 }

@@ -34,6 +34,12 @@
 		</a>
 	</li>
 	<li>
+		<a class="karte" href={resolve('/(app)/verwaltung/rueckmeldungen')}>
+			<strong>Rückmeldungen</strong>
+			<span class="hilfe">Fehler und Ideen aus „Rückmeldung geben“</span>
+		</a>
+	</li>
+	<li>
 		<a class="karte" href={resolve('/(app)/verwaltung/protokoll')}>
 			<strong>Protokoll</strong>
 			<span class="hilfe">Anmeldungen und Änderungen an Rechten</span>
