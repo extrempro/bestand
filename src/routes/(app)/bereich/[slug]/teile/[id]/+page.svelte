@@ -21,7 +21,10 @@
 	// Hinweise nach dem Erfassen (Weiterleitung mit ?neu=1 bzw. ?foto=fehler)
 	onMount(() => {
 		if (data.fotoFehler)
-			meldung('Das Foto konnte nicht übernommen werden. Bitte unten erneut hochladen.', 'fehler');
+			meldung(
+				`${data.neu ? `${data.begriffe.teil.ein} erfasst. ` : ''}Das Foto konnte nicht übernommen werden. Bitte unten erneut hochladen.`,
+				'fehler'
+			);
 		else if (data.neu) meldung(`${data.begriffe.teil.ein} erfasst.`);
 	});
 	const slug = $derived(data.area.slug);

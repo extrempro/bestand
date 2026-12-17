@@ -12,6 +12,7 @@
 	import { ausFormular, meldungen } from '#lib/meldungen.svelte.ts';
 
 	const DAUER = 6000;
+	const ABSTAND = 16;
 	let { scanSeite = false }: { scanSeite?: boolean } = $props();
 
 	let spaeter = $state(false);
@@ -58,50 +59,105 @@
 		spaeter = false;
 	});
 
+	// Fokus zurück, wenn ein Knopf der Meldung verschwindet (sonst landet er auf <body>)
+	let huelle: HTMLDivElement | undefined = $state();
+	let zuletzt: HTMLElement | null = null;
+	function schliessenMitFokus(fn: () => void) {
+		const ziel = zuletzt?.isConnected ? zuletzt : document.querySelector<HTMLElement>('#inhalt');
+		fn();
+		ziel?.focus();
+	}
+
+	// Nichts Fokussiertes hinter der Meldung: Abstand beim Scrollen und Nachrücken des Fokus
+	function frei(el: Element | null) {
+		if (!huelle || !(el instanceof HTMLElement) || huelle.contains(el)) return;
+		if (!huelle.querySelector('.meldung-schwebend')) return;
+		const m = huelle.getBoundingClientRect();
+		const r = el.getBoundingClientRect();
+		// nur was hinter der Meldung liegt (die untere Leiste liegt darunter, nicht dahinter)
+		if (r.bottom > m.top - 8 && r.top < m.bottom)
+			window.scrollBy({ top: r.bottom - m.top + ABSTAND });
+	}
+	$effect(() => {
+		if (!huelle) return;
+		const ro = new ResizeObserver(() => {
+			const h = huelle!.querySelector('.meldung-schwebend') ? huelle!.offsetHeight : 0;
+			const abstandUnten = window.innerHeight - huelle!.getBoundingClientRect().bottom;
+			document.documentElement.style.scrollPaddingBottom = h
+				? `${h + abstandUnten + ABSTAND}px`
+				: '';
+			frei(document.activeElement);
+		});
+		ro.observe(huelle);
+		return () => ro.disconnect();
+	});
+
 	// Wer korrigiert, braucht die Fehlermeldung nicht mehr (Fehler am Feld bleiben stehen)
 	onMount(() => {
 		const korrektur = (e: Event) => {
 			if (m?.art === 'fehler' && e.target instanceof Element && e.target.closest('main form'))
 				meldungen.schliesse(m.id);
 		};
+		const fokus = (e: FocusEvent) => {
+			if (!(e.target instanceof HTMLElement) || huelle?.contains(e.target)) return;
+			zuletzt = e.target;
+			frei(e.target);
+		};
 		document.addEventListener('input', korrektur, true);
-		return () => document.removeEventListener('input', korrektur, true);
+		document.addEventListener('focusin', fokus, true);
+		return () => {
+			document.removeEventListener('input', korrektur, true);
+			document.removeEventListener('focusin', fokus, true);
+		};
 	});
 </script>
 
 <div
 	class="meldungen"
+	bind:this={huelle}
 	onpointerenter={() => (haelt = true)}
 	onpointerleave={() => (haelt = false)}
 	onfocusin={() => (haelt = true)}
 	onfocusout={() => (haelt = false)}
 	role="presentation"
 >
-	<div role="alert" class="bereich">
+	<div role="alert">
 		{#if m?.art === 'fehler'}
-			<div class="meldung-schwebend fehler">
-				<span class="zeichen" aria-hidden="true">!</span>
-				<p>{m.text}</p>
-				<button class="knopf schliessen" type="button" onclick={() => meldungen.schliesse(m.id)}>
-					Schließen
-				</button>
-			</div>
+			{#key m.id}
+				<div class="meldung-schwebend fehler">
+					<span class="zeichen" aria-hidden="true">!</span>
+					<p>{m.text}</p>
+					<button
+						class="knopf schliessen"
+						type="button"
+						onclick={() => schliessenMitFokus(() => meldungen.schliesse(m.id))}
+					>
+						Schließen
+					</button>
+				</div>
+			{/key}
 		{/if}
 	</div>
-	<div role="status" class="bereich">
+	<div role="status">
 		{#if m?.art === 'ok'}
-			<div class="meldung-schwebend ok">
-				<span class="zeichen" aria-hidden="true">✓</span>
-				<p>
-					{m.text}
-					<!-- eslint-disable svelte/no-navigation-without-resolve -- Ziel kommt aus der App (resolve) -->
-					{#if m.link}<a href={m.link.href}>{m.link.text}</a>{/if}
-					<!-- eslint-enable svelte/no-navigation-without-resolve -->
-				</p>
-				<button class="knopf schliessen" type="button" onclick={() => meldungen.schliesse(m.id)}>
-					Schließen
-				</button>
-			</div>
+			{#key m.id}
+				<div class="meldung-schwebend ok">
+					<span class="zeichen" aria-hidden="true">✓</span>
+					<p>
+						{m.text}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- Ziel kommt aus der App (resolve) -->
+						{#if m.link}<a href={m.link.href}>{m.link.text}</a>{/if}
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					</p>
+					<button
+						class="knopf schliessen"
+						type="button"
+						onclick={() => schliessenMitFokus(() => meldungen.schliesse(m.id))}
+					>
+						Schließen
+					</button>
+				</div>
+			{/key}
 		{/if}
 		{#if neueVersion}
 			<div class="meldung-schwebend system">
@@ -111,7 +167,13 @@
 					<button class="knopf haupt" type="button" onclick={() => location.reload()}>
 						Neu laden
 					</button>
-					<button class="knopf" type="button" onclick={() => (spaeter = true)}>Später</button>
+					<button
+						class="knopf"
+						type="button"
+						onclick={() => schliessenMitFokus(() => (spaeter = true))}
+					>
+						Später
+					</button>
 				</div>
 			</div>
 		{/if}
@@ -130,8 +192,12 @@
 		gap: var(--abstand-2);
 		pointer-events: none;
 	}
-	.bereich {
-		display: contents;
+	.meldungen > div {
+		display: grid;
+		gap: var(--abstand-2);
+	}
+	.meldungen > div:empty {
+		display: none;
 	}
 	.meldung-schwebend {
 		pointer-events: auto;
@@ -197,9 +263,16 @@
 	.schliessen {
 		background: var(--flaeche);
 	}
+	/* über der unteren Leiste (wie das Blatt „Mehr“) */
 	@media (max-width: 1023.98px) {
-		.meldungen {
-			bottom: calc(var(--ziel) + var(--abstand-4) + env(safe-area-inset-bottom));
+		:global(body:has(.navigation)) .meldungen {
+			bottom: calc(68px + env(safe-area-inset-bottom));
+		}
+		.meldung-schwebend {
+			padding: var(--abstand-1) var(--abstand-1) var(--abstand-1) var(--abstand-3);
+		}
+		.meldung-schwebend p {
+			flex-basis: 8rem;
 		}
 	}
 	@media print {

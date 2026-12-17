@@ -3,13 +3,11 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import Meldungen from '#lib/components/Meldungen.svelte';
+	import { istScanSeite } from '#lib/scanseite.ts';
 	import { wiederherstellen } from '#lib/vorLaden.ts';
 
 	let { children } = $props();
-	/** Scan-Abläufe: eigene Rückmeldung („Letzter Scan“), „Neue Version“ klein in der Kopfzeile */
-	const scanSeite = $derived(
-		/\/(scannen\/\[aufgabe\]|stapler\/\[auftrag\])$/.test(page.route.id ?? '')
-	);
+	const scanSeite = $derived(istScanSeite(page.route.id));
 
 	// After hydration: restore input made before, then mark the page as interactive (tests wait for it)
 	$effect(() => {
@@ -18,5 +16,6 @@
 	});
 </script>
 
-<Meldungen {scanSeite} />
 {@render children()}
+<!-- nach dem Inhalt: in der Tab-Reihenfolge hinten, „Zum Inhalt springen“ bleibt das erste Ziel -->
+<Meldungen {scanSeite} />

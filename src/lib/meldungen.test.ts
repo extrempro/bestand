@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ausFormular, meldungen } from './meldungen.svelte.ts';
 
+// zeige() wirkt nur im Browser
+(globalThis as { window?: unknown }).window ??= {};
+
 describe('Meldungen', () => {
 	it('Formular-Antworten: Erfolg und Fehler in allen bisherigen Formen', () => {
 		expect(ausFormular({ meldung: 'Gespeichert.' }, 200)).toEqual({

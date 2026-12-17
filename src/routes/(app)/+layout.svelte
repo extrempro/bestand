@@ -4,6 +4,7 @@
 	import Symbol, { type SymbolName } from '#lib/components/Symbol.svelte';
 	import VerlassenSchutz from '#lib/components/VerlassenSchutz.svelte';
 	import { GESEHEN_SCHLUESSEL, NEUESTE } from '#lib/neuigkeiten-stand.ts';
+	import { istScanSeite } from '#lib/scanseite.ts';
 	import { DARSTELLUNGEN, DARSTELLUNG_LABELS, type Darstellung } from '#lib/darstellung.ts';
 
 	let { data, children } = $props();
@@ -260,11 +261,15 @@
 			</ul>
 		</details>
 	{/if}
-	{#if updated.current && /\/(scannen\/\[aufgabe\]|stapler\/\[auftrag\])$/.test(page.route.id ?? '')}
-		<button class="knopf neu-laden" type="button" onclick={() => location.reload()}>
-			Neue Version · Neu laden
-		</button>
-	{/if}
+	<span role="status" class="neu-laden-hinweis">
+		{#if updated.current && istScanSeite(page.route.id)}
+			<button class="knopf neu-laden" type="button" onclick={() => location.reload()}>
+				<span aria-hidden="true">↻</span> Neu laden<span class="unsichtbar">
+					: Eine neue Version von Bestand ist da.
+				</span>
+			</button>
+		{/if}
+	</span>
 	<div class="person">
 		<a
 			class="knopf symbolknopf glocke"
@@ -642,9 +647,9 @@
 	.konto form .knopf {
 		width: 100%;
 	}
+	/* auf Scan-Seiten: kompakt, ein Wort, volle Zielgröße */
 	.neu-laden {
-		font-size: var(--text-s);
-		min-height: 36px;
+		white-space: nowrap;
 		padding: 0 var(--abstand-2);
 	}
 	.glocke {

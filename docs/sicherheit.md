@@ -707,6 +707,24 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung schwebende Meldungen (0.36.0, 17.12.2026)
+
+Berührt: Baustein `Meldungen.svelte` im Wurzel-Layout (ersetzt `FeldFehler.svelte` und `NeueVersion.svelte`), `meldungen.svelte.ts`, Meldungen oben auf rund 20 Seiten unter `bereich/`, `verwaltung/`, `projekte/` entfernt, Antwort von `verwaltung/bereiche` vereinheitlicht. Unabhängiger Prüfer nur mit dem Commit; er hat jede entfernte Stelle gegen die Server-Aktionen geprüft und im Browser nachgestellt.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| M1 | Meldung (v. a. „Neue Version“) verdeckte am Handy fokussierte Elemente; fester Abstand reichte nicht | hoch | behoben vor dem Ausrollen: Abstand nach der echten Höhe, fokussierte Elemente rücken nach; E2E mit Tab-Lauf bei 360 px |
+| M2 | „Schließen“ und „Später“ ließen den Fokus auf `<body>` fallen | mittel | behoben: Fokus zurück; E2E |
+| M3 | Fehler, der schon am Feld steht, erschien doppelt | mittel | behoben: dann nur der Hinweis auf die markierten Angaben |
+| M4 | „Neu laden“ in der Kopfzeile der Scan-Seiten zu groß, ohne Ansage | niedrig | behoben |
+| M5 | „… erfasst.“ fehlte bei gleichzeitigem Fotofehler | niedrig | behoben |
+| M6 | Abgelehnte Formulare ohne markiertes Feld und ohne Text blieben stumm | niedrig | behoben: allgemeiner Hinweis |
+| M7 | Meldung stand in der Tab-Reihenfolge vor „Zum Inhalt springen“ | niedrig | behoben |
+| M8 | Live-Regionen mit `display: contents`; gleiche Meldung zweimal ohne Ansage | Info | behoben |
+| M9 | Zustand der Meldungen im Modul könnte auf dem Server zwischen Sitzungen geteilt werden | Info | behoben: nur im Browser |
+
+**Ohne Fund geprüft:** jede entfernte Meldung wird erkannt (`meldung`, `message`, `fehler` als Text oder je Feld, `errors.form`, Status), auch ohne `use:enhance` (Rückfrage-Dialog); Rückfrage mit 409 unverändert; Texte nur kodiert, Link aus „Merken“ nur über `resolve()`; Kontraste und axe hell und dunkel; Druck ausgeblendet; „Neue Version“ mit „Neu laden“/„Später“, kein automatisches Neuladen.
+
 ## Nachprüfung Darstellung (0.35.0, 17.12.2026)
 
 Neu: Spalte `person.appearance` (`drizzle/0026_darstellung.sql`, Prüfregel nur `auto`/`hell`/`dunkel`), Laden mit der Sitzung, `transformPageChunk` im Server-Hook (setzt `data-darstellung`, `color-scheme` und `theme-color` aus einer festen Liste), `POST /darstellung` (nur eigene Person), Farbtokens mit `light-dark()`. Unabhängiger Prüfer nur mit dem Commit, Angriffe gegen die laufende Instanz.

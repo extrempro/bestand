@@ -19,6 +19,8 @@ class Meldungen {
 	aktuell = $state<Meldung | null>(null);
 
 	zeige(text: string, art: Art = 'ok', link?: Meldung['link']) {
+		// nur im Browser: auf dem Server wäre der Zustand für alle Sitzungen gemeinsam
+		if (typeof window === 'undefined') return;
 		const t = text.trim();
 		if (!t) return;
 		this.aktuell = { id: ++zaehler, art, text: t, link };

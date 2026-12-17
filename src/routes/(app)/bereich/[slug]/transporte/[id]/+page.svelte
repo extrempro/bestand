@@ -76,8 +76,6 @@
 <h1>{transportLabel(t.number)}</h1>
 <p class="status" data-status={status}><strong>{TRANSPORT_STATUS_LABELS[status]}</strong></p>
 
-<div role="status" aria-live="polite"></div>
-
 <dl class="angaben">
 	<dt>Termin</dt>
 	<dd>{wann(t.startsAt, t.endsAt)}</dd>
