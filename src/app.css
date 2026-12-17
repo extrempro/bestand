@@ -814,3 +814,37 @@ details.abschnitt[open] {
 		display: none;
 	}
 }
+
+/* Angaben (dt/dd) als Zeilen auf einer Fläche, Richtlinie „eine Fläche, feine Linien“ */
+.angaben-zeilen {
+	display: grid;
+	grid-template-columns: minmax(6.5rem, 11rem) minmax(0, 1fr);
+	margin: 0 0 var(--abstand-6);
+	background: var(--flaeche);
+	border: 1px solid var(--linie);
+	border-radius: var(--rund-karte);
+}
+.angaben-zeilen > dt,
+.angaben-zeilen > dd {
+	margin: 0;
+	padding: var(--abstand-3) var(--abstand-4);
+	border-top: 1px solid var(--linie);
+	overflow-wrap: anywhere;
+}
+.angaben-zeilen > dt {
+	color: var(--text-leise);
+	padding-right: 0;
+}
+.angaben-zeilen > dt:first-of-type,
+.angaben-zeilen > dt:first-of-type + dd {
+	border-top: 0;
+}
+@media (min-width: 700px) {
+	.angaben-zeilen > dt,
+	.angaben-zeilen > dd {
+		padding-inline: var(--abstand-6);
+	}
+	.angaben-zeilen > dt {
+		padding-right: 0;
+	}
+}

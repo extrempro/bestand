@@ -42,7 +42,7 @@
 		{form.fehler}
 	</p>{/if}
 
-<dl class="angaben">
+<dl class="angaben-zeilen">
 	<dt>Art</dt>
 	<dd>{f.active ? slotKindLabel(f.kind, B) : 'gesperrt'}</dd>
 	<dt>
@@ -223,18 +223,6 @@
 {/if}
 
 <style>
-	.angaben {
-		display: grid;
-		grid-template-columns: max-content 1fr;
-		gap: var(--abstand-1) var(--abstand-4);
-		margin: 0 0 var(--abstand-4);
-	}
-	.angaben dt {
-		font-weight: 600;
-	}
-	.angaben dd {
-		margin: 0;
-	}
 	.mit-aktion {
 		display: flex;
 		flex-wrap: wrap;
@@ -249,7 +237,8 @@
 		gap: var(--abstand-2);
 		flex: 1 1 14rem;
 		min-width: 0;
-		padding-bottom: var(--abstand-2);
+		/* Abstand zum Rand der Listenfläche */
+		padding: var(--abstand-2) var(--abstand-4);
 	}
 	.auslagern select {
 		flex: 1;

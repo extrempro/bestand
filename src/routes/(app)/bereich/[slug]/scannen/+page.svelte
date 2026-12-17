@@ -84,4 +84,24 @@
 	.kachel:focus-visible {
 		border-color: var(--akzent);
 	}
+	/* Handy: Aufgaben als eine Liste auf einer Fläche statt einzelner Kacheln */
+	@media (max-width: 699px) {
+		.kacheln {
+			gap: 0;
+			background: var(--flaeche);
+			border: 1px solid var(--linie);
+			border-radius: var(--rund-karte);
+			overflow: hidden;
+		}
+		.kacheln > li + li {
+			border-top: 1px solid var(--linie);
+		}
+		.kachel {
+			border: 0;
+			border-radius: 0;
+		}
+		.kachel:focus-visible {
+			outline-offset: -3px;
+		}
+	}
 </style>

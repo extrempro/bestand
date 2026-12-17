@@ -267,7 +267,13 @@
 		color: var(--text-leise);
 		font-size: var(--text-s);
 	}
+	/* Was jetzt zu scannen ist: ruhige Akzentfläche, gut lesbar auch am Handscanner */
 	.schritt {
+		margin: var(--abstand-3) 0 var(--abstand-4);
+		padding: var(--abstand-3) var(--abstand-4);
+		border-radius: var(--rund-karte);
+		background: var(--akzent-hell);
+		color: var(--text);
 		font-size: 1.25rem;
 	}
 	.gross {
