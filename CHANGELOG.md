@@ -4,6 +4,13 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.34.0] – 2026-12-17
+
+### Neu
+
+- Handbuch im Menü oben rechts: Kapitel für die eigenen Rollen, in den Begriffen des Bereichs, mit Suche und „Alle Kapitel zeigen“. Jedes Kapitel sagt, wozu es da ist, und hat „So geht's“, „Begriffe“ und „Gut zu wissen“.
+- Info-Symbole „i“ führen mit „Mehr im Handbuch“ zum passenden Kapitel (neuer Tab, Eingaben bleiben stehen).
+
 ## [0.33.0] – 2026-12-17
 
 ### Neu

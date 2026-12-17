@@ -46,7 +46,7 @@
 	<dt>Art</dt>
 	<dd>{f.active ? slotKindLabel(f.kind, B) : 'gesperrt'}</dd>
 	<dt>
-		Fassung<Info titel="Fassung">
+		Fassung<Info titel="Fassung" kapitel="lager">
 			Gemessen in halben Plätzen; wie viel {ein(B.traeger, 'nom')} belegt, hängt vom Typ ab. Ist mehr
 			belegt als hineinpasst, gilt das Fach als überbelegt.
 		</Info>

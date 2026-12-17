@@ -5,12 +5,15 @@ const NEU = '/bereich/bereich-a/transporte/neu';
 
 const weg = (page: Page) => page.getByRole('link', { name: 'Startseite' }).click();
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Seite verlassen?' });
+/** Erst bedienen, wenn die Seite interaktiv ist (sonst kein Verlassen-Schutz) */
+const bereit = (page: Page) => expect(page.locator('html')).toHaveAttribute('data-bereit');
 
 test.describe('Verlassen-Schutz', () => {
 	test.beforeEach(async ({ page }) => {
 		await anmelden(page, 'max');
 		await page.goto(NEU);
 		await expect(page.getByRole('heading', { level: 1, name: 'Transport anfragen' })).toBeVisible();
+		await bereit(page);
 	});
 
 	test('ohne Änderung und nach dem Zurücknehmen keine Abfrage', async ({ page }) => {
@@ -18,6 +21,7 @@ test.describe('Verlassen-Schutz', () => {
 		await weg(page);
 		await expect(page).toHaveURL(/\/$/);
 		await page.goto(NEU);
+		await bereit(page);
 		await page.getByLabel('Träger und Teile').fill('WG-0001');
 		await page.getByLabel('Träger und Teile').fill('');
 		await weg(page);

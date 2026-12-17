@@ -6,8 +6,23 @@
 	 */
 	import type { Snippet } from 'svelte';
 	import { tick } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 
-	let { titel, children }: { titel: string; children: Snippet } = $props();
+	let {
+		titel,
+		kapitel,
+		children
+	}: {
+		titel: string;
+		/** Kapitel im Handbuch für „Mehr im Handbuch“ */ kapitel?: string;
+		children: Snippet;
+	} = $props();
+	const handbuch = $derived.by(() => {
+		if (!kapitel) return null;
+		const slug = page.params.slug;
+		return `${resolve('/(app)/handbuch')}${slug ? `?bereich=${encodeURIComponent(slug)}` : ''}#${kapitel}`;
+	});
 	let offen = $state(false);
 	let verschiebung = $state(0);
 	let huelle: HTMLSpanElement | undefined = $state();
@@ -61,10 +76,22 @@
 		style:--verschiebung={`${verschiebung}px`}
 	>
 		{@render children()}
+		{#if handbuch}
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu Bereich und Kapitel -->
+			<!-- neuer Tab: Eingaben auf der Seite bleiben stehen -->
+			<a class="mehr" href={handbuch} target="_blank" rel="noopener">
+				Mehr im Handbuch<span class="unsichtbar"> (öffnet einen neuen Tab)</span>
+			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		{/if}
 	</span>
 </span>
 
 <style>
+	.mehr {
+		display: block;
+		margin-top: var(--abstand-2);
+	}
 	.info {
 		position: relative;
 		display: inline-block;

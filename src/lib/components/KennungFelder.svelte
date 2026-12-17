@@ -15,7 +15,7 @@
 <fieldset class="kennung-aufbau">
 	<legend>
 		Aufbau der Kennung
-		<Info titel="Aufbau der Kennung">
+		<Info titel="Aufbau der Kennung" kapitel="einstellungen">
 			Neue {mehr} dieser Art bekommen fortlaufende Kennungen, die auf dem Etikett stehen. Die Vorsilbe
 			lässt sich nach dem Anlegen nicht mehr ändern.
 		</Info>

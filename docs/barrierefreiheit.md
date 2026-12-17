@@ -16,6 +16,10 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 
 - Formular und Verwaltungsliste mit axe-core in allen Geräteprofilen, hell und dunkel. Art als Optionsgruppe mit Legende, Fehler am Feld, Dank als `role="status"`, Löschen mit Rückfrage-Dialog.
 
+## Handbuch (0.34.0)
+
+- Seite mit axe-core in allen Geräteprofilen, hell und dunkel. Überschriften Gruppe (`h2`), Kapitel (`h3`), Abschnitte (`h4`); Inhalt als `nav` mit Sprungmarken; Zahl der Treffer als Statusmeldung; Link aus dem „i“ nennt den neuen Tab.
+
 ## Projektregeln
 
 - Jeder Screen mit Browsertest und axe-core in allen Geräteprofilen (PC, Tablet, Handy, Handscanner 360 × 640).

@@ -164,7 +164,7 @@
 			<div class="feld">
 				<div class="beschriftung">
 					<label for="fassung">Fassung je Fach</label>
-					<Info titel="Fassung je Fach">
+					<Info titel="Fassung je Fach" kapitel="lager-einrichten">
 						Wie viel in ein Fach passt, gemessen in halben Plätzen. Wie viel {ein(B.traeger, 'nom')}
 						belegt, hängt vom Typ ab.
 					</Info>
@@ -178,7 +178,7 @@
 			<div class="feld">
 				<div class="beschriftung">
 					<label for="art">Art der Fächer</label>
-					<Info titel="Art der Fächer">
+					<Info titel="Art der Fächer" kapitel="lager-einrichten">
 						Bestimmt, was im Fach stehen darf: nur {B.traeger.mehr}, lose {B.teil.mehr}, beides oder
 						Mengenartikel. Einzelne Fächer lassen sich später ändern.
 					</Info>
