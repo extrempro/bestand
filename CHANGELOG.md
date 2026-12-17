@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.27.0] – 2026-12-17
+
+### Geändert
+
+- Lager im ruhigen Design: Überblick mit freien Plätzen, bereiten und außerhalb stehenden Trägern als Kennzahlen (am Handy drei kleine Kacheln nebeneinander); ab Tablet quer links Suche und Lagerorte, rechts was außerhalb wartet.
+
 ## [0.26.0] – 2026-12-17
 
 ### Geändert

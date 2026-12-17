@@ -7,6 +7,15 @@ test.describe('Lager: Rechte und Bereichstrennung', () => {
 	test('Nur lesen: keine Bearbeiten-Knöpfe, Einrichten 403', async ({ page }) => {
 		await anmelden(page, 'ina');
 		await page.goto(`${A}/lager`);
+		// Überblick: freie Plätze führen zur Auslastung
+		const ueberblick = page.getByRole('list', { name: 'Überblick' });
+		await expect(ueberblick.getByRole('link', { name: /Plätze frei/ })).toHaveAttribute(
+			'href',
+			`${A}/auslastung`
+		);
+		await expect(ueberblick).toContainText('Bereit zum Einlagern');
+		await keineA11yFehler(page);
+		await nichtZuBreit(page);
 		await expect(page.getByRole('link', { name: 'Lager einrichten' })).toHaveCount(0);
 		expect((await page.goto(`${A}/lager/einrichten`))!.status()).toBe(403);
 		await page.goto(`${A}/lager?q=1a1`);
