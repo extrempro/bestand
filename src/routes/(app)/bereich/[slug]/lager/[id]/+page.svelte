@@ -148,7 +148,17 @@
 	// Erst nach dem Laden: ohne JavaScript bleibt jedes Fach ein normaler Link im Tab-Ablauf.
 	let aktiv: string | null = $state(null);
 	let hydriert = $state(false);
-	onMount(() => (hydriert = true));
+	onMount(() => {
+		hydriert = true;
+		// Am Handy gibt es den Filter „Lose …“ nicht: nicht unsichtbar aktiv lassen
+		const schmal = matchMedia('(max-width: 699px)');
+		const pruefen = () => {
+			if (schmal.matches && filter === 'lose') filter = 'alle';
+		};
+		pruefen();
+		schmal.addEventListener('change', pruefen);
+		return () => schmal.removeEventListener('change', pruefen);
+	});
 	const tabStopp = $derived(
 		aktiv && st.slots.some((s) => s.id === aktiv) ? aktiv : (gewaehlt?.id ?? st.slots[0]?.id)
 	);
@@ -201,7 +211,10 @@
 	// Handy: Suche hinter der Lupe, öffnet sich auf Knopfdruck (oder bleibt offen, solange etwas drinsteht)
 	let sucheOffen = $state(false);
 	async function lupe() {
-		sucheOffen = !sucheOffen;
+		const offenJetzt = sucheOffen || !!suche;
+		sucheOffen = !offenJetzt;
+		// Zuklappen leert die Suche, sonst bliebe das Feld offen
+		if (offenJetzt) suche = '';
 		if (sucheOffen) {
 			await tick();
 			document.getElementById('hervorheben')?.focus();
@@ -971,8 +984,12 @@
 		.werkzeuge {
 			flex-wrap: nowrap;
 		}
+		/* Filter füllen die Zeile neben der Lupe, auch wenn die Suche offen ist */
 		.werkzeuge .segmente {
-			flex: 1;
+			flex: 1 1 14rem;
+		}
+		.werkzeuge .treffer-info {
+			flex-basis: 100%;
 		}
 		.werkzeuge:has(.suche:not(.zu)) {
 			flex-wrap: wrap;
