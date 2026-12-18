@@ -129,7 +129,7 @@
 						<form method="post" action="?/auslagern" use:enhance class="inline-form">
 							<input type="hidden" name="id" value={c.id} />
 							<label class="beschriftung" for={`ort-${c.id}`}>
-								Wohin<span class="unsichtbar"> für {c.code}</span>
+								Wohin<span class="unsichtbar">{` für ${c.code}`}</span>
 							</label>
 							<select id={`ort-${c.id}`} name="ort">
 								<option value="">Ort offen</option>
