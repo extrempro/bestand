@@ -208,8 +208,11 @@ test('Lagerblock mit Vorschau anlegen', async ({ page }, info) => {
 	await expect(
 		page.getByRole('heading', { level: 1, name: `Block ${n}${info.retry}` })
 	).toBeVisible();
-	await expect(page.getByText('8 Fächer')).toBeVisible();
+	await expect(page.getByText('8 Fächer').filter({ visible: true })).toBeVisible();
 	// Legende und Fächer als Raster mit Zustand im Namen (am Handy: Reihe aufklappen)
+	// am Handy stehen die Farben aufklappbar unter der Liste
+	const schmal = (await page.viewportSize())!.width < 700;
+	if (schmal) await page.locator('summary').filter({ hasText: 'Farben' }).click();
 	await expect(page.getByRole('list', { name: 'Legende' })).toContainText('gesperrt');
 	// dichtes Raster nur mit Maus ab 1024 px, sonst Zeilen mit großen Fächern
 	const handy = !(await page.locator('.raster-pc').isVisible());
@@ -232,6 +235,12 @@ test('Lagerblock mit Vorschau anlegen', async ({ page }, info) => {
 		).toBeFocused();
 	}
 	// Hervorheben findet ein Fach, Enter wählt es
+	// am Handy liegt die Suche hinter der Lupe
+	if (schmal) {
+		await expect(page.getByLabel(/hervorheben/)).toBeHidden();
+		await page.getByRole('button', { name: /suchen$/ }).click();
+		await expect(page.getByLabel(/hervorheben/)).toBeFocused();
+	}
 	await page.getByLabel(/hervorheben/).fill(`${n}${info.retry}02b01`);
 	await expect(page.getByText('1 Treffer hervorgehoben')).toBeVisible();
 	await page.getByLabel(/hervorheben/).press('Enter');

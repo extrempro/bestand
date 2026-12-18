@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.43.0] – 2026-12-18
+
+### Geändert
+
+- Regalansicht am Handy nach Entwurf: eine kurze Kennzahlenzeile, drei Filter, die Suche hinter einer Lupe, die Farben aufklappbar unter der Liste, „Etiketten drucken“ und „Fächer bearbeiten“ nur am Seitenende. Jede Reihe zeigt zugeklappt einen Strich je Fach in der Farbe seines Zustands. Das Blatt unten ist kompakter.
+
 ## [0.42.0] – 2026-12-18
 
 ### Geändert
