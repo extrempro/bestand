@@ -90,7 +90,7 @@
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 </div>
 
-<div class="spalten">
+<div class="detail-spalten">
 	<div class="haupt">
 		<section class="karte" aria-labelledby="im-fach">
 			<div class="karte-kopf">

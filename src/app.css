@@ -1082,22 +1082,22 @@ details.abschnitt[open] {
 .seitenkopf-aktionen form {
 	margin: 0;
 }
-.spalten {
+.detail-spalten {
 	display: grid;
 	gap: var(--abstand-6);
 	align-items: start;
 	margin-bottom: var(--abstand-6);
 }
-.spalten > .haupt {
+.detail-spalten > .haupt {
 	display: grid;
 	gap: 20px;
 	min-width: 0;
 }
-.spalten .karte h2 {
+.detail-spalten .karte h2 {
 	margin: 0;
 }
 @media (min-width: 1024px) {
-	.spalten {
+	.detail-spalten {
 		grid-template-columns: minmax(0, 1fr) 21rem;
 	}
 }
@@ -1166,12 +1166,12 @@ details.abschnitt[open] {
 	background: none;
 	border-radius: 0;
 }
-.spalten .karte > * + * {
+.detail-spalten .karte > * + * {
 	margin-top: var(--abstand-3);
 }
-.spalten .karte > .karte-kopf + * {
+.detail-spalten .karte > .karte-kopf + * {
 	margin-top: 0;
 }
-.spalten .karte p {
+.detail-spalten .karte p {
 	margin-block: 0;
 }

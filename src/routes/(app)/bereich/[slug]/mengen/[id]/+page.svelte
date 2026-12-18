@@ -46,7 +46,7 @@
 	</div>
 </div>
 
-<div class="spalten">
+<div class="detail-spalten">
 	<div class="haupt">
 		<section class="karte" aria-labelledby="bestand-titel">
 			<div class="karte-kopf">

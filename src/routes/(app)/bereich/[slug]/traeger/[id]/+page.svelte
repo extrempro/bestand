@@ -80,7 +80,7 @@
 	</div>
 </div>
 
-<div class="spalten">
+<div class="detail-spalten">
 	<div class="haupt">
 		<section class="karte" aria-labelledby="wo-titel">
 			<div class="karte-kopf"><h2 id="wo-titel">Wo</h2></div>
