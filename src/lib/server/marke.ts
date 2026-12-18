@@ -29,19 +29,26 @@ const AKZENT_KEY = 'branding.accent';
 export const LOGO_KEY = 'branding.logo';
 /** Höchstgröße eines Logos beim Hochladen */
 export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+/** Obergrenze für die ganze Anfrage (Logo plus Formular), vor dem Einlesen geprüft */
+export const LOGO_MAX_ANFRAGE = LOGO_MAX_BYTES + 64 * 1024;
 /** Je Prozess zwischengespeichert: bei mehreren Instanzen wirkt eine Änderung spätestens nach einer Minute. */
 const CACHE_MS = 60_000;
 /** Nach einem Fehler der Datenbank kurz nicht erneut fragen */
 const FEHLER_MS = 10_000;
-
-/** Stand des Logos in app_setting (vom Worker auf ready/failed gesetzt) */
-export type LogoStand =
-	| { status: 'pending' | 'failed'; id: string }
-	| { status: 'ready'; id: string; sha: string; breite: number; hoehe: number };
+/** Während der Worker ein Logo aufbereitet */
+const WARTET_MS = 3_000;
 
 export type Logo = { sha: string; breite: number; hoehe: number };
 
-type Marke = { farbe: string | null; logo: Logo | null };
+/**
+ * Stand des Logos in app_setting (vom Worker auf ready/failed gesetzt). Bis ein neues Logo
+ * fertig ist, gilt das vorige weiter (`vorher`); scheitert die Aufbereitung, bleibt es.
+ */
+export type LogoStand =
+	| { status: 'pending' | 'failed'; id: string; vorher: Logo | null }
+	| ({ status: 'ready'; id: string } & Logo);
+
+type Marke = { farbe: string | null; logo: Logo | null; wartet: boolean };
 let cache: { bis: number; marke: Marke } | null = null;
 let laufend: Promise<Marke> | null = null;
 
@@ -49,12 +56,31 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SHA = /^[0-9a-f]{64}$/;
 const ganz = (x: unknown) => typeof x === 'number' && Number.isInteger(x) && x > 0 && x <= 4096;
 
+function logoAus(o: Record<string, unknown>): Logo | null {
+	return typeof o.sha === 'string' && SHA.test(o.sha) && ganz(o.breite) && ganz(o.hoehe)
+		? { sha: o.sha, breite: o.breite as number, hoehe: o.hoehe as number }
+		: null;
+}
+
+/** Logo, das gerade gilt (fertig oder das vorige während bzw. nach einer gescheiterten Aufbereitung) */
+export function geltendesLogo(s: LogoStand | null): Logo | null {
+	if (!s) return null;
+	if (s.status === 'ready') return { sha: s.sha, breite: s.breite, hoehe: s.hoehe };
+	return s.vorher;
+}
+
 /** Gespeicherten Wert streng lesen; alles Unerwartete gilt als kein Logo. */
 export function logoStandAus(v: unknown): LogoStand | null {
 	if (!v || typeof v !== 'object') return null;
 	const o = v as Record<string, unknown>;
 	if (typeof o.id !== 'string' || !UUID.test(o.id)) return null;
-	if (o.status === 'pending' || o.status === 'failed') return { status: o.status, id: o.id };
+	if (o.status === 'pending' || o.status === 'failed') {
+		const vorher =
+			o.vorher && typeof o.vorher === 'object'
+				? logoAus(o.vorher as Record<string, unknown>)
+				: null;
+		return { status: o.status, id: o.id, vorher };
+	}
 	if (
 		o.status === 'ready' &&
 		typeof o.sha === 'string' &&
@@ -81,7 +107,8 @@ async function loadMarke(): Promise<Marke> {
 	const l = logoStandAus(wert(LOGO_KEY));
 	return {
 		farbe: hexOderNull((wert(AKZENT_KEY) as { farbe?: unknown } | undefined)?.farbe),
-		logo: l?.status === 'ready' ? { sha: l.sha, breite: l.breite, hoehe: l.hoehe } : null
+		logo: geltendesLogo(l),
+		wartet: l?.status === 'pending'
 	};
 }
 
@@ -102,12 +129,13 @@ async function markeGespeichert(): Promise<Marke> {
 	if (cache && Date.now() < cache.bis) return cache.marke;
 	laufend ??= loadMarke()
 		.then((marke) => {
-			cache = { bis: Date.now() + CACHE_MS, marke };
+			// wartet ein Logo auf den Worker (anderer Prozess): nur kurz zwischenspeichern
+			cache = { bis: Date.now() + (marke.wartet ? WARTET_MS : CACHE_MS), marke };
 			return marke;
 		})
 		.catch((e) => {
 			console.error('Branding nicht lesbar, neutral:', (e as Error).message);
-			const marke = { farbe: null, logo: null };
+			const marke = { farbe: null, logo: null, wartet: false };
 			cache = { bis: Date.now() + FEHLER_MS, marke };
 			return marke;
 		})
@@ -125,6 +153,15 @@ export async function akzentStyle(): Promise<string> {
 /** Fertiges Logo für den Kopf oder null; wirft nie. */
 export async function aktuellesLogo(): Promise<Logo | null> {
 	return (await markeGespeichert()).logo;
+}
+
+/** Für die Auslieferung: ohne Zwischenspeicher, damit ein eben fertiges Logo sofort geht. */
+export async function logoFuerAuslieferung(sha: string): Promise<Logo | null> {
+	if (!SHA.test(sha)) return null;
+	const s = await loadLogoStand().catch(() => null);
+	if (!s) return null;
+	const kandidaten = [geltendesLogo(s), s.status === 'ready' ? null : s.vorher];
+	return kandidaten.find((l) => l?.sha === sha) ?? null;
 }
 
 /** Pfad des neu kodierten Logos (nur aus dem SHA-256 der Datenbank) */
@@ -146,14 +183,15 @@ export async function saveLogo(
 	who: Who,
 	bytes: Uint8Array
 ): Promise<{ ok: true } | { ok: false; message: string }> {
+	// jeder Versuch zählt, auch abgelehnte
+	if (logoLimiter.acquire(who.personId) > 0)
+		return { ok: false, message: 'Zu viele Versuche in kurzer Zeit. Bitte später noch einmal.' };
 	if (bytes.byteLength === 0) return { ok: false, message: 'Bitte ein Bild wählen.' };
 	if (bytes.byteLength > LOGO_MAX_BYTES)
 		return { ok: false, message: 'Bild zu groß (höchstens 2 MB).' };
 	const kind = sniffImage(bytes.subarray(0, 16));
 	if (!kind) return { ok: false, message: 'Nur JPEG, PNG oder WebP (kein SVG).' };
 	if (logoLaeuft) return { ok: false, message: 'Es läuft schon ein Upload. Bitte kurz warten.' };
-	if (logoLimiter.acquire(who.personId) > 0)
-		return { ok: false, message: 'Zu viele Versuche in kurzer Zeit. Bitte später noch einmal.' };
 	logoLaeuft = true;
 	const id = randomUUID();
 	const dir = logoEingang();
@@ -163,7 +201,12 @@ export async function saveLogo(
 		await writeFile(tmp, bytes, { mode: 0o600, flag: 'wx' });
 		// erst die Datei, dann der Eintrag: der Worker findet nie einen Eintrag ohne Datei
 		await rename(tmp, join(dir, id));
-		const value = { status: 'pending', id } satisfies LogoStand;
+		// das bisher geltende Logo bleibt, bis das neue fertig ist
+		const value = {
+			status: 'pending',
+			id,
+			vorher: geltendesLogo(await loadLogoStand())
+		} satisfies LogoStand;
 		await db
 			.insert(appSettings)
 			.values({ key: LOGO_KEY, value, updatedBy: who.personId })

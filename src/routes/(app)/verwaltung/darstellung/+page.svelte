@@ -15,9 +15,20 @@
 	/** 2 MB wie der Server (LOGO_MAX_BYTES) */
 	const LOGO_MAX = 2 * 1024 * 1024;
 
-	// Während der Worker das Logo aufbereitet: alle 3 Sekunden neu laden
+	// Während der Worker das Logo aufbereitet: alle 3 Sekunden neu laden, höchstens zwei Minuten
+	let wartetSeit: number | null = null;
+	let zuLange = $state(false);
 	$effect(() => {
-		if (data.logo?.status !== 'pending') return;
+		if (data.logo?.status !== 'pending') {
+			wartetSeit = null;
+			zuLange = false;
+			return;
+		}
+		const seit = (wartetSeit ??= Date.now());
+		if (Date.now() - seit > 120_000) {
+			zuLange = true;
+			return;
+		}
 		const timer = setTimeout(() => invalidateAll(), 3000);
 		return () => clearTimeout(timer);
 	});
@@ -74,30 +85,40 @@
 		Erscheint im Kopf links neben „Bestand“, statt der Bildmarke. Ohne Logo bleibt die Bildmarke.
 	</p>
 	<div class="logostand" aria-live="polite">
-		{#if data.logo?.status === 'ready'}
+		{#if data.logo?.geltend}
 			<div class="logovorschau" role="group" aria-label="Aktuelles Logo">
 				<span class="hell">
 					<img
-						src={resolve('/(app)/marke/[sha]', { sha: data.logo.sha })}
+						src={resolve('/(app)/marke/[sha]', { sha: data.logo.geltend.sha })}
 						alt="Aktuelles Logo"
-						width={data.logo.breite}
-						height={data.logo.hoehe}
+						width={data.logo.geltend.breite}
+						height={data.logo.geltend.hoehe}
 					/>
 				</span>
-				<span class="leise">{data.logo.breite} × {data.logo.hoehe} Pixel</span>
+				<span class="leise">{data.logo.geltend.breite} × {data.logo.geltend.hoehe} Pixel</span>
 			</div>
-		{:else if data.logo?.status === 'pending'}
-			<p class="pille">Wird aufbereitet …</p>
-		{:else if data.logo?.status === 'failed'}
-			<p class="fehlertext">
-				Das Bild ließ sich nicht lesen oder ist zu klein (mindestens 16 Pixel hoch). Bitte ein
-				anderes wählen.
-			</p>
 		{:else}
 			<div class="logovorschau" role="group" aria-label="Aktuell: Bildmarke">
 				<span class="hell"><Marke groesse={30} /></span>
 				<span class="leise">Bildmarke (kein eigenes Logo)</span>
 			</div>
+		{/if}
+		{#if data.logo?.status === 'pending'}
+			{#if zuLange}
+				<p class="fehlertext">
+					Das neue Logo wartet noch auf die Aufbereitung. Läuft der Hintergrunddienst? Die Seite
+					fragt nicht mehr selbst nach; lade sie später neu.
+				</p>
+			{:else}
+				<p><span class="pille">Neues Logo wird aufbereitet …</span></p>
+			{/if}
+		{:else if data.logo?.status === 'failed'}
+			<p class="fehlertext">
+				Das neue Bild ließ sich nicht lesen oder ist zu klein (mindestens 16 Pixel je Seite). {data
+					.logo.geltend
+					? 'Das bisherige Logo bleibt.'
+					: ''} Bitte ein anderes wählen.
+			</p>
 		{/if}
 		{#if form?.logoMeldung}<p class="meldung ok">{form.logoMeldung}</p>{/if}
 	</div>
@@ -105,7 +126,7 @@
 		<Dateiwahl
 			id="logo"
 			name="logo"
-			label={data.logo ? 'Neues Logo' : 'Logo'}
+			label={data.logo?.geltend ? 'Neues Logo' : 'Logo'}
 			wort="Bild"
 			kamera={false}
 			maxBytes={LOGO_MAX}
@@ -117,7 +138,7 @@
 			<button class="knopf haupt" type="submit">Hochladen</button>
 		</div>
 	</form>
-	{#if data.logo}
+	{#if data.logo?.geltend || data.logo?.status === 'pending'}
 		<Rueckfrage
 			knopf="Logo entfernen"
 			titel="Logo entfernen?"

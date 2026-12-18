@@ -138,6 +138,18 @@ test('Logo: nur System-Admins, nur Bilder; Auslieferung nur angemeldet und nur d
 	const r = await post('ada', 'x.png', 'image/png', svg);
 	expect(r.status()).toBe(400);
 	expect(await r.text()).toContain('kein SVG');
+	// zu groß: abgelehnt, ohne den Inhalt zu lesen
+	const gross = await post('ada', 'x.png', 'image/png', Buffer.alloc(3 * 1024 * 1024, 1));
+	expect(gross.status()).toBe(413);
+	// Entfernen: nur System-Admins, nur mit eigener Herkunft
+	const entfernen = (wer: 'eva' | 'ada', origin: string) =>
+		request.post(`${BASE.origin}/verwaltung/darstellung?/logo_entfernen`, {
+			headers: { cookie: `__Host-bestand-sitzung=${token(wer)}`, origin },
+			form: {},
+			maxRedirects: 0
+		});
+	expect((await entfernen('eva', BASE.origin)).status()).toBe(403);
+	expect((await entfernen('ada', 'https://angreifer.example.com')).status()).toBe(403);
 	const sha = 'a'.repeat(64);
 	const fremd = await request.get(`${BASE.origin}/marke/${sha}`, {
 		headers: { cookie: `__Host-bestand-sitzung=${token('ada')}` },

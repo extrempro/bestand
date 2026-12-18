@@ -2,7 +2,15 @@ import { fail } from '@sveltejs/kit';
 import { requireSystemAdmin } from '#lib/server/auth/access.ts';
 import { formText } from '#lib/server/bereich.ts';
 import { readForm } from '#lib/server/form.ts';
-import { loadAkzent, loadLogoStand, removeLogo, saveAkzent, saveLogo } from '#lib/server/marke.ts';
+import {
+	geltendesLogo,
+	LOGO_MAX_ANFRAGE,
+	loadAkzent,
+	loadLogoStand,
+	removeLogo,
+	saveAkzent,
+	saveLogo
+} from '#lib/server/marke.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Akzentfarbe und Logo für die ganze App; nur System-Admins. */
@@ -11,11 +19,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const logo = await loadLogoStand();
 	return {
 		akzent: (await loadAkzent()) ?? '',
-		logo: logo
-			? logo.status === 'ready'
-				? { status: logo.status, sha: logo.sha, breite: logo.breite, hoehe: logo.hoehe }
-				: { status: logo.status }
-			: null
+		logo: logo ? { status: logo.status, geltend: geltendesLogo(logo) } : null
 	};
 };
 
@@ -31,6 +35,10 @@ export const actions: Actions = {
 	},
 	logo: async ({ request, locals, getClientAddress }) => {
 		const p = requireSystemAdmin(locals);
+		// zu große Anfragen gar nicht erst einlesen
+		const laenge = Number(request.headers.get('content-length') ?? '');
+		if (!Number.isFinite(laenge) || laenge > LOGO_MAX_ANFRAGE)
+			return fail(413, { logoFehler: 'Bild zu groß (höchstens 2 MB).' });
 		const form = await readForm(request);
 		const datei = form.get('logo');
 		if (!(datei instanceof File) || datei.size === 0)

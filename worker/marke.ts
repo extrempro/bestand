@@ -11,6 +11,7 @@ import sharp from 'sharp';
 import { db } from '../src/lib/server/db/index.ts';
 import { appSettings } from '../src/lib/server/db/schema.ts';
 import {
+	geltendesLogo,
 	LOGO_KEY,
 	logoEingang,
 	logoPfad,
@@ -42,8 +43,25 @@ export async function encodeLogo(input: Buffer) {
 	return out;
 }
 
+/** Aufbereiten und Aufräumen nie gleichzeitig (beide im Worker-Prozess) */
+let sperre: Promise<unknown> = Promise.resolve();
+function nacheinander<T>(f: () => Promise<T>): Promise<T> {
+	const lauf = sperre.then(f, f);
+	sperre = lauf.catch(() => undefined);
+	return lauf;
+}
+
 /** Wartendes Logo verarbeiten; true, wenn eins verarbeitet wurde. */
-export async function processLogo(): Promise<boolean> {
+export function processLogo(): Promise<boolean> {
+	return nacheinander(aufbereiten);
+}
+
+/** Nicht mehr verwendete Logos und Reste abgebrochener Uploads löschen. */
+export function aufraeumenLogo(): Promise<number> {
+	return nacheinander(aufraeumen);
+}
+
+async function aufbereiten(): Promise<boolean> {
 	const [row] = await db
 		.select({ value: appSettings.value })
 		.from(appSettings)
@@ -60,7 +78,8 @@ export async function processLogo(): Promise<boolean> {
 		ergebnis = { status: 'ready', id: stand.id, sha, breite: info.width, hoehe: info.height };
 	} catch (e) {
 		console.error('Logo nicht lesbar:', e instanceof Error ? e.message.slice(0, 120) : '');
-		ergebnis = { status: 'failed', id: stand.id };
+		// das bisher geltende Logo bleibt
+		ergebnis = { status: 'failed', id: stand.id, vorher: stand.vorher };
 	}
 	// nur, wenn inzwischen kein anderes Logo hochgeladen oder das Logo entfernt wurde
 	await db
@@ -74,22 +93,25 @@ export async function processLogo(): Promise<boolean> {
 			)
 		);
 	await rm(src, { force: true });
-	await aufraeumenLogo();
+	await aufraeumen();
 	return true;
 }
 
-/** Nicht mehr verwendete Logos und Reste abgebrochener Uploads löschen. */
-export async function aufraeumenLogo(): Promise<number> {
+async function aufraeumen(): Promise<number> {
 	const [row] = await db
 		.select({ value: appSettings.value })
 		.from(appSettings)
 		.where(eq(appSettings.key, LOGO_KEY));
 	const stand = logoStandAus(row?.value);
-	const behalten = stand?.status === 'ready' ? `${stand.sha}.webp` : null;
+	const behalten = new Set(
+		[geltendesLogo(stand), stand && stand.status !== 'ready' ? stand.vorher : null]
+			.filter((l) => l !== null)
+			.map((l) => `${l.sha}.webp`)
+	);
 	let n = 0;
 	const dir = join(filesDir(), 'marke');
 	for (const name of await readdir(dir).catch(() => [] as string[])) {
-		if (!name.endsWith('.webp') || name === behalten) continue;
+		if (!name.endsWith('.webp') || behalten.has(name)) continue;
 		await rm(join(dir, name), { force: true });
 		n++;
 	}
