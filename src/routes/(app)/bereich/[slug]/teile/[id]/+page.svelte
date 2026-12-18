@@ -349,7 +349,8 @@
 		height: 160px;
 		object-fit: cover;
 		border-radius: var(--rund-karte);
-		border: 1px solid var(--linie);
+		border: 1px solid var(--rand-karte);
+		box-shadow: var(--schatten-karte);
 	}
 	.platzhalter {
 		display: grid;
@@ -402,7 +403,8 @@
 	.angaben {
 		margin: 0;
 		background: var(--flaeche);
-		border: 1px solid var(--linie);
+		border: 1px solid var(--rand-karte);
+		box-shadow: var(--schatten-karte);
 		border-radius: var(--rund-karte);
 	}
 	.angaben > div {

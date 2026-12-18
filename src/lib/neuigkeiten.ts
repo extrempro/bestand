@@ -38,6 +38,21 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.42.0',
+		datum: '2026-12-18',
+		kurz: 'Ruhigere Links und klarer abgegrenzte Bereiche.',
+		abschnitte: [
+			{
+				bereich: 'Darstellung',
+				eintraege: [
+					'Karten, Listen und Tabellen heben sich deutlicher von der Seite ab.',
+					'Angaben stehen in einem Raster: Bezeichnung links, Wert rechts.',
+					'Links im Text sind dezenter unterstrichen; der Pfad oben ist ohne Linie.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.41.0',
 		datum: '2026-12-18',
 		kurz: 'Ein Lagerort zeigt alle Fächer auf einen Blick.',

@@ -92,7 +92,8 @@
 		display: grid;
 		gap: var(--abstand-2);
 		padding: var(--abstand-3);
-		border: 1px solid var(--linie);
+		border: 1px solid var(--rand-karte);
+		box-shadow: var(--schatten-karte);
 		border-left: 6px solid var(--akzent);
 		border-radius: var(--rund-karte);
 		background: var(--flaeche);

@@ -224,7 +224,8 @@
 		padding: var(--abstand-4);
 		margin-top: var(--abstand-3);
 		background: var(--flaeche);
-		border: 1px solid var(--linie);
+		border: 1px solid var(--rand-karte);
+		box-shadow: var(--schatten-karte);
 		border-radius: var(--rund-karte);
 		scroll-margin-top: var(--abstand-12);
 		overflow-wrap: anywhere;

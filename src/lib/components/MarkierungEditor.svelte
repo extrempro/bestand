@@ -554,7 +554,8 @@
 		border: 1px solid #000;
 	}
 	dialog.rueckfrage {
-		border: 1px solid var(--linie);
+		border: 1px solid var(--rand-karte);
+		box-shadow: var(--schatten-karte);
 		border-radius: var(--rund-karte);
 		background: var(--flaeche);
 		color: var(--text);

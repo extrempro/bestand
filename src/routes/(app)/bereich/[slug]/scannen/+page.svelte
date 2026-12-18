@@ -65,7 +65,8 @@
 		gap: var(--abstand-1);
 		min-height: 5rem;
 		padding: var(--abstand-4);
-		border: 1px solid var(--linie);
+		border: 1px solid var(--rand-karte);
+		box-shadow: var(--schatten-karte);
 		border-radius: var(--rund-karte);
 		background: var(--flaeche);
 		color: inherit;
@@ -89,7 +90,8 @@
 		.kacheln {
 			gap: 0;
 			background: var(--flaeche);
-			border: 1px solid var(--linie);
+			border: 1px solid var(--rand-karte);
+			box-shadow: var(--schatten-karte);
 			border-radius: var(--rund-karte);
 			overflow: hidden;
 		}
