@@ -48,9 +48,10 @@
 								</label>
 							{/each}
 							<p class="hilfe">
-								„Träger“ schaltet Träger, Belegung nach Typ, Transporte, Stapler-Aufträge, Zoll-Warenliste
-								und die Scan-Aufgaben mit Trägern ein. Teile, Lager, Merklisten, Lieferschein und
-								Änderungsscheine hat jeder Bereich. Abschalten blendet nur aus, die Daten bleiben.
+								„Träger“ schaltet Träger, Belegung nach Typ, Transporte, Stapler-Aufträge,
+								Zoll-Warenliste und die Scan-Aufgaben mit Trägern ein. Teile, Lager, Merklisten,
+								Lieferschein und Änderungsscheine hat jeder Bereich. Abschalten blendet nur aus, die
+								Daten bleiben.
 							</p>
 						</fieldset>
 						<label class="ankreuzen">
