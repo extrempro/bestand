@@ -707,6 +707,34 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Transporte überarbeitet (0.48.0, 18.12.2026)
+
+Berührt: Seiten `transporte`, `transporte/neu`, `transporte/[id]` und neuer JSON-Endpunkt `transporte/kennung` unter `src/routes/(app)/bereich/*`, `src/lib/server/transporte.ts` (`lookupCode`, `countTransports`, `waitingForMe`, Statusfilter, zuletzt gewählte Orte), `src/lib/vorLaden.ts`, `src/app.css`. Aktionen und ihre Prüfungen unverändert. Unabhängiger Prüfer nur mit dem Diff, reine Code-Prüfung.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| T1 | Liste der Posten nach Kennung geschlüsselt: dieselbe Kennung in anderer Schreibweise (nach der Prüfung, aus dem Textfeld vor dem Laden oder aus `?k=`) ergab doppelte Schlüssel, das Formular reagierte nicht mehr | mittel | behoben: laufende Nummer als Schlüssel, Doppelte über den Suchschlüssel erkannt (beim Start, beim Hinzufügen, nach der Prüfung zusammengeführt); E2E |
+| T2 | Getippte, nicht übernommene Kennung ging beim Anfragen still verloren | mittel | behoben: wird vor dem Senden übernommen; E2E |
+| T3 | Zeit in „steht auch in …“ als Text im Format der Datenbank (nicht in jedem Browser lesbar) | mittel | behoben: ISO-Zeit aus der Abfrage; DB-Test |
+| T4 | Leiste unten (unter 1024 px) konnte fokussierte Felder verdecken (WCAG 2.4.11) | mittel | behoben: `scroll-padding-bottom` in Höhe der Leiste |
+| T5 | Radios „Fester Termin | Zeitraum“ ohne gemeinsamen Namen | niedrig | behoben |
+| T6 | Rückmeldung beim Scannen nur einmal angesagt und nicht sichtbar | niedrig | behoben: wird je Eingabe neu gesetzt und ist sichtbar |
+| T7 | Antwortformular begann bei offenem Vorschlag mit einer nicht erlaubten Antwort | niedrig | behoben: erste erlaubte Antwort |
+| T8 | Nur noch der Titel einer Zeile war klickbar | niedrig | behoben: ganze Zeile öffnet den Transport, Kennungen bleiben eigene Links |
+| T9 | `aria-current="date"` für den gewählten statt den heutigen Tag | Info | behoben: `true` |
+| T10 | Verlassen-Schutz zählt jetzt auch Werte, die der Browser beim ersten Laden selbst einsetzt | Info | bewusst: einheitlich mit Feldern ohne Bindung |
+| T11 | Fehlende Tests | Info | ergänzt: DB-Tests für Filter, Zahlen, „Wartet auf dich“, Kennung prüfen (fremder Bereich, Injection-Text), zuletzt gewählte Orte; E2E für Werkstatt 403, „Nur lesen“ ohne „Wartet auf dich“ |
+
+**Ohne Fund geprüft:**
+- **Endpunkt `kennung`:** ohne Anmeldung 401; nur Bearbeiten und Bereichsverwaltung über `areaFor`; fremder Bereich oder Bereich ohne Transporte 404. Eingabe getrimmt, höchstens 40 Zeichen, Zeichenliste über `validLookup`; 300 Prüfungen je Person in 10 Minuten; `no-store`.
+- **Antwort:** ohne Personen; Art, Typ, Ort, Hinweis und weitere offene Transporte (Nummer, Termin) darf die Rolle ohnehin sehen.
+- **Datenbank und SQL:** alle neuen Abfragen in `scoped()` (RLS), zusätzlich mit `area_id` als Parameter. `sql.raw` nur mit einem von zwei festen Spaltennamen.
+- **„Wartet auf dich“ und Zahlen:** nur Nummer, Termin, Ziel und Zahl der Posten. „Nur lesen“ bekommt nichts, Namen bleiben ausgeblendet.
+- **Eingaben aus der Adresse:** Filter über eine feste Liste, Tag gegen die Tage der Woche geprüft. Filteradressen nur aus `resolve()` mit festen Schlüsseln, keine offene Weiterleitung.
+- **Ausgabe:** kein `{@html}`. Die endgültige Prüfung der Kennungen bleibt beim Anlegen auf dem Server.
+
+**Nicht geprüft:** Safari/WebKit (die E2E-Profile laufen mit Chromium), Screenreader, echte Handscanner. Anfrage ganz ohne JavaScript nur am Code; das Textfeld bleibt.
+
 ## Nachprüfung eigenes Logo (0.47.0, 18.12.2026)
 
 Berührt: Aktionen `verwaltung/darstellung?/logo` und `?/logo_entfernen`, neue Route `src/routes/(app)/marke/[sha]` (Auslieferung), `(app)/+layout.server.ts` (Logo im Kopf), `src/lib/server/marke.ts` (Upload, Stand), `worker/marke.ts` (Neukodieren, Aufräumen), `worker/aufgaben.ts`. Unabhängiger Prüfer nur mit dem Diff, reine Code-Prüfung; danach Angriffstests ergänzt.

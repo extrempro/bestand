@@ -27,7 +27,10 @@ async function bestaetigterTransport(
 	const max = await ctx.newPage();
 	await anmelden(max, 'max');
 	await max.goto(`${A}/transporte/neu`);
-	await max.getByLabel('Träger und Teile').fill(code);
+	const kennung = max.getByLabel('Kennung scannen oder eintippen');
+	await kennung.fill(code);
+	await kennung.press('Enter');
+	await expect(max.getByRole('list', { name: 'Gewählt' })).toContainText(code);
 	if (ziel === 'lager') await max.getByLabel('ins Lager').check();
 	else await max.getByLabel('Ort', { exact: true }).selectOption({ label: ziel });
 	await max.getByLabel('Datum', { exact: true }).fill(morgen());

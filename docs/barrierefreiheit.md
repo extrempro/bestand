@@ -48,6 +48,10 @@ Neue Farbwerte, gemessen (hell / dunkel): Feldrand gegen Seite 3,3 / 3,9 und geg
 
 Akzentfarbe: gespeichert wird nur, was gegen alle hellen Flächen mit Akzent-Text 4,5 : 1 erreicht (Karte, Seite, Kopfzeile von Karten, Zebrazeilen, Feld zweiter Ebene). Die dunkle Variante prüft `lib/farbe.ts` gegen alle dunklen Flächen dieser Art und die Schrift auf Knöpfen; die Fläche von Pillen und Auswahl (`--akzent-hell`) wird so schwach getönt, dass der Akzent darauf 4,5 : 1 hält. Ein Unit-Test prüft das für 216 Eingabefarben. Kennfarbe je Bereich: mindestens 3 : 1 (WCAG 1.4.11), nur zusätzlich zum Namen; dunkle Variante abgeleitet. Die Eingabe nennt die Messwerte im Text (`aria-live`), nicht nur über Farbe, und bietet einen Vorschlag zum Übernehmen. Die Bildmarke ist Schmuck (`aria-hidden`), der Name „Bestand“ steht daneben. axe mit gesetzter Akzent- und Kennfarbe, hell und dunkel. Eigenes Logo (0.47.0) im Kopf mit leerem Alternativtext, weil der Link „Bestand – Startseite“ heißt und der Name daneben steht; in der Verwaltung mit „Aktuelles Logo“. Der Stand („Wird aufbereitet“, Fehler) steht in einer `aria-live`-Region; Entfernen nur über den Rückfrage-Dialog.
 
+## Transporte (0.48.0)
+
+Filter und Ansicht sind Links mit `aria-current`, der Wochentag im Streifen mit `aria-current="date"` und der Zahl der Transporte als Text. Die Zahl der Treffer steht in einer Statusmeldung. Beim Anfragen sagt eine Statusmeldung an, was hinzugefügt oder entfernt wurde. „Entfernen“ nennt die Kennung im zugänglichen Namen, Prüffehler stehen als Text, nicht nur in Rot. Die Wahlkacheln sind echte Radios in einer Gruppe mit Legende; der Fokus ist an der ganzen Kachel sichtbar. Die Schnellwahl-Knöpfe melden mit `aria-pressed`, ob sie gerade gelten; die Felder bleiben immer bedienbar. Die Ablauf-Stufen sind eine Liste mit `aria-current="step"`. Wochenblöcke nennen den Status als Text, nicht nur über die Farbe.
+
 ## Projektregeln
 
 - Jeder Screen mit Browsertest und axe-core in allen Geräteprofilen (PC, Tablet, Handy, Handscanner 360 × 640).

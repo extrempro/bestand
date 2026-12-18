@@ -88,7 +88,10 @@ test('Merkliste: anlegen, merken, teilen, Transport anfragen, Rechte, löschen',
 	// Transport anfragen übernimmt Träger und Teile (nicht Mengenartikel)
 	await max.goto(liste);
 	await max.getByRole('button', { name: 'Transport anfragen' }).click();
-	await expect(max.getByLabel('Träger und Teile')).toHaveValue('TL-0001\nWG-0001');
+	const gewaehlt = max.getByRole('list', { name: 'Gewählt' });
+	await expect(gewaehlt.getByRole('listitem')).toHaveCount(2);
+	await expect(gewaehlt).toContainText('TL-0001');
+	await expect(gewaehlt).toContainText('WG-0001');
 	await max.close();
 
 	// Eintrag entfernen, Liste löschen mit Rückfrage

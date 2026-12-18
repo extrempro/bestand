@@ -27,6 +27,7 @@ import { AttemptLimiter } from './rate-limit.ts';
 import { notify, peopleWithRole } from './benachrichtigungen.ts';
 import { scoped, type ScopedTx } from './db/index.ts';
 import {
+	carrierTypes,
 	carriers,
 	catalogEntries,
 	items,
@@ -328,9 +329,18 @@ export async function createTransport(
 	return { ok: true, id: r.id, number: r.number };
 }
 
+/** Filter der Liste: offen (Standard), wartet (angefragt oder Vorschlag offen), bestätigt, erledigt (abgeschlossen), alle */
+export const LIST_STATUS = ['offen', 'wartet', 'bestaetigt', 'erledigt', 'alle'] as const;
+export type ListStatus = (typeof LIST_STATUS)[number];
+const STATUS_GRUPPE: Record<Exclude<ListStatus, 'alle'>, TransportStatus[]> = {
+	offen: OPEN_STATUSES,
+	wartet: ['requested', 'proposed'],
+	bestaetigt: ['confirmed', 'tentative'],
+	erledigt: ['done', 'withdrawn']
+};
+
 export interface ListFilter {
-	/** offen (Standard), erledigt (abgeschlossen), alle */
-	status?: 'offen' | 'erledigt' | 'alle';
+	status?: ListStatus;
 	mine?: boolean;
 	/** Zeitfenster für die Woche */
 	from?: Date;
@@ -362,7 +372,15 @@ export async function listTransports(
 				personId: transports.requestedBy,
 				mine: sql<boolean>`${transports.requestedBy} = ${personId}`,
 				codes: sql<string>`(select string_agg(coalesce(c.code, i.code), ', ' order by coalesce(c.code, i.code)) from transport_line l left join carrier c on c.id = l.carrier_id left join item i on i.id = l.item_id where l.transport_id = ${transports.id})`,
-				lines: sql<number>`(select count(*)::int from transport_line l where l.transport_id = ${transports.id})`
+				lines: sql<number>`(select count(*)::int from transport_line l where l.transport_id = ${transports.id})`,
+				// die ersten drei Posten als Kennung mit Ziel und die erste Herkunft
+				erste: sql<
+					{ code: string; carrierId: string | null; itemId: string | null }[]
+				>`(select coalesce(json_agg(json_build_object('code', x.code, 'carrierId', x.carrier_id, 'itemId', x.item_id) order by x.code), '[]'::json) from (select coalesce(c.code, i.code) as code, l.carrier_id, l.item_id from transport_line l left join carrier c on c.id = l.carrier_id left join item i on i.id = l.item_id where l.transport_id = ${transports.id} order by 1 limit 3) x)`,
+				von: sql<
+					string | null
+				>`(select min(l.from_label) from transport_line l where l.transport_id = ${transports.id})`,
+				vonVerschieden: sql<number>`(select count(distinct l.from_label)::int from transport_line l where l.transport_id = ${transports.id})`
 			})
 			.from(transports)
 			.leftJoin(place, eq(place.id, transports.targetPlaceId))
@@ -371,9 +389,7 @@ export async function listTransports(
 					eq(transports.areaId, areaId),
 					f.status === 'alle'
 						? undefined
-						: f.status === 'erledigt'
-							? inArray(transports.status, ['done', 'withdrawn'])
-							: inArray(transports.status, OPEN_STATUSES),
+						: inArray(transports.status, STATUS_GRUPPE[f.status ?? 'offen']),
 					f.mine ? eq(transports.requestedBy, personId) : undefined,
 					// Woche: Termin, Zeitraum oder Vorschlag berührt das Fenster
 					f.from && f.to
@@ -651,6 +667,142 @@ export async function withdrawTransport(
 	return { ok: true };
 }
 
+/** Zahl der Transporte je Filter der Liste (für die Filterknöpfe). */
+export async function countTransports(personId: string, areaId: string, mine: boolean) {
+	const rows = await scoped(personId, (tx) =>
+		tx
+			.select({ status: transports.status, n: sql<number>`count(*)::int` })
+			.from(transports)
+			.where(
+				and(eq(transports.areaId, areaId), mine ? eq(transports.requestedBy, personId) : undefined)
+			)
+			.groupBy(transports.status)
+	);
+	const n = (g: TransportStatus[]) =>
+		rows.filter((r) => g.includes(r.status as TransportStatus)).reduce((a, r) => a + r.n, 0);
+	return {
+		offen: n(STATUS_GRUPPE.offen),
+		wartet: n(STATUS_GRUPPE.wartet),
+		bestaetigt: n(STATUS_GRUPPE.bestaetigt),
+		erledigt: n(STATUS_GRUPPE.erledigt)
+	};
+}
+
+/**
+ * „Wartet auf dich“: neue Anfragen für die Rolle „Transport“ (`antworten`) und
+ * Vorschläge zu eigenen Anfragen. Höchstens sechs, älteste Termine zuerst.
+ */
+export async function waitingForMe(personId: string, areaId: string, antworten: boolean) {
+	return scoped(personId, (tx) => {
+		const place = alias(catalogEntries, 'place');
+		return tx
+			.select({
+				id: transports.id,
+				number: transports.number,
+				status: transports.status,
+				target: transports.target,
+				place: place.label,
+				startsAt: transports.startsAt,
+				proposedStartsAt: transports.proposedStartsAt,
+				lines: sql<number>`(select count(*)::int from transport_line l where l.transport_id = ${transports.id})`
+			})
+			.from(transports)
+			.leftJoin(place, eq(place.id, transports.targetPlaceId))
+			.where(
+				and(
+					eq(transports.areaId, areaId),
+					or(
+						antworten ? eq(transports.status, 'requested') : undefined,
+						and(eq(transports.status, 'proposed'), eq(transports.requestedBy, personId))
+					)
+				)
+			)
+			.orderBy(asc(transports.startsAt))
+			.limit(6);
+	});
+}
+
+export interface Kennung {
+	code: string;
+	art: 'traeger' | 'teil';
+	titel: string;
+	/** Ort jetzt */
+	wo: string;
+	/** ausgemustert bzw. ausgesondert */
+	problem: string | null;
+	/** weitere offene Transporte mit diesem Posten */
+	auch: { number: number; startsAt: string }[];
+}
+
+/** Eine Kennung für die Anfrage prüfen (Träger oder Teil im Bereich); null, wenn unbekannt. */
+export async function lookupCode(
+	personId: string,
+	areaId: string,
+	raw: string
+): Promise<Kennung | null> {
+	if (!validLookup(raw)) return null;
+	const key = searchKey(raw);
+	return scoped(personId, async (tx) => {
+		const slot = alias(locations, 'slot');
+		const place = alias(catalogEntries, 'place');
+		const auch = (spalte: 'carrier_id' | 'item_id', id: string) =>
+			tx.execute(
+				sql`select t.number, to_char(t.starts_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as "startsAt" from transport_line l join transport t on t.id = l.transport_id
+					where t.area_id = ${areaId} and t.status in ('requested', 'confirmed', 'tentative', 'proposed')
+					and ${sql.raw(spalte === 'carrier_id' ? 'l.carrier_id' : 'l.item_id')} = ${id}
+					order by t.starts_at limit 3`
+			) as unknown as Promise<{ number: number; startsAt: string }[]>;
+		const [c] = await tx
+			.select({
+				id: carriers.id,
+				code: carriers.code,
+				active: carriers.active,
+				typ: carrierTypes.name,
+				slot: slot.label,
+				outside: sql<string | null>`coalesce(${place.label}, ${carriers.outsideNote})`,
+				teile: sql<number>`(select count(*)::int from item i where i.carrier_id = ${carriers.id} and i.status <> 'retired')`
+			})
+			.from(carriers)
+			.leftJoin(carrierTypes, eq(carrierTypes.id, carriers.carrierTypeId))
+			.leftJoin(slot, eq(slot.id, carriers.slotId))
+			.leftJoin(place, eq(place.id, carriers.outsidePlaceId))
+			.where(and(eq(carriers.areaId, areaId), eq(carriers.searchKey, key)));
+		if (c) {
+			return {
+				code: c.code,
+				art: 'traeger',
+				titel: `${c.typ ?? ''}${c.typ ? ' · ' : ''}${c.teile} ${c.teile === 1 ? 'Teil' : 'Teile'}`,
+				wo: c.slot ? `Fach ${c.slot}` : (c.outside ?? 'Ort offen'),
+				problem: c.active ? null : 'ausgemustert',
+				auch: [...(await auch('carrier_id', c.id))]
+			};
+		}
+		const itemCarrier = alias(carriers, 'item_carrier');
+		const [i] = await tx
+			.select({
+				id: items.id,
+				code: items.code,
+				title: items.title,
+				status: items.status,
+				carrier: itemCarrier.code,
+				slot: slot.label
+			})
+			.from(items)
+			.leftJoin(itemCarrier, eq(itemCarrier.id, items.carrierId))
+			.leftJoin(slot, eq(slot.id, items.slotId))
+			.where(and(eq(items.areaId, areaId), eq(items.searchKey, key)));
+		if (!i) return null;
+		return {
+			code: i.code,
+			art: 'teil',
+			titel: i.title,
+			wo: i.carrier ? `auf ${i.carrier}` : i.slot ? `Fach ${i.slot}` : 'ohne Ort',
+			problem: i.status === 'retired' ? 'ausgesondert' : null,
+			auch: [...(await auch('item_id', i.id))]
+		};
+	});
+}
+
 /** Auswahl für das Formular: Orte außerhalb und offene Projekte. */
 export async function transportFormContext(personId: string, areaId: string) {
 	return scoped(personId, async (tx) => {
@@ -671,6 +823,12 @@ export async function transportFormContext(personId: string, areaId: string) {
 			.where(and(isNull(projects.mergedIntoId), eq(projects.ended, false)))
 			.orderBy(asc(projects.title))
 			.limit(300);
-		return { places, projects: open };
+		// zuletzt von dieser Person gewählte Orte (höchstens drei, nur aktive)
+		const zuletzt = (await tx.execute(
+			sql`select p.id from transport t join catalog_entry p on p.id = t.target_place_id
+				where t.area_id = ${areaId} and t.requested_by = ${personId} and p.active
+				group by p.id order by max(t.created_at) desc limit 3`
+		)) as unknown as { id: string }[];
+		return { places, projects: open, zuletzt: zuletzt.map((z) => z.id) };
 	});
 }

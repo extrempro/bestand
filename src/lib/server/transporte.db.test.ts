@@ -439,4 +439,79 @@ describe.skipIf(!url)('Transporte', () => {
 			(await T.createTransport(who(P.req), A, input({ date: '2027-03-28', time: '03:30' }))).ok
 		).toBe(true);
 	});
+
+	it('0.48.0: Filter und Zahlen, „Wartet auf dich“, erste Kennungen, zuletzt gewählte Orte', async () => {
+		const r = await T.createTransport(who(P.req), A, input({ date: '2027-05-03' }));
+		expect(r.ok).toBe(true);
+		const zahlen = await T.countTransports(P.tr, A.id, false);
+		for (const k of ['offen', 'wartet', 'bestaetigt', 'erledigt'] as const) {
+			const l = await T.listTransports(P.tr, A.id, { status: k }, true);
+			expect(l).toHaveLength(zahlen[k]);
+		}
+		const wartet = await T.listTransports(P.tr, A.id, { status: 'wartet' }, true);
+		expect(wartet.every((x) => x.status === 'requested' || x.status === 'proposed')).toBe(true);
+		const best = await T.listTransports(P.tr, A.id, { status: 'bestaetigt' }, true);
+		expect(best.every((x) => x.status === 'confirmed' || x.status === 'tentative')).toBe(true);
+		// nur meine, anderer Bereich, Nur lesen ohne Namen
+		expect(await T.countTransports(P.req2, A.id, true)).toEqual({
+			offen: 0,
+			wartet: 0,
+			bestaetigt: 0,
+			erledigt: 0
+		});
+		expect(await T.countTransports(P.fremd, A.id, false)).toEqual({
+			offen: 0,
+			wartet: 0,
+			bestaetigt: 0,
+			erledigt: 0
+		});
+		// erste Kennungen mit Ziel, Herkunft
+		const neu = (await T.listTransports(P.tr, A.id, { status: 'alle' }, true)).find(
+			(x) => r.ok && x.id === r.id
+		)!;
+		expect(neu.erste.map((x) => x.code)).toEqual(['TL-0001', 'WG-0001']);
+		expect(neu.erste.find((x) => x.code === 'WG-0001')?.carrierId).toBeTruthy();
+		expect(neu.von).toBeTruthy();
+		// Wartet auf dich: Transport sieht neue Anfragen, die anfragende Person nur eigene Vorschläge
+		const fuerTr = await T.waitingForMe(P.tr, A.id, true);
+		expect(fuerTr.some((x) => r.ok && x.id === r.id)).toBe(true);
+		expect(fuerTr.every((x) => x.status === 'requested' || x.status === 'proposed')).toBe(true);
+		expect((await T.waitingForMe(P.req, A.id, false)).every((x) => x.status === 'proposed')).toBe(
+			true
+		);
+		expect(await T.waitingForMe(P.req2, A.id, false)).toEqual([]);
+		expect(await T.waitingForMe(P.fremd, A.id, true)).toEqual([]);
+		expect(JSON.stringify(fuerTr)).not.toMatch(/Beispiel|personId|requested_by/);
+		// zuletzt gewählte Orte: nur eigene Anfragen
+		expect((await T.transportFormContext(P.req, A.id)).zuletzt).toEqual([ORT]);
+		expect((await T.transportFormContext(P.req2, A.id)).zuletzt).toEqual([]);
+	});
+
+	it('0.48.0: Kennung prüfen – Art, Ort, Probleme, weitere Transporte, nur im eigenen Bereich', async () => {
+		const wg = await T.lookupCode(P.req, A.id, ' wg-0001 ');
+		expect(wg).toMatchObject({
+			code: 'WG-0001',
+			art: 'traeger',
+			wo: 'Fach 01 A 01',
+			problem: null
+		});
+		expect(wg!.titel).toMatch(/^Wagen · 1 Teil$/);
+		expect(wg!.auch.length).toBeGreaterThan(0);
+		expect(Object.keys(wg!.auch[0]).sort()).toEqual(['number', 'startsAt']);
+		// ISO-Zeit, die jeder Browser liest
+		expect(wg!.auch[0].startsAt).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+		expect(await T.lookupCode(P.req, A.id, 'TL-0001')).toMatchObject({
+			art: 'teil',
+			titel: 'Teil eins',
+			wo: 'auf WG-0001'
+		});
+		expect(await T.lookupCode(P.req, A.id, 'WG-0009')).toMatchObject({ problem: 'ausgemustert' });
+		expect(await T.lookupCode(P.req, A.id, 'TL-0002')).toMatchObject({ problem: 'ausgesondert' });
+		expect(await T.lookupCode(P.req, A.id, 'XX-0001')).toBeNull();
+		expect(await T.lookupCode(P.req, A.id, "x' or '1'='1")).toBeNull();
+		expect(await T.lookupCode(P.req, A.id, '')).toBeNull();
+		// fremder Bereich: RLS, auch über die Bereichs-ID von A
+		expect(await T.lookupCode(P.fremd, A.id, 'WG-0001')).toBeNull();
+		expect(await T.lookupCode(P.fremd, B.id, 'WG-0001')).toBeNull();
+	});
 });
