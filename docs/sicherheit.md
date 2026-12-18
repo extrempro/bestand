@@ -707,6 +707,21 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Regalansicht am Handy (0.43.0, 18.12.2026)
+
+Berührt: Seite `lager/[id]` unter `src/routes/(app)/bereich/*` (nur Darstellung am Handy: Kopf, Filter, Lupe, Farben, Blatt) und `Symbol.svelte`. Keine Abfragen, keine Aktionen, keine Rechte. Unabhängiger Prüfer gemeinsam mit 0.42.0–0.45.0, reine Code-Prüfung; dazu axe in allen Profilen.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| H1 | Lupe schloss die Suche nicht, solange Text im Feld stand | niedrig | behoben: Zuklappen leert die Suche |
+| H2 | Filter „Lose …“ konnte am Handy unsichtbar aktiv bleiben (Drehen, geteilter Bildschirm) | niedrig | behoben: unter 700 px zurück auf „Alle“ |
+| H3 | Bei offener Suche schrumpften die Filterknöpfe auf etwa 16 px (axe: Zielgröße) | mittel | behoben: Filter füllen eine eigene Zeile neben der Lupe; E2E |
+| H4 | Ort, Reihen und Ebenen fehlen am Handy im Kopf; Striche je Fach bei vielen Fächern sehr schmal | Info | bewusst: nach Entwurf, Striche sind nur zusätzliche Information |
+
+**Ohne Fund geprüft:** Namen von Lupe („… suchen“, `aria-expanded`, `aria-controls`) und Schließen („Auswahl schließen“, 44 px); Symbole `aria-hidden`; Fokus ins Suchfeld beim Öffnen; keine neuen Ausgaben von Nutzertext.
+
+**Nicht geprüft:** echte Geräte, Screenreader.
+
 ## Nachprüfung Gliederung und Links (0.42.0, 18.12.2026)
 
 Berührt: nur Gestaltung – `src/app.css` (Tokens, Karten, Linkstil, Bausteine) und der Rand-Token in Seiten unter `src/routes/(app)/bereich/*`. Keine Logik, keine Daten, keine Rechte. Unabhängiger Prüfer gemeinsam mit 0.43.0–0.45.0, reine Code-Prüfung.
