@@ -38,6 +38,20 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.45.0',
+		datum: '2026-12-18',
+		kurz: 'Die Auslastung steht jetzt direkt im Lager.',
+		abschnitte: [
+			{
+				bereich: 'Lager',
+				eintraege: [
+					'Wie viel frei ist, siehst du oben im Lager und je Lagerort.',
+					'Die Übersicht je Typ steht als Tabelle unten im Lager; der Menüpunkt „Auslastung“ entfällt.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.44.0',
 		datum: '2026-12-18',
 		kurz: 'Fächer, Ladungsträger und Mengenartikel haben übersichtlichere Seiten.',

@@ -39,12 +39,14 @@ test.describe('Lager: Rechte und Bereichstrennung', () => {
 	test('Nur lesen: keine Bearbeiten-Knöpfe, Einrichten 403', async ({ page }) => {
 		await anmelden(page, 'ina');
 		await page.goto(`${A}/lager`);
-		// Überblick: am PC als Zeile, am Handy als drei Kacheln – beides führt zur Auslastung
-		const auslastung = page.getByRole('link', {
-			name: /^(Auslastung ansehen|[\d,]+ Plätze frei)$/
-		});
-		await expect(auslastung).toHaveCount(1);
-		await expect(auslastung).toHaveAttribute('href', `${A}/auslastung`);
+		// Träger nach Typ steht in der Übersicht; die frühere Seite „Auslastung“ leitet dorthin
+		const typen = page.getByRole('region', { name: /nach Typ/ });
+		await expect(typen.getByRole('table')).toBeVisible();
+		await expect(typen.getByRole('columnheader', { name: 'Platz für' })).toBeVisible();
+		const alt = await page.request.get(`${A}/auslastung`, { maxRedirects: 0 });
+		expect(alt.status()).toBe(308);
+		expect(alt.headers()['location']).toBe(`${A}/lager#typen-titel`);
+		await expect(page.getByRole('link', { name: 'Auslastung' })).toHaveCount(0);
 		await keineA11yFehler(page);
 		await nichtZuBreit(page);
 		await expect(page.getByRole('link', { name: 'Lager einrichten' })).toHaveCount(0);

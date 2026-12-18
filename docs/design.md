@@ -21,7 +21,7 @@ Stand: Version 0.21.0. Grundlage sind die gemeinsamen Bedienregeln des Baukasten
 ## Rahmen
 
 - **Kopfzeile, eine Zeile auch am Handy:** links Zeichen und Name der App (führt zur Bereichswahl), daneben die Bereichswahl; rechts Benachrichtigungen als Symbol mit Zahl und das Konto-Menü (Name, eigene Rollen im Bereich, Abmelden). Unter 420 px nur das Zeichen, der Name bleibt für Screenreader.
-- **Seitenleiste ab 1024 px:** Einträge mit Symbol und Text; oben die Arbeit im Bereich (Bestand, Lager, Auslastung, Scannen, Transporte), darunter „Weitere“ (Stapler-Aufträge, Änderungsscheine, Merklisten, Träger, Einstellungen, Projekte) und „System“ (Verwaltung). Aktiver Eintrag mit Akzentfläche. Offenes zeigt eine Zahl als Pille (offene Änderungsscheine, heutige Stapler-Aufträge).
+- **Seitenleiste ab 1024 px:** Einträge mit Symbol und Text; oben die Arbeit im Bereich (Bestand, Lager, Scannen, Transporte; „Auslastung“ ist seit 0.45.0 Teil des Lagers), darunter „Weitere“ (Stapler-Aufträge, Änderungsscheine, Merklisten, Träger, Einstellungen, Projekte) und „System“ (Verwaltung). Aktiver Eintrag mit Akzentfläche. Offenes zeigt eine Zahl als Pille (offene Änderungsscheine, heutige Stapler-Aufträge).
 - **Leiste unten unter 1024 px:** vier Einträge mit Symbol und Text, **Scannen in der Mitte auf Akzentfläche**, dazu „Mehr“ als Blatt mit dem Rest. Mit der Rolle Transport stehen die Stapler-Aufträge statt des Lagers unten. Ohne Transporte rückt Merklisten nach.
 - **Einstieg:** Ein Bereich beginnt mit dem Bestand. Wer nur einen Bereich hat (und keine Verwaltung), kommt von der Startseite direkt dorthin.
 - **Symbole:** eigene Liniensymbole in `Symbol.svelte` (24 × 24, Strich 2), keine Bibliothek; immer mit Text, nie allein als Bedeutung.

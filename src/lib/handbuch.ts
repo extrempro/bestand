@@ -213,7 +213,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 				'Öffne einen Lagerort. Bei einem Lagerblock siehst du alle Fächer als Kästchen: je Reihe eine Zeile, die Ebenen nebeneinander, die oberste zuerst. Die Farbe zeigt den Zustand, die Legende darüber erklärt sie. Am Handy und Tablet klappst du eine Reihe auf.',
 				'Ein Klick auf ein Fach zeigt daneben (am Handy unten), was darin steht und was zuletzt bewegt wurde; „Fach öffnen“ zeigt alles. Mit der Tastatur wechselst du mit den Pfeiltasten das Fach.',
 				'„Nur freie“, „Lose …“ oder „Gesperrt“ blenden die übrigen Fächer ab; im Feld „hervorheben“ findest du ein Fach über seine Bezeichnung. Am Handy öffnet die Lupe dieses Feld, und die Farben stehen aufklappbar unter der Liste.',
-				'„Auslastung“ zeigt die freien Plätze je Lagerort und je Typ.',
+				'Unten unter „… nach Typ“ steht je Typ, wie viele es gibt, wo sie sind und für wie viele noch Platz ist.',
 				...(f.carriers
 					? [
 							`Unter „Außerhalb des Lagers“ führt ein Ort zu der Liste seiner ${Tr.mehr}; „Einlagern“ bei „Bereit zum Einlagern“ führt direkt zum Einlagern.`
