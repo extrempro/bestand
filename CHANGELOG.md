@@ -4,6 +4,16 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.47.0] – 2026-12-18
+
+### Neu
+
+- Verwaltung › Darstellung: eigenes Logo hochladen (JPEG, PNG oder WebP bis 2 MB, kein SVG). Der Worker kodiert es neu, entfernt Metadaten und verkleinert auf höchstens 640 × 160; im Kopf steht es statt der Bildmarke. Entfernen mit Rückfrage, beides protokolliert.
+
+### Geändert
+
+- Baustein Dateiwahl: Kamera abschaltbar, eigene Höchstgröße und eigenes Wort („Bild“ statt „Foto“).
+
 ## [0.46.0] – 2026-12-18
 
 ### Neu

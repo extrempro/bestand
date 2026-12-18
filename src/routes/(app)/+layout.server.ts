@@ -3,6 +3,7 @@ import { requirePrincipal } from '#lib/server/auth/access.ts';
 import { loadProjektBegriff } from '#lib/server/begriffe.ts';
 import { visibleAreas } from '#lib/server/areas.ts';
 import { unreadCount } from '#lib/server/benachrichtigungen.ts';
+import { aktuellesLogo } from '#lib/server/marke.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals }) => {
@@ -19,6 +20,8 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		notfall: locals.session?.authMethod === 'local',
 		areas: await visibleAreas(principal.personId),
 		ungelesen: await unreadCount(principal.personId),
+		// eigenes Logo im Kopf (sonst die Bildmarke)
+		logo: await aktuellesLogo(),
 		// außerhalb eines Bereichs: neutrale Begriffe, Projekt aus der Verwaltung
 		begriffe: begriffe(null, await loadProjektBegriff())
 	};

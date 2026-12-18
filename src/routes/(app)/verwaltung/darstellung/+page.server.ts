@@ -2,13 +2,25 @@ import { fail } from '@sveltejs/kit';
 import { requireSystemAdmin } from '#lib/server/auth/access.ts';
 import { formText } from '#lib/server/bereich.ts';
 import { readForm } from '#lib/server/form.ts';
-import { loadAkzent, saveAkzent } from '#lib/server/marke.ts';
+import {
+	geltendesLogo,
+	LOGO_MAX_ANFRAGE,
+	loadAkzent,
+	loadLogoStand,
+	removeLogo,
+	saveAkzent,
+	saveLogo
+} from '#lib/server/marke.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-/** Akzentfarbe für die ganze App; nur System-Admins. */
+/** Akzentfarbe und Logo für die ganze App; nur System-Admins. */
 export const load: PageServerLoad = async ({ locals }) => {
 	requireSystemAdmin(locals);
-	return { akzent: (await loadAkzent()) ?? '' };
+	const logo = await loadLogoStand();
+	return {
+		akzent: (await loadAkzent()) ?? '',
+		logo: logo ? { status: logo.status, geltend: geltendesLogo(logo) } : null
+	};
 };
 
 export const actions: Actions = {
@@ -20,5 +32,27 @@ export const actions: Actions = {
 		const r = await saveAkzent({ personId: p.personId, ip: getClientAddress() }, farbe);
 		if (!r.ok) return fail(400, { farbe, fehler: r.message, vorschlag: r.vorschlag ?? null });
 		return { meldung: zuruecksetzen ? 'Zurückgesetzt auf das neutrale Blau.' : 'Gespeichert.' };
+	},
+	logo: async ({ request, locals, getClientAddress }) => {
+		const p = requireSystemAdmin(locals);
+		// zu große Anfragen gar nicht erst einlesen
+		const laenge = Number(request.headers.get('content-length') ?? '');
+		if (!Number.isFinite(laenge) || laenge > LOGO_MAX_ANFRAGE)
+			return fail(413, { logoFehler: 'Bild zu groß (höchstens 2 MB).' });
+		const form = await readForm(request);
+		const datei = form.get('logo');
+		if (!(datei instanceof File) || datei.size === 0)
+			return fail(400, { logoFehler: 'Bitte ein Bild wählen.' });
+		const r = await saveLogo(
+			{ personId: p.personId, ip: getClientAddress() },
+			new Uint8Array(await datei.arrayBuffer())
+		);
+		if (!r.ok) return fail(400, { logoFehler: r.message });
+		return { logoMeldung: 'Hochgeladen. Das Logo wird gerade aufbereitet.' };
+	},
+	logo_entfernen: async ({ locals, getClientAddress }) => {
+		const p = requireSystemAdmin(locals);
+		await removeLogo({ personId: p.personId, ip: getClientAddress() });
+		return { logoMeldung: 'Logo entfernt. Im Kopf steht wieder die Bildmarke.' };
 	}
 };

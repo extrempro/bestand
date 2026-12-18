@@ -707,6 +707,25 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung eigenes Logo (0.47.0, 18.12.2026)
+
+Berührt: Aktionen `verwaltung/darstellung?/logo` und `?/logo_entfernen`, neue Route `src/routes/(app)/marke/[sha]` (Auslieferung), `(app)/+layout.server.ts` (Logo im Kopf), `src/lib/server/marke.ts` (Upload, Stand), `worker/marke.ts` (Neukodieren, Aufräumen), `worker/aufgaben.ts`. Unabhängiger Prüfer nur mit dem Diff, reine Code-Prüfung; danach Angriffstests ergänzt.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| L1 | Fertiges Logo bis zu 60 s nicht ausgeliefert (Route las den Zwischenspeicher des Prozesses, der Worker setzt den Stand in einem anderen) | niedrig | behoben: Auslieferung liest den Stand direkt; während ein Logo wartet, nur 3 s zwischengespeichert |
+| L2 | Nächtliches Aufräumen konnte zwischen Schreiben der Datei und „fertig“ die neue Datei löschen | niedrig | behoben: Aufbereiten und Aufräumen laufen nacheinander (gemeinsame Sperre im Worker) |
+| L3 | Anfrage wurde bis 16 MB eingelesen, bevor die 2-MB-Grenze griff; abgelehnte Versuche zählten nicht | niedrig | behoben: `content-length` vor dem Einlesen geprüft (413), jeder Versuch zählt (10 in 10 Minuten) |
+| L4 | Angabe „eine Stunde“ im Cache-Header wirkungslos (Hook setzt `no-store`) | Info | behoben: `private, no-store` |
+| L5 | Neue Pfade `(app)/marke/*` und `src/lib/server/marke.ts` nicht in `.github/sicherheitskritisch.txt` | Info | offen: Datei nur auf ausdrücklichen Auftrag (CLAUDE.md Regel 13); im PR genannt |
+| L6 | Scheitert die Aufbereitung eines neuen Logos, war auch das alte weg | Info | behoben: das geltende Logo bleibt bis zum Erfolg (`vorher`), Aufräumen behält es |
+| L7 | Seite fragte bei stehendem Worker unbegrenzt alle 3 s nach | Info | behoben: höchstens zwei Minuten, dann Hinweis |
+| L8 | Angriffstests fehlten | niedrig | behoben: DB-Tests (Header und 404 der Auslieferung, Anmeldung, Pfad, GIF, Dekompressionsbombe über 25 MP, Animation nur erstes Bild, Rate-Limit, Metadaten, Wettlauf, altes Logo bleibt), E2E (Nicht-Admin 403, fremde Herkunft 403, SVG 400, über 2 MB 413, fremder SHA 404, ohne Anmeldung) |
+
+**Ohne Fund geprüft:** Rechte vor dem Einlesen (`requireSystemAdmin`), Herkunftsprüfung der Formulare, Typ am Inhalt (nur JPEG, PNG, WebP; SVG und HTML abgelehnt), ausgeliefert wird nur die von sharp neu kodierte Fassung (Polyglots neutralisiert), `limitInputPixels`, `failOn: 'error'`, `pages: 1`, Metadaten entfernt; Pfad nur aus dem SHA-256 der Datenbank (`^[0-9a-f]{64}$`, ID als UUID), Dateirechte 0700/0600; gespeicherter Stand streng gelesen, manipulierte Werte ergeben „kein Logo“; Datenbank nicht erreichbar: Bildmarke statt Fehler; Protokoll nur mit ID, Größe und Typ; Service Worker cacht `/marke` nicht.
+
+**Nicht geprüft:** Verhalten der eingesetzten libvips-Version bei gezielt bösartigen Dateien (nur über die Einstellungen beurteilt), mehrere Worker-Replikas (die Sperre gilt je Prozess; der Betrieb sieht einen Worker vor), echte Geräte, Screenreader. Anfragen ohne `content-length` (chunked) liest der Server bis `BODY_SIZE_LIMIT` ein; nur System-Admins.
+
 ## Nachprüfung Branding (0.46.0, 18.12.2026)
 
 Berührt: neue Seite `verwaltung/darstellung` und Aktion `einstellungen?/kennfarbe` unter `src/routes/(app)/*`, `src/hooks.server.ts` (Stylesheet in jede HTML-Seite), `src/lib/server/marke.ts`, `src/lib/server/areas.ts` (Kennfarbe beim Bereich), Migration `0028_kennfarbe` (Spalte mit Prüfung, Recht nur auf diese Spalte). Unabhängiger Prüfer nur mit dem Diff, reine Code-Prüfung; Kontraste über ein Farbraster nachgerechnet.

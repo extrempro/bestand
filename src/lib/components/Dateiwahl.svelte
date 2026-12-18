@@ -10,7 +10,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import Symbol from './Symbol.svelte';
-	import { FOTO_ACCEPT, fotoFehler, groesse } from '#lib/dateiwahl.ts';
+	import { FOTO_ACCEPT, FOTO_MAX_BYTES, fotoFehler, groesse } from '#lib/dateiwahl.ts';
 	import { VOR_EINGABE } from '#lib/vorLaden.ts';
 
 	let {
@@ -22,6 +22,9 @@
 		hilfe,
 		fehler,
 		vorschau = true,
+		kamera = true,
+		maxBytes = FOTO_MAX_BYTES,
+		wort = 'Foto',
 		onwahl
 	}: {
 		id: string;
@@ -34,6 +37,12 @@
 		fehler?: string;
 		/** false: kein Vorschaubild, wenn die Seite das Foto selbst groß zeigt (Änderungsschein) */
 		vorschau?: boolean;
+		/** false: kein „aufnehmen“ (z. B. Logo) */
+		kamera?: boolean;
+		/** Höchstgröße für die Prüfung auf dem Gerät */
+		maxBytes?: number;
+		/** sächliches Wort für Knöpfe und Fehler („Foto“, „Bild“) */
+		wort?: string;
 		onwahl?: (datei: File | null) => void;
 	} = $props();
 
@@ -62,7 +71,7 @@
 	);
 
 	onMount(() => {
-		mitKamera = window.matchMedia('(pointer: coarse)').matches;
+		mitKamera = kamera && window.matchMedia('(pointer: coarse)').matches;
 		// schon vor dem Laden gewählt? Ausgangsstand ohne Datei merken (Verlassen-Schutz),
 		// dann übernehmen
 		const f = input?.files?.[0];
@@ -114,7 +123,7 @@
 
 	async function pruefen(f: File | null, kopieren: boolean) {
 		neuGewaehlt = true;
-		const text = f ? fotoFehler(f) : null;
+		const text = f ? fotoFehler(f, maxBytes, wort) : null;
 		if (f && text) {
 			lokalerFehler = { name: f.name, text };
 			datei = null;
@@ -233,7 +242,7 @@
 						data-feldfehler={serverFehler ? '' : undefined}
 						aria-describedby={serverFehler ? beschrieben : undefined}
 					>
-						Anderes Foto
+						Anderes {wort}
 					</button>
 					<button type="button" class="knopf gefahr" onclick={entfernen}>Entfernen</button>
 				</div>
@@ -243,7 +252,7 @@
 				</div>
 				<div class="knoepfe">
 					<button type="button" class="knopf" bind:this={anderesKnopf} onclick={waehlen}>
-						Anderes Foto
+						Anderes {wort}
 					</button>
 					{#if mitKamera}
 						<button type="button" class="knopf" onclick={() => kameraInput?.click()}>
@@ -267,7 +276,7 @@
 						data-feldfehler={serverFehler ? '' : undefined}
 						aria-describedby={serverFehler ? beschrieben : undefined}
 					>
-						<Symbol name="hochladen" />Foto wählen
+						<Symbol name="hochladen" />{wort} wählen
 					</button>
 					{#if !mitKamera}<span class="leise klein">oder hierher ziehen</span>{/if}
 				</div>

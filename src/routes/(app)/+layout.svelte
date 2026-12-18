@@ -241,7 +241,18 @@
 
 <header class="kopf">
 	<a class="name" href={resolve('/(app)')} aria-label="Bestand – Startseite">
-		<span class="marke"><Marke groesse={30} /></span><span class="appname"> Bestand </span>
+		{#if data.logo}
+			<!-- eigenes Logo des Betreibers; der Name „Bestand“ bleibt daneben -->
+			<img
+				class="logo"
+				src={resolve('/(app)/marke/[sha]', { sha: data.logo.sha })}
+				alt=""
+				width={data.logo.breite}
+				height={data.logo.hoehe}
+			/>
+		{:else}
+			<span class="marke"><Marke groesse={30} /></span>
+		{/if}<span class="appname"> Bestand </span>
 	</a>
 	{#if data.areas.length > 0}
 		<details class="bereichswahl aufklapp">
@@ -513,6 +524,23 @@
 	}
 	.marke {
 		display: inline-flex;
+	}
+	/* Logo: feste Höhe, Breite begrenzt; im dunklen Modus auf heller Kachel (Logos sind meist für hell gemacht) */
+	.logo {
+		display: block;
+		height: 30px;
+		width: auto;
+		max-width: 160px;
+		object-fit: contain;
+		border-radius: 4px;
+		background: light-dark(transparent, #ffffff);
+		padding: 2px 4px;
+		box-sizing: content-box;
+	}
+	@media (max-width: 420px) {
+		.logo {
+			max-width: 96px;
+		}
 	}
 	.aufklapp {
 		position: relative;

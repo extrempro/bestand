@@ -38,6 +38,19 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.47.0',
+		datum: '2026-12-18',
+		kurz: 'Eigenes Logo im Kopf.',
+		abschnitte: [
+			{
+				bereich: 'Darstellung',
+				eintraege: [
+					'Die Verwaltung kann ein eigenes Logo hochladen. Es steht dann oben links statt des Zeichens.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.46.0',
 		datum: '2026-12-18',
 		kurz: 'Neues Zeichen und eigene Farben.',
