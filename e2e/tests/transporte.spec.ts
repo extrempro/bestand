@@ -45,6 +45,30 @@ test.describe('Transporte: Rechte', () => {
 			).status()
 		).not.toBe(303);
 	});
+
+	test('Kennung prüfen: nur wer anfragen darf, nur im eigenen Bereich', async ({ request }) => {
+		const get = (wer: 'ina' | 'tom' | 'max' | 'eva' | null, pfad: string) =>
+			request.get(pfad, {
+				headers: wer ? { cookie: `__Host-bestand-sitzung=${token(wer)}` } : {},
+				maxRedirects: 0
+			});
+		const ok = await get('max', `${A}/transporte/kennung?k=wg-0001`);
+		expect(ok.status()).toBe(200);
+		expect(await ok.json()).toMatchObject({ gefunden: true, code: 'WG-0001', art: 'traeger' });
+		expect(await (await get('max', `${A}/transporte/kennung?k=XX-9999`)).json()).toEqual({
+			gefunden: false
+		});
+		expect((await get('max', `${A}/transporte/kennung?k=${'A'.repeat(41)}`)).status()).toBe(400);
+		expect((await get('ina', `${A}/transporte/kennung?k=WG-0001`)).status()).toBe(403);
+		expect((await get('tom', `${A}/transporte/kennung?k=WG-0001`)).status()).toBe(403);
+		// ohne Rolle im anderen Bereich: 404
+		expect((await get('eva', '/bereich/bereich-b/transporte/kennung?k=WG-0001')).status()).toBe(
+			404
+		);
+		expect([302, 303, 401]).toContain(
+			(await get(null, `${A}/transporte/kennung?k=WG-0001`)).status()
+		);
+	});
 });
 
 async function glocke(page: Page) {
@@ -64,8 +88,17 @@ test('Anfrage, Vorschlag, Annehmen, Erledigt – mit Hinweisen und Woche', async
 	await max.goto(`${A}/traeger?q=WG-0007`);
 	await max.getByRole('link', { name: /WG-0007/ }).click();
 	await max.getByRole('button', { name: 'Transport anfragen' }).click();
-	await expect(max.getByLabel('Träger und Teile')).toHaveValue('WG-0007');
-	await max.getByLabel('Träger und Teile').fill('WG-0007\nTL-0010');
+	const gewaehlt = max.getByRole('list', { name: 'Gewählt' });
+	await expect(gewaehlt).toContainText('WG-0007');
+	await expect(gewaehlt).toContainText('jetzt:');
+	// per Enter wie ein Handscanner; doppelt wird nicht doppelt aufgenommen
+	const kennung = max.getByLabel('Kennung scannen oder eintippen');
+	await kennung.fill('TL-0010');
+	await kennung.press('Enter');
+	await kennung.fill('wg-0007');
+	await kennung.press('Enter');
+	await expect(gewaehlt.getByRole('listitem')).toHaveCount(2);
+	await expect(max.getByRole('status').filter({ hasText: 'steht schon' })).toHaveCount(1);
 	await max.getByLabel('Ort', { exact: true }).selectOption({ label: 'Bereitstellung' });
 	await max.getByLabel('Datum', { exact: true }).fill(datum);
 	await max.getByLabel('Uhrzeit', { exact: true }).fill('09:30');
@@ -85,6 +118,11 @@ test('Anfrage, Vorschlag, Annehmen, Erledigt – mit Hinweisen und Woche', async
 	const ctxTom = await browser.newContext();
 	const tom = await ctxTom.newPage();
 	await anmelden(tom, 'tom');
+	// „Wartet auf dich“ in der Liste
+	await tom.goto(`${A}/transporte`);
+	await expect(tom.getByRole('region', { name: 'Wartet auf dich' })).toContainText(titel);
+	await keineA11yFehler(tom);
+	await nichtZuBreit(tom);
 	await tom.goto('/');
 	await expect(await glocke(tom)).toContainText(/\d/);
 	await (await glocke(tom)).click();
@@ -116,11 +154,11 @@ test('Anfrage, Vorschlag, Annehmen, Erledigt – mit Hinweisen und Woche', async
 	await expect(max.getByText(/14:00 Uhr/).first()).toBeVisible();
 
 	// Woche zeigt den Transport am Tag
-	await max.goto(`${A}/transporte?ansicht=woche&woche=2030-W03`);
+	await max.goto(`${A}/transporte?ansicht=woche&woche=2030-W03&tag=${datum}`);
 	await expect(max.getByRole('link', { name: new RegExp(titel) })).toBeVisible();
 	await keineA11yFehler(max);
 	await nichtZuBreit(max);
-	await max.getByRole('button', { name: 'Vorige Woche' }).click();
+	await max.getByRole('link', { name: 'Vorige Woche' }).click();
 	await expect(max.getByRole('heading', { level: 2, name: 'Woche 02 / 2030' })).toBeVisible();
 
 	// Transport meldet erledigt
@@ -129,23 +167,30 @@ test('Anfrage, Vorschlag, Annehmen, Erledigt – mit Hinweisen und Woche', async
 	await tom.getByRole('button', { name: 'Antwort senden' }).click();
 	await expect(tom.getByText('erledigt', { exact: true }).first()).toBeVisible();
 	// Woche mit abgeschlossenem Transport: Kontrast bleibt ausreichend
-	await max.goto(`${A}/transporte?ansicht=woche&woche=2030-W03`);
-	await expect(max.locator('.abgeschlossen').first()).toBeVisible();
+	await max.goto(`${A}/transporte?ansicht=woche&woche=2030-W03&tag=${datum}`);
+	await expect(max.locator('.block.abgeschlossen').filter({ hasText: titel })).toBeVisible();
 	await keineA11yFehler(max);
 	await ctxMax.close();
 	await ctxTom.close();
 });
 
+async function kennungEintragen(page: Page, code: string) {
+	const feld = page.getByLabel('Kennung scannen oder eintippen');
+	await feld.fill(code);
+	await feld.press('Enter');
+	await expect(page.getByRole('list', { name: 'Gewählt' })).toContainText(code);
+}
+
 test('Zurückziehen mit Rückfrage', async ({ page }, info) => {
 	test.skip(info.project.name !== 'pc', 'verändert Daten');
 	await anmelden(page, 'max');
 	await page.goto(`${A}/transporte/neu`);
-	await page.getByLabel('Träger und Teile').fill('WG-0008');
+	await kennungEintragen(page, 'WG-0008');
 	await page.getByLabel('ins Lager').check();
 	await page.getByLabel('Datum', { exact: true }).fill('2030-02-01');
 	await page.getByLabel('Uhrzeit', { exact: true }).fill('08:00');
 	await page.getByRole('button', { name: 'Anfragen' }).click();
-	await expect(page.getByText('ins Lager')).toBeVisible();
+	await expect(page.getByText('ins Lager').first()).toBeVisible();
 	await page.getByRole('button', { name: 'Anfrage zurückziehen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Anfrage zurückziehen?' });
 	await expect(dialog).toBeVisible();
@@ -158,13 +203,19 @@ test('Zurückziehen mit Rückfrage', async ({ page }, info) => {
 test('Fehler im Formular werden am Feld gezeigt', async ({ page }) => {
 	await anmelden(page, 'max');
 	await page.goto(`${A}/transporte/neu`);
-	await page.getByLabel('Träger und Teile').fill('XX-9999');
+	await kennungEintragen(page, 'XX-9999');
+	// schon beim Eintragen geprüft
+	await expect(page.getByText('nicht gefunden – prüfen oder entfernen')).toBeVisible();
+	await expect(page.getByText('1 Kennung geht nicht')).toBeVisible();
 	await page.getByLabel('ins Lager').check();
 	await page.getByLabel('Datum', { exact: true }).fill('2030-02-01');
 	await page.getByLabel('Uhrzeit', { exact: true }).fill('08:00');
 	await page.getByRole('button', { name: 'Anfragen' }).click();
 	await expect(page.getByText('Nicht gefunden: XX-9999')).toBeVisible();
-	await expect(page.getByLabel('Träger und Teile')).toHaveAttribute('aria-invalid', 'true');
+	await expect(page.getByLabel('Kennung scannen oder eintippen')).toHaveAttribute(
+		'aria-invalid',
+		'true'
+	);
 	await keineA11yFehler(page);
 });
 
@@ -190,7 +241,8 @@ test('Eingabe vor dem Laden der Seite bleibt erhalten', async ({ page }, info) =
 	expect(zurueckgehalten).toBeGreaterThan(0);
 	freigeben();
 	await expect(page.locator('html')).toHaveAttribute('data-bereit');
-	await expect(page.getByLabel('Träger und Teile')).toHaveValue('WG-0008');
+	// das Textfeld wird zur Liste
+	await expect(page.getByRole('list', { name: 'Gewählt' })).toContainText('WG-0008');
 	await expect(page.getByLabel('Bemerkung (optional)')).toHaveValue('vor dem Laden');
 	await expect(page.getByLabel('ins Lager')).toBeChecked();
 	await expect(page.getByLabel('Datum', { exact: true })).toHaveValue('2030-02-01');

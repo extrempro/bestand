@@ -292,9 +292,10 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			einleitung: `Mit einer Anfrage bittest du den Transport, ${Tr.mehr} oder ${T.mehr} an einen Ort oder ins Lager zu bringen.`,
 			schritte: [
 				'Wähle unter „Transporte“ „Transport anfragen“ – oder auf einer Detailseite bzw. einer Merkliste „Transport anfragen“, dann sind die Kennungen schon eingetragen.',
-				'Trage die Kennungen ein (eine je Zeile, höchstens 50) oder scanne sie ins Feld.',
-				'Wähle „an einen Ort“ mit dem Ort oder „ins Lager“.',
-				`Gib Datum und Uhrzeit an, für einen Zeitraum zusätzlich das Ende, auf Wunsch ${ein(P, 'akk')} und eine Bemerkung, dann „Anfragen“.`
+				'Scanne oder tippe die Kennungen ins Feld, jeweils mit Enter (höchstens 50). Bestand prüft jede sofort und zeigt, wo sie jetzt ist; mit „Entfernen“ nimmst du eine wieder heraus.',
+				'Wähle „An einen Ort“ mit dem Ort oder „Ins Lager“. Zuletzt gewählte Orte stehen als Knöpfe darunter.',
+				`Wähle „Fester Termin“ oder „Zeitraum“ und gib Datum und Uhrzeit an („Heute“, „Morgen“ und gängige Uhrzeiten gehen per Knopf), auf Wunsch ${ein(P, 'akk')} und eine Bemerkung.`,
+				'Prüfe die Zusammenfassung und wähle „Anfragen“.'
 			],
 			begriffe: [
 				{ wort: 'angefragt', text: 'Wartet auf die Antwort des Transports.' },
@@ -307,7 +308,8 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 				{ wort: 'erledigt', text: 'Der Transport ist abgeschlossen.' }
 			],
 			gutZuWissen: [
-				'**Du bekommst einen Hinweis,** sobald der Transport antwortet.',
+				'**Du bekommst einen Hinweis,** sobald der Transport antwortet. Schlägt er einen anderen Termin vor, steht der Transport in der Liste oben unter „Wartet auf dich“.',
+				'**„steht auch in Transport …“** zeigt, dass dieselbe Kennung schon in einem anderen offenen Transport steht. Anfragen geht trotzdem.',
 				'**„Anfrage zurückziehen“** geht, solange der Transport nicht erledigt ist; Bestand fragt vorher nach.'
 			],
 			siehe: ['transport-antworten']
@@ -321,13 +323,20 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			einleitung:
 				'Als Transport siehst du unter „Transporte“ alle Anfragen und antwortest auf der Seite eines Transports.',
 			schritte: [
-				'Öffne den Transport aus der Liste oder der Woche.',
-				'Wähle unter „Antwort“ „Bestätigen“, „Unter Vorbehalt“, „Anderen Termin vorschlagen“ (mit Datum und Uhrzeit) oder „Erledigt“.',
+				'Neue Anfragen stehen oben in der Liste unter „Wartet auf dich“; sonst öffnest du den Transport aus der Liste oder der Woche.',
+				'Wähle unter „Antworten“ „Bestätigen“, „Unter Vorbehalt“, „Anderen Termin vorschlagen“ (mit Datum und Uhrzeit) oder „Erledigt“.',
 				'Schreib bei Bedarf eine Notiz und wähle „Antwort senden“.',
 				`Unter „Stapler-Aufträge“ holst bzw. bringst du die ${Tr.mehr} eines bestätigten Transports per Scan.`
 			],
 			begriffe: [
-				{ wort: 'Woche', text: 'Ansicht aller Transporte einer Woche nach Tagen.' },
+				{
+					wort: 'Woche',
+					text: 'Ansicht aller Transporte einer Woche nach Tagen; am Handy wählst du den Tag oben im Streifen.'
+				},
+				{
+					wort: 'Filter',
+					text: '„Offen“, „Wartet auf Antwort“ (angefragt oder Vorschlag offen), „Bestätigt“ und „Abgeschlossen“; „nur meine Anfragen“ lässt sich dazuschalten.'
+				},
 				{
 					wort: 'Stapler-Auftrag',
 					text: `${gross(ein(Tr, 'akk'))} aus dem Regal holen oder ins Regal bringen; sind alle erledigt, ist der Transport erledigt.`

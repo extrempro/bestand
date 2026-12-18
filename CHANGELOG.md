@@ -4,6 +4,20 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.48.0] – 2026-12-18
+
+### Neu
+
+- Transporte: Liste mit „Wartet auf dich“, Filtern mit Zahl (Offen, Wartet auf Antwort, Bestätigt, Abgeschlossen) und Gruppen nach Tagen (Überfällig, Heute, Morgen, Später); Kennungen als Links.
+- Transport anfragen in vier Schritten mit Zusammenfassung: Kennungen per Scan oder Enter, sofort geprüft (Ort jetzt, ausgemustert, weitere offene Transporte); Ziel als Wahlkacheln, zuletzt gewählte Orte, Schnellwahl für Tag und Uhrzeit, „Fester Termin | Zeitraum“.
+- Woche: sieben Spalten mit farbigen Blöcken; am Handy Tagstreifen und nur der gewählte Tag.
+- Transport-Detail: Hinweis bei Vorschlag oder neuer Anfrage, Ablauf als Stufen, Antworten als Wahlkacheln, Angaben und Verlauf rechts.
+
+### Behoben
+
+- Radios und Checkboxen in Formularfeldern wurden wie Textfelder gezeichnet (breit, mit Rahmen) – betraf „Transport anfragen“, Transport-Antworten, Benachrichtigungen und Rückmeldung.
+- Eingaben vor dem Laden: Behält Svelte einen Wert selbst (Feld mit Bindung), zählt der Verlassen-Schutz ihn jetzt trotzdem als Änderung.
+
 ## [0.47.0] – 2026-12-18
 
 ### Neu

@@ -38,6 +38,26 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.48.0',
+		datum: '2026-12-18',
+		kurz: 'Transporte übersichtlicher.',
+		abschnitte: [
+			{
+				bereich: 'Transporte',
+				eintraege: [
+					'Oben steht, was auf dich wartet: neue Anfragen bzw. Vorschläge zu deinen Anfragen.',
+					'Filter wie „Wartet auf Antwort“ wirken sofort; die Transporte stehen nach Tagen.',
+					'Beim Anfragen scannst du Kennungen nacheinander; Bestand prüft jede sofort und zeigt, wo sie gerade ist.',
+					'Am Handy wählst du in der Woche den Tag oben im Streifen.'
+				]
+			},
+			{
+				bereich: 'Formulare',
+				eintraege: ['Auswahlknöpfe (Radios) sehen wieder richtig aus.']
+			}
+		]
+	},
+	{
 		version: '0.47.0',
 		datum: '2026-12-18',
 		kurz: 'Eigenes Logo im Kopf.',

@@ -85,7 +85,21 @@ export function wiederherstellen() {
 			el.dispatchEvent(new Event(VOR_EINGABE, { bubbles: true }));
 			el.checked = stand.checked;
 		} else {
-			if (el.value === stand.value) continue;
+			if (el.value === stand.value) {
+				// Svelte kept the value itself (field with a binding): the leave guard must still count
+				// it as a change, so it notes the form as it was served before the value comes back
+				if (geaendert(el)) {
+					if (el instanceof HTMLSelectElement)
+						el.selectedIndex = Math.max(
+							0,
+							[...el.options].findIndex((o) => o.defaultSelected)
+						);
+					else el.value = el.defaultValue;
+					el.dispatchEvent(new Event(VOR_EINGABE, { bubbles: true }));
+					el.value = stand.value;
+				}
+				continue;
+			}
 			el.dispatchEvent(new Event(VOR_EINGABE, { bubbles: true }));
 			el.value = stand.value;
 		}
