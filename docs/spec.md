@@ -192,6 +192,10 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Halbe Träger dürfen allein in einem Fach stehen; zwei halbe ergeben einen ganzen Platz.
 - **Muss** Beim Auslagern wird der Ort aus dem Katalog „Orte außerhalb“ des Bereichs gewählt (oder „Ort offen“); nur aktive Orte des eigenen Bereichs. Frühere Freitext-Angaben bleiben lesbar.
 - **Muss** Vorsilben von Trägern und Arten überschneiden sich nicht (Scan eindeutig); geprüft beim Anlegen beider Seiten.
+- **Umgesetzt (0.44.0): Detailseiten von Fach, Träger und Mengenartikel** einheitlich gegliedert: Kopf mit Titel, Zustand als Pille und Kennzahlen, Aktionen oben rechts (Merken, Transport anfragen, Etikett drucken, Fach bearbeiten); ab 1024 px links die Arbeit in Karten mit Kopfzeile, rechts der Verlauf als Zeitleiste (fünf Einträge, dann „Alle N anzeigen“).
+  - **Fach:** „Im Fach“ mit je Träger Typ, Zahl der Teile und Datum der Einlagerung, „Auslagern“ mit „Wohin“ in einer Zeile; lose Teile als Kennungen (höchstens 50, dann „und N weitere“), Zahl der Mengenartikel; „Einlagern“ als Scan-Feld; „Eigenschaften“ als Raster; „Fach bearbeiten“ und „Feld umbenennen“ unten zugeklappt.
+  - **Träger:** „Wo“ (Fach mit Lagerort und Datum, Auslagern) bzw. außerhalb mit Einlagern und „bereit zum Einlagern“; „Darauf“ listet die Teile auf dem Träger (ohne Ausgesonderte, höchstens 200, darüber Hinweis) mit Status und Zustand.
+  - **Mengenartikel:** Bestand groß mit Balken gegen den Mindestbestand und „N fehlen“, Bestand je Fach als Tabelle, „Buchen“ als eine Zeile mit Zugang/Abgang als Segmentgruppe.
 
 #### Auslastung
 

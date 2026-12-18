@@ -38,6 +38,22 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.44.0',
+		datum: '2026-12-18',
+		kurz: 'Fächer, Ladungsträger und Mengenartikel haben übersichtlichere Seiten.',
+		abschnitte: [
+			{
+				bereich: 'Lager',
+				eintraege: [
+					'Oben steht, in welchem Zustand etwas ist; rechts der Verlauf als Zeitleiste.',
+					'Auslagern und Einlagern gehen in einer Zeile, Einlagern auch per Scan.',
+					'Ein Ladungsträger zeigt jetzt, was auf ihm liegt.',
+					'Ein Mengenartikel zeigt den Bestand groß, mit Balken gegen den Mindestbestand.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.43.0',
 		datum: '2026-12-18',
 		kurz: 'Die Regalansicht am Handy ist aufgeräumter.',

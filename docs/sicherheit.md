@@ -707,6 +707,24 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Detailseiten Fach, Träger, Mengenartikel (0.44.0, 18.12.2026)
+
+Berührt: `src/lib/server/lager.ts` (neu `itemsInSlot`; `getCarrier` liefert Lagerort und „Darauf“, Bewegungen mit Träger bzw. Zielfach), Seiten `lager/fach/[id]`, `traeger/[id]`, `mengen/[id]` unter `src/routes/(app)/bereich/*`, Baustein `Verlauf.svelte`. Aktionen und Feldnamen unverändert. Unabhängiger Prüfer gemeinsam mit 0.42.0–0.45.0, reine Code-Prüfung.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| D1 | Nachweis und Angriffstests fehlten | mittel | behoben: dieser Abschnitt; DB-Tests `itemsInSlot` und `getCarrier` (fremder Bereich, Ausgesonderte, kaputte Kennung) |
+| D2 | Sichtbare Beschriftungen entfallen (Einlagern im Fach, „Wohin“, Hilfetext „Fach für Mengenartikel“) | mittel | behoben: Beschriftungen sichtbar, Hilfetext mit `aria-describedby` wieder da |
+| D3 | Lose Teile als Titel statt Kennung, lange Titel konnten bei 360 px überlaufen | niedrig | behoben: Kennung als Pille, Titel als Tooltip und im Namen |
+| D4 | „Alle N anzeigen“ behauptete Vollständigkeit, obwohl der Server nur die letzten 30 bzw. 50 lädt | niedrig | behoben: „Letzte N anzeigen“ und Hinweis auf ältere Einträge |
+| D5 | „Eingelagert am“ über Kennung bzw. Fachname zugeordnet | niedrig | behoben: über Träger-Id und Zielfach |
+| D6 | Liste der losen Teile lud ein Element zu viel | Info | behoben |
+| D7 | Einlagern-Feld auf der Fachseite 44 px statt 56 px wie auf Scan-Seiten | Info | bewusst: Detailseite, keine Scan-Seite; Scannen bleibt über „Scannen“ |
+
+**Ohne Fund geprüft:** neue Abfragen in `scoped()` mit RLS, Bereichsfilter und ohne Ausgesonderte; Personennamen im Verlauf wie zuvor, keine neuen Personendaten; kein `{@html}`; Aktionen `auslagern`, `einlagern`, `bereit`, `buchen`, `bearbeiten`, `umbenennen` und ihre Feldnamen unverändert, Rückfrage „überbelegt“ erhalten; Sprungmarken `#im-fach`, `#einlagern`, `#etikett`, `#bearbeiten`; Überschriften h1 → h2; axe in allen Profilen, hell und dunkel.
+
+**Nicht geprüft:** echte Geräte, Screenreader; „Alle N anzeigen“ im Browser nur mit wenigen Einträgen.
+
 ## Nachprüfung Regalansicht am Handy (0.43.0, 18.12.2026)
 
 Berührt: Seite `lager/[id]` unter `src/routes/(app)/bereich/*` (nur Darstellung am Handy: Kopf, Filter, Lupe, Farben, Blatt) und `Symbol.svelte`. Keine Abfragen, keine Aktionen, keine Rechte. Unabhängiger Prüfer gemeinsam mit 0.42.0–0.45.0, reine Code-Prüfung; dazu axe in allen Profilen.

@@ -607,6 +607,17 @@ describe.skipIf(!url)('Lagermodell', () => {
 			teile: 0,
 			mengen: 0
 		});
+		// Detailseiten: lose Teile im Fach und „Darauf“ am Träger – ohne Ausgesonderte, nur im eigenen Bereich
+		expect((await L.itemsInSlot(P.leserA, A, feld)).map((i) => i.code)).toEqual(['UE-1', 'UE-2']);
+		expect(await L.itemsInSlot(P.verwaltungB, A, feld)).toEqual([]);
+		expect(await L.itemsInSlot(P.verwaltungB, B, feld)).toEqual([]);
+		expect(await L.itemsInSlot(P.leserA, A, 'kein-uuid')).toEqual([]);
+		const mitDarauf = await L.getCarrier(P.leserA, A, traeger.id);
+		expect(mitDarauf!.darauf.map((i) => i.code)).toContain('UE-4');
+		expect(mitDarauf!.darauf.map((i) => i.code)).not.toContain('UE-5');
+		expect(mitDarauf!.carrier.lagerort).not.toBeNull();
+		expect(await L.getCarrier(P.verwaltungB, A, traeger.id)).toBeNull();
+		expect(await L.getCarrier(P.verwaltungB, B, traeger.id)).toBeNull();
 		const u = await L.storageOverview(P.leserA, A);
 		expect(u.inhalt[surfaceId]).toEqual({ teile: 2, mengen: 1, unterMin: 1 });
 		expect(u.imLager).toBeGreaterThanOrEqual(0);

@@ -20,7 +20,12 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 		orte,
 		merklisten,
 		traeger: c.carrier,
-		moves: c.moves.map((m) => ({ ...m, at: m.at.toISOString() }))
+		// höchstens 200 anzeigen, die 201. zeigt nur, dass es mehr gibt
+		darauf: c.darauf.slice(0, 200),
+		mehrDarauf: c.darauf.length > 200,
+		moves: c.moves.map((m) => ({ ...m, at: m.at.toISOString() })),
+		// getCarrier lädt die letzten 50 Bewegungen
+		movesGekuerzt: c.moves.length >= 50
 	};
 };
 

@@ -6,6 +6,8 @@ import { listPlaces } from '#lib/server/einstellungen.ts';
 import {
 	getSlot,
 	isUuid,
+	itemsInSlot,
+	slotContents,
 	removeCarrier,
 	renameField,
 	storeCarrier,
@@ -20,7 +22,19 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 	const { area } = await parent();
 	const slot = await getSlot(locals.principal!.personId, area.id, params.id);
 	if (!slot) error(404, 'Nicht gefunden.');
-	const orte = await listPlaces(locals.principal!.personId, area.id);
+	const personId = locals.principal!.personId;
+	const mitTraegern = featuresOf(area.profiles).carriers;
+	const inSlot = mitTraegern ? slot.inSlot : [];
+	const [orte, inhalt, lose] = await Promise.all([
+		listPlaces(personId, area.id),
+		slotContents(
+			personId,
+			area.id,
+			slot.slot.id,
+			inSlot.map((c) => c.id)
+		),
+		itemsInSlot(personId, area.id, slot.slot.id)
+	]);
 	return {
 		orte,
 		fach: {
@@ -31,11 +45,23 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 			active: slot.slot.active
 		},
 		parent: slot.parent,
-		inSlot: featuresOf(area.profiles).carriers ? slot.inSlot : [],
+		inSlot: inSlot.map((c) => ({
+			...c,
+			teile: inhalt.jeTraeger[c.id] ?? 0,
+			eingelagert:
+				slot.moves
+					.find((m) => m.toSlotId === slot.slot.id && m.carrierId === c.id)
+					?.at.toISOString() ?? null
+		})),
+		lose,
+		loseMehr: inhalt.teile > 50 ? inhalt.teile - 50 : 0,
+		mengen: inhalt.mengen,
 		allowed: slot.allowed,
 		types: slot.types,
 		aliases: slot.aliases.map((a) => ({ label: a.label, validUntil: a.validUntil.toISOString() })),
-		moves: slot.moves.map((m) => ({ ...m, at: m.at.toISOString() }))
+		moves: slot.moves.map((m) => ({ ...m, at: m.at.toISOString() })),
+		// getSlot lädt die letzten 30 Bewegungen
+		movesGekuerzt: slot.moves.length >= 30
 	};
 };
 

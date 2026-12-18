@@ -114,7 +114,7 @@ test('Transport bucht Mengenartikel; Abgang über den Bestand wird abgelehnt', a
 	await anmelden(page, 'tom');
 	await page.goto(`${A}/mengen/${MENGE}`);
 	await page.getByLabel('Abgang').check();
-	await page.getByLabel('Fach').fill('Feld 9');
+	await page.getByLabel('Fach', { exact: true }).fill('Feld 9');
 	await page.getByLabel(/Menge/).fill('999999');
 	await page.getByRole('button', { name: 'Buchen' }).click();
 	await expect(page.getByRole('alert')).toContainText('So viel liegt in diesem Fach nicht.');
@@ -122,8 +122,9 @@ test('Transport bucht Mengenartikel; Abgang über den Bestand wird abgelehnt', a
 	await page.getByLabel(/Menge/).fill('15');
 	await page.getByRole('button', { name: 'Buchen' }).click();
 	await expect(page.getByRole('status')).toContainText('Zugang gebucht.');
+	await nichtZuBreit(page);
 	await expect(
-		page.getByRole('listitem').filter({ hasText: '+15 Stück · Fach Feld 9' })
+		page.getByRole('listitem').filter({ hasText: '15 Stück in Fach Feld 9' })
 	).toBeVisible();
 	await keineA11yFehler(page);
 });
