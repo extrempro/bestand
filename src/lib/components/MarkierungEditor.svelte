@@ -5,6 +5,7 @@
   zeichnen kann, beschreibt alles im Text (Beschreibung, Texte je Nummer).
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	type Kind = 'stift' | 'pfeil' | 'kreis' | 'nummer';
 	type Color = 'rot' | 'gelb';
 	interface Mark {
@@ -44,6 +45,15 @@
 	let notes: Record<number, string> = $state({});
 	let rueckfrage: HTMLDialogElement | undefined = $state();
 	let entfernenKnopf: HTMLButtonElement | undefined = $state();
+	let ersterWerkzeugKnopf: HTMLButtonElement | undefined = $state();
+	let vollbildDialog: HTMLDialogElement | undefined = $state();
+	let fertigKnopf: HTMLButtonElement | undefined = $state();
+	let vollbildKnopf: HTMLButtonElement | undefined = $state();
+	let rahmen: HTMLDivElement | undefined = $state();
+	/** Bild lässt sich im Browser nicht anzeigen: keine Werkzeuge, der Server prüft */
+	let unlesbar = $state(false);
+	/** nach „Markierungen entfernen“ den Fokus auf das erste Werkzeug setzen */
+	let fokusNachEntfernen = false;
 
 	const numbers = $derived(
 		marks
@@ -58,6 +68,7 @@
 		url = u;
 		marks = [];
 		notes = {};
+		unlesbar = false;
 		return () => {
 			if (u) URL.revokeObjectURL(u);
 		};
@@ -108,7 +119,27 @@
 	function allesEntfernen() {
 		marks = [];
 		notes = {};
+		fokusNachEntfernen = true;
 		rueckfrage?.close();
+	}
+	function rueckfrageZu() {
+		if (fokusNachEntfernen) ersterWerkzeugKnopf?.focus();
+		else entfernenKnopf?.focus();
+		fokusNachEntfernen = false;
+	}
+	async function vollbildAuf() {
+		vollbild = true;
+		await tick();
+		vollbildDialog?.showModal();
+		fertigKnopf?.focus();
+	}
+	function vollbildZu() {
+		vollbildDialog?.close();
+	}
+	async function vollbildGeschlossen() {
+		vollbild = false;
+		await tick();
+		vollbildKnopf?.focus();
 	}
 	function undo() {
 		const last = marks[marks.length - 1];
@@ -182,6 +213,14 @@
 		}
 	}
 
+	// Rahmen ändert seine Größe (Scrollleiste, Vollbild): Zeichenfläche neu vermessen
+	$effect(() => {
+		if (!rahmen) return;
+		const ro = new ResizeObserver(() => draw());
+		ro.observe(rahmen);
+		return () => ro.disconnect();
+	});
+
 	$effect(() => {
 		void marks;
 		void current;
@@ -193,17 +232,31 @@
 <svelte:window onresize={draw} />
 
 <input type="hidden" name="markierungen" value={json} />
-{#if url}
-	<div class={['editor', { vollbild }]}>
-		{#if vollbild}
-			<div class="vollbildkopf">
-				<span>Foto markieren</span>
-				<button type="button" class="knopf" onclick={() => (vollbild = false)}>Fertig</button>
-			</div>
-		{/if}
-		<div class="rahmen">
+{#snippet inhalt()}
+	{#if vollbild}
+		<div class="vollbildkopf">
+			<h2 id="vollbild-titel">Foto markieren</h2>
+			<button type="button" class="knopf haupt" bind:this={fertigKnopf} onclick={vollbildZu}>
+				Fertig
+			</button>
+		</div>
+	{/if}
+	<div class="rahmen" bind:this={rahmen}>
+		{#if unlesbar}
+			<p class="unlesbar">
+				Vorschau nicht möglich – das Foto lässt sich hier nicht anzeigen. Der Server prüft es beim
+				Anlegen; du kannst auch ein anderes Foto wählen.
+			</p>
+		{:else}
 			<div class="flaeche">
-				<img bind:this={img} src={url} alt="Foto zum Markieren" onload={draw} draggable="false" />
+				<img
+					bind:this={img}
+					src={url}
+					alt="Foto zum Markieren"
+					onload={draw}
+					onerror={() => (unlesbar = true)}
+					draggable="false"
+				/>
 				<canvas
 					bind:this={canvas}
 					aria-label="Zeichenfläche über dem Foto"
@@ -213,13 +266,26 @@
 					onpointercancel={up}
 				></canvas>
 			</div>
-		</div>
+		{/if}
+	</div>
+	{#if !unlesbar}
 		<div class="werkzeuge" role="toolbar" aria-label="Markieren">
-			<div class="segmente" role="group" aria-label="Werkzeug">
-				{#each TOOLS as t (t.kind)}
-					<button type="button" aria-pressed={tool === t.kind} onclick={() => (tool = t.kind)}>
-						{t.label}
-					</button>
+			<div class="segmente werkzeug" role="group" aria-label="Werkzeug">
+				{#each TOOLS as t, i (t.kind)}
+					{#if i === 0}
+						<button
+							type="button"
+							bind:this={ersterWerkzeugKnopf}
+							aria-pressed={tool === t.kind}
+							onclick={() => (tool = t.kind)}
+						>
+							{t.label}
+						</button>
+					{:else}
+						<button type="button" aria-pressed={tool === t.kind} onclick={() => (tool = t.kind)}>
+							{t.label}
+						</button>
+					{/if}
 				{/each}
 			</div>
 			<div class="farben" role="group" aria-label="Farbe">
@@ -248,7 +314,9 @@
 					Alles entfernen
 				</button>
 				{#if !vollbild}
-					<button type="button" class="knopf" onclick={() => (vollbild = true)}>Vollbild</button>
+					<button type="button" class="knopf" bind:this={vollbildKnopf} onclick={vollbildAuf}>
+						Vollbild
+					</button>
 				{/if}
 			</div>
 		</div>
@@ -278,11 +346,12 @@
 				{/each}
 			</fieldset>
 		{/if}
-	</div>
+	{/if}
 	<dialog
 		bind:this={rueckfrage}
+		class="rueckfrage"
 		aria-labelledby="alles-entfernen-titel"
-		onclose={() => entfernenKnopf?.focus()}
+		onclose={rueckfrageZu}
 	>
 		<h2 id="alles-entfernen-titel">Alle Markierungen entfernen?</h2>
 		<p>
@@ -295,6 +364,24 @@
 			</button>
 		</div>
 	</dialog>
+{/snippet}
+
+{#if url}
+	{#if vollbild}
+		<!-- Vollbild als modaler Dialog: deckt alles (auch die untere Leiste), Esc beendet -->
+		<dialog
+			class="editor vollbild"
+			bind:this={vollbildDialog}
+			aria-labelledby="vollbild-titel"
+			onclose={vollbildGeschlossen}
+		>
+			{@render inhalt()}
+		</dialog>
+	{:else}
+		<div class="editor">
+			{@render inhalt()}
+		</div>
+	{/if}
 {/if}
 
 <style>
@@ -304,14 +391,28 @@
 		gap: var(--abstand-2);
 		margin-top: var(--abstand-3);
 	}
-	.editor.vollbild {
-		position: fixed;
-		inset: 0;
-		z-index: 20;
-		background: var(--flaeche);
-		padding: var(--abstand-2);
-		overflow: auto;
+	dialog.editor.vollbild {
+		width: 100vw;
+		max-width: none;
+		height: 100dvh;
+		max-height: none;
 		margin: 0;
+		border: 0;
+		border-radius: 0;
+		padding: var(--abstand-2) var(--abstand-2) max(var(--abstand-2), env(safe-area-inset-bottom));
+		box-sizing: border-box;
+		background: var(--flaeche);
+		color: var(--text);
+		overflow: auto;
+	}
+	dialog.editor.vollbild[open] {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+	}
+	.vollbildkopf h2 {
+		margin: 0;
+		font-size: var(--text-l);
 	}
 	.vollbildkopf {
 		display: flex;
@@ -335,8 +436,20 @@
 	.vollbild .rahmen {
 		aspect-ratio: auto;
 		max-height: none;
-		height: calc(100dvh - 14rem);
+		flex: 1 1 auto;
 		min-height: 12rem;
+	}
+	/* schmale Bildschirme: Handyfotos sind meist hochkant */
+	@media (max-width: 40rem) {
+		.rahmen {
+			aspect-ratio: 3 / 4;
+		}
+	}
+	.unlesbar {
+		color: #fff;
+		padding: var(--abstand-4);
+		text-align: center;
+		max-width: 28rem;
 	}
 	.flaeche {
 		position: relative;
@@ -368,7 +481,7 @@
 		width: var(--ziel);
 		height: var(--ziel);
 		border-radius: 50%;
-		border: 2px solid var(--linie);
+		border: 2px solid var(--rand-feld);
 		cursor: pointer;
 	}
 	.farbe.rot {
@@ -403,6 +516,23 @@
 	.nummer input {
 		flex: 1;
 		min-width: 0;
+		min-height: var(--ziel);
+		padding: 0 var(--abstand-3);
+		border: 1px solid var(--rand-feld);
+		border-radius: var(--rund-knopf);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+	}
+	/* Werkzeug: vier gleich breite Felder, bricht nicht um */
+	.segmente.werkzeug {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
+		width: min(100%, 26rem);
+	}
+	.segmente.werkzeug > button {
+		padding: 0 var(--abstand-2);
 	}
 	.marke {
 		display: flex;
@@ -423,7 +553,7 @@
 		color: #000;
 		border: 1px solid #000;
 	}
-	dialog {
+	dialog.rueckfrage {
 		border: 1px solid var(--linie);
 		border-radius: var(--rund-karte);
 		background: var(--flaeche);
@@ -431,10 +561,10 @@
 		padding: var(--abstand-6);
 		max-width: min(32rem, calc(100vw - 2 * var(--abstand-4)));
 	}
-	dialog::backdrop {
+	dialog.rueckfrage::backdrop {
 		background: rgb(0 0 0 / 0.5);
 	}
-	dialog h2 {
+	dialog.rueckfrage h2 {
 		margin-top: 0;
 	}
 	.knoepfe {

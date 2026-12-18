@@ -247,6 +247,9 @@ a {
 	color: var(--akzent);
 	font-weight: 600;
 }
+.segmente > button:focus-visible {
+	outline-offset: -3px;
+}
 .segmente > label:has(input:focus-visible) {
 	outline: 3px solid var(--akzent);
 	outline-offset: -3px;
@@ -256,6 +259,13 @@ a {
 	opacity: 0;
 	width: 1px;
 	height: 1px;
+}
+
+/* Platz unter dem Inhalt, solange eine schwebende Meldung steht (Meldungen.svelte) */
+main::after {
+	content: '';
+	display: block;
+	height: var(--meldung-platz, 0px);
 }
 
 .karte {

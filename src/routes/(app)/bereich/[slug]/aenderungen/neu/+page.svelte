@@ -39,6 +39,7 @@
 	}}
 >
 	<input type="hidden" name="teil" value={t.id} />
+	{#if e.teil}<p class="fehlertext" role="alert">{e.teil}</p>{/if}
 	<p class="leise">Felder mit * sind Pflicht.</p>
 
 	<section class="karte" aria-labelledby="foto-titel">

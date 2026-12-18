@@ -707,6 +707,30 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Änderungsschein nach Entwurf (0.39.0, 18.12.2026)
+
+Berührt: Seite `aenderungen/neu` unter `src/routes/(app)/bereich/*` (Aufbau, Formular-Ziel `?teil=…&/anlegen`), `MarkierungEditor.svelte`, Klasse `.segmente`, Platz für schwebende Meldungen. Server unverändert. Unabhängiger Prüfer nur mit dem Diff, Proben bei 1280, 390 und 360 px, hell und dunkel, ohne angelegte Scheine.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| A1 | Fokus ging nach „Markierungen entfernen“ verloren | mittel | behoben: Fokus auf das erste Werkzeug; E2E |
+| A2 | Vollbild: Fokus ging verloren, Esc fehlte, Tab erreichte die Seite dahinter | mittel | behoben: Vollbild als modaler Dialog, Fokus auf „Fertig“ und zurück auf „Vollbild“, Esc; E2E |
+| A3 | Vollbild am Handy unter der unteren Leiste | mittel | behoben: Dialog in der obersten Ebene, sichere Zone unten |
+| A4 | Felder „Text je Nummer“ ungestaltet, 21 px hoch | mittel | behoben: Feldstil, 44 px |
+| A5 | Fokusrahmen der Werkzeug-Knöpfe abgeschnitten | mittel | behoben: Rahmen nach innen |
+| A6 | Schwebende Fehlermeldung verdeckte am Seitenende „Abbrechen“ und „Anlegen“ | mittel | behoben: Platz unter dem Inhalt, solange eine Meldung steht |
+| A7 | Gelber Farbknopf zu kontrastarm | niedrig | behoben: Rand in Feldfarbe |
+| A8 | Hochformat-Fotos im 4:3-Rahmen am Handy sehr klein | niedrig | behoben: auf schmalen Bildschirmen 3:4; E2E prüft die Lage der Markierung |
+| A9 | Nicht lesbares Bild: leere Zeichenfläche mit Werkzeugen | niedrig | behoben: Hinweis statt Werkzeugen |
+| A10 | Werkzeug-Gruppe brach bei 360 px um | niedrig | behoben: vier gleich breite Felder |
+| A11 | Fehler „Teil nicht gefunden“ ohne Anzeige | Info | behoben: oben im Formular |
+| A12 | Zeichenfläche nur bei Fenstergröße neu vermessen | Info | behoben: Beobachter am Rahmen |
+| A13 | Bei einem Fehler vom Server verlor die Seite das Teil („Nicht gefunden“, Eingaben weg) – schon vor 0.39.0 | mittel | behoben: Formular-Ziel behält `teil`; E2E |
+
+**Ohne Fund geprüft:** `teil` in der Adresse (SQL-artige Werte, Pfade, fremde Adressen, unbekannte Kennung, fremder Bereich): 404, keine Weiterleitung, keine Spiegelung; gelesen wird nur das versteckte Feld, das der Server mit Bereich und RLS prüft; Rechte (Nur lesen 403, Werkstatt 403, fremder Bereich 404); Grenzen für Markierungen und Upload-Prüfung unverändert; Texte je Nummer als Text (kein `{@html}`); Markierungen liegen bei Quer- und Hochformat auf dem Bild; Fehlerfall mit und ohne JavaScript behält Eingaben, Foto und Markierungen; axe ohne Verstöße.
+
+**Nicht geprüft:** echte Geräte, Screenreader, Tastaturbedienung der Dringlichkeit mit Pfeiltasten im Einzelnen, Darstellung der markierten Fassung im Worker (unverändert).
+
 ## Nachprüfung Dateiwahl (0.38.0, 18.12.2026)
 
 Berührt: neuer Baustein `Dateiwahl.svelte` mit `dateiwahl.ts` an den drei Upload-Stellen (Teil erfassen, Foto am Teil, Änderungsschein) unter `src/routes/(app)/bereich/*`; Selektor in `Meldungen.svelte`. Serverseitig unverändert: Größe, Inhalt (`sniffImage`), Rechte und Begrenzungen bleiben maßgeblich. Unabhängiger Prüfer nur mit dem Commit, Proben in allen Geräteprofilen, hell und dunkel.
