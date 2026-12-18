@@ -38,8 +38,10 @@
 			<p class="untertitel kennzeile">
 				{#if mitTraegern}
 					{halves(data.total.free)} von {halves(data.total.total)} Plätzen frei ·
-					{anzahl(data.imLager, B.traeger)} im Lager · {data.aussenAnzahl} außerhalb ·
-					<a href={resolve('/(app)/bereich/[slug]/auslastung', { slug })}>Auslastung ansehen</a>
+					{anzahl(data.imLager, B.traeger)} im Lager · {data.aussenAnzahl} außerhalb
+					{#if data.typen.length}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Sprungmarke auf dieser Seite -->
+						&nbsp;· <a href="#typen-titel">nach Typ</a>{/if}
 				{:else}
 					{data.summaries.length}
 					{data.summaries.length === 1 ? 'Lagerort' : 'Lagerorte'} ·
@@ -55,11 +57,18 @@
 	{/if}
 </div>
 
+{#if data.warnung}
+	<p class="meldung fehler" role="status">
+		Weniger als 5 % der Plätze für {B.traeger.mehr} sind frei ({Math.round(data.anteil * 100)} %).
+	</p>
+{/if}
+
 {#if mitTraegern && data.summaries.length}
 	<!-- Handy: drei kleine Kennzahlen statt der Zeile -->
 	<ul class="kacheln-schmal" aria-label="Überblick">
 		<li>
-			<a href={resolve('/(app)/bereich/[slug]/auslastung', { slug })}>
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Sprungmarke auf dieser Seite -->
+			<a href="#orte-titel">
 				<strong>{halves(data.total.free)}</strong><span>Plätze frei</span>
 			</a>
 		</li>
@@ -261,7 +270,75 @@
 	{/if}
 </div>
 
+{#if data.typen.length}
+	<section class="karte typen" aria-labelledby="typen-titel">
+		<div class="karte-kopf">
+			<h2 id="typen-titel">{B.traeger.mehr} nach Typ</h2>
+			<span class="zahl-pille">
+				{data.typen.length}
+				{data.typen.length === 1 ? 'Typ' : 'Typen'}
+			</span>
+		</div>
+		<p class="leise hinweis-typen">
+			Gezählt in halben Plätzen; Fächer für lose {B.teil.mehr} oder Mengenartikel gelten nicht als frei
+			für {B.traeger.mehr}.
+		</p>
+		<!-- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div class="tabelle karte-voll" role="region" aria-labelledby="typen-titel" tabindex="0">
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">Typ</th>
+						<th scope="col" class="zahl">gesamt</th>
+						<th scope="col" class="zahl">im Lager</th>
+						<th scope="col" class="zahl">außerhalb</th>
+						<th scope="col" class="zahl">bereit</th>
+						<th scope="col" class="zahl">Platz für</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.typen as t (t.id)}
+						<tr>
+							<th scope="row">
+								<strong>{t.name}</strong>
+								<span class="unterzeile leise">
+									{halves(t.sizeHalves)}
+									{t.sizeHalves === 2 ? 'Platz' : 'Plätze'}
+								</span>
+							</th>
+							<td class="zahl">{t.total}</td>
+							<td class="zahl">{t.inStore}</td>
+							<td class="zahl">{t.outside}</td>
+							<td class="zahl">{t.ready}</td>
+							<td class="zahl"><strong>{t.fits} weitere</strong></td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	</section>
+{/if}
+
 <style>
+	.typen {
+		margin-top: var(--abstand-6);
+	}
+	.typen tbody th {
+		color: var(--text);
+		font-size: inherit;
+		font-weight: inherit;
+		text-align: left;
+		white-space: normal;
+		border-bottom: 0;
+	}
+	.typen .zahl {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+	.hinweis-typen {
+		margin: 0 0 var(--abstand-3);
+	}
 	.kopfzeile {
 		align-items: flex-start;
 	}

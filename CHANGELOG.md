@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.45.0] – 2026-12-18
+
+### Geändert
+
+- Die Seite „Auslastung“ ist in der Lager-Übersicht aufgegangen: „Träger nach Typ“ steht als Tabelle unten im Lager, der Hinweis bei wenig freiem Platz oben. Der Menüeintrag entfällt, alte Links leiten aufs Lager weiter.
+
 ## [0.44.0] – 2026-12-18
 
 ### Geändert

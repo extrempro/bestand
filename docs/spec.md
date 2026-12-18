@@ -95,7 +95,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/` | → Anmeldung | eigene Bereiche | ja | – |
 | `/bereich/[slug]` | → Anmeldung | jede Rolle in diesem Bereich | nur mit Rolle | 404 |
 | `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`), `/verwaltung/begriffe` (`?/projekt`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
-| `/bereich/[slug]/lager`, `…/lager/[id]`, `…/lager/fach/[id]`, `/bereich/[slug]/auslastung`, `/bereich/[slug]/traeger`, `…/traeger/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
+| `/bereich/[slug]/lager`, `…/lager/[id]`, `…/lager/fach/[id]`, `/bereich/[slug]/auslastung` (leitet aufs Lager weiter), `/bereich/[slug]/traeger`, `…/traeger/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/lager/einrichten` (Seite und Aktionen), `…/lager/[id]?/aendern`, `…/lager/fach/[id]?/bearbeiten`, `?/umbenennen`, `…/traeger?/typ`, `?/serie`, `/bereich/[slug]/einstellungen` (Seite und Aktionen `art_neu`, `art_aendern`, `merkmal_neu`, `merkmal_aendern`, `katalog_neu`, `katalog_aendern`) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/teile`, `…/teile/[id]`, `/bereich/[slug]/mengen`, `…/mengen/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/teile/neu`, `…/teile/[id]?/aendern`, `?/foto`, `?/foto_entfernen`, `…/mengen?/anlegen` | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich bzw. fremdes Teil 404) |
@@ -199,6 +199,8 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 
 #### Auslastung
 
+- **Umgesetzt (0.45.0): in der Lager-Übersicht aufgegangen.** Kennzahlen, freie Plätze je Lagerort und die Belegung je Ebene (Regalansicht) zeigt das Lager selbst; „Träger nach Typ“ (gesamt, im Lager, außerhalb, bereit, Platz für weitere) steht als Tabelle unten in der Übersicht, der Warnhinweis unter 5 % freien Plätzen oben. Der Menüeintrag „Auslastung“ entfällt; `/bereich/[slug]/auslastung` leitet mit 308 auf `…/lager#typen-titel` weiter (Rechte und Profil wie bisher). Die folgenden Punkte beschreiben den früheren Stand.
+
 - **Muss** Seite „Auslastung“ je Bereich, aufklappbar nach Lagerblock bzw. Fläche und Ebene:
   - Plätze gesamt, belegt, frei, gesperrt – gezählt in halben Plätzen, angezeigt als Plätze (z. B. „12,5 frei“).
   - Belegt nach Art: durch Träger, durch lose Teile, durch beides.
@@ -206,11 +208,11 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
   - Freie Plätze je zulässigem Trägertyp (z. B. „Platz für 3 ganze, 1 halben Träger“).
 - **Muss** Ein Fach mit losen Teilen ohne Träger gilt nicht als frei („Teile, kein Träger“) und wird beim Einlagern nicht als freier Platz vorgeschlagen.
 - **Muss** Bis es Teile gibt (Etappe 2), zählen Fächer der Art „lose Teile“ bzw. „Mengenartikel“ immer als „für lose Teile“, gemischte Fächer nur nach ihren Trägern.
-- **Muss** Kachel auf der Startseite des Bereichs: „X von Y Plätzen frei · Z Träger leer“, Link zur Auslastung.
+- **Muss** Kachel auf der Startseite des Bereichs: „X von Y Plätzen frei · Z Träger leer“, Link zum Lager (seit 0.45.0).
 - **Muss** Lageransicht nach Ebenen (oberste zuerst), Belegung farbig **und** mit Text, gesperrte Fächer schraffiert, „Bereit zum Einlagern“, Träger außerhalb.
   - **Übersicht nach Entwurf (0.40.0):** Kennzahlen als eine Zeile unter dem Titel (am Handy drei kleine Kacheln), Suche oben; Lagerorte als Karten mit der Zahl der freien Plätze und einem Balken belegt/frei/gesperrt (mit Legende); Lagerorte ohne Träger-Plätze ohne Balken, dafür abgelegte Teile, Mengenartikel und „unter Mindestbestand“. „Bereit zum Einlagern“ hervorgehoben mit „Einlagern“ (führt zum Einlagern auf der Seite des Trägers). „Außerhalb des Lagers“ nach Ort gruppiert mit Anzahl; ein Klick zeigt die Trägerliste dieses Orts (`?ort=`), dazu „Alle als Liste“. Träger auf bestätigten, noch nicht erledigten Transporten stehen als Hinweis mit Link zu den Stapler-Aufträgen (sie zählen nicht als außerhalb).
   - **Regalansicht (0.41.0):** Kopf mit Kennzahlen (Reihen, Ebenen, Fächer, freie Plätze, gesperrt) und „Etiketten drucken“ bzw. „Fächer bearbeiten“ (öffnen ihre Abschnitte unten; „Fächer bearbeiten“ ist das bisherige „gemeinsam ändern“). Am PC alle Fächer als Raster: je Reihe eine Zeile, Ebenen (oberste zuerst) nebeneinander, je Platz ein Kästchen in der Farbe des Zustands (Träger, frei, teilweise belegt, lose, gesperrt schraffiert, überbelegt), rechts die freien Plätze der Reihe. Filter „Alle / Nur freie / Lose Teile / Gesperrt“ blendet nur ab; Feld „Fach oder Träger hervorheben“. Ein Klick wählt das Fach (`?fach=`); daneben bzw. als Blatt von unten: Träger mit Typ, Zahl der Teile und seit wann eingelagert, lose Teile und Mengenartikel, „Auslagern“ bzw. „Einlagern“ (führt auf die Fachseite), „Fach öffnen“, die letzten drei Bewegungen. Bei Touch und unter 1024 px Reihen als Zeilen mit einem Strich je Fach in der Farbe seines Zustands, aufgeklappt die Ebenen mit Kästchen von mindestens 42 px. Am Handy (unter 700 px, seit 0.43.0) nur eine Kennzahlenzeile („82,5 frei · 576 Fächer · 2 gesperrt“), Filter „Alle / Nur freie / Gesperrt“, die Suche hinter einem Lupen-Knopf, die Farben aufklappbar unter der Liste, „Etiketten drucken“ und „Fächer bearbeiten“ nur unten; das Blatt mit Griff, Knöpfen nebeneinander und Schließen-Symbol, ohne letzte Bewegungen. Flächen: Felder als Liste mit Zustand, sonst gleich.
-- **Vorschlag** Warnschwelle je Bereich (Standard: unter 5 % freie Plätze) als Hinweis auf der Auslastung, keine Benachrichtigung.
+- **Vorschlag** Warnschwelle je Bereich (Standard: unter 5 % freie Plätze) als Hinweis in der Lager-Übersicht (seit 0.45.0), keine Benachrichtigung.
 
 #### Etiketten und Eingabe
 

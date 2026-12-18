@@ -48,13 +48,6 @@
 			);
 			const lager = resolve('/(app)/bereich/[slug]/lager', { slug });
 			add({ id: 'lager', href: lager, label: 'Lager', symbol: 'lager' }, p.startsWith(lager));
-			if (f?.carriers) {
-				const ausl = resolve('/(app)/bereich/[slug]/auslastung', { slug });
-				add(
-					{ id: 'auslastung', href: ausl, label: 'Auslastung', symbol: 'auslastung' },
-					p.startsWith(ausl)
-				);
-			}
 			// Scan-Aufgaben mit Lager-Recht gibt es nur mit Trägern (Spec Kap. 6.10)
 			if (may?.bearbeiten || (may?.lagern && f?.carriers)) {
 				const scan = resolve('/(app)/bereich/[slug]/scannen', { slug });
