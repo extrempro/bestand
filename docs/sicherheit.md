@@ -707,6 +707,21 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Gliederung und Links (0.42.0, 18.12.2026)
+
+Berührt: nur Gestaltung – `src/app.css` (Tokens, Karten, Linkstil, Bausteine) und der Rand-Token in Seiten unter `src/routes/(app)/bereich/*`. Keine Logik, keine Daten, keine Rechte. Unabhängiger Prüfer gemeinsam mit 0.43.0–0.45.0, reine Code-Prüfung.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| G1 | Linie unter Links nur etwa 2 : 1 zur Fläche, am Handy kaum sichtbar | niedrig | behoben: 70 % Deckung, mindestens 3,2 : 1 |
+| G2 | Im Pfad Links und aktuelle Stelle gleich aussehend | niedrig | behoben: aktuelle Stelle dunkel und halbfett |
+| G3 | Kartenrand unter 3 : 1 | Info | bewusst: nur Gliederung; in design.md vermerkt |
+| G4 | Nachweise in barrierefreiheit.md fehlten | Info | behoben: Abschnitt mit Messwerten |
+
+**Ohne Fund geprüft:** keine Änderung an Ausgaben, Formularen oder Abfragen; Kontraste aller neuen Paare hell und dunkel (siehe barrierefreiheit.md).
+
+**Nicht geprüft:** Darstellung auf echten Geräten, Sonnenlicht.
+
 ## Nachprüfung Regalansicht eines Lagerorts (0.41.0, 18.12.2026)
 
 Berührt: `src/lib/server/lager.ts` (neu `slotContents`), Seite `lager/[id]` unter `src/routes/(app)/bereich/*` (Parameter `?fach=`, Seitenleiste bzw. Blatt mit Inhalt und letzten Bewegungen), Sprungmarken auf der Fachseite. Keine neue Route, keine neue Aktion. Unabhängiger Prüfer nur mit dem Diff, reine Code-Prüfung.

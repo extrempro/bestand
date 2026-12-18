@@ -130,15 +130,16 @@ h3 {
 }
 
 /*
- * Links (seit 0.42.0, design.md Regel 16): im Text eine dünne, halb durchsichtige
- * Linie mit Abstand – Linkfarbe gegen Text hat nur 2,4 : 1, die Linie ist das zweite
- * Zeichen (WCAG 1.4.1). Beim Darüberfahren und Fokus voll und dicker.
+ * Links (seit 0.42.0, design.md Regel 16): im Text eine dünne, etwas durchsichtige
+ * Linie mit Abstand – Linkfarbe gegen Text hat nur 2,4 : 1 (dunkel 1,8 : 1), die Linie
+ * ist das zweite Zeichen (WCAG 1.4.1). 70 % Deckung hält mindestens 3 : 1 zur Fläche.
+ * Beim Darüberfahren und Fokus voll und dicker.
  */
 a {
 	color: var(--akzent);
 	text-decoration-thickness: 1px;
 	text-underline-offset: 3px;
-	text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+	text-decoration-color: color-mix(in srgb, currentColor 70%, transparent);
 }
 a:hover,
 a:focus-visible {
@@ -494,6 +495,11 @@ td {
 .pfad a:focus-visible {
 	color: var(--text);
 	text-decoration: underline;
+}
+/* Die aktuelle Stelle hebt sich von den Links ab (dunkler, halbfett) */
+.pfad > span:last-child {
+	color: var(--text);
+	font-weight: 500;
 }
 
 .kopfzeile {

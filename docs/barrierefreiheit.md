@@ -40,6 +40,10 @@ Blatt von unten (unter 1024 px): Beim Wählen wird das Fach über das Blatt gesc
 
 axe läuft in allen Profilen, hell und dunkel, auch mit geöffnetem Blatt.
 
+## Gliederung und Links (0.42.0)
+
+Neue Farbwerte, gemessen (hell / dunkel): Feldrand gegen Seite 3,3 / 3,9 und gegen Karte 3,9 / 3,5; leiser Text gegen Seite 5,1 / 8,5 und gegen Kopfzeile 5,6 / 6,8; Linkfarbe gegen Seite 5,8 / 8,3; Kennungs-Pille 6,0 / 6,0. Die Linie unter Links im Text hat 70 % Deckung und damit mindestens 3,2 : 1 zur Fläche; sie ist das zweite Zeichen neben der Farbe (Linkfarbe gegen Text nur 2,4 / 1,8). Der Kartenrand (1,4 : 1) gliedert nur und trägt keine Bedeutung. Im Pfad unterscheiden sich Links und aktuelle Stelle durch Farbe und Schriftstärke. axe in allen Profilen, hell und dunkel.
+
 ## Projektregeln
 
 - Jeder Screen mit Browsertest und axe-core in allen Geräteprofilen (PC, Tablet, Handy, Handscanner 360 × 640).
