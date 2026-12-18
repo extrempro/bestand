@@ -707,6 +707,31 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Regalansicht eines Lagerorts (0.41.0, 18.12.2026)
+
+Berührt: `src/lib/server/lager.ts` (neu `slotContents`), Seite `lager/[id]` unter `src/routes/(app)/bereich/*` (Parameter `?fach=`, Seitenleiste bzw. Blatt mit Inhalt und letzten Bewegungen), Sprungmarken auf der Fachseite. Keine neue Route, keine neue Aktion. Unabhängiger Prüfer nur mit dem Diff, reine Code-Prüfung.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| R1 | Abschnitt in `docs/sicherheit.md` fehlte | mittel | behoben: dieser Abschnitt |
+| R2 | Keine Angriffstests für `?fach=` | mittel | behoben: E2E mit Fach aus fremdem Bereich, aus anderem Lagerort, kaputter und überlanger Eingabe – kein Blatt, 200 |
+| R3 | Am Handy ging der Fokus beim Schließen des Blatts verloren (Zelle des PC-Rasters gesucht, Reihe klappte zu) | mittel | behoben: sichtbare Zelle, Reihe bleibt offen; E2E |
+| R4 | Ohne JavaScript nur ein Fach per Tastatur erreichbar | mittel | behoben: Tab-Stopp-Steuerung erst nach dem Laden |
+| R5 | Begründung der Zielgrößen-Ausnahme trug nicht (falscher Verweis, Tablets mit Touch bekamen 22-px-Zellen) | mittel | behoben: Raster nur mit Maus ab 1024 px, sonst 42 px; Doku berichtigt |
+| R6 | Globaler Selektor `html:has(.blatt)` traf das Menü „Mehr“ und wirkte auf anderen Seiten nach | niedrig | behoben: nur bei geöffnetem Blatt dieser Seite |
+| R7 | „eingelagert vor …“ konnte von einem anderen Träger stammen | niedrig | behoben: je Träger |
+| R8 | Nach Pfeiltasten und Mausauswahl zwei Tab-Stopps | niedrig | behoben: Tab-Stopp als Zustand |
+| R9 | Enter in „hervorheben“ setzte den Fokus nicht ins Blatt | niedrig | behoben: derselbe Ablauf wie beim Klick; E2E |
+| R10 | Legende „lose …“ für leere Fächer dieser Art missverständlich | niedrig | behoben: „für lose … oder Mengenartikel“ |
+| R11 | Treffer und Abblendung nur sichtbar | niedrig | behoben: im Namen der Zelle |
+| R12 | Hinweis zu den Pfeiltasten an einem Element ohne Rolle | niedrig | behoben: am Fach mit dem Tab-Stopp |
+| R13 | DB-Test ohne Ausgesonderte und Bestand 0 | niedrig | behoben |
+| R14 | `slotContents` zählte für übergebene Träger, ohne zu prüfen, ob sie im Fach stehen | Info | behoben: nur Träger in diesem Fach; DB-Test |
+
+**Ohne Fund geprüft:** `slotContents` in `scoped()` mit RLS und Bereichsfilter in allen Abfragen, UUID-Prüfung vorab; `?fach=` nur für Fächer dieses Lagerorts, `getSlot` prüft zusätzlich Bereich und Art; Rechte unverändert (Lesen genügt; Auslagern und Einlagern nur als Link auf die Fachseite, deren Aktionen serverseitig prüfen; Knöpfe nur mit Recht); Personennamen in den Bewegungen wie auf der Fachseite (hier nur die letzten drei), keine neuen Personendaten; kein `{@html}`, `attr(data-platz)` nur Zahl; `goto` und `href` nur mit `resolve()` und Kennungen aus Serverdaten, keine offene Weiterleitung; Filter blendet nur ab.
+
+**Nicht geprüft:** echte Touch-Geräte und Screenreader, Bedienung ohne JavaScript im Browser (nur im Code), Laufzeit bei sehr großen Lagerblöcken (jede Auswahl lädt den Lagerort neu).
+
 ## Nachprüfung Lager-Übersicht nach Entwurf (0.40.0, 18.12.2026)
 
 Berührt: `src/lib/server/lager.ts` (neu `storageOverview`, Option `ort` in `listCarriers`), Seiten `lager` und `traeger` unter `src/routes/(app)/bereich/*` (Parameter `ort` bzw. `ohneort`, Sprungmarke `#einlagern`). Keine neue Route, keine neue Aktion. Unabhängiger Prüfer nur mit dem Commit, reine Code-Prüfung (Migrationen und RLS-Richtlinien gelesen).

@@ -28,6 +28,18 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 
 - Modaler `dialog` mit Titel und Text als Name und Beschreibung, Fokus auf „Weiter“ bzw. „Fertig“, Esc beendet; Titel und Text stehen in einer Live-Region, damit der Wechsel der Station angesagt wird, obwohl der Fokus auf „Weiter“ bleibt; nach dem Schließen Fokus auf das Konto-Menü (WCAG 2.4.3); die Hervorhebung ist zusätzlich zur Beschreibung im Text (nie nur optisch). axe in der E2E.
 
+## Regalansicht (0.41.0)
+
+Mit Maus ab 1024 px stehen die Fächer eines Lagerblocks als dichtes Raster mit Zellen von etwa 22 px Höhe; die Breite hängt von der Zahl der Plätze je Ebene ab und kann darunter liegen. Das unterschreitet die Zielgröße nach 2.5.8. Gleichwertiger Weg auf derselben Seite ist das Feld „Fach oder Träger hervorheben“: Enter wählt den ersten Treffer. Touch-Geräte (`pointer: coarse`) und Fenster unter 1024 px bekommen statt des Rasters Reihen als aufklappbare Zeilen mit Fächern von mindestens 42 px.
+
+Tastatur: Im Raster gibt es einen einzigen Tab-Stopp, Pfeiltasten sowie Pos1 und Ende wechseln das Fach, Enter zeigt es. Den Hinweis dazu trägt das Fach mit dem Tab-Stopp. Ohne JavaScript bleibt jedes Fach ein normaler Link im Tab-Ablauf.
+
+Namen und Darstellung: Jedes Fach nennt Bezeichnung und Zustand, dazu „Treffer“ bzw. „abgeblendet“. Die Farben haben eine Legende, gesperrt ist zusätzlich schraffiert, teilweise belegt halb gefüllt.
+
+Blatt von unten (unter 1024 px): Beim Wählen wird das Fach über das Blatt gescrollt und der Fokus ins Blatt gesetzt; „Schließen“ gibt ihn an das Fach zurück, die Reihe bleibt offen. Das Blatt liegt über der unteren Leiste, die Seite hat darunter Platz, `scroll-padding` hält fokussierte Elemente frei.
+
+axe läuft in allen Profilen, hell und dunkel, auch mit geöffnetem Blatt.
+
 ## Projektregeln
 
 - Jeder Screen mit Browsertest und axe-core in allen Geräteprofilen (PC, Tablet, Handy, Handscanner 360 × 640).

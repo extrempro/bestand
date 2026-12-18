@@ -572,6 +572,41 @@ describe.skipIf(!url)('Lagermodell', () => {
 		await db.execute(
 			sql`insert into stock_level (area_id, stock_item_id, slot_id, qty) values (${A}, ${menge}, ${vorrat}, 10)`
 		);
+		// Inhalt eines Fachs für die Seitenleiste der Regalansicht
+		const [traeger] = await db.execute<{ id: string; slot_id: string }>(
+			sql`select id, slot_id from carrier where area_id = ${A} and active and slot_id is not null order by code limit 1`
+		);
+		await db.execute(sql`
+			insert into item (area_id, item_type_id, code, search_key, title, carrier_id, status) values
+				(${A}, ${typ}, 'UE-4', 'UE4', 'Vier', ${traeger.id}, 'stock'),
+				(${A}, ${typ}, 'UE-5', 'UE5', 'Ausgesondert', ${traeger.id}, 'retired')`);
+		expect(await L.slotContents(P.leserA, A, traeger.slot_id, [traeger.id])).toEqual({
+			jeTraeger: { [traeger.id]: 1 },
+			teile: 0,
+			mengen: 0
+		});
+		// Träger, der nicht in diesem Fach steht, zählt nicht; ausgesonderte lose nicht
+		expect(await L.slotContents(P.leserA, A, feld, [traeger.id])).toEqual({
+			jeTraeger: {},
+			teile: 2,
+			mengen: 0
+		});
+		expect((await L.slotContents(P.leserA, A, vorrat, [])).mengen).toBe(1);
+		// Bestand 0 zählt nicht
+		await db.execute(sql`update stock_level set qty = 0 where slot_id = ${vorrat}`);
+		expect((await L.slotContents(P.leserA, A, vorrat, [])).mengen).toBe(0);
+		await db.execute(sql`update stock_level set qty = 10 where slot_id = ${vorrat}`);
+		// fremder Bereich: nichts, auch mit fremden Kennungen
+		expect(await L.slotContents(P.verwaltungB, A, feld, [traeger.id])).toEqual({
+			jeTraeger: {},
+			teile: 0,
+			mengen: 0
+		});
+		expect(await L.slotContents(P.leserA, A, 'kein-uuid', ['x'])).toEqual({
+			jeTraeger: {},
+			teile: 0,
+			mengen: 0
+		});
 		const u = await L.storageOverview(P.leserA, A);
 		expect(u.inhalt[surfaceId]).toEqual({ teile: 2, mengen: 1, unterMin: 1 });
 		expect(u.imLager).toBeGreaterThanOrEqual(0);

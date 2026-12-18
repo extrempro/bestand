@@ -93,6 +93,28 @@ test.describe('Lager: Rechte und Bereichstrennung', () => {
 		await page.goto(`${A}/lager?q=Feld%20B`);
 		await expect(page.getByRole('status')).toContainText('Nichts gefunden');
 	});
+
+	test('Regalansicht: ?fach= zeigt nur Fächer dieses Lagerorts', async ({ page }) => {
+		await anmelden(page, 'eva');
+		await page.goto(`${A}/lager`);
+		const orte = page.getByRole('region', { name: 'Lagerorte' });
+		await orte.getByRole('link', { name: /Fläche 1/ }).click();
+		const anderesFeld = await page.locator('[data-fach]').first().getAttribute('data-fach');
+		await page.goto(`${A}/lager`);
+		await orte.getByRole('link', { name: /Block 1/ }).click();
+		const block = page.url().split('?')[0];
+		const ohneBlatt = async (fach: string) => {
+			const r = await page.goto(`${block}?fach=${encodeURIComponent(fach)}`);
+			expect(r!.status()).toBe(200);
+			await expect(page.getByRole('link', { name: 'Fach öffnen' })).toHaveCount(0);
+			await expect(page.locator('#blatt-titel')).toHaveCount(0);
+		};
+		// fremder Bereich, anderer Lagerort desselben Bereichs, kaputt, überlang
+		await ohneBlatt('00000000-0000-4000-8000-0000000000b4');
+		await ohneBlatt(anderesFeld!);
+		await ohneBlatt('kaputt');
+		await ohneBlatt('x'.repeat(5000));
+	});
 });
 
 test('Einlagern mit Rückfrage und Auslagern (Transport)', async ({ page }, info) => {
@@ -145,6 +167,7 @@ test('Lager einrichten: Fläche anlegen, Feld umbenennen, Fächer gemeinsam sper
 	await keineA11yFehler(page);
 
 	await page.getByRole('link', { name: new RegExp(`Feld ${n}a`) }).click();
+	await page.getByRole('link', { name: 'Feld öffnen' }).click();
 	await page.getByLabel('Neuer Name').fill(`Feld ${n}c`);
 	await page.getByRole('button', { name: 'Umbenennen' }).click();
 	await expect(page.getByRole('status')).toContainText('Umbenannt');
@@ -153,6 +176,13 @@ test('Lager einrichten: Fläche anlegen, Feld umbenennen, Fächer gemeinsam sper
 	await expect(page.getByText(`„Feld ${n}a“`)).toBeVisible();
 
 	await page.getByRole('link', { name: `Fläche ${n}` }).click();
+	// Felder als Liste; ein Klick zeigt das Feld daneben bzw. im Blatt
+	await page.getByRole('link', { name: new RegExp(`Feld ${n}b`) }).click();
+	await expect(page.getByRole('heading', { level: 2, name: `Feld ${n}b` })).toBeVisible();
+	await expect(page).toHaveURL(/\?fach=[0-9a-f-]+$/);
+	await expect(page.getByRole('link', { name: 'Feld öffnen' })).toBeVisible();
+	await keineA11yFehler(page);
+	await page.getByRole('link', { name: 'Felder bearbeiten' }).first().click();
 	await page.getByRole('checkbox', { name: `Feld ${n}b` }).check();
 	await page.getByLabel('Sperre').selectOption('nein');
 	await page.getByRole('button', { name: 'Ändern' }).click();
@@ -179,13 +209,56 @@ test('Lagerblock mit Vorschau anlegen', async ({ page }, info) => {
 		page.getByRole('heading', { level: 1, name: `Block ${n}${info.retry}` })
 	).toBeVisible();
 	await expect(page.getByText('8 Fächer')).toBeVisible();
-	// Legende und Fächer mit Zustand; Ebenen stehen neben ihren Fächern
+	// Legende und Fächer als Raster mit Zustand im Namen (am Handy: Reihe aufklappen)
 	await expect(page.getByRole('list', { name: 'Legende' })).toContainText('gesperrt');
-	await page.locator('summary').filter({ hasText: 'Reihe 1' }).click();
-	await expect(page.getByRole('heading', { level: 3, name: /^Ebene A/ })).toBeVisible();
+	// dichtes Raster nur mit Maus ab 1024 px, sonst Zeilen mit großen Fächern
+	const handy = !(await page.locator('.raster-pc').isVisible());
+	if (handy) await page.locator('summary').filter({ hasText: 'Reihe 1' }).click();
+	const fach = page.getByRole('link', {
+		name: `Fach ${n}${info.retry}01 A 01: frei · 1 Platz`
+	});
+	await expect(fach).toBeVisible();
+	await expect(page.getByRole('group', { name: /^Ebene A/ }).first()).toBeAttached();
+	if (!handy) {
+		// ein Tab-Stopp im Raster, Pfeiltasten wechseln das Fach
+		await fach.focus();
+		await page.keyboard.press('ArrowRight');
+		await expect(
+			page.getByRole('link', { name: new RegExp(`^Fach ${n}${info.retry}01 A 02`) })
+		).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await expect(
+			page.getByRole('link', { name: new RegExp(`^Fach ${n}${info.retry}02 A 02`) })
+		).toBeFocused();
+	}
+	// Hervorheben findet ein Fach, Enter wählt es
+	await page.getByLabel(/hervorheben/).fill(`${n}${info.retry}02b01`);
+	await expect(page.getByText('1 Treffer hervorgehoben')).toBeVisible();
+	await page.getByLabel(/hervorheben/).press('Enter');
 	await expect(
-		page.getByRole('link', { name: new RegExp(`${n}${info.retry}01 A 01`) })
-	).toContainText('frei');
+		page.getByRole('heading', { level: 2, name: new RegExp(`^${n}${info.retry}02 B 01$`) })
+	).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Fach öffnen' })).toHaveAttribute(
+		'href',
+		/\/lager\/fach\/[0-9a-f-]+$/
+	);
+	if (handy) {
+		// Blatt von unten: Fokus hinein, Schließen gibt ihn an das Fach zurück
+		await expect(page.locator('#blatt-titel')).toBeFocused();
+		await keineA11yFehler(page);
+		await page.getByRole('link', { name: 'Auswahl schließen' }).click();
+		await expect(
+			page.getByRole('link', { name: new RegExp(`^Fach ${n}${info.retry}02 B 01`) })
+		).toBeFocused();
+	}
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
+	// Filter „Gesperrt“ blendet die übrigen Fächer nur ab
+	await page.getByRole('button', { name: 'Gesperrt' }).click();
+	await expect(page.getByRole('button', { name: 'Gesperrt' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await keineA11yFehler(page);
 });

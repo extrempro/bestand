@@ -38,6 +38,22 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.41.0',
+		datum: '2026-12-18',
+		kurz: 'Ein Lagerort zeigt alle Fächer auf einen Blick.',
+		abschnitte: [
+			{
+				bereich: 'Lager',
+				eintraege: [
+					'Jedes Fach ist ein Kästchen in der Farbe seines Zustands – je Reihe eine Zeile, die Ebenen nebeneinander.',
+					'Ein Klick zeigt das Fach daneben, am Handy unten: Inhalt, letzte Bewegungen, Auslagern oder Einlagern.',
+					'Filter und das Feld „hervorheben“ helfen beim Suchen; mit der Tastatur wechselst du mit den Pfeiltasten.',
+					'Am Handy und Tablet klappst du eine Reihe auf und tippst auf große Kästchen.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.40.0',
 		datum: '2026-12-18',
 		kurz: 'Die Lager-Übersicht ist kompakter und zeigt mehr auf einen Blick.',
