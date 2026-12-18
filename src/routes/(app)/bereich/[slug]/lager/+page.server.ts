@@ -8,10 +8,10 @@ import {
 	lookup,
 	storageOverview
 } from '#lib/server/lager.ts';
+import type { PageServerLoad } from './$types';
 
 /** Hinweis unter diesem Anteil freier Plätze (Spec: Warnschwelle, Standard 5 %). */
 const WARN_SCHWELLE = 0.05;
-import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const { area } = await parent();

@@ -6,7 +6,6 @@
 	export const SYMBOLE = {
 		bestand: 'M4 7l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 17l8 4 8-4',
 		lager: 'M3 3h18v18H3zM3 9h18M3 15h18M12 3v18',
-		auslastung: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
 		scannen: 'M4 8V5h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10',
 		transporte: 'M2 7h12v9H2zM14 10h4l3 3v3h-7M6 18a2 2 0 100 .1M17 18a2 2 0 100 .1',
 		stapler: 'M3 17V7h9v10M12 11h5l4 4v2h-9M6 19a2 2 0 100 .1M17 19a2 2 0 100 .1',

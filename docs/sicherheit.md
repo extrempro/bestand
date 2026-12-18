@@ -707,6 +707,22 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Auslastung im Lager (0.45.0, 18.12.2026)
+
+Berührt: Seite `auslastung` (jetzt nur Weiterleitung) und Lager-Übersicht unter `src/routes/(app)/bereich/*`, Menü im Layout. Die Daten kommen aus den schon geprüften Funktionen `carrierStats` und `listStorage`. Unabhängiger Prüfer gemeinsam mit 0.42.0–0.44.0, reine Code-Prüfung.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| U1 | Weiterleitung ohne `resolve()` (falsch bei gesetztem Basispfad) | niedrig | behoben |
+| U2 | Handbuch nannte die Tabelle auch für Bereiche ohne Träger | niedrig | behoben: nur mit Profil „Träger“ |
+| U3 | Fehlender Test, dass ein fremder Bereich 404 statt Weiterleitung bekommt | niedrig | behoben: E2E |
+| U4 | Erste Spalte der Typen-Tabelle kein Zeilenkopf; Tabelle am Handy nicht per Tastatur scrollbar (axe) | niedrig | behoben: `th scope="row"`, Bereich mit `tabindex` |
+| U5 | Summen „belegt durch Träger / für lose Teile / gesperrt / überbelegt“ und Belegung je Ebene entfallen als eigene Seite | Info | mit der Person abgestimmt: freie Plätze je Lagerort und Belegung je Ebene zeigen Lager-Übersicht und Regalansicht |
+
+**Ohne Fund geprüft:** Ziel der 308-Weiterleitung aus dem Bereich der Datenbank, nicht aus der Anfrage (keine offene Weiterleitung); `areaFor` und Profilprüfung vor der Weiterleitung (ohne Rolle bzw. ohne Profil „Träger“ 404); keine neuen Abfragen; Lesen genügt wie bisher.
+
+**Nicht geprüft:** echte Geräte, Screenreader.
+
 ## Nachprüfung Detailseiten Fach, Träger, Mengenartikel (0.44.0, 18.12.2026)
 
 Berührt: `src/lib/server/lager.ts` (neu `itemsInSlot`; `getCarrier` liefert Lagerort und „Darauf“, Bewegungen mit Träger bzw. Zielfach), Seiten `lager/fach/[id]`, `traeger/[id]`, `mengen/[id]` unter `src/routes/(app)/bereich/*`, Baustein `Verlauf.svelte`. Aktionen und Feldnamen unverändert. Unabhängiger Prüfer gemeinsam mit 0.42.0–0.45.0, reine Code-Prüfung.

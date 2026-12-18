@@ -46,6 +46,9 @@ test.describe('Lager: Rechte und Bereichstrennung', () => {
 		const alt = await page.request.get(`${A}/auslastung`, { maxRedirects: 0 });
 		expect(alt.status()).toBe(308);
 		expect(alt.headers()['location']).toBe(`${A}/lager#typen-titel`);
+		// fremder Bereich: 404 statt Weiterleitung
+		const fremd = await page.request.get('/bereich/bereich-b/auslastung', { maxRedirects: 0 });
+		expect(fremd.status()).toBe(404);
 		await expect(page.getByRole('link', { name: 'Auslastung' })).toHaveCount(0);
 		await keineA11yFehler(page);
 		await nichtZuBreit(page);

@@ -283,7 +283,7 @@
 			Gezählt in halben Plätzen; Fächer für lose {B.teil.mehr} oder Mengenartikel gelten nicht als frei
 			für {B.traeger.mehr}.
 		</p>
-		<div class="tabelle karte-voll">
+		<div class="tabelle karte-voll" role="region" aria-labelledby="typen-titel" tabindex="0">
 			<table>
 				<thead>
 					<tr>
@@ -298,13 +298,13 @@
 				<tbody>
 					{#each data.typen as t (t.id)}
 						<tr>
-							<td>
+							<th scope="row">
 								<strong>{t.name}</strong>
 								<span class="unterzeile leise">
 									{halves(t.sizeHalves)}
 									{t.sizeHalves === 2 ? 'Platz' : 'Plätze'}
 								</span>
-							</td>
+							</th>
 							<td class="zahl">{t.total}</td>
 							<td class="zahl">{t.inStore}</td>
 							<td class="zahl">{t.outside}</td>
@@ -321,6 +321,14 @@
 <style>
 	.typen {
 		margin-top: var(--abstand-6);
+	}
+	.typen tbody th {
+		color: var(--text);
+		font-size: inherit;
+		font-weight: inherit;
+		text-align: left;
+		white-space: normal;
+		border-bottom: 0;
 	}
 	.typen .zahl {
 		text-align: right;
