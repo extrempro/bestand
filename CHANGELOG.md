@@ -4,6 +4,17 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.44.0] – 2026-12-18
+
+### Geändert
+
+- Seiten von Fach, Träger und Mengenartikel neu gegliedert: Kopf mit Zustand und Kennzahlen, Aktionen oben rechts, Karten mit Kopfzeile, rechts der Verlauf als Zeitleiste (zuerst fünf Einträge, dann „Alle anzeigen“). Auslagern mit „Wohin“ und Einlagern per Scan stehen jeweils in einer Zeile.
+
+### Neu
+
+- Die Seite eines Trägers zeigt unter „Darauf“, was auf ihm liegt, mit Status.
+- Die Seite eines Fachs zeigt lose Teile und Mengenartikel im Fach und je Träger die Zahl der Teile.
+
 ## [0.43.0] – 2026-12-18
 
 ### Geändert

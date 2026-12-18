@@ -28,7 +28,7 @@ test('Lager-Übersicht: Lagerorte als Karten, außerhalb nach Ort, bereit mit Ei
 		const knopf = bereit.getByRole('link', { name: /einlagern/i }).first();
 		await expect(knopf).toHaveAttribute('href', /\/traeger\/[0-9a-f-]+#einlagern$/);
 		await knopf.click();
-		await expect(page.getByRole('heading', { level: 2, name: 'Einlagern' })).toBeVisible();
+		await expect(page.getByLabel('Einlagern in Fach')).toBeVisible();
 	}
 	await keineA11yFehler(page);
 	await page.emulateMedia({ colorScheme: 'dark' });
@@ -269,6 +269,27 @@ test('Lagerblock mit Vorschau anlegen', async ({ page }, info) => {
 		'aria-pressed',
 		'true'
 	);
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await keineA11yFehler(page);
+});
+
+test('Detailseiten: Fach und Träger gegliedert, mit Verlauf', async ({ page }) => {
+	await anmelden(page, 'max');
+	// Fach: Kopf mit Zustand, Karten mit Kopfzeile, Verlauf als Zeitleiste
+	await page.goto(`${A}/lager?q=1a1`);
+	await expect(page.getByRole('heading', { level: 1, name: 'Fach 01 A 01' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Im Fach' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Eigenschaften' })).toContainText('Fassung');
+	await expect(page.getByRole('region', { name: 'Verlauf' })).toBeVisible();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	// Träger: „Wo“ und „Darauf“ mit den Teilen auf dem Träger
+	await page.getByRole('region', { name: 'Im Fach' }).getByRole('link', { name: /WG-/ }).first().click();
+	await expect(page.getByRole('region', { name: 'Wo' })).toContainText('Fach 01 A 01');
+	const darauf = page.getByRole('region', { name: 'Darauf' });
+	await expect(darauf.getByRole('link', { name: /Teil Eins/ })).toBeVisible();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await keineA11yFehler(page);
 });

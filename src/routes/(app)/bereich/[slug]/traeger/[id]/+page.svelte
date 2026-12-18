@@ -2,22 +2,52 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Merken from '#lib/components/Merken.svelte';
+	import { anzahl } from '#lib/begriffe.ts';
 	import { halves } from '#lib/lager.ts';
+	import { CONDITION_LABELS, ITEM_STATUS_LABELS, ITEM_STATUS_PILLE } from '#lib/teile.ts';
 	import Etiketten from '#lib/components/Etiketten.svelte';
+	import Verlauf from '#lib/components/Verlauf.svelte';
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
 	const B = $derived(data.begriffe);
 	const t = $derived(data.traeger);
-	const zeit = new Intl.DateTimeFormat('de-DE', {
-		dateStyle: 'short',
-		timeStyle: 'short',
-		timeZone: 'Europe/Berlin'
-	});
+	const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeZone: 'Europe/Berlin' });
 	let rueckfrage: HTMLDialogElement | undefined = $state();
 	$effect(() => {
 		if (form && 'rueckfrage' in form && form.rueckfrage) rueckfrage?.showModal();
 	});
+	// seit wann im Fach: letzte Bewegung in dieses Fach
+	const seit = $derived(t.slotId && data.moves[0]?.to === t.slot ? data.moves[0].at : null);
+	const kennzahlen = $derived(
+		[
+			t.type,
+			`${halves(t.size)} ${t.size === 2 ? 'Platz' : 'Plätze'}`,
+			t.maxLoadKg ? `bis ${t.maxLoadKg.toLocaleString('de-DE')} kg` : null,
+			t.innerDims ? `innen ${t.innerDims}` : null,
+			t.outerDims ? `außen ${t.outerDims}` : null
+		]
+			.filter(Boolean)
+			.join(' · ')
+	);
+	const verlauf = $derived(
+		data.moves.map((m) => ({
+			at: m.at,
+			art: m.to ? 'eingelagert' : 'ausgelagert',
+			text: m.to
+				? `in ${m.to}${m.from ? ` (aus ${m.from})` : ''}`
+				: `${m.from ? `aus ${m.from} ` : ''}nach ${m.place ?? 'außerhalb'}`,
+			zusatz: [m.note, m.person].filter(Boolean).join(' · ')
+		}))
+	);
+	function etikettOeffnen(e: MouseEvent) {
+		const d = document.querySelector<HTMLDetailsElement>('#etikett details');
+		if (!d) return;
+		e.preventDefault();
+		d.open = true;
+		d.scrollIntoView({ block: 'start' });
+		d.querySelector('summary')?.focus();
+	}
 </script>
 
 <svelte:head><title>{t.code} · {B.traeger.mehr} · Bestand</title></svelte:head>
@@ -26,150 +56,188 @@
 	<a href={resolve('/(app)/bereich/[slug]/traeger', { slug })}>{B.traeger.mehr}</a> ›
 	<span>{t.code}</span>
 </nav>
-<div class="kopfzeile">
-	<h1>{t.code}</h1>
-	{#if data.may.bearbeiten}
-		<form
-			method="get"
-			action={resolve('/(app)/bereich/[slug]/transporte/neu', { slug })}
-			class="aktionen"
-		>
-			<input type="hidden" name="k" value={t.code} />
-			<button class="knopf" type="submit">Transport anfragen</button>
-		</form>
-	{/if}
-</div>
-<Merken {slug} kind="traeger" targetId={t.id} lists={data.merklisten} />
 
-<dl class="angaben">
-	<dt>Typ</dt>
-	<dd>{t.type} · {halves(t.size)} {t.size === 2 ? 'Platz' : 'Plätze'}</dd>
-	{#if t.maxLoadKg}<dt>Tragfähigkeit</dt>
-		<dd>{t.maxLoadKg.toLocaleString('de-DE')} kg</dd>{/if}
-	{#if t.innerDims}<dt>Innenmaße</dt>
-		<dd>{t.innerDims}</dd>{/if}
-	{#if t.outerDims}<dt>Außenmaße</dt>
-		<dd>{t.outerDims}</dd>{/if}
-	<dt>Wo</dt>
-	<dd>
-		{#if t.slotId}
-			<a href={resolve('/(app)/bereich/[slug]/lager/fach/[id]', { slug, id: t.slotId })}>
-				Fach {t.slot}
-			</a>
-		{:else}
-			außerhalb{t.outsideNote ? ` · ${t.outsideNote}` : ''}{t.ready
-				? ' · bereit zum Einlagern'
-				: ''}
+<div class="seitenkopf">
+	<div class="seitenkopf-text">
+		<div class="titelzeile">
+			<h1 class="kennung">{t.code}</h1>
+			{#if t.slotId}<span class="pille info">im Lager</span>
+			{:else if t.ready}<span class="pille warn">bereit zum Einlagern</span>
+			{:else}<span class="pille">außerhalb</span>{/if}
+		</div>
+		<p class="kennzahlen">{kennzahlen}</p>
+	</div>
+	<div class="seitenkopf-aktionen">
+		<Merken {slug} kind="traeger" targetId={t.id} lists={data.merklisten} />
+		{#if data.may.bearbeiten}
+			<form method="get" action={resolve('/(app)/bereich/[slug]/transporte/neu', { slug })}>
+				<input type="hidden" name="k" value={t.code} />
+				<button class="knopf" type="submit">Transport anfragen</button>
+			</form>
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Sprungmarke auf dieser Seite -->
+			<a class="knopf" href="#etikett" onclick={etikettOeffnen}>Etikett drucken</a>
 		{/if}
-	</dd>
-</dl>
+	</div>
+</div>
+
+<div class="spalten">
+	<div class="haupt">
+		<section class="karte" aria-labelledby="wo-titel">
+			<div class="karte-kopf"><h2 id="wo-titel">Wo</h2></div>
+			{#if t.slotId}
+				<div class="hervor-zeile">
+					<div class="hervor-text">
+						<p>
+							<a class="kenn" href={resolve('/(app)/bereich/[slug]/lager/fach/[id]', { slug, id: t.slotId })}>
+								Fach {t.slot}
+							</a>
+							{#if t.lagerort}<span class="leise">· {t.lagerort}</span>{/if}
+						</p>
+						{#if seit}<p class="leise">eingelagert am {datum.format(new Date(seit))}</p>{/if}
+					</div>
+					{#if data.may.lagern}
+						<form method="post" action="?/auslagern" use:enhance class="inline-form">
+							<label class="unsichtbar" for="ort">Wohin</label>
+							<select id="ort" name="ort" aria-describedby="ort-hilfe">
+								<option value="">Wohin: Ort offen</option>
+								{#each data.orte as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
+							</select>
+							<button class="knopf haupt" type="submit">Auslagern</button>
+						</form>
+					{/if}
+				</div>
+				{#if data.may.lagern}
+					<p class="hilfe" id="ort-hilfe">Orte pflegt die Bereichsverwaltung unter „Einstellungen“.</p>
+				{/if}
+			{:else}
+				<p>
+					Außerhalb des Lagers{t.outsideNote ? ` · ${t.outsideNote}` : ' · Ort nicht angegeben'}
+				</p>
+				{#if data.may.lagern}
+					<form method="post" action="?/einlagern" use:enhance class="einlagern">
+						<label for="fach" id="einlagern">Einlagern in Fach</label>
+						<div class="inline-form">
+							<input
+								id="fach"
+								name="fach"
+								required
+								maxlength="40"
+								autocomplete="off"
+								autocapitalize="characters"
+								spellcheck="false"
+								value={form && 'fach' in form ? form.fach : ''}
+								aria-describedby="fach-hilfe"
+							/>
+							<button class="knopf haupt" type="submit">Einlagern</button>
+						</div>
+						<p class="hilfe" id="fach-hilfe">Schreibweise egal: „7b3“ findet „07 B 03“.</p>
+					</form>
+					<form method="post" action="?/bereit" use:enhance class="bereit">
+						<input type="hidden" name="wert" value={t.ready ? '0' : '1'} />
+						<button class="knopf" type="submit">
+							{t.ready
+								? '„Bereit zum Einlagern“ zurücknehmen'
+								: 'Als bereit zum Einlagern markieren'}
+						</button>
+					</form>
+					<dialog bind:this={rueckfrage} aria-labelledby="rf-titel">
+						<h2 id="rf-titel">Fach überbelegt</h2>
+						<p>{form && 'rueckfrage' in form ? form.rueckfrage : ''}</p>
+						<form method="post" action="?/einlagern" use:enhance>
+							<input type="hidden" name="fach" value={form && 'fach' in form ? form.fach : ''} />
+							<input type="hidden" name="bestaetigt" value="1" />
+							<div class="knopfreihe">
+								<button class="knopf" type="button" onclick={() => rueckfrage?.close()}>
+									Abbrechen
+								</button>
+								<button class="knopf haupt" type="submit">Trotzdem einlagern</button>
+							</div>
+						</form>
+					</dialog>
+				{/if}
+			{/if}
+		</section>
+
+		<section class="karte" aria-labelledby="darauf-titel">
+			<div class="karte-kopf">
+				<h2 id="darauf-titel">Darauf</h2>
+				<span class="zahl-pille">
+					{data.mehrDarauf ? 'mehr als 200' : anzahl(data.darauf.length, B.teil)}
+				</span>
+			</div>
+			{#if data.darauf.length === 0}
+				<p class="leise">Auf {t.code} liegt nichts.</p>
+			{:else}
+				<ul class="zeilen karte-voll">
+					{#each data.darauf as i (i.id)}
+						<li>
+							<a class="zeile" href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: i.id })}>
+								<span class="darauf-name">
+									<strong>{i.title}</strong>
+									<span class="leise kennung">{i.code}</span>
+								</span>
+								<span class="darauf-status">
+									<span class="pille {ITEM_STATUS_PILLE[i.status]}">{ITEM_STATUS_LABELS[i.status]}</span>
+									{#if i.condition !== 'good'}
+										<span class="pille {i.condition === 'worn' ? '' : 'warn'}">
+											{CONDITION_LABELS[i.condition]}
+										</span>
+									{/if}
+								</span>
+								<span class="pfeil" aria-hidden="true">›</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+				{#if data.mehrDarauf}
+					<p class="leise">
+						Es liegen mehr als 200 {B.teil.mehr} darauf; die Liste unter „{B.teil.mehr}“ zeigt alle.
+					</p>
+				{/if}
+			{/if}
+		</section>
+	</div>
+
+	<Verlauf eintraege={verlauf} />
+</div>
 
 {#if data.may.bearbeiten}
-	<Etiketten
-		action={resolve('/(app)/bereich/[slug]/etiketten', { slug })}
-		params={{ traeger: t.id }}
-		anzahl={1}
-		titel="Etikett drucken"
-	/>
-{/if}
-
-{#if data.may.lagern}
-	{#if t.slotId}
-		<h2>Auslagern</h2>
-		<form method="post" action="?/auslagern" use:enhance class="formular">
-			<div class="feld">
-				<label for="ort">Wohin</label>
-				<select id="ort" name="ort" aria-describedby="ort-hilfe">
-					<option value="">Ort offen</option>
-					{#each data.orte as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
-				</select>
-				<p class="hilfe" id="ort-hilfe">
-					Orte pflegt die Bereichsverwaltung unter „Einstellungen“.
-				</p>
-			</div>
-			<button class="knopf haupt" type="submit">Auslagern</button>
-		</form>
-	{:else}
-		<h2 id="einlagern">Einlagern</h2>
-		<form method="post" action="?/einlagern" use:enhance class="formular">
-			<div class="feld">
-				<label for="fach">Fach</label>
-				<input
-					id="fach"
-					name="fach"
-					required
-					maxlength="40"
-					autocomplete="off"
-					autocapitalize="characters"
-					spellcheck="false"
-					value={form && 'fach' in form ? form.fach : ''}
-					aria-describedby="fach-hilfe"
-				/>
-				<p class="hilfe" id="fach-hilfe">Schreibweise egal: „7b3“ findet „07 B 03“.</p>
-			</div>
-			<div class="knopfreihe">
-				<button class="knopf haupt" type="submit">Einlagern</button>
-			</div>
-		</form>
-		<form method="post" action="?/bereit" use:enhance class="bereit">
-			<input type="hidden" name="wert" value={t.ready ? '0' : '1'} />
-			<button class="knopf" type="submit">
-				{t.ready ? '„Bereit zum Einlagern“ zurücknehmen' : 'Als bereit zum Einlagern markieren'}
-			</button>
-		</form>
-		<dialog bind:this={rueckfrage} aria-labelledby="rf-titel">
-			<h2 id="rf-titel">Fach überbelegt</h2>
-			<p>{form && 'rueckfrage' in form ? form.rueckfrage : ''}</p>
-			<form method="post" action="?/einlagern" use:enhance>
-				<input type="hidden" name="fach" value={form && 'fach' in form ? form.fach : ''} />
-				<input type="hidden" name="bestaetigt" value="1" />
-				<div class="knopfreihe">
-					<button class="knopf" type="button" onclick={() => rueckfrage?.close()}>Abbrechen</button>
-					<button class="knopf haupt" type="submit">Trotzdem einlagern</button>
-				</div>
-			</form>
-		</dialog>
-	{/if}
-{/if}
-
-<h2>Verlauf</h2>
-{#if data.moves.length === 0}
-	<p>Noch keine Bewegungen.</p>
-{:else}
-	<ul class="zeilen">
-		{#each data.moves as m, i (i)}
-			<li class="verlauf">
-				<span>{zeit.format(new Date(m.at))}</span>
-				<span>
-					{m.from ?? 'außerhalb'} → {m.to ?? m.place ?? 'außerhalb'}{m.note ? ` · ${m.note}` : ''}
-				</span>
-				<span class="leise">{m.person}</span>
-			</li>
-		{/each}
-	</ul>
+	<div id="etikett">
+		<Etiketten
+			action={resolve('/(app)/bereich/[slug]/etiketten', { slug })}
+			params={{ traeger: t.id }}
+			anzahl={1}
+			titel="Etikett drucken"
+		/>
+	</div>
 {/if}
 
 <style>
-	.angaben {
+	.einlagern {
 		display: grid;
-		grid-template-columns: max-content 1fr;
-		gap: var(--abstand-1) var(--abstand-4);
-		margin: 0 0 var(--abstand-4);
+		gap: var(--abstand-1);
 	}
-	.angaben dt {
+	.einlagern label {
 		font-weight: 600;
-	}
-	.angaben dd {
-		margin: 0;
 	}
 	.bereit {
 		margin-top: var(--abstand-3);
 	}
-	.verlauf {
+	.darauf-name {
+		flex: 1 1 12rem;
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--abstand-1) var(--abstand-4);
-		padding: var(--abstand-2) var(--abstand-1);
+		align-items: baseline;
+		gap: 0 var(--abstand-2);
+		min-width: 0;
+	}
+	.darauf-status {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-1);
+	}
+	.pfeil {
+		color: var(--text-leise);
 	}
 	dialog {
 		border: 1px solid var(--rand-karte);

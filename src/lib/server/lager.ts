@@ -740,6 +740,21 @@ export async function slotContents(
 	});
 }
 
+/** Lose Gegenstände in einem Fach (ohne Ausgesonderte), höchstens `limit` – für die Fachseite. */
+export async function itemsInSlot(personId: string, areaId: string, slotId: string, limit = 50) {
+	if (!isUuid(slotId)) return [];
+	return scoped(personId, (tx) =>
+		tx
+			.select({ id: items.id, code: items.code, title: items.title })
+			.from(items)
+			.where(
+				and(eq(items.areaId, areaId), eq(items.slotId, slotId), sql`${items.status} <> 'retired'`)
+			)
+			.orderBy(asc(items.code))
+			.limit(limit)
+	);
+}
+
 /** Namen der handelnden Personen (Besitzer-Verbindung: die App-Rolle liest keine Personen). */
 export async function withNames<T extends { personId: string | null }>(rows: T[]) {
 	const ids = [...new Set(rows.map((r) => r.personId).filter((x): x is string => !!x))];
@@ -1104,6 +1119,9 @@ export async function listCarriers(
 				type: carrierTypes.name,
 				slotId: carriers.slotId,
 				slot: locations.label,
+				lagerort: sql<
+					string | null
+				>`(select p.label from location p where p.id = ${locations.parentId})`,
 				outsideNote: sql<string | null>`coalesce(${catalogEntries.label}, ${carriers.outsideNote})`,
 				ready: carriers.ready
 			})
@@ -1175,7 +1193,26 @@ export async function getCarrier(personId: string, areaId: string, id: string) {
 			.where(eq(carrierMovements.carrierId, id))
 			.orderBy(desc(carrierMovements.id))
 			.limit(50);
-		return { carrier: c, moves };
+		// Was auf dem Träger liegt (ohne Ausgesonderte), für „Darauf“
+		const darauf = await tx
+			.select({
+				id: items.id,
+				code: items.code,
+				title: items.title,
+				status: items.status,
+				condition: items.condition
+			})
+			.from(items)
+			.where(
+				and(
+					eq(items.areaId, areaId),
+					eq(items.carrierId, id),
+					sql`${items.status} <> 'retired'`
+				)
+			)
+			.orderBy(asc(items.code))
+			.limit(201);
+		return { carrier: c, moves, darauf };
 	});
 	if (!data) return null;
 	return { ...data, moves: await withNames(data.moves) };

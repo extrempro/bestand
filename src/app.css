@@ -1039,3 +1039,139 @@ details.abschnitt[open] {
 		padding-right: 0;
 	}
 }
+
+/*
+ * Detailseiten (seit 0.44.0): Kopf mit Titel, Zustand und Kennzahlen, Aktionen rechts;
+ * darunter Arbeitsbereich und Verlauf in zwei Spalten ab 1024 px.
+ */
+.seitenkopf {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--abstand-3) var(--abstand-4);
+	margin-bottom: var(--abstand-6);
+}
+.seitenkopf-text {
+	flex: 1 1 20rem;
+	min-width: 0;
+}
+.seitenkopf .titelzeile {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--abstand-2) var(--abstand-3);
+}
+.seitenkopf h1 {
+	margin: 0;
+}
+.seitenkopf .oberzeile {
+	margin: 0;
+	color: var(--text-leise);
+	font-size: var(--text-s);
+}
+.seitenkopf .kennzahlen {
+	margin: var(--abstand-1) 0 0;
+	color: var(--text-leise);
+}
+.seitenkopf-aktionen {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--abstand-2);
+}
+.seitenkopf-aktionen form {
+	margin: 0;
+}
+.spalten {
+	display: grid;
+	gap: var(--abstand-6);
+	align-items: start;
+	margin-bottom: var(--abstand-6);
+}
+.spalten > .haupt {
+	display: grid;
+	gap: 20px;
+	min-width: 0;
+}
+.spalten .karte h2 {
+	margin: 0;
+}
+@media (min-width: 1024px) {
+	.spalten {
+		grid-template-columns: minmax(0, 1fr) 21rem;
+	}
+}
+/* Feld und Knopf in einer Zeile (Auslagern mit „Wohin“, Einlagern mit Scan) */
+.inline-form {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--abstand-2);
+	align-items: center;
+}
+.inline-form :is(input, select) {
+	flex: 1 1 12rem;
+	min-width: 0;
+	min-height: var(--ziel);
+	padding: 0 var(--abstand-3);
+	border: 1px solid var(--rand-feld);
+	border-radius: var(--rund-knopf);
+	background: var(--flaeche);
+	color: var(--text);
+	font: inherit;
+}
+/* Zeilen in einer Karte: ohne eigenen Rahmen */
+.zeilen.karte-voll {
+	border: 0;
+	border-radius: 0 0 calc(var(--rund-karte) - 1px) calc(var(--rund-karte) - 1px);
+	box-shadow: none;
+	background: none;
+}
+/* Hervorgehobener Eintrag in einer Karte (Träger im Fach, Ort eines Trägers) */
+.hervor-zeile {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--abstand-3);
+	padding: var(--abstand-3);
+	border: 1px solid var(--linie);
+	border-left: 4px solid var(--akzent);
+	border-radius: var(--rund-knopf);
+}
+.hervor-zeile + .hervor-zeile {
+	margin-top: var(--abstand-2);
+}
+.hervor-text {
+	flex: 1 1 14rem;
+	min-width: 0;
+}
+.hervor-text p {
+	margin: 0;
+}
+.hervor-zeile .inline-form {
+	flex: 1 1 18rem;
+}
+/* Bezeichnung im Raster, wie bei den Angaben */
+.angabe-name,
+.angabe .angabe-name {
+	color: var(--text-leise);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+.angaben-zeilen.karte-voll {
+	margin: 0 calc(-1 * var(--abstand-4)) calc(-1 * var(--abstand-4));
+	border: 0;
+	box-shadow: none;
+	background: none;
+	border-radius: 0;
+}
+.spalten .karte > * + * {
+	margin-top: var(--abstand-3);
+}
+.spalten .karte > .karte-kopf + * {
+	margin-top: 0;
+}
+.spalten .karte p {
+	margin-block: 0;
+}
