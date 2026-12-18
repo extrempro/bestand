@@ -3,7 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { acceptsCarriers, halves, levelName, slotKindLabel, SLOT_KINDS } from '#lib/lager.ts';
 	import Etiketten from '#lib/components/Etiketten.svelte';
 
@@ -109,19 +109,29 @@
 	const gewaehlt = $derived(st.slots.find((s) => s.id === auswahl?.id) ?? null);
 	const fachLink = (id: string) => `${hier}?fach=${id}`;
 	let blattTitel: HTMLElement | undefined = $state();
-	async function waehlen(e: MouseEvent, id: string) {
+	/** sichtbares Element eines Fachs (PC-Raster oder Handy-Zeile) */
+	const sichtbar = (id: string) =>
+		[...document.querySelectorAll<HTMLElement>(`[data-fach="${id}"]`)].find(
+			(el) => el.offsetParent !== null
+		);
+	// aufgeklappte Reihen am Handy – getrennt von der Auswahl, damit Schließen sie nicht zuklappt
+	let offen: Record<number, boolean> = $state({});
+	function waehlen(e: MouseEvent, id: string) {
 		if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();
+		return waehleFach(id);
+	}
+	async function waehleFach(id: string) {
+		aktiv = id;
+		const row = st.slots.find((s) => s.id === id)?.row;
+		if (row != null) offen[row] = true;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur ?fach=
 		await goto(fachLink(id), { replace: true, reset: false });
 		// Auf kleinen Geräten liegt das Blatt über dem Raster: Fokus hinein
 		if (!matchMedia('(min-width: 1024px)').matches) {
 			await tick();
 			// gewähltes Fach über dem Blatt zeigen (scroll-padding-bottom), dann Fokus ins Blatt
-			const zelle = [...document.querySelectorAll<HTMLElement>(`[data-fach="${id}"]`)].find(
-				(el) => el.offsetParent !== null
-			);
-			zelle?.scrollIntoView({ block: 'nearest' });
+			sichtbar(id)?.scrollIntoView({ block: 'nearest' });
 			blattTitel?.focus({ preventScroll: true });
 		}
 	}
@@ -129,11 +139,18 @@
 		e.preventDefault();
 		const id = auswahl?.id;
 		await goto(hier, { replace: true, reset: false });
-		if (id) document.querySelector<HTMLElement>(`[data-fach="${id}"]:not([hidden])`)?.focus();
+		await tick();
+		if (id) sichtbar(id)?.focus();
 	}
 
-	// Pfeiltasten im Raster (ein Tab-Stopp: das gewählte bzw. erste Fach)
-	const tabStopp = $derived(gewaehlt?.id ?? st.slots[0]?.id);
+	// Pfeiltasten im Raster (ein Tab-Stopp: zuletzt bewegtes, gewähltes bzw. erstes Fach).
+	// Erst nach dem Laden: ohne JavaScript bleibt jedes Fach ein normaler Link im Tab-Ablauf.
+	let aktiv: string | null = $state(null);
+	let hydriert = $state(false);
+	onMount(() => (hydriert = true));
+	const tabStopp = $derived(
+		aktiv && st.slots.some((s) => s.id === aktiv) ? aktiv : (gewaehlt?.id ?? st.slots[0]?.id)
+	);
 	function pfeile(e: KeyboardEvent) {
 		const el = e.target as HTMLElement;
 		const r = Number(el.dataset.r);
@@ -155,8 +172,7 @@
 		else return;
 		e.preventDefault();
 		if (neu) {
-			rasterEl?.querySelectorAll<HTMLElement>('a.zelle').forEach((a) => (a.tabIndex = -1));
-			neu.tabIndex = 0;
+			aktiv = neu.dataset.fach ?? null;
 			neu.focus();
 		}
 	}
@@ -175,7 +191,6 @@
 		const d = document.getElementById(id)?.querySelector('details') ?? document.getElementById(id);
 		if (!(d instanceof HTMLDetailsElement)) return;
 		e.preventDefault();
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve()
 		if (auswahl) await goto(hier, { replace: true, reset: false });
 		d.open = true;
 		d.scrollIntoView({ block: 'start' });
@@ -251,8 +266,7 @@
 				onkeydown={(e) => {
 					if (e.key === 'Enter' && ersterTreffer) {
 						e.preventDefault();
-						// eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur ?fach=
-						goto(fachLink(ersterTreffer.id), { replace: true, reset: false });
+						waehleFach(ersterTreffer.id);
 					}
 				}}
 			/>
@@ -282,7 +296,7 @@
 					<span class="farbe halb" aria-hidden="true"></span>teilweise belegt
 				</li>{/if}
 			<li>
-				<span class="farbe lose" aria-hidden="true"></span>lose {B.teil.mehr} oder Mengenartikel
+				<span class="farbe lose" aria-hidden="true"></span>für lose {B.teil.mehr} oder Mengenartikel
 			</li>
 			<li><span class="farbe gesperrt" aria-hidden="true"></span>gesperrt</li>
 			<li><span class="farbe ueber" aria-hidden="true"></span>überbelegt</li>
@@ -295,12 +309,7 @@
 			{#if istBlock}
 				<!-- PC und Tablet: alle Fächer als Raster -->
 				<!-- svelte-ignore a11y_no_static_element_interactions -->
-				<div
-					class="raster-pc"
-					bind:this={rasterEl}
-					onkeydown={pfeile}
-					aria-describedby="raster-hilfe"
-				>
+				<div class="raster-pc" bind:this={rasterEl} onkeydown={pfeile}>
 					<div class="r-zeile r-kopf" aria-hidden="true" style:--ebenen={ebenen.length}>
 						<span>Reihe</span>
 						{#each ebenen as l (l)}<span>{ebeneName(l)}</span>{/each}
@@ -335,7 +344,7 @@
 					{/each}
 					<p class="leise klein" id="raster-hilfe">
 						Ein Kästchen ist ein Fach. Ein Klick zeigt es {auswahl ? 'daneben' : 'genauer'};
-						Pfeiltasten wechseln das Fach, Enter öffnet es.
+						Pfeiltasten wechseln das Fach, Enter zeigt es.
 					</p>
 				</div>
 
@@ -343,7 +352,10 @@
 				<ul class="reihen-handy">
 					{#each reihen as r (r.row)}
 						<li>
-							<details open={gewaehlt?.row === r.row}>
+							<details
+								open={offen[r.row] ?? gewaehlt?.row === r.row}
+								ontoggle={(e) => (offen[r.row] = (e.currentTarget as HTMLDetailsElement).open)}
+							>
 								<summary>
 									<span class="r-titel">Reihe {r.row}</span>
 									{#if mitTraegern}
@@ -431,17 +443,24 @@
 							· {c.type}
 						</p>
 						<p>{anzahl(c.teile, B.teil)}</p>
+						{#if c.eingelagert}
+							<p class="leise klein">
+								eingelagert {tage(c.eingelagert) === 0
+									? 'heute'
+									: tage(c.eingelagert) === 1
+										? 'gestern'
+										: `vor ${tage(c.eingelagert)} Tagen`}
+							</p>
+						{/if}
 					</div>
 				{/each}
 				{#if auswahl.teile || auswahl.mengen}
 					<div class="inhalt">
-						<p class="leise klein">Im Fach</p>
+						<p class="leise klein">{istBlock ? 'Im Fach' : 'Auf dem Feld'}</p>
 						<p>
 							{[
 								auswahl.teile ? `${anzahl(auswahl.teile, B.teil)} lose` : null,
-								auswahl.mengen
-									? `${auswahl.mengen} ${auswahl.mengen === 1 ? 'Mengenartikel' : 'Mengenartikel'}`
-									: null
+								auswahl.mengen ? `${auswahl.mengen} Mengenartikel` : null
 							]
 								.filter(Boolean)
 								.join(' · ')}
@@ -450,15 +469,6 @@
 				{/if}
 				{#if !auswahl.traeger.length && !auswahl.teile && !auswahl.mengen}
 					<p class="leise">{zustandText(gewaehlt)}</p>
-				{/if}
-				{#if auswahl.traeger.length && auswahl.eingelagert}
-					<p class="leise klein">
-						eingelagert {tage(auswahl.eingelagert) === 0
-							? 'heute'
-							: tage(auswahl.eingelagert) === 1
-								? 'gestern'
-								: `vor ${tage(auswahl.eingelagert)} Tagen`}
-					</p>
 				{/if}
 				<div class="blatt-knoepfe">
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur Sprungmarke -->
@@ -508,9 +518,10 @@
 		data-platz={row === null ? (s.place ?? '') : undefined}
 		data-r={row ?? undefined}
 		data-i={row === null ? undefined : i}
-		tabindex={row === null ? undefined : s.id === tabStopp ? 0 : -1}
+		tabindex={row === null || !hydriert ? undefined : s.id === tabStopp ? 0 : -1}
+		aria-describedby={row !== null && s.id === tabStopp ? 'raster-hilfe' : undefined}
 		aria-current={s.id === auswahl?.id ? 'true' : undefined}
-		aria-label={`Fach ${s.label}: ${zustandText(s)}`}
+		aria-label={`Fach ${s.label}: ${zustandText(s)}${treffer.has(s.id) ? ' · Treffer' : ''}${passt(s) ? '' : ' · abgeblendet'}`}
 		title={`${s.label}: ${zustandText(s)}`}
 		onclick={(e) => waehlen(e, s.id)}
 	>
@@ -760,7 +771,7 @@
 		.blatt-platz {
 			height: 55dvh;
 		}
-		:global(html:has(.blatt)) {
+		:global(html:has(.blatt-platz)) {
 			scroll-padding-bottom: calc(55dvh + 68px);
 		}
 	}
@@ -836,13 +847,16 @@
 		margin: 0;
 		padding: 0;
 	}
-	@media (max-width: 699px) {
+	/* Dichtes Raster nur mit Maus ab 1024 px; Touch und schmale Fenster: Zeilen mit 42-px-Fächern */
+	@media (max-width: 1023px), (pointer: coarse) {
 		.raster-pc {
 			display: none;
 		}
 		.reihen-handy {
 			display: block;
 		}
+	}
+	@media (max-width: 699px) {
 		.flaeche-raster {
 			padding: var(--abstand-1) var(--abstand-3);
 		}

@@ -704,14 +704,17 @@ export async function slotContents(
 	if (!isUuid(slotId)) return { jeTraeger: {}, teile: 0, mengen: 0 };
 	const ids = carrierIds.filter(isUuid);
 	return scoped(personId, async (tx) => {
+		// nur Träger, die wirklich in diesem Fach stehen
 		const jeTraeger = ids.length
 			? await tx
 					.select({ id: items.carrierId, n: sql<number>`count(*)::int` })
 					.from(items)
+					.innerJoin(carriers, eq(carriers.id, items.carrierId))
 					.where(
 						and(
 							eq(items.areaId, areaId),
 							inArray(items.carrierId, ids),
+							eq(carriers.slotId, slotId),
 							sql`${items.status} <> 'retired'`
 						)
 					)

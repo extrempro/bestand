@@ -93,6 +93,28 @@ test.describe('Lager: Rechte und Bereichstrennung', () => {
 		await page.goto(`${A}/lager?q=Feld%20B`);
 		await expect(page.getByRole('status')).toContainText('Nichts gefunden');
 	});
+
+	test('Regalansicht: ?fach= zeigt nur Fächer dieses Lagerorts', async ({ page }) => {
+		await anmelden(page, 'eva');
+		await page.goto(`${A}/lager`);
+		const orte = page.getByRole('region', { name: 'Lagerorte' });
+		await orte.getByRole('link', { name: /Fläche 1/ }).click();
+		const anderesFeld = await page.locator('[data-fach]').first().getAttribute('data-fach');
+		await page.goto(`${A}/lager`);
+		await orte.getByRole('link', { name: /Block 1/ }).click();
+		const block = page.url().split('?')[0];
+		const ohneBlatt = async (fach: string) => {
+			const r = await page.goto(`${block}?fach=${encodeURIComponent(fach)}`);
+			expect(r!.status()).toBe(200);
+			await expect(page.getByRole('link', { name: 'Fach öffnen' })).toHaveCount(0);
+			await expect(page.locator('#blatt-titel')).toHaveCount(0);
+		};
+		// fremder Bereich, anderer Lagerort desselben Bereichs, kaputt, überlang
+		await ohneBlatt('00000000-0000-4000-8000-0000000000b4');
+		await ohneBlatt(anderesFeld!);
+		await ohneBlatt('kaputt');
+		await ohneBlatt('x'.repeat(5000));
+	});
 });
 
 test('Einlagern mit Rückfrage und Auslagern (Transport)', async ({ page }, info) => {
@@ -189,7 +211,8 @@ test('Lagerblock mit Vorschau anlegen', async ({ page }, info) => {
 	await expect(page.getByText('8 Fächer')).toBeVisible();
 	// Legende und Fächer als Raster mit Zustand im Namen (am Handy: Reihe aufklappen)
 	await expect(page.getByRole('list', { name: 'Legende' })).toContainText('gesperrt');
-	const handy = (await page.viewportSize())!.width < 700;
+	// dichtes Raster nur mit Maus ab 1024 px, sonst Zeilen mit großen Fächern
+	const handy = !(await page.locator('.raster-pc').isVisible());
 	if (handy) await page.locator('summary').filter({ hasText: 'Reihe 1' }).click();
 	const fach = page.getByRole('link', {
 		name: `Fach ${n}${info.retry}01 A 01: frei · 1 Platz`
@@ -219,6 +242,15 @@ test('Lagerblock mit Vorschau anlegen', async ({ page }, info) => {
 		'href',
 		/\/lager\/fach\/[0-9a-f-]+$/
 	);
+	if (handy) {
+		// Blatt von unten: Fokus hinein, Schließen gibt ihn an das Fach zurück
+		await expect(page.locator('#blatt-titel')).toBeFocused();
+		await keineA11yFehler(page);
+		await page.getByRole('link', { name: 'Auswahl schließen' }).click();
+		await expect(
+			page.getByRole('link', { name: new RegExp(`^Fach ${n}${info.retry}02 B 01`) })
+		).toBeFocused();
+	}
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
 	// Filter „Gesperrt“ blendet die übrigen Fächer nur ab

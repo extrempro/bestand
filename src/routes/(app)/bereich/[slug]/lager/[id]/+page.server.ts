@@ -46,13 +46,17 @@ async function auswahl(
 		fachId,
 		inSlot.map((c) => c.id)
 	);
-	const zuletzt = slot.moves.find((m) => m.toSlotId === fachId);
 	return {
 		id: fachId,
-		traeger: inSlot.map((c) => ({ ...c, teile: inhalt.jeTraeger[c.id] ?? 0 })),
+		// je Träger die letzte Einlagerung in dieses Fach (unter den letzten Bewegungen)
+		traeger: inSlot.map((c) => ({
+			...c,
+			teile: inhalt.jeTraeger[c.id] ?? 0,
+			eingelagert:
+				slot.moves.find((m) => m.toSlotId === fachId && m.code === c.code)?.at.toISOString() ?? null
+		})),
 		teile: inhalt.teile,
 		mengen: inhalt.mengen,
-		eingelagert: zuletzt ? zuletzt.at.toISOString() : null,
 		moves: slot.moves.slice(0, 3).map((m) => ({
 			at: m.at.toISOString(),
 			code: m.code,
