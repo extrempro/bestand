@@ -231,9 +231,11 @@ export async function storageOverview(personId: string, areaId: string) {
 			.select({ n: sql<number>`count(distinct ${transportLines.carrierId})::int` })
 			.from(transportLines)
 			.innerJoin(transports, eq(transports.id, transportLines.transportId))
+			.innerJoin(carriers, eq(carriers.id, transportLines.carrierId))
 			.where(
 				and(
 					eq(transportLines.areaId, areaId),
+					eq(carriers.active, true),
 					eq(transports.status, 'confirmed'),
 					isNull(transportLines.doneAt),
 					sql`${transportLines.carrierId} is not null`
@@ -1043,7 +1045,7 @@ export async function createCarrierSeries(
 export async function listCarriers(
 	personId: string,
 	areaId: string,
-	opts: { q?: string; where?: 'all' | 'store' | 'outside'; ort?: string }
+	opts: { q?: string; where?: 'all' | 'store' | 'outside'; ort?: string | null }
 ) {
 	return scoped(personId, (tx) =>
 		tx
@@ -1067,9 +1069,11 @@ export async function listCarriers(
 					opts.q ? sql`${carriers.searchKey} like ${`${searchKey(opts.q)}%`}` : undefined,
 					opts.where === 'store' ? sql`${carriers.slotId} is not null` : undefined,
 					opts.where === 'outside' ? isNull(carriers.slotId) : undefined,
-					// Ort außerhalb (Name aus dem Katalog oder freie Angabe); „-“ = ohne Ort
-					opts.ort === '-'
-						? sql`coalesce(${catalogEntries.label}, ${carriers.outsideNote}) is null`
+					// Ort außerhalb (Name aus dem Katalog oder freie Angabe); null = ohne Ort.
+					// Wie in der Lager-Übersicht ohne die bereitgemeldeten (die stehen dort eigens).
+					opts.ort === undefined ? undefined : eq(carriers.ready, false),
+					opts.ort === null
+						? sql`nullif(coalesce(${catalogEntries.label}, ${carriers.outsideNote}), '') is null`
 						: opts.ort
 							? sql`coalesce(${catalogEntries.label}, ${carriers.outsideNote}) = ${opts.ort}`
 							: undefined

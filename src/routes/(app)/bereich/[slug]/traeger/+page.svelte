@@ -85,11 +85,12 @@
 		<option value="aussen" selected={data.wo === 'aussen'}>Außerhalb</option>
 	</select>
 	{#if data.ort}<input type="hidden" name="ort" value={data.ort} />{/if}
+	{#if data.ohneOrt}<input type="hidden" name="ohneort" value="1" />{/if}
 	<button class="knopf" type="submit">Anzeigen</button>
 </form>
-{#if data.ort}
+{#if data.ort || data.ohneOrt}
 	<p class="filterhinweis">
-		Außerhalb an: <strong>{data.ort === '-' ? 'Ort nicht angegeben' : data.ort}</strong> ·
+		Außerhalb an: <strong>{data.ohneOrt ? 'Ort nicht angegeben' : data.ort}</strong> ·
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur der Filterparameter -->
 		<a href={resolve('/(app)/bereich/[slug]/traeger', { slug }) + '?wo=aussen'}>alle außerhalb</a>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->

@@ -23,7 +23,7 @@
 		};
 	}
 	const traegerOrt = (ort: string) =>
-		`${resolve('/(app)/bereich/[slug]/traeger', { slug })}?ort=${encodeURIComponent(ort || '-')}`;
+		`${resolve('/(app)/bereich/[slug]/traeger', { slug })}${ort ? `?ort=${encodeURIComponent(ort)}` : '?ohneort=1'}`;
 </script>
 
 <svelte:head><title>Lager · {data.area.name} · Bestand</title></svelte:head>
@@ -248,11 +248,12 @@
 					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{/if}
-				{#if data.unterwegs}
+				{#if data.unterwegs && data.features.transports}
 					<p class="leise klein unterwegs">
-						Dazu {anzahl(data.unterwegs, B.traeger)} auf bestätigten Transporten, noch nicht erledigt
-						–
-						<a href={resolve('/(app)/bereich/[slug]/stapler', { slug })}>Stapler-Aufträge</a>.
+						{anzahl(data.unterwegs, B.traeger)} auf bestätigten, noch nicht erledigten Transporten{#if data.may.transport}&nbsp;–
+							<a href={resolve('/(app)/bereich/[slug]/stapler', { slug })}>
+								Stapler-Aufträge
+							</a>{/if}.
 					</p>
 				{/if}
 			</section>

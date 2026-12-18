@@ -585,7 +585,12 @@ describe.skipIf(!url)('Lagermodell', () => {
 		const amOrt = await L.listCarriers(P.leserA, A, { where: 'outside', ort: 'Ort Ü' });
 		expect(amOrt).toHaveLength(1);
 		expect(amOrt[0].outsideNote).toBe('Ort Ü');
-		const ohne = await L.listCarriers(P.leserA, A, { where: 'outside', ort: '-' });
+		const ohne = await L.listCarriers(P.leserA, A, { where: 'outside', ort: null });
 		expect(ohne.every((c) => c.outsideNote === null)).toBe(true);
+		// bereitgemeldete zählen wie in der Übersicht nicht zum Ort
+		await db.execute(
+			sql`update carrier set ready = true where area_id = ${A} and outside_note = 'Ort Ü'`
+		);
+		expect(await L.listCarriers(P.leserA, A, { where: 'outside', ort: 'Ort Ü' })).toHaveLength(0);
 	});
 });
