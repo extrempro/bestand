@@ -28,7 +28,7 @@
 
 <form
 	method="post"
-	action="?/anlegen"
+	action={`?teil=${encodeURIComponent(t.id)}&/anlegen`}
 	enctype="multipart/form-data"
 	use:enhance={() => {
 		arbeitet = true;

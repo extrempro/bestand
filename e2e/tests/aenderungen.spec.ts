@@ -47,8 +47,20 @@ test('Änderungsschein: anlegen mit Foto und Nummern, Werkstatt setzt Status, Re
 	await expect(
 		page.getByRole('heading', { level: 1, name: /Änderungsschein für TL-0001/ })
 	).toBeVisible();
+	// Aufbau nach Entwurf: erst Foto, dann Beschreibung
+	const titel = await page.getByRole('heading', { level: 2 }).allTextContents();
+	expect(titel.slice(0, 2)).toEqual(['1 · Foto (optional)', '2 · Beschreibung']);
+	// Fehler vom Server: Seite und Teil bleiben, Eingaben bleiben
+	await page.getByLabel('Was ist zu tun?').fill('x');
+	await page.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page.locator('#beschreibung')).toHaveAttribute('aria-invalid', 'true');
+	await expect(
+		page.getByRole('heading', { level: 1, name: /Änderungsschein für TL-0001/ })
+	).toBeVisible();
+	expect(new URL(page.url()).searchParams.get('teil')).toBe(TEIL);
 	await page.getByLabel('Was ist zu tun?').fill(text);
-	await page.getByLabel('eilig').check();
+	await page.getByText('Eilig', { exact: true }).click();
+	await expect(page.getByLabel('Eilig')).toBeChecked();
 	await fotoWaehlen(page, { name: 'teil.png', mimeType: 'image/png', buffer: png(400, 300) });
 	await expect(page.getByRole('toolbar', { name: 'Markieren' })).toBeVisible();
 	await expect
@@ -73,6 +85,22 @@ test('Änderungsschein: anlegen mit Foto und Nummern, Werkstatt setzt Status, Re
 	await page.mouse.up();
 	await expect(page.getByText('3 Markierungen.')).toBeVisible();
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(page.getByText('2 Markierungen.')).toBeVisible();
+	// Farben als runde Punkte, Werkzeug als Gruppe
+	await expect(page.getByRole('group', { name: 'Werkzeug' })).toBeVisible();
+	await page.getByRole('button', { name: 'Gelb – für dunkle Teile' }).click();
+	await expect(page.getByRole('button', { name: 'Gelb – für dunkle Teile' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await page.getByRole('button', { name: 'Rot', exact: true }).click();
+	// „Alles entfernen“ fragt nach; Abbrechen lässt alles stehen
+	await page.getByRole('button', { name: 'Alles entfernen' }).click();
+	const frage = page.getByRole('dialog', { name: 'Alle Markierungen entfernen?' });
+	await expect(frage).toBeVisible();
+	await keineA11yFehler(page);
+	await frage.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page.getByRole('button', { name: 'Alles entfernen' })).toBeFocused();
 	await expect(page.getByText('2 Markierungen.')).toBeVisible();
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);

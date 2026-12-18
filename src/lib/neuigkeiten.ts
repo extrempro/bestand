@@ -38,6 +38,21 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.39.0',
+		datum: '2026-12-18',
+		kurz: 'Aufträge an die Werkstatt mit Foto sind übersichtlicher.',
+		abschnitte: [
+			{
+				bereich: 'Werkstatt',
+				eintraege: [
+					'Zuerst kommt das Foto, darunter die Werkzeuge zum Markieren – mit kurzer Hilfe zu jedem Werkzeug.',
+					'„Alles entfernen“ löscht alle Markierungen auf einmal (nach Rückfrage); das Foto bleibt.',
+					'Bei einem Fehler bleiben deine Eingaben und das Foto stehen.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.38.0',
 		datum: '2026-12-18',
 		kurz: 'Fotos wählst du jetzt überall gleich – mit Kamera oder aus der Galerie.',
