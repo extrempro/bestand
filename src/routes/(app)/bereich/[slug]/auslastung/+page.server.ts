@@ -1,5 +1,4 @@
 import { redirect } from '@sveltejs/kit';
-import { resolve } from '$app/paths';
 import { areaFor } from '#lib/server/bereich.ts';
 import type { PageServerLoad } from './$types';
 
@@ -10,5 +9,6 @@ import type { PageServerLoad } from './$types';
  */
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const { area } = await areaFor(locals, params.slug, 'lesen');
-	redirect(308, `${resolve('/(app)/bereich/[slug]/lager', { slug: area.slug })}#typen-titel`);
+	// wie die übrigen Weiterleitungen auf dem Server: fester Pfad, Ziel aus der Datenbank
+	redirect(308, `/bereich/${area.slug}/lager#typen-titel`);
 };

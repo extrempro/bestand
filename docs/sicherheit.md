@@ -713,7 +713,7 @@ Berührt: Seite `auslastung` (jetzt nur Weiterleitung) und Lager-Übersicht unte
 
 | # | Fund | Schwere | Stand |
 |---|---|---|---|
-| U1 | Weiterleitung ohne `resolve()` (falsch bei gesetztem Basispfad) | niedrig | behoben |
+| U1 | Weiterleitung ohne `resolve()` (falsch bei gesetztem Basispfad) | niedrig | bewusst: `resolve()` liefert auf dem Server einen relativen Pfad; wie alle übrigen Weiterleitungen fester Pfad, ein Basispfad wird nicht unterstützt (Betrieb hinter eigenem Hostnamen) |
 | U2 | Handbuch nannte die Tabelle auch für Bereiche ohne Träger | niedrig | behoben: nur mit Profil „Träger“ |
 | U3 | Fehlender Test, dass ein fremder Bereich 404 statt Weiterleitung bekommt | niedrig | behoben: E2E |
 | U4 | Erste Spalte der Typen-Tabelle kein Zeilenkopf; Tabelle am Handy nicht per Tastatur scrollbar (axe) | niedrig | behoben: `th scope="row"`, Bereich mit `tabindex` |
