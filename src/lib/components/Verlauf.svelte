@@ -9,7 +9,7 @@
 		leer = 'Noch keine Bewegungen.',
 		anfangs = 5
 	}: {
-		eintraege: { at: string; art: string; text: string; zusatz?: string }[];
+		eintraege: { at: string | Date; art: string; text: string; zusatz?: string }[];
 		titel?: string;
 		leer?: string;
 		anfangs?: number;

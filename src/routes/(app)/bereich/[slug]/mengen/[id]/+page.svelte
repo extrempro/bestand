@@ -90,7 +90,13 @@
 							{#each data.levels as l (l.slotId)}
 								<tr>
 									<td>
-										<a class="kenn" href={resolve('/(app)/bereich/[slug]/lager/fach/[id]', { slug, id: l.slotId })}>
+										<a
+											class="kenn"
+											href={resolve('/(app)/bereich/[slug]/lager/fach/[id]', {
+												slug,
+												id: l.slotId
+											})}
+										>
 											{l.slot}
 										</a>
 									</td>

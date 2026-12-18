@@ -84,7 +84,9 @@
 			<a class="knopf" href="#etikett" onclick={(e) => oeffnen(e, 'etikett')}>Etikett drucken</a>
 		{/if}
 		{#if data.may.einrichten}
-			<a class="knopf" href="#bearbeiten" onclick={(e) => oeffnen(e, 'bearbeiten')}>Fach bearbeiten</a>
+			<a class="knopf" href="#bearbeiten" onclick={(e) => oeffnen(e, 'bearbeiten')}>
+				Fach bearbeiten
+			</a>
 		{/if}
 	</div>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
@@ -106,7 +108,10 @@
 				<div class="hervor-zeile">
 					<div class="hervor-text">
 						<p>
-							<a class="kenn" href={resolve('/(app)/bereich/[slug]/traeger/[id]', { slug, id: c.id })}>
+							<a
+								class="kenn"
+								href={resolve('/(app)/bereich/[slug]/traeger/[id]', { slug, id: c.id })}
+							>
 								{c.code}
 							</a>
 							<span>{c.type} · {platz(c.size)}</span>
@@ -138,7 +143,10 @@
 					<span class="angabe-name">Lose im Fach</span>
 					<span class="kenn-reihe">
 						{#each data.lose as i (i.id)}
-							<a class="kenn" href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: i.id })}>
+							<a
+								class="kenn"
+								href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: i.id })}
+							>
 								{i.title}
 							</a>
 						{/each}
@@ -174,17 +182,25 @@
 						<button class="knopf haupt" type="submit">Einlagern</button>
 					</div>
 					{#if used >= f.capacity}
-						<p class="hilfe">Das Fach ist voll – Einlagern fragt nach, ob überbelegt werden soll.</p>
+						<p class="hilfe">
+							Das Fach ist voll – Einlagern fragt nach, ob überbelegt werden soll.
+						</p>
 					{/if}
 				</form>
 				<dialog bind:this={rueckfrage} aria-labelledby="rf-titel">
 					<h2 id="rf-titel">Fach überbelegt</h2>
 					<p>{form && 'rueckfrage' in form ? form.rueckfrage : ''}</p>
 					<form method="post" action="?/einlagern" use:enhance>
-						<input type="hidden" name="traeger" value={form && 'traeger' in form ? form.traeger : ''} />
+						<input
+							type="hidden"
+							name="traeger"
+							value={form && 'traeger' in form ? form.traeger : ''}
+						/>
 						<input type="hidden" name="bestaetigt" value="1" />
 						<div class="knopfreihe">
-							<button class="knopf" type="button" onclick={() => rueckfrage?.close()}>Abbrechen</button>
+							<button class="knopf" type="button" onclick={() => rueckfrage?.close()}>
+								Abbrechen
+							</button>
 							<button class="knopf haupt" type="submit">Trotzdem einlagern</button>
 						</div>
 					</form>
@@ -236,70 +252,71 @@
 
 {#if data.may.einrichten}
 	<details class="abschnitt" id="bearbeiten">
-	<summary>Fach bearbeiten</summary>
-	<form method="post" action="?/bearbeiten" use:enhance class="formular">
-		<div class="feld">
-			<label for="art">Art</label>
-			<select id="art" name="art">
-				{#each SLOT_KINDS.filter((k) => k !== 'locked') as k (k)}
-					<option value={k} selected={k === f.kind}>{slotKindLabel(k, B)}</option>
-				{/each}
-			</select>
-		</div>
-		<div class="feld">
-			<label for="fassung">Fassung</label>
-			<select id="fassung" name="fassung">
-				{#each [1, 2, 3, 4] as h (h)}<option value={h} selected={h === f.capacity}>
-						{halves(h)}
-						{h === 2 ? 'Platz' : 'Plätze'} ({h} halbe)
-					</option>{/each}
-			</select>
-		</div>
-		<fieldset class="checkliste">
-			<legend>Zulässige Typen ({B.traeger.mehr})</legend>
-			<label>
-				<input type="checkbox" name="typen_alle" value="1" bind:checked={alleTypen} /> alle Typen
-			</label>
-			{#if !alleTypen}
-				{#each data.types as t (t.id)}
-					<label>
-						<input
-							type="checkbox"
-							name="typ"
-							value={t.id}
-							checked={data.allowed.some((a) => a.id === t.id)}
-						/>
-						{t.name}
-					</label>
-				{/each}
-			{/if}
-		</fieldset>
-		<fieldset class="checkliste">
-			<legend>Sperre</legend>
-			<label>
-				<input
-					type="checkbox"
-					name="gesperrt"
-					value="1"
-					checked={!f.active || f.kind === 'locked'}
-				/> Fach gesperrt
-			</label>
-		</fieldset>
-		<button class="knopf haupt" type="submit">Speichern</button>
-	</form>
-	{#if data.parent.kind === 'surface'}
-		<h2>Feld umbenennen</h2>
-		<form method="post" action="?/umbenennen" use:enhance class="formular">
+		<summary>Fach bearbeiten</summary>
+		<form method="post" action="?/bearbeiten" use:enhance class="formular">
 			<div class="feld">
-				<label for="name">Neuer Name</label>
-				<input id="name" name="name" required maxlength="30" value={f.label} />
-				<p class="hilfe">Der alte Name findet das Feld noch 90 Tage.</p>
+				<label for="art">Art</label>
+				<select id="art" name="art">
+					{#each SLOT_KINDS.filter((k) => k !== 'locked') as k (k)}
+						<option value={k} selected={k === f.kind}>{slotKindLabel(k, B)}</option>
+					{/each}
+				</select>
 			</div>
-			<button class="knopf haupt" type="submit">Umbenennen</button>
+			<div class="feld">
+				<label for="fassung">Fassung</label>
+				<select id="fassung" name="fassung">
+					{#each [1, 2, 3, 4] as h (h)}<option value={h} selected={h === f.capacity}>
+							{halves(h)}
+							{h === 2 ? 'Platz' : 'Plätze'} ({h} halbe)
+						</option>{/each}
+				</select>
+			</div>
+			<fieldset class="checkliste">
+				<legend>Zulässige Typen ({B.traeger.mehr})</legend>
+				<label>
+					<input type="checkbox" name="typen_alle" value="1" bind:checked={alleTypen} /> alle Typen
+				</label>
+				{#if !alleTypen}
+					{#each data.types as t (t.id)}
+						<label>
+							<input
+								type="checkbox"
+								name="typ"
+								value={t.id}
+								checked={data.allowed.some((a) => a.id === t.id)}
+							/>
+							{t.name}
+						</label>
+					{/each}
+				{/if}
+			</fieldset>
+			<fieldset class="checkliste">
+				<legend>Sperre</legend>
+				<label>
+					<input
+						type="checkbox"
+						name="gesperrt"
+						value="1"
+						checked={!f.active || f.kind === 'locked'}
+					/> Fach gesperrt
+				</label>
+			</fieldset>
+			<button class="knopf haupt" type="submit">Speichern</button>
 		</form>
-	{/if}
-</details>
+		{#if data.parent.kind === 'surface'}
+			<h2>Feld umbenennen</h2>
+			<form method="post" action="?/umbenennen" use:enhance class="formular">
+				<div class="feld">
+					<label for="name">Neuer Name</label>
+					<input id="name" name="name" required maxlength="30" value={f.label} />
+					<p class="hilfe">Der alte Name findet das Feld noch 90 Tage.</p>
+				</div>
+				<button class="knopf haupt" type="submit">Umbenennen</button>
+			</form>
+		{/if}
+	</details>
 {/if}
+
 <style>
 	.angabe {
 		display: grid;

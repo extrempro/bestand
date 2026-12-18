@@ -88,7 +88,10 @@
 				<div class="hervor-zeile">
 					<div class="hervor-text">
 						<p>
-							<a class="kenn" href={resolve('/(app)/bereich/[slug]/lager/fach/[id]', { slug, id: t.slotId })}>
+							<a
+								class="kenn"
+								href={resolve('/(app)/bereich/[slug]/lager/fach/[id]', { slug, id: t.slotId })}
+							>
 								Fach {t.slot}
 							</a>
 							{#if t.lagerort}<span class="leise">· {t.lagerort}</span>{/if}
@@ -107,7 +110,9 @@
 					{/if}
 				</div>
 				{#if data.may.lagern}
-					<p class="hilfe" id="ort-hilfe">Orte pflegt die Bereichsverwaltung unter „Einstellungen“.</p>
+					<p class="hilfe" id="ort-hilfe">
+						Orte pflegt die Bereichsverwaltung unter „Einstellungen“.
+					</p>
 				{/if}
 			{:else}
 				<p>
@@ -171,13 +176,18 @@
 				<ul class="zeilen karte-voll">
 					{#each data.darauf as i (i.id)}
 						<li>
-							<a class="zeile" href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: i.id })}>
+							<a
+								class="zeile"
+								href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: i.id })}
+							>
 								<span class="darauf-name">
 									<strong>{i.title}</strong>
 									<span class="leise kennung">{i.code}</span>
 								</span>
 								<span class="darauf-status">
-									<span class="pille {ITEM_STATUS_PILLE[i.status]}">{ITEM_STATUS_LABELS[i.status]}</span>
+									<span class="pille {ITEM_STATUS_PILLE[i.status]}">
+										{ITEM_STATUS_LABELS[i.status]}
+									</span>
 									{#if i.condition !== 'good'}
 										<span class="pille {i.condition === 'worn' ? '' : 'warn'}">
 											{CONDITION_LABELS[i.condition]}

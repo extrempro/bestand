@@ -284,7 +284,11 @@ test('Detailseiten: Fach und Träger gegliedert, mit Verlauf', async ({ page }) 
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
 	// Träger: „Wo“ und „Darauf“ mit den Teilen auf dem Träger
-	await page.getByRole('region', { name: 'Im Fach' }).getByRole('link', { name: /WG-/ }).first().click();
+	await page
+		.getByRole('region', { name: 'Im Fach' })
+		.getByRole('link', { name: /WG-/ })
+		.first()
+		.click();
 	await expect(page.getByRole('region', { name: 'Wo' })).toContainText('Fach 01 A 01');
 	const darauf = page.getByRole('region', { name: 'Darauf' });
 	await expect(darauf.getByRole('link', { name: /Teil Eins/ })).toBeVisible();

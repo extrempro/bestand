@@ -1119,9 +1119,6 @@ export async function listCarriers(
 				type: carrierTypes.name,
 				slotId: carriers.slotId,
 				slot: locations.label,
-				lagerort: sql<
-					string | null
-				>`(select p.label from location p where p.id = ${locations.parentId})`,
 				outsideNote: sql<string | null>`coalesce(${catalogEntries.label}, ${carriers.outsideNote})`,
 				ready: carriers.ready
 			})
@@ -1165,6 +1162,9 @@ export async function getCarrier(personId: string, areaId: string, id: string) {
 				outerDims: carrierTypes.outerDims,
 				slotId: carriers.slotId,
 				slot: locations.label,
+				lagerort: sql<
+					string | null
+				>`(select p.label from location p where p.id = ${locations.parentId})`,
 				outsideNote: sql<string | null>`coalesce(${catalogEntries.label}, ${carriers.outsideNote})`,
 				ready: carriers.ready
 			})
@@ -1204,11 +1204,7 @@ export async function getCarrier(personId: string, areaId: string, id: string) {
 			})
 			.from(items)
 			.where(
-				and(
-					eq(items.areaId, areaId),
-					eq(items.carrierId, id),
-					sql`${items.status} <> 'retired'`
-				)
+				and(eq(items.areaId, areaId), eq(items.carrierId, id), sql`${items.status} <> 'retired'`)
 			)
 			.orderBy(asc(items.code))
 			.limit(201);

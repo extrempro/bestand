@@ -49,8 +49,9 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 			...c,
 			teile: inhalt.jeTraeger[c.id] ?? 0,
 			eingelagert:
-				slot.moves.find((m) => m.toSlotId === slot.slot.id && m.code === c.code)?.at.toISOString() ??
-				null
+				slot.moves
+					.find((m) => m.toSlotId === slot.slot.id && m.code === c.code)
+					?.at.toISOString() ?? null
 		})),
 		lose: lose.slice(0, 50),
 		loseMehr: inhalt.teile > 50 ? inhalt.teile - 50 : 0,
