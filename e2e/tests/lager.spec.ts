@@ -182,7 +182,8 @@ test('Lager einrichten: Fläche anlegen, Feld umbenennen, Fächer gemeinsam sper
 	await expect(page).toHaveURL(/\?fach=[0-9a-f-]+$/);
 	await expect(page.getByRole('link', { name: 'Feld öffnen' })).toBeVisible();
 	await keineA11yFehler(page);
-	await page.getByRole('link', { name: 'Felder bearbeiten' }).first().click();
+	// am Handy stehen die Knöpfe nicht oben: Abschnitt direkt aufklappen
+	await page.locator('summary').filter({ hasText: 'Felder bearbeiten' }).click();
 	await page.getByRole('checkbox', { name: `Feld ${n}b` }).check();
 	await page.getByLabel('Sperre').selectOption('nein');
 	await page.getByRole('button', { name: 'Ändern' }).click();
