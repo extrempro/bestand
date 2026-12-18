@@ -21,7 +21,7 @@ describe('Darstellung', () => {
 		expect(dunkel).toContain('<meta name="color-scheme" content="dark" />');
 		const hell = inSeite(html, 'hell');
 		expect(hell).toContain('data-darstellung="hell"');
-		expect(hell).toContain('<meta name="theme-color" content="#1f5f8b" />');
+		expect(hell).toContain('<meta name="theme-color" content="#2d5b9a" />');
 		expect(hell).toContain('<meta name="color-scheme" content="light" />');
 	});
 });

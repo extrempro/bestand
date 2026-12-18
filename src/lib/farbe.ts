@@ -74,6 +74,15 @@ export const FLAECHEN = {
 	dunkel: ['#1c2229', '#12171d']
 } as const;
 
+/**
+ * Alle Flächen, auf denen die Akzentfarbe als Text steht (app.css): Karte, Seite,
+ * Kopfzeile von Karten, Zebrazeilen, Feld zweiter Ebene. Die Pillenfläche kommt je Farbe dazu.
+ */
+export const TEXTFLAECHEN = {
+	hell: ['#ffffff', '#e9edf2', '#f6f8fa', '#fafbfc', '#eef0f4'],
+	dunkel: ['#1c2229', '#12171d', '#222a33', '#20272f', '#262e37']
+} as const;
+
 export interface Akzent {
 	/** Text, Links, Knöpfe im hellen Modus (≥ 4,5 : 1 zu Karte und Seite, weiße Schrift darauf ≥ 4,5 : 1) */
 	hell: string;
@@ -93,23 +102,38 @@ export function pruefeAkzent(farbe: string) {
 		karte: kontrast(farbe, FLAECHEN.hell[0]),
 		seite: kontrast(farbe, FLAECHEN.hell[1])
 	};
-	return { ...k, ok: k.karte >= 4.5 && k.seite >= 4.5 };
+	return {
+		...k,
+		ok: TEXTFLAECHEN.hell.every((f) => kontrast(farbe, f) >= 4.5)
+	};
+}
+
+/** Leichte Tönung der Fläche mit der Akzentfarbe; so schwach, dass der Akzent darauf 4,5 : 1 hält. */
+function pille(akzent: string, flaeche: string, start: number): string {
+	for (let p = start; p > 0; p -= 0.02) {
+		const c = mischen(akzent, flaeche, p);
+		if (kontrast(akzent, c) >= 4.5) return c;
+	}
+	return flaeche;
 }
 
 /** Leitet aus einer Farbe alle Akzentwerte ab; null nur bei ungültiger Eingabe. */
 export function akzentAus(farbe: string): Akzent | null {
 	const f = hexOderNull(farbe);
 	if (!f) return null;
-	const hell = angleichen(f, [...FLAECHEN.hell], 4.5, '#000000') ?? '#2d5b9a';
-	const dunkel = angleichen(f, [...FLAECHEN.dunkel, '#0b0e12'], 4.5, '#ffffff') ?? '#8fb2e6';
+	// Text und Knöpfe: gegen alle Flächen mit Text, dunkel zusätzlich die Schrift auf Knöpfen
+	const hell = angleichen(f, [...TEXTFLAECHEN.hell], 4.5, '#000000') ?? '#2d5b9a';
+	const dunkel = angleichen(f, [...TEXTFLAECHEN.dunkel, '#0b0e12'], 4.5, '#ffffff') ?? '#8fb2e6';
+	// Pillen und Auswahl (--akzent-hell): Tönung, auf der der Akzent selbst lesbar bleibt
+	const pilleHell = pille(hell, '#ffffff', 0.1);
+	const pilleDunkel = pille(dunkel, '#12171d', 0.18);
 	return {
 		hell,
 		dunkel,
-		pilleHell: mischen(hell, '#ffffff', 0.1),
-		pilleDunkel: mischen(dunkel, '#12171d', 0.18),
-		pilleTextHell: angleichen(hell, [mischen(hell, '#ffffff', 0.1)], 4.5, '#000000') ?? hell,
-		pilleTextDunkel:
-			angleichen(dunkel, [mischen(dunkel, '#12171d', 0.18)], 4.5, '#ffffff') ?? dunkel
+		pilleHell,
+		pilleDunkel,
+		pilleTextHell: hell,
+		pilleTextDunkel: dunkel
 	};
 }
 
@@ -141,6 +165,7 @@ export function akzentCss(a: Akzent): string {
 	return (
 		`:root{--marke-hell:${a.hell};--marke-dunkel:${a.dunkel};--marke-flaeche:${a.hell};` +
 		`--pille-info:light-dark(${a.pilleHell},${a.pilleDunkel});` +
-		`--pille-info-text:light-dark(${a.pilleTextHell},${a.pilleTextDunkel})}`
+		`--pille-info-text:light-dark(${a.pilleTextHell},${a.pilleTextDunkel});` +
+		`--akzent-hell:light-dark(${a.pilleHell},${a.pilleDunkel})}`
 	);
 }

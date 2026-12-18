@@ -7,7 +7,8 @@ import {
 	kennfarbeAus,
 	kontrast,
 	pruefeAkzent,
-	pruefeKennfarbe
+	pruefeKennfarbe,
+	TEXTFLAECHEN
 } from './farbe.ts';
 
 describe('Farben für das Branding', () => {
@@ -32,6 +33,22 @@ describe('Farben für das Branding', () => {
 		expect(kontrast(a.pilleTextDunkel, a.pilleDunkel)).toBeGreaterThanOrEqual(4.5);
 		// eine schon passende Farbe bleibt, wie sie ist
 		expect(akzentAus('#2d5b9a')!.hell).toBe('#2d5b9a');
+	});
+
+	it('Raster: jede Eingabe ergibt 4,5 : 1 auf allen Flächen mit Akzent-Text', () => {
+		const stufen = ['00', '33', '66', '99', 'cc', 'ff'];
+		for (const r of stufen)
+			for (const g of stufen)
+				for (const b of stufen) {
+					const a = akzentAus(`#${r}${g}${b}`)!;
+					for (const f of [...TEXTFLAECHEN.hell, a.pilleHell])
+						expect(kontrast(a.hell, f), `${r}${g}${b} hell auf ${f}`).toBeGreaterThanOrEqual(4.5);
+					for (const f of [...TEXTFLAECHEN.dunkel, a.pilleDunkel, '#0b0e12'])
+						expect(kontrast(a.dunkel, f), `${r}${g}${b} dunkel auf ${f}`).toBeGreaterThanOrEqual(
+							4.5
+						);
+					expect(kontrast('#ffffff', a.hell)).toBeGreaterThanOrEqual(4.5);
+				}
 	});
 
 	it('Kennfarbe: 3 : 1, sehr helle Farben werden abgedunkelt', () => {

@@ -36,6 +36,11 @@
 	const reicht = $derived(!!werte && werte.karte >= mindest && werte.seite >= mindest);
 	const vorschlag = $derived(gueltig && !reicht ? vorschlagFuer(gueltig) : null);
 	const z = (x: number) => x.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+	// „Bitte als #rrggbb …“ erst nach dem Verlassen des Felds, nicht bei jedem Tastendruck
+	let verlassen = $state(false);
+	const beschrieben = $derived(
+		[`${id}-hilfe`, `${id}-pruefung`, fehler ? `${id}-fehler` : ''].filter(Boolean).join(' ')
+	);
 </script>
 
 <div class="feld farbwahl">
@@ -55,13 +60,17 @@
 			autocomplete="off"
 			spellcheck="false"
 			placeholder="#2d5b9a"
-			aria-describedby={`${id}-hilfe ${id}-pruefung`}
-			aria-invalid={fehler || (wert && !gueltig) ? 'true' : undefined}
+			aria-describedby={beschrieben}
+			aria-invalid={fehler || (verlassen && wert && !gueltig) ? 'true' : undefined}
+			onblur={() => (verlassen = true)}
+			oninput={() => (verlassen = false)}
 		/>
 	</div>
 	<p class="hilfe" id={`${id}-hilfe`}>{hilfe}</p>
-	<p class="pruefung" id={`${id}-pruefung`} aria-live="polite">
-		{#if wert && !gueltig}
+	{#if fehler}<p class="fehlertext" id={`${id}-fehler`} data-feldfehler>{fehler}</p>{/if}
+	<!-- angesagt wird nur ein gültiger Wert bzw. der Hinweis nach dem Verlassen -->
+	<p class="pruefung" id={`${id}-pruefung`} aria-live="polite" aria-atomic="true">
+		{#if wert && !gueltig && verlassen}
 			Bitte als #rrggbb eingeben, z. B. #2d5b9a.
 		{:else if werte}
 			<span class={reicht ? 'gut' : 'schlecht'}>
@@ -96,6 +105,10 @@
 	.eingaben input:not([type='color']) {
 		max-width: 10rem;
 		font-family: ui-monospace, Consolas, monospace;
+	}
+	.fehlertext {
+		margin: 0;
+		font-size: var(--text-s);
 	}
 	.pruefung {
 		margin: 0;

@@ -46,7 +46,7 @@ Neue Farbwerte, gemessen (hell / dunkel): Feldrand gegen Seite 3,3 / 3,9 und geg
 
 ## Branding (0.46.0)
 
-Akzentfarbe: gespeichert wird nur, was gegen Karte und Seite 4,5 : 1 erreicht; die dunkle Variante, die Fläche der Pillen und deren Schrift leitet `lib/farbe.ts` mit jeweils 4,5 : 1 ab (Unit-Tests mit einer zu hellen Farbe). Kennfarbe je Bereich: mindestens 3 : 1 (WCAG 1.4.11), nur zusätzlich zum Namen; dunkle Variante abgeleitet. Die Eingabe nennt die Messwerte im Text (`aria-live`), nicht nur über Farbe, und bietet einen Vorschlag zum Übernehmen. Die Bildmarke ist Schmuck (`aria-hidden`), der Name „Bestand“ steht daneben. axe mit gesetzter Akzent- und Kennfarbe, hell und dunkel.
+Akzentfarbe: gespeichert wird nur, was gegen alle hellen Flächen mit Akzent-Text 4,5 : 1 erreicht (Karte, Seite, Kopfzeile von Karten, Zebrazeilen, Feld zweiter Ebene). Die dunkle Variante prüft `lib/farbe.ts` gegen alle dunklen Flächen dieser Art und die Schrift auf Knöpfen; die Fläche von Pillen und Auswahl (`--akzent-hell`) wird so schwach getönt, dass der Akzent darauf 4,5 : 1 hält. Ein Unit-Test prüft das für 216 Eingabefarben. Kennfarbe je Bereich: mindestens 3 : 1 (WCAG 1.4.11), nur zusätzlich zum Namen; dunkle Variante abgeleitet. Die Eingabe nennt die Messwerte im Text (`aria-live`), nicht nur über Farbe, und bietet einen Vorschlag zum Übernehmen. Die Bildmarke ist Schmuck (`aria-hidden`), der Name „Bestand“ steht daneben. axe mit gesetzter Akzent- und Kennfarbe, hell und dunkel.
 
 ## Projektregeln
 

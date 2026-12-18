@@ -18,23 +18,41 @@ import { appSettings, areaDocuments } from './db/schema.ts';
 import type { Who } from './lager.ts';
 
 const AKZENT_KEY = 'branding.accent';
+/** Je Prozess zwischengespeichert: bei mehreren Instanzen wirkt eine Änderung spätestens nach einer Minute. */
 const CACHE_MS = 60_000;
-let cache: { at: number; farbe: string | null } | null = null;
+/** Nach einem Fehler der Datenbank kurz nicht erneut fragen */
+const FEHLER_MS = 10_000;
+let cache: { bis: number; farbe: string | null } | null = null;
+let laufend: Promise<string | null> | null = null;
 
 export async function loadAkzent(): Promise<string | null> {
-	if (cache && Date.now() - cache.at < CACHE_MS) return cache.farbe;
 	const [row] = await db
 		.select({ value: appSettings.value })
 		.from(appSettings)
 		.where(eq(appSettings.key, AKZENT_KEY));
-	const farbe = hexOderNull((row?.value as { farbe?: unknown } | undefined)?.farbe);
-	cache = { at: Date.now(), farbe };
-	return farbe;
+	return hexOderNull((row?.value as { farbe?: unknown } | undefined)?.farbe);
 }
 
-/** CSS für den Kopf der Seite oder leer (neutrales Blau aus app.css). */
+/** Zwischengespeichert, eine Abfrage für gleichzeitige Anfragen; Fehler ergeben das neutrale Blau. */
+async function akzentGespeichert(): Promise<string | null> {
+	if (cache && Date.now() < cache.bis) return cache.farbe;
+	laufend ??= loadAkzent()
+		.then((farbe) => {
+			cache = { bis: Date.now() + CACHE_MS, farbe };
+			return farbe;
+		})
+		.catch((e) => {
+			console.error('Akzentfarbe nicht lesbar, neutrales Blau:', (e as Error).message);
+			cache = { bis: Date.now() + FEHLER_MS, farbe: null };
+			return null;
+		})
+		.finally(() => (laufend = null));
+	return laufend;
+}
+
+/** CSS für den Kopf der Seite oder leer (neutrales Blau aus app.css); wirft nie. */
 export async function akzentStyle(): Promise<string> {
-	const farbe = await loadAkzent();
+	const farbe = await akzentGespeichert();
 	const a = farbe ? akzentAus(farbe) : null;
 	return a ? akzentCss(a) : '';
 }

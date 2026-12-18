@@ -112,7 +112,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `…/aenderungen/neu` (Seite und `?/anlegen`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/aenderungen/[id]?/status` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Werkstatt | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/einstellungen?/werkstatt` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
-| `…/einstellungen?/absender`, `…/einstellungen?/begriffe` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
+| `…/einstellungen?/absender`, `…/einstellungen?/begriffe`, `…/einstellungen?/kennfarbe` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/stapler`, `…/stapler/[auftrag]` (Seite und `?/traeger`, `?/holen`, `?/bringen`) | → Anmeldung | Transport | nur mit Rolle | 403 (fremder Bereich bzw. fremder Auftrag 404) |
 | `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`, `?/push_an`, `?/push_status`, `?/push_aus`, `?/push_alle_aus`, `?/push_test`) | → Anmeldung | jede angemeldete Person, nur eigene Hinweise und Geräte | ja | fremde ID 404; fremdes Gerät ohne Wirkung; unbekannter Push-Dienst 400; 10 Anmeldungen bzw. Testhinweise in 15 Minuten |
 | `/rueckmeldung` (Seite, `?/senden`) | → Anmeldung | jede angemeldete Person | ja | 10 Rückmeldungen je Stunde; Rücksprungziel nur eigener Pfad |
@@ -200,8 +200,8 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 #### Branding (0.46.0)
 
 - **Umgesetzt:** Bildmarke „Fächer“ (vier Fächer, eins frei) in der Akzentfarbe im Kopf, als Favicon und App-Symbol (Startbildschirm, maskierbar).
-- **Umgesetzt:** Akzentfarbe des Betreibers in der Verwaltung („Darstellung“, nur System-Admins): Farbfeld und Hex-Wert, gemessene Kontraste gegen Karte und Seite, bei weniger als 4,5 : 1 ein Vorschlag (abgedunkelt) zum Übernehmen; gespeichert werden nur Farben mit genug Kontrast. Die dunkle Variante, die Fläche für Pillen und deren Schrift leitet die App ab (jeweils 4,5 : 1). Der Server schreibt die Werte als kleines Stylesheet in die ausgelieferte Seite (nur geprüfte Hex-Werte); ohne Angabe gilt das neutrale Blau. Protokolliert.
-- **Umgesetzt:** Kennfarbe je Bereich (Einstellungen › Bezeichnungen, Bereichsverwaltung): Punkt in der Bereichsauswahl, Streifen unter dem Kopf; nur Kennzeichen, der Name steht immer daneben. Mindestens 3 : 1, sonst Vorschlag; dunkle Variante abgeleitet. Gespeichert in `area_document.color` (Prüfung in der Datenbank), protokolliert.
+- **Umgesetzt:** Akzentfarbe des Betreibers in der Verwaltung („Darstellung“, nur System-Admins): Farbfeld und Hex-Wert, gemessene Kontraste gegen Karte und Seite, bei weniger als 4,5 : 1 ein Vorschlag (abgedunkelt) zum Übernehmen; gespeichert werden nur Farben mit genug Kontrast. Die dunkle Variante, die Fläche für Pillen und deren Schrift leitet die App ab (jeweils 4,5 : 1). Der Server schreibt die Werte als kleines Stylesheet in die ausgelieferte HTML-Seite (nur geprüfte Hex-Werte; braucht `'unsafe-inline'` in `style-src`); ohne Angabe oder wenn die Datenbank nicht antwortet, gilt das neutrale Blau. Je Prozess eine Minute zwischengespeichert: bei mehreren Instanzen wirkt eine Änderung spätestens nach einer Minute. Protokolliert.
+- **Umgesetzt:** Kennfarbe je Bereich (Einstellungen › Bezeichnungen › „Kennfarbe“, Bereichsverwaltung): Punkt in der Bereichsauswahl, Streifen unter dem Kopf; nur Kennzeichen, der Name steht immer daneben. Mindestens 3 : 1, sonst Vorschlag; dunkle Variante abgeleitet. Gespeichert in `area_document.color` (Prüfung in der Datenbank), protokolliert.
 - **Offen:** eigenes Logo des Betreibers (Hochladen, Prüfen und Neukodieren im Worker, Kopf und Etiketten) als eigener Schritt.
 
 #### Auslastung

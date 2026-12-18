@@ -707,6 +707,26 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Branding (0.46.0, 18.12.2026)
+
+Berührt: neue Seite `verwaltung/darstellung` und Aktion `einstellungen?/kennfarbe` unter `src/routes/(app)/*`, `src/hooks.server.ts` (Stylesheet in jede HTML-Seite), `src/lib/server/marke.ts`, `src/lib/server/areas.ts` (Kennfarbe beim Bereich), Migration `0028_kennfarbe` (Spalte mit Prüfung, Recht nur auf diese Spalte). Unabhängiger Prüfer nur mit dem Diff, reine Code-Prüfung; Kontraste über ein Farbraster nachgerechnet.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| M1 | Dunkle Akzentvariante nur gegen Karte und Seite geprüft; auf Auswahlfläche, Kopfzeile und Zebrazeilen bis 3,6 : 1 | mittel | behoben: Prüfung gegen alle Flächen mit Akzent-Text, Auswahlfläche aus dem Akzent abgeleitet; Rastertest mit 216 Farben |
+| M2 | Ohne Datenbank scheiterte jede Seite (auch die Anmeldung); Abfrage auch für Nicht-HTML | niedrig | behoben: nur beim Ausliefern von HTML, Fehler ergeben das neutrale Blau, 10 s nicht erneut fragen, eine Abfrage für gleichzeitige Anfragen |
+| M3 | Zwischenspeicher je Prozess: andere Instanzen bis zu einer Minute mit alter Farbe | niedrig | bewusst: unkritisch (nur geprüfte Werte); in der Spec vermerkt |
+| M4 | Fehler des Servers nicht am Farbfeld | niedrig | behoben: Fehler im Baustein, in `aria-describedby` |
+| M5 | Live-Region sagte bei jedem Tastendruck an | niedrig | behoben: Hinweis auf ungültige Eingabe erst nach Verlassen, `aria-atomic` |
+| M6 | Tests für Datenbank-Prüfung, RLS, Protokoll und manipulierte Werte fehlten | niedrig | behoben: `marke.db.test.ts` |
+| M7 | Rechte-Tabelle ohne `kennfarbe` | Info | behoben |
+| M8 | Altes Blau in Browserleiste, Manifest und Offline-Seite | Info | behoben |
+| M9 | Akzent hängt an `'unsafe-inline'` in `style-src` | Info | in `entscheidungen.md` vermerkt |
+
+**Ohne Fund geprüft:** keine CSS- oder HTML-Injektion – Eingaben nur `^#[0-9a-f]{6}$` (Formular, Server, Datenbank-Prüfung), Stylesheet nur aus abgeleiteten Hex-Werten, Wert aus der Datenbank erneut geprüft; `style:`-Werte im Layout nur aus `kennfarbeAus()`. Rechte: „Darstellung“ nur System-Admins (Seite und Aktion), Kennfarbe nur Bereichsverwaltung (RLS, `GRANT UPDATE (color)`), fremder Bereich 404; Nicht-Mitglieder sehen weder Bereich noch Farbe. Herkunftsprüfung der Formulare wie bisher. Beide Änderungen im Protokoll mit Person und neuem Wert. Bildmarke `aria-hidden`, Kennpunkt und Streifen nur Kennzeichen neben dem Namen.
+
+**Nicht geprüft:** echte Geräte, Forced-Colors-Modus, Lighthouse, Maskierbarkeit der Symbole auf Geräten.
+
 ## Nachprüfung Auslastung im Lager (0.45.0, 18.12.2026)
 
 Berührt: Seite `auslastung` (jetzt nur Weiterleitung) und Lager-Übersicht unter `src/routes/(app)/bereich/*`, Menü im Layout. Die Daten kommen aus den schon geprüften Funktionen `carrierStats` und `listStorage`. Unabhängiger Prüfer gemeinsam mit 0.42.0–0.44.0, reine Code-Prüfung.

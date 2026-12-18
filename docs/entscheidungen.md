@@ -86,3 +86,8 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 | 14.12.2026 | Lieferungen als gemeinsames Modul (intern, Reinigung, Leihe, Einsatz extern, Werkstatt) | ein Ablauf: packen, ausgeben, Rückgabe gegen die Liste | 0.1.0 |
 | 14.12.2026 | Externe Empfänger erhalten nur PDF bzw. Mail, keinen Zugang | Schutzbedarf normal, keine Konten für Externe | 0.1.0 |
 | 14.12.2026 | Keine Körper- oder Kopfmaße von Personen, keine Zuordnung Teil → Person | Datenschutz, Mitbestimmung | 0.1.0 |
+
+## Akzentfarbe als Inline-Stylesheet (0.46.0)
+
+Die Akzentfarbe des Betreibers steht in der Datenbank und wird vom Server als `<style id="akzent">` in jede ausgelieferte HTML-Seite geschrieben (nur geprüfte Hex-Werte aus `lib/farbe.ts`). Das ist nur möglich, weil `style-src` `'unsafe-inline'` erlaubt (wie schon für Sveltes Stile). Fällt `'unsafe-inline'` einmal weg, braucht der Block eine Nonce (`%sveltekit.nonce%`), sonst wird die Farbe still blockiert und es gilt das neutrale Blau.
+

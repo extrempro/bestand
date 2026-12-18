@@ -88,11 +88,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	// Darstellung aus dem Konto schon im ausgelieferten HTML (kein Aufblitzen, kein Skript)
 	const d = event.locals.person?.appearance ?? 'auto';
-	// Akzentfarbe des Betreibers (Verwaltung › Darstellung), nur geprüfte Hex-Werte
-	const akzent = await akzentStyle();
 	const response = await resolve(event, {
-		transformPageChunk: ({ html }) => {
+		// nur für ausgelieferte HTML-Seiten: Akzentfarbe des Betreibers (Verwaltung › Darstellung),
+		// nur geprüfte Hex-Werte; braucht 'unsafe-inline' in style-src (vite.config.ts)
+		transformPageChunk: async ({ html }) => {
 			const mitDarstellung = inSeite(html, d);
+			if (!mitDarstellung.includes('</head>')) return mitDarstellung;
+			const akzent = await akzentStyle();
 			return akzent
 				? mitDarstellung.replace('</head>', `<style id="akzent">${akzent}</style></head>`)
 				: mitDarstellung;
