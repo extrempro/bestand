@@ -51,7 +51,8 @@
 
 <style>
 	.begriff {
-		border: 1px solid var(--linie);
+		border: 1px solid var(--rand-karte);
+		box-shadow: var(--schatten-karte);
 		border-radius: var(--rund-karte);
 		padding: var(--abstand-3) var(--abstand-4) 0;
 		margin: 0 0 var(--abstand-3);

@@ -13,8 +13,8 @@
 	--grau-50: #f6f7f9;
 	--grau-100: #eef0f4;
 	--grau-300: #e4e7ec;
-	/* Rand von Eingabefeldern und Knöpfen: mindestens 3:1 zur Fläche */
-	--grau-400: #8a93a1;
+	/* Rand von Eingabefeldern und Knöpfen: mindestens 3:1 zur Fläche und zum Seitenhintergrund */
+	--grau-400: #788292;
 	--grau-600: #5a6472;
 	--grau-800: #1c2229;
 	--grau-900: #12171d;
@@ -58,10 +58,16 @@
 
 	/* hell und dunkel in einem Wert; welcher gilt, bestimmt color-scheme (Darstellung im Konto) */
 	color-scheme: light dark;
-	--bg: light-dark(var(--grau-50), var(--grau-900));
+	/* Seite etwas dunkler als Karten, damit Bereiche sich abheben (seit 0.42.0) */
+	--bg: light-dark(#e9edf2, var(--grau-900));
 	--flaeche: light-dark(var(--grau-0), var(--grau-800));
 	--flaeche-2: light-dark(var(--grau-100), #262e37);
-	--linie: light-dark(var(--grau-300), #2c333e);
+	--linie: light-dark(#dde2e9, #2c333e);
+	/* Rand und Schatten von Karten, Listen und Tabellen; Kopfzeile von Karten; Zebrazeilen */
+	--rand-karte: light-dark(#c3cbd6, #3a4350);
+	--schatten-karte: 0 1px 2px light-dark(rgb(16 24 40 / 0.06), transparent);
+	--flaeche-kopf: light-dark(#f6f8fa, #222a33);
+	--flaeche-zebra: light-dark(#fafbfc, #20272f);
 	--rand-feld: light-dark(var(--grau-400), #6b7685);
 	--text: light-dark(#1b2029, #e8edf3);
 	--text-leise: light-dark(var(--grau-600), #a9b3c0);
@@ -123,8 +129,49 @@ h3 {
 	font-weight: 600;
 }
 
+/*
+ * Links (seit 0.42.0, design.md Regel 16): im Text eine dünne, halb durchsichtige
+ * Linie mit Abstand – Linkfarbe gegen Text hat nur 2,4 : 1, die Linie ist das zweite
+ * Zeichen (WCAG 1.4.1). Beim Darüberfahren und Fokus voll und dicker.
+ */
 a {
 	color: var(--akzent);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+	text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+a:hover,
+a:focus-visible {
+	text-decoration-color: currentColor;
+	text-decoration-thickness: 2px;
+}
+/* Kennungen als Pille mit ›: erkennbar an Form, keine Linie */
+a.kenn {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 1px var(--abstand-2);
+	border-radius: 6px;
+	background: var(--akzent-hell);
+	color: var(--akzent);
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-decoration: none;
+	white-space: nowrap;
+}
+a.kenn::after {
+	content: '›';
+	font-weight: 500;
+}
+a.kenn:hover {
+	outline: 2px solid var(--akzent);
+	outline-offset: 1px;
+}
+.kenn-reihe {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: var(--abstand-1) var(--abstand-2);
+	vertical-align: middle;
 }
 
 :focus-visible {
@@ -270,9 +317,88 @@ main::after {
 
 .karte {
 	background: var(--flaeche);
-	border: 1px solid var(--linie);
+	border: 1px solid var(--rand-karte);
+	box-shadow: var(--schatten-karte);
 	border-radius: var(--rund-karte);
 	padding: var(--abstand-4);
+}
+/*
+ * Kopfzeile einer Karte (seit 0.42.0, design.md Regel 17): heller Streifen mit Titel,
+ * rechts Zahl oder Aktion. Zeigt, wo ein Bereich beginnt.
+ */
+.karte > .karte-kopf {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--abstand-1) var(--abstand-2);
+	margin: calc(-1 * var(--abstand-4)) calc(-1 * var(--abstand-4)) var(--abstand-4);
+	padding: var(--abstand-3) var(--abstand-4);
+	background: var(--flaeche-kopf);
+	border-bottom: 1px solid var(--linie);
+	border-radius: calc(var(--rund-karte) - 1px) calc(var(--rund-karte) - 1px) 0 0;
+}
+.karte-kopf > :is(h2, h3) {
+	flex: 1;
+	margin: 0;
+	font-size: var(--text-m);
+}
+/* Inhalt ohne Innenabstand (Tabellen, Zeilen) bis an den Rand, direkt unter der Kopfzeile */
+.karte > .karte-voll {
+	margin: 0 calc(-1 * var(--abstand-4)) calc(-1 * var(--abstand-4));
+}
+.karte > .karte-kopf:has(+ .karte-voll) {
+	margin-bottom: 0;
+}
+.zahl-pille {
+	padding: 0 var(--abstand-2);
+	border: 1px solid var(--linie);
+	border-radius: 999px;
+	background: var(--flaeche);
+	color: var(--text-leise);
+	font-size: var(--text-s);
+	white-space: nowrap;
+}
+/* Verlauf als Zeitleiste: Punkt und Linie je Eintrag, neuester gefüllt */
+.zeitleiste {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.zeitleiste > li {
+	position: relative;
+	padding: 0 0 var(--abstand-4) 28px;
+}
+.zeitleiste > li::before {
+	content: '';
+	position: absolute;
+	left: 2px;
+	top: 6px;
+	width: 10px;
+	height: 10px;
+	border: 2px solid var(--akzent);
+	border-radius: 50%;
+	background: var(--flaeche);
+}
+.zeitleiste > li:first-child::before {
+	background: var(--akzent);
+}
+.zeitleiste > li:not(:last-child)::after {
+	content: '';
+	position: absolute;
+	left: 8px;
+	top: 21px;
+	bottom: 3px;
+	width: 2px;
+	background: var(--linie);
+}
+.zeitleiste > li:last-child {
+	padding-bottom: 0;
+}
+.zeitleiste .wann {
+	display: block;
+	color: var(--text-leise);
+	font-size: var(--text-s);
+	font-weight: 600;
 }
 
 .feld {
@@ -359,6 +485,16 @@ td {
 	margin-bottom: var(--abstand-3);
 	color: var(--text-leise);
 }
+/* Pfad: Lage und › zeigen die Navigation; Linie erst beim Darüberfahren und Fokus */
+.pfad a {
+	color: var(--text-leise);
+	text-decoration: none;
+}
+.pfad a:hover,
+.pfad a:focus-visible {
+	color: var(--text);
+	text-decoration: underline;
+}
 
 .kopfzeile {
 	display: flex;
@@ -412,7 +548,8 @@ td {
 	padding: 0;
 	margin: 0;
 	background: var(--flaeche);
-	border: 1px solid var(--linie);
+	border: 1px solid var(--rand-karte);
+	box-shadow: var(--schatten-karte);
 	border-radius: var(--rund-karte);
 	overflow: hidden;
 }
@@ -540,7 +677,8 @@ details.abschnitt .zeilen {
 }
 
 details.abschnitt {
-	border: 1px solid var(--linie);
+	border: 1px solid var(--rand-karte);
+	box-shadow: var(--schatten-karte);
 	border-radius: var(--rund-karte);
 	background: var(--flaeche);
 	padding: 0 var(--abstand-6);
@@ -670,7 +808,8 @@ details.abschnitt[open] {
 .tabelle {
 	overflow-x: auto;
 	background: var(--flaeche);
-	border: 1px solid var(--linie);
+	border: 1px solid var(--rand-karte);
+	box-shadow: var(--schatten-karte);
 	border-radius: var(--rund-karte);
 }
 .tabelle table {
@@ -696,6 +835,10 @@ details.abschnitt[open] {
 }
 .tabelle tbody tr {
 	position: relative;
+}
+/* Zebrazeilen erst ab fünf Zeilen; bei wenigen wären sie nur Unruhe */
+.tabelle tbody:has(> tr:nth-child(5)) > tr:nth-child(even) {
+	background: var(--flaeche-zebra);
 }
 .tabelle tbody tr:hover {
 	background: var(--flaeche-2);
@@ -729,7 +872,8 @@ details.abschnitt[open] {
 	margin: 0;
 	padding: 0;
 	background: var(--flaeche);
-	border: 1px solid var(--linie);
+	border: 1px solid var(--rand-karte);
+	box-shadow: var(--schatten-karte);
 	border-radius: var(--rund-karte);
 	overflow: hidden;
 }
@@ -816,7 +960,8 @@ details.abschnitt[open] {
 		gap: var(--abstand-2);
 		padding: var(--abstand-3);
 		background: var(--flaeche);
-		border: 1px solid var(--linie);
+		border: 1px solid var(--rand-karte);
+		box-shadow: var(--schatten-karte);
 		border-radius: var(--rund-karte);
 	}
 }
@@ -854,7 +999,8 @@ details.abschnitt[open] {
 	grid-template-columns: minmax(6.5rem, 11rem) minmax(0, 1fr);
 	margin: 0 0 var(--abstand-6);
 	background: var(--flaeche);
-	border: 1px solid var(--linie);
+	border: 1px solid var(--rand-karte);
+	box-shadow: var(--schatten-karte);
 	border-radius: var(--rund-karte);
 }
 .angaben-zeilen > dt,
@@ -867,6 +1013,12 @@ details.abschnitt[open] {
 .angaben-zeilen > dt {
 	color: var(--text-leise);
 	padding-right: 0;
+	/* Bezeichnung klein und halbfett: Raster aus Bezeichnung und Wert (seit 0.42.0) */
+	font-size: 0.8125rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	padding-top: calc(var(--abstand-3) + 2px);
 }
 .angaben-zeilen > dt:first-of-type,
 .angaben-zeilen > dt:first-of-type + dd {

@@ -421,7 +421,8 @@
 		box-sizing: border-box;
 		padding: var(--abstand-4);
 		background: var(--flaeche);
-		border: 1px solid var(--linie);
+		border: 1px solid var(--rand-karte);
+		box-shadow: var(--schatten-karte);
 		border-radius: var(--rund-karte);
 		color: var(--text);
 		text-decoration: none;

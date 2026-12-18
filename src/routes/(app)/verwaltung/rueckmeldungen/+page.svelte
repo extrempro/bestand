@@ -74,7 +74,8 @@
 		margin: 0;
 		max-width: 46rem;
 		background: var(--flaeche);
-		border: 1px solid var(--linie);
+		border: 1px solid var(--rand-karte);
+		box-shadow: var(--schatten-karte);
 		border-radius: var(--rund-karte);
 	}
 	.rueckmeldungen li {

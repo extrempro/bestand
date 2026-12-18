@@ -4,6 +4,13 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.42.0] – 2026-12-18
+
+### Geändert
+
+- Bereiche heben sich deutlicher ab: Seite etwas dunkler, Karten, Listen und Tabellen mit sichtbarem Rand und leichtem Schatten; Angaben als Raster mit kleiner Bezeichnung; Tabellen ab fünf Zeilen mit Zebrazeilen. Feldränder bleiben dabei bei mindestens 3 : 1.
+- Links ruhiger: im Text eine dünne Linie mit Abstand, beim Darüberfahren voll; der Pfad oben ohne Linie. Neue Bausteine für Kennungen als Pille, Kopfzeilen von Karten und Verläufe als Zeitleiste.
+
 ## [0.41.0] – 2026-12-18
 
 ### Geändert
