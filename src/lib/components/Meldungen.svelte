@@ -88,6 +88,8 @@
 			document.documentElement.style.scrollPaddingBottom = h
 				? `${h + abstandUnten + ABSTAND}px`
 				: '';
+			// am Seitenende Platz schaffen, damit sich auch die letzten Knöpfe freischieben lassen
+			document.documentElement.style.setProperty('--meldung-platz', h ? `${h + ABSTAND}px` : '0px');
 			frei(document.activeElement);
 		});
 		ro.observe(huelle);

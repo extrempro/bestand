@@ -214,6 +214,60 @@ a {
 	letter-spacing: 0.02em;
 }
 
+/* Segmentgruppe: Knöpfe (aria-pressed) oder Optionsfelder nebeneinander, z. B. Werkzeug, Dringlichkeit */
+.segmente {
+	display: inline-flex;
+	flex-wrap: wrap;
+	border: 1px solid var(--rand-feld);
+	border-radius: var(--rund-knopf);
+	overflow: hidden;
+	background: var(--flaeche);
+	padding: 0;
+	margin: 0;
+}
+.segmente > button,
+.segmente > label {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: var(--ziel);
+	padding: 0 var(--abstand-4);
+	border: 0;
+	background: transparent;
+	color: var(--text);
+	font: inherit;
+	cursor: pointer;
+}
+.segmente > :is(button, label) + :is(button, label) {
+	border-left: 1px solid var(--linie);
+}
+.segmente > button[aria-pressed='true'],
+.segmente > label:has(input:checked) {
+	background: var(--akzent-hell);
+	color: var(--akzent);
+	font-weight: 600;
+}
+.segmente > button:focus-visible {
+	outline-offset: -3px;
+}
+.segmente > label:has(input:focus-visible) {
+	outline: 3px solid var(--akzent);
+	outline-offset: -3px;
+}
+.segmente > label input {
+	position: absolute;
+	opacity: 0;
+	width: 1px;
+	height: 1px;
+}
+
+/* Platz unter dem Inhalt, solange eine schwebende Meldung steht (Meldungen.svelte) */
+main::after {
+	content: '';
+	display: block;
+	height: var(--meldung-platz, 0px);
+}
+
 .karte {
 	background: var(--flaeche);
 	border: 1px solid var(--linie);

@@ -4,6 +4,17 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.39.0] – 2026-12-18
+
+### Geändert
+
+- Änderungsschein neu aufgebaut: zuerst das Foto in einem festen Rahmen, darunter Werkzeug (Nummer, Kreis, Pfeil, Stift) als Gruppe mit Hilfetext, Farben als runde Punkte, „Rückgängig“, „Alles entfernen“ (mit Rückfrage) und „Vollbild“ (deckt am Handy auch die untere Leiste, „Fertig“ oder Esc); am Handy ist der Rahmen hochkant; Texte je Nummer mit farbiger Marke. Danach Beschreibung und Dringlichkeit nebeneinander; der Hinweis sagt, dass die Werkstatt benachrichtigt wird.
+
+### Behoben
+
+- Schwebende Fehlermeldungen verdecken am Seitenende keine Knöpfe mehr.
+- Änderungsschein: Bei einem Fehler (z. B. zu kurze Beschreibung) erschien „Nicht gefunden“ und die Eingaben waren weg. Jetzt bleibt die Seite mit allen Eingaben stehen und der Fehler steht am Feld.
+
 ## [0.38.0] – 2026-12-18
 
 ### Geändert

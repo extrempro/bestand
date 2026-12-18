@@ -47,8 +47,20 @@ test('Änderungsschein: anlegen mit Foto und Nummern, Werkstatt setzt Status, Re
 	await expect(
 		page.getByRole('heading', { level: 1, name: /Änderungsschein für TL-0001/ })
 	).toBeVisible();
+	// Aufbau nach Entwurf: erst Foto, dann Beschreibung
+	const titel = await page.getByRole('heading', { level: 2 }).allTextContents();
+	expect(titel.slice(0, 2)).toEqual(['1 · Foto (optional)', '2 · Beschreibung']);
+	// Fehler vom Server: Seite und Teil bleiben, Eingaben bleiben
+	await page.getByLabel('Was ist zu tun?').fill('x');
+	await page.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page.locator('#beschreibung')).toHaveAttribute('aria-invalid', 'true');
+	await expect(
+		page.getByRole('heading', { level: 1, name: /Änderungsschein für TL-0001/ })
+	).toBeVisible();
+	expect(new URL(page.url()).searchParams.get('teil')).toBe(TEIL);
 	await page.getByLabel('Was ist zu tun?').fill(text);
-	await page.getByLabel('eilig').check();
+	await page.getByText('Eilig', { exact: true }).click();
+	await expect(page.getByLabel('Eilig')).toBeChecked();
 	await fotoWaehlen(page, { name: 'teil.png', mimeType: 'image/png', buffer: png(400, 300) });
 	await expect(page.getByRole('toolbar', { name: 'Markieren' })).toBeVisible();
 	await expect
@@ -74,6 +86,33 @@ test('Änderungsschein: anlegen mit Foto und Nummern, Werkstatt setzt Status, Re
 	await expect(page.getByText('3 Markierungen.')).toBeVisible();
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(page.getByText('2 Markierungen.')).toBeVisible();
+	// Farben als runde Punkte, Werkzeug als Gruppe
+	await expect(page.getByRole('group', { name: 'Werkzeug' })).toBeVisible();
+	await page.getByRole('button', { name: 'Gelb – für dunkle Teile' }).click();
+	await expect(page.getByRole('button', { name: 'Gelb – für dunkle Teile' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await page.getByRole('button', { name: 'Rot', exact: true }).click();
+	// „Alles entfernen“ fragt nach; Abbrechen lässt alles stehen
+	await page.getByRole('button', { name: 'Alles entfernen' }).click();
+	const frage = page.getByRole('dialog', { name: 'Alle Markierungen entfernen?' });
+	await expect(frage).toBeVisible();
+	await keineA11yFehler(page);
+	await frage.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(page.getByRole('button', { name: 'Alles entfernen' })).toBeFocused();
+	await expect(page.getByText('2 Markierungen.')).toBeVisible();
+	// Vollbild: Fokus auf „Fertig“, Esc beendet, Fokus zurück auf „Vollbild“
+	await page.getByRole('button', { name: 'Vollbild' }).click();
+	const vollbild = page.getByRole('dialog', { name: 'Foto markieren' });
+	await expect(vollbild).toBeVisible();
+	await expect(vollbild.getByRole('button', { name: 'Fertig' })).toBeFocused();
+	await expect(vollbild.getByLabel('Zeichenfläche über dem Foto')).toBeInViewport();
+	await keineA11yFehler(page);
+	await page.keyboard.press('Escape');
+	await expect(vollbild).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Vollbild' })).toBeFocused();
+	await expect(page.getByLabel('Nummer 1')).toHaveValue('hier abgebrochen');
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
 	await page.getByRole('button', { name: 'Anlegen' }).click();
@@ -125,4 +164,59 @@ test('Änderungsschein: anlegen mit Foto und Nummern, Werkstatt setzt Status, Re
 	});
 	expect(post.status()).toBe(403);
 	expect((await page.goto(schein.replace('bereich-a', 'bereich-b')))!.status()).toBe(404);
+});
+
+test('Änderungsschein: Fehler behält Foto und Markierungen; alles entfernen; Hochformat', async ({
+	page
+}) => {
+	await anmelden(page, 'max');
+	await page.goto(`${A}/aenderungen/neu?teil=${TEIL}`);
+	await expect(page.locator('html')).toHaveAttribute('data-bereit');
+	// Hochformat: Bild und Zeichenfläche decken sich, Nummer landet an der getippten Stelle
+	await fotoWaehlen(page, { name: 'hoch.png', mimeType: 'image/png', buffer: png(300, 800) });
+	await expect
+		.poll(() =>
+			page
+				.getByAltText('Foto zum Markieren')
+				.evaluate((i: HTMLImageElement) => i.complete && i.clientWidth)
+		)
+		.toBeGreaterThan(20);
+	const bild = (await page.getByAltText('Foto zum Markieren').boundingBox())!;
+	const flaeche = (await page.getByLabel('Zeichenfläche über dem Foto').boundingBox())!;
+	expect(Math.abs(bild.width - flaeche.width)).toBeLessThan(2);
+	expect(Math.abs(bild.height - flaeche.height)).toBeLessThan(2);
+	await tippen(page, 0.5, 0.25);
+	const json = JSON.parse(await page.locator('input[name="markierungen"]').inputValue());
+	expect(json[0].points[0][0]).toBeCloseTo(0.5, 1);
+	expect(json[0].points[0][1]).toBeCloseTo(0.25, 1);
+	await page.getByLabel('Nummer 1').fill('Stelle oben');
+	await page.getByText('Sofort', { exact: true }).click();
+	// Fehler vom Server: alles bleibt
+	await page.getByLabel('Was ist zu tun?').fill('x');
+	await page.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page.locator('#beschreibung')).toHaveAttribute('aria-invalid', 'true');
+	await expect(page.getByLabel('Nummer 1')).toHaveValue('Stelle oben');
+	await expect(page.getByLabel('Sofort')).toBeChecked();
+	expect(await page.locator('#foto').evaluate((i: HTMLInputElement) => i.files?.length)).toBe(1);
+	// alles entfernen: bestätigen, Fokus auf das erste Werkzeug
+	await page.getByRole('button', { name: 'Alles entfernen' }).click();
+	await page.getByRole('button', { name: 'Markierungen entfernen' }).click();
+	await expect(page.getByText('0 Markierungen.')).toBeVisible();
+	await expect(page.getByLabel('Nummer 1')).toHaveCount(0);
+	await expect(
+		page.getByRole('group', { name: 'Werkzeug' }).getByRole('button').first()
+	).toBeFocused();
+	// Stift und Pfeil zeichnen Markierungen
+	for (const w of ['Stift', 'Pfeil']) {
+		await page.getByRole('button', { name: w, exact: true }).click();
+		await page.getByLabel('Zeichenfläche über dem Foto').scrollIntoViewIfNeeded();
+		const b = (await page.getByLabel('Zeichenfläche über dem Foto').boundingBox())!;
+		await page.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.5);
+		await page.mouse.down();
+		await page.mouse.move(b.x + b.width * 0.7, b.y + b.height * 0.6, { steps: 5 });
+		await page.mouse.up();
+	}
+	await expect(page.getByText('2 Markierungen.')).toBeVisible();
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await keineA11yFehler(page);
 });
