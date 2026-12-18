@@ -283,6 +283,8 @@
 			Gezählt in halben Plätzen; Fächer für lose {B.teil.mehr} oder Mengenartikel gelten nicht als frei
 			für {B.traeger.mehr}.
 		</p>
+		<!-- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div class="tabelle karte-voll" role="region" aria-labelledby="typen-titel" tabindex="0">
 			<table>
 				<thead>
