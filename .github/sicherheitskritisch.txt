@@ -60,6 +60,8 @@ src/lib/server/push.ts
 src/lib/transporte.ts
 src/routes/(app)/benachrichtigungen/*
 src/routes/(app)/dateien/*
+src/routes/(app)/marke/*
+src/lib/server/marke.ts
 worker/*
 
 # Scan-Eingaben (ab Etappe 2)

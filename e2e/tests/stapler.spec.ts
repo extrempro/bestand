@@ -108,6 +108,8 @@ test('Einlagern und Holen über Stapler-Aufträge bis „erledigt“', async ({
 	await expect(page.getByText(/steht schon in Fach/)).toBeVisible();
 	await handscanner(page);
 	await scan(page, code);
+	// erst das Fach scannen, wenn der Träger erkannt ist (sonst Wettlauf mit dem Leeren des Felds)
+	await expect(page.locator('.letzter')).toContainText(`${code} erkannt`);
 	await scan(page, fach);
 	await expect(page.getByText(`Eingelagert: ${code} → `)).toBeVisible();
 	await page.goto(tf);

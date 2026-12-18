@@ -707,6 +707,10 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Liste der sicherheitskritischen Pfade ergänzt (18.12.2026)
+
+Auf Auftrag der Person: `src/routes/(app)/marke/*` (Auslieferung des Logos) und `src/lib/server/marke.ts` (Upload, Stand des Logos) stehen jetzt in `.github/sicherheitskritisch.txt`, wie in der Nachprüfung 0.47.0 als L5 offen vermerkt. L5 ist damit erledigt. Kein Code geändert; im selben PR wartet ein Browser-Test auf die Rückmeldung zwischen zwei Scans.
+
 ## Nachprüfung Transporte überarbeitet (0.48.0, 18.12.2026)
 
 Berührt: Seiten `transporte`, `transporte/neu`, `transporte/[id]` und neuer JSON-Endpunkt `transporte/kennung` unter `src/routes/(app)/bereich/*`, `src/lib/server/transporte.ts` (`lookupCode`, `countTransports`, `waitingForMe`, Statusfilter, zuletzt gewählte Orte), `src/lib/vorLaden.ts`, `src/app.css`. Aktionen und ihre Prüfungen unverändert. Unabhängiger Prüfer nur mit dem Diff, reine Code-Prüfung.
@@ -745,7 +749,7 @@ Berührt: Aktionen `verwaltung/darstellung?/logo` und `?/logo_entfernen`, neue R
 | L2 | Nächtliches Aufräumen konnte zwischen Schreiben der Datei und „fertig“ die neue Datei löschen | niedrig | behoben: Aufbereiten und Aufräumen laufen nacheinander (gemeinsame Sperre im Worker) |
 | L3 | Anfrage wurde bis 16 MB eingelesen, bevor die 2-MB-Grenze griff; abgelehnte Versuche zählten nicht | niedrig | behoben: `content-length` vor dem Einlesen geprüft (413), jeder Versuch zählt (10 in 10 Minuten) |
 | L4 | Angabe „eine Stunde“ im Cache-Header wirkungslos (Hook setzt `no-store`) | Info | behoben: `private, no-store` |
-| L5 | Neue Pfade `(app)/marke/*` und `src/lib/server/marke.ts` nicht in `.github/sicherheitskritisch.txt` | Info | offen: Datei nur auf ausdrücklichen Auftrag (CLAUDE.md Regel 13); im PR genannt |
+| L5 | Neue Pfade `(app)/marke/*` und `src/lib/server/marke.ts` nicht in `.github/sicherheitskritisch.txt` | Info | behoben (auf Auftrag, 18.12.2026) |
 | L6 | Scheitert die Aufbereitung eines neuen Logos, war auch das alte weg | Info | behoben: das geltende Logo bleibt bis zum Erfolg (`vorher`), Aufräumen behält es |
 | L7 | Seite fragte bei stehendem Worker unbegrenzt alle 3 s nach | Info | behoben: höchstens zwei Minuten, dann Hinweis |
 | L8 | Angriffstests fehlten | niedrig | behoben: DB-Tests (Header und 404 der Auslieferung, Anmeldung, Pfad, GIF, Dekompressionsbombe über 25 MP, Animation nur erstes Bild, Rate-Limit, Metadaten, Wettlauf, altes Logo bleibt), E2E (Nicht-Admin 403, fremde Herkunft 403, SVG 400, über 2 MB 413, fremder SHA 404, ohne Anmeldung) |
