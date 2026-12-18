@@ -145,6 +145,7 @@ test('Lager einrichten: Fläche anlegen, Feld umbenennen, Fächer gemeinsam sper
 	await keineA11yFehler(page);
 
 	await page.getByRole('link', { name: new RegExp(`Feld ${n}a`) }).click();
+	await page.getByRole('link', { name: 'Feld öffnen' }).click();
 	await page.getByLabel('Neuer Name').fill(`Feld ${n}c`);
 	await page.getByRole('button', { name: 'Umbenennen' }).click();
 	await expect(page.getByRole('status')).toContainText('Umbenannt');
@@ -190,7 +191,9 @@ test('Lagerblock mit Vorschau anlegen', async ({ page }, info) => {
 	await expect(page.getByRole('list', { name: 'Legende' })).toContainText('gesperrt');
 	const handy = (await page.viewportSize())!.width < 700;
 	if (handy) await page.locator('summary').filter({ hasText: 'Reihe 1' }).click();
-	const fach = page.getByRole('link', { name: `Fach ${n}${info.retry}01 A 01: frei · 1 Platz` });
+	const fach = page.getByRole('link', {
+		name: `Fach ${n}${info.retry}01 A 01: frei · 1 Platz`
+	});
 	await expect(fach).toBeVisible();
 	await expect(page.getByRole('group', { name: /^Ebene A/ }).first()).toBeAttached();
 	if (!handy) {
@@ -207,7 +210,7 @@ test('Lagerblock mit Vorschau anlegen', async ({ page }, info) => {
 	}
 	// Hervorheben findet ein Fach, Enter wählt es
 	await page.getByLabel(/hervorheben/).fill(`${n}${info.retry}02b01`);
-	await expect(page.getByRole('status').filter({ hasText: 'Treffer' })).toContainText('1 Treffer');
+	await expect(page.getByText('1 Treffer hervorgehoben')).toBeVisible();
 	await page.getByLabel(/hervorheben/).press('Enter');
 	await expect(
 		page.getByRole('heading', { level: 2, name: new RegExp(`^${n}${info.retry}02 B 01$`) })

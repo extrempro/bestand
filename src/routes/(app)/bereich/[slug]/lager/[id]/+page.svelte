@@ -113,17 +113,22 @@
 		if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur ?fach=
-		await goto(fachLink(id), { noScroll: true, keepFocus: true, replaceState: true });
+		await goto(fachLink(id), { replace: true, reset: false });
 		// Auf kleinen Geräten liegt das Blatt über dem Raster: Fokus hinein
 		if (!matchMedia('(min-width: 1024px)').matches) {
 			await tick();
-			blattTitel?.focus();
+			// gewähltes Fach über dem Blatt zeigen (scroll-padding-bottom), dann Fokus ins Blatt
+			const zelle = [...document.querySelectorAll<HTMLElement>(`[data-fach="${id}"]`)].find(
+				(el) => el.offsetParent !== null
+			);
+			zelle?.scrollIntoView({ block: 'nearest' });
+			blattTitel?.focus({ preventScroll: true });
 		}
 	}
 	async function schliessen(e: MouseEvent) {
 		e.preventDefault();
 		const id = auswahl?.id;
-		await goto(hier, { noScroll: true, keepFocus: true, replaceState: true });
+		await goto(hier, { replace: true, reset: false });
 		if (id) document.querySelector<HTMLElement>(`[data-fach="${id}"]:not([hidden])`)?.focus();
 	}
 
@@ -166,10 +171,12 @@
 		Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86_400_000));
 
 	// „Fächer bearbeiten“ und „Etiketten drucken“ oben öffnen ihren Abschnitt unten
-	function oeffnen(e: MouseEvent, id: string) {
+	async function oeffnen(e: MouseEvent, id: string) {
 		const d = document.getElementById(id)?.querySelector('details') ?? document.getElementById(id);
 		if (!(d instanceof HTMLDetailsElement)) return;
 		e.preventDefault();
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve()
+		if (auswahl) await goto(hier, { replace: true, reset: false });
 		d.open = true;
 		d.scrollIntoView({ block: 'start' });
 		d.querySelector('summary')?.focus();
@@ -245,19 +252,15 @@
 					if (e.key === 'Enter' && ersterTreffer) {
 						e.preventDefault();
 						// eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur ?fach=
-						goto(fachLink(ersterTreffer.id), {
-							noScroll: true,
-							keepFocus: true,
-							replaceState: true
-						});
+						goto(fachLink(ersterTreffer.id), { replace: true, reset: false });
 					}
 				}}
 			/>
 		</div>
-		<p class="unsichtbar" role="status">
+		<p class="leise klein treffer-info" aria-live="polite">
 			{suche.trim()
 				? treffer.size
-					? `${treffer.size} ${treffer.size === 1 ? 'Treffer' : 'Treffer'} hervorgehoben, Enter zeigt den ersten.`
+					? `${treffer.size} Treffer hervorgehoben, Enter zeigt den ersten.`
 					: 'Kein Treffer.'
 				: ''}
 		</p>
@@ -502,6 +505,7 @@
 		class:gewaehlt={s.id === auswahl?.id}
 		href={fachLink(s.id)}
 		data-fach={s.id}
+		data-platz={row === null ? (s.place ?? '') : undefined}
 		data-r={row ?? undefined}
 		data-i={row === null ? undefined : i}
 		tabindex={row === null ? undefined : s.id === tabStopp ? 0 : -1}
@@ -510,7 +514,6 @@
 		title={`${s.label}: ${zustandText(s)}`}
 		onclick={(e) => waehlen(e, s.id)}
 	>
-		{#if row === null}<span aria-hidden="true">{s.place ?? ''}</span>{/if}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
@@ -616,6 +619,8 @@
 	</details>
 {/if}
 
+{#if auswahl}<div class="blatt-platz" aria-hidden="true"></div>{/if}
+
 <style>
 	.kopf {
 		display: flex;
@@ -657,6 +662,13 @@
 	.suche input {
 		width: 100%;
 		min-height: var(--ziel);
+		padding: 0 var(--abstand-3);
+		border: 1px solid var(--rand-feld);
+		border-radius: var(--rund-knopf);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+		box-sizing: border-box;
 	}
 	.legende {
 		list-style: none;
@@ -689,8 +701,10 @@
 		background: var(--flaeche);
 		border: 1.5px solid var(--text-leise);
 	}
+	/* halb gefüllt: unterscheidet sich auch ohne Farbe von „belegt“ und „frei“ */
 	.halb {
-		background: linear-gradient(90deg, var(--akzent) 0 50%, var(--akzent-flaeche) 50%);
+		background: linear-gradient(135deg, var(--akzent) 0 50%, var(--flaeche) 50%);
+		border: 1.5px solid var(--akzent);
 	}
 	.lose {
 		background: var(--ok);
@@ -730,21 +744,24 @@
 		.blatt-leer {
 			display: none;
 		}
-		/* Blatt von unten; die Seite bekommt darunter Platz, damit nichts verdeckt bleibt */
+		/* Blatt von unten über der unteren Leiste; die Seite bekommt darunter Platz */
 		.blatt {
 			position: fixed;
 			left: 0;
 			right: 0;
-			bottom: 0;
-			z-index: 20;
-			max-height: 60vh;
+			bottom: calc(68px + env(safe-area-inset-bottom));
+			z-index: 25;
+			max-height: 55dvh;
 			overflow-y: auto;
 			border-radius: var(--rund-karte) var(--rund-karte) 0 0;
 			box-shadow: 0 -4px 16px rgb(0 0 0 / 0.15);
-			padding-bottom: calc(var(--abstand-4) + env(safe-area-inset-bottom));
 		}
-		.mit-blatt {
-			padding-bottom: 60vh;
+		/* Platz unter der Seite und beim Fokuswechsel, damit das Blatt nichts verdeckt */
+		.blatt-platz {
+			height: 55dvh;
+		}
+		:global(html:has(.blatt)) {
+			scroll-padding-bottom: calc(55dvh + 68px);
 		}
 	}
 	/* Raster am PC */
@@ -835,6 +852,15 @@
 		.suche {
 			flex: 1 1 100%;
 		}
+		.werkzeuge .segmente {
+			display: grid;
+			grid-template-columns: repeat(4, auto);
+			width: 100%;
+		}
+		.werkzeuge .segmente > button {
+			padding: 0 var(--abstand-2);
+			font-size: var(--text-s);
+		}
 	}
 	.reihen-handy > li + li {
 		border-top: 1px solid var(--linie);
@@ -888,6 +914,10 @@
 		font-size: 11px;
 		color: var(--text-leise);
 		text-decoration: none;
+	}
+	/* Platznummer nur zur Orientierung; der Name nennt das ganze Fach */
+	.h-faecher .zelle::after {
+		content: attr(data-platz);
 	}
 	.h-faecher .zelle.traeger,
 	.h-faecher .zelle.lose,
@@ -976,6 +1006,9 @@
 	}
 	.nebeneinander .feld {
 		flex: 1;
+	}
+	.treffer-info:empty {
+		display: none;
 	}
 	#etiketten {
 		margin-bottom: var(--abstand-3);
