@@ -90,7 +90,7 @@
 			<button class="knopf haupt" type="submit">Auslagern</button>
 		</form>
 	{:else}
-		<h2>Einlagern</h2>
+		<h2 id="einlagern">Einlagern</h2>
 		<form method="post" action="?/einlagern" use:enhance class="formular">
 			<div class="feld">
 				<label for="fach">Fach</label>

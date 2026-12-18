@@ -3,17 +3,48 @@ import { anmelden, BASE, keineA11yFehler, nichtZuBreit, token } from './helpers'
 
 const A = '/bereich/bereich-a';
 
+test('Lager-Übersicht: Lagerorte als Karten, außerhalb nach Ort, bereit mit Einlagern', async ({
+	page
+}) => {
+	await anmelden(page, 'max');
+	await page.goto(`${A}/lager`);
+	const orte = page.getByRole('region', { name: 'Lagerorte' });
+	// Block mit Balken und freien Plätzen, Fläche ohne Balken mit Inhalt
+	await expect(orte.getByRole('link', { name: /Block 1.*Plätze frei von/ })).toBeVisible();
+	await expect(orte.getByRole('link', { name: /Fläche 1.*abgelegt/ })).toBeVisible();
+	await expect(orte.getByRole('list', { name: 'Legende' })).toBeVisible();
+	// Suche steht oben und findet ein Fach
+	await expect(page.getByRole('search')).toBeVisible();
+	// außerhalb nach Ort gruppiert; ein Klick zeigt die Träger dieses Orts
+	const aussen = page.getByRole('region', { name: /Außerhalb des Lagers/ });
+	await expect(aussen.getByRole('link', { name: /Alle \d+ als Liste/ })).toBeVisible();
+	await aussen.getByRole('link', { name: /Ort nicht angegeben/ }).click();
+	await expect(page.getByText('Außerhalb an:')).toBeVisible();
+	await expect(page.getByText('Ort nicht angegeben', { exact: true })).toBeVisible();
+	// bereit zum Einlagern: Knopf führt zum Einlagern auf der Seite des Trägers
+	await page.goto(`${A}/lager`);
+	const bereit = page.getByRole('region', { name: /Bereit zum Einlagern/ });
+	if (await bereit.count()) {
+		const knopf = bereit.getByRole('link', { name: /einlagern/i }).first();
+		await expect(knopf).toHaveAttribute('href', /\/traeger\/[0-9a-f-]+#einlagern$/);
+		await knopf.click();
+		await expect(page.getByRole('heading', { level: 2, name: 'Einlagern' })).toBeVisible();
+	}
+	await keineA11yFehler(page);
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await keineA11yFehler(page);
+});
+
 test.describe('Lager: Rechte und Bereichstrennung', () => {
 	test('Nur lesen: keine Bearbeiten-Knöpfe, Einrichten 403', async ({ page }) => {
 		await anmelden(page, 'ina');
 		await page.goto(`${A}/lager`);
-		// Überblick: freie Plätze führen zur Auslastung
-		const ueberblick = page.getByRole('list', { name: 'Überblick' });
-		await expect(ueberblick.getByRole('link', { name: /Plätze frei/ })).toHaveAttribute(
-			'href',
-			`${A}/auslastung`
-		);
-		await expect(ueberblick).toContainText('Bereit zum Einlagern');
+		// Überblick: am PC als Zeile, am Handy als drei Kacheln – beides führt zur Auslastung
+		const auslastung = page.getByRole('link', {
+			name: /^(Auslastung ansehen|[\d,]+ Plätze frei)$/
+		});
+		await expect(auslastung).toHaveCount(1);
+		await expect(auslastung).toHaveAttribute('href', `${A}/auslastung`);
 		await keineA11yFehler(page);
 		await nichtZuBreit(page);
 		await expect(page.getByRole('link', { name: 'Lager einrichten' })).toHaveCount(0);

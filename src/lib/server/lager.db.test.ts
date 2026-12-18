@@ -538,4 +538,54 @@ describe.skipIf(!url)('Lagermodell', () => {
 			);
 		expect(err).toMatch(/permission denied/);
 	});
+
+	it('Übersicht: Inhalt der Flächen, Träger im Lager, Ort-Filter; nur im eigenen Bereich', async () => {
+		const { db } = dbm;
+		const feld = (
+			await db.execute<{ id: string }>(
+				sql`select id from location where parent_id = ${surfaceId} order by sort limit 1`
+			)
+		)[0].id;
+		const typ = (
+			await db.execute<{ id: string }>(
+				sql`insert into item_type (area_id, name, code_prefix) values (${A}, 'Übersicht', 'UE') returning id`
+			)
+		)[0].id;
+		await db.execute(sql`
+			insert into item (area_id, item_type_id, code, search_key, title, slot_id) values
+				(${A}, ${typ}, 'UE-1', 'UE1', 'Eins', ${feld}),
+				(${A}, ${typ}, 'UE-2', 'UE2', 'Zwei', ${feld})`);
+		await db.execute(sql`
+			insert into item (area_id, item_type_id, code, search_key, title, slot_id, status) values
+				(${A}, ${typ}, 'UE-3', 'UE3', 'Ausgesondert', ${feld}, 'retired')`);
+		const menge = (
+			await db.execute<{ id: string }>(
+				sql`insert into stock_item (area_id, item_type_id, code, search_key, title, unit, min_qty)
+					values (${A}, ${typ}, 'UE-M', 'UEM', 'Schrauben', 'Stück', 50) returning id`
+			)
+		)[0].id;
+		const vorrat = (
+			await db.execute<{ id: string }>(
+				sql`update location set slot_kind = 'stock' where id = (select id from location where parent_id = ${surfaceId} order by sort offset 1 limit 1) returning id`
+			)
+		)[0].id;
+		await db.execute(
+			sql`insert into stock_level (area_id, stock_item_id, slot_id, qty) values (${A}, ${menge}, ${vorrat}, 10)`
+		);
+		const u = await L.storageOverview(P.leserA, A);
+		expect(u.inhalt[surfaceId]).toEqual({ teile: 2, mengen: 1, unterMin: 1 });
+		expect(u.imLager).toBeGreaterThanOrEqual(0);
+		// fremder Bereich sieht nichts aus Bereich A
+		const fremd = await L.storageOverview(P.verwaltungB, A);
+		expect(fremd).toEqual({ inhalt: {}, imLager: 0, unterwegs: 0 });
+		// Ort-Filter außerhalb: nur Träger dieses Orts
+		await db.execute(
+			sql`update carrier set slot_id = null, outside_note = 'Ort Ü' where area_id = ${A} and code = (select min(code) from carrier where area_id = ${A} and active)`
+		);
+		const amOrt = await L.listCarriers(P.leserA, A, { where: 'outside', ort: 'Ort Ü' });
+		expect(amOrt).toHaveLength(1);
+		expect(amOrt[0].outsideNote).toBe('Ort Ü');
+		const ohne = await L.listCarriers(P.leserA, A, { where: 'outside', ort: '-' });
+		expect(ohne.every((c) => c.outsideNote === null)).toBe(true);
+	});
 });

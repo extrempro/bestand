@@ -1,7 +1,7 @@
 import { featuresOf } from '#lib/bereich.ts';
 import { redirect } from '@sveltejs/kit';
 import { validLookup } from '#lib/lager.ts';
-import { listCarriers, listStorage, lookup } from '#lib/server/lager.ts';
+import { listCarriers, listStorage, lookup, storageOverview } from '#lib/server/lager.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
@@ -30,9 +30,32 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 			}
 		}
 	}
-	const [{ summaries, total }, aussen] = await Promise.all([
+	const [{ summaries, total }, aussen, uebersicht] = await Promise.all([
 		listStorage(personId, area.id),
-		mitTraegern ? listCarriers(personId, area.id, { where: 'outside' }) : []
+		mitTraegern ? listCarriers(personId, area.id, { where: 'outside' }) : [],
+		storageOverview(personId, area.id)
 	]);
-	return { q, treffer, fehler, summaries, total, aussen };
+	// außerhalb nach Ort gruppiert (größte Gruppe zuerst), ohne die bereitgemeldeten
+	const orte = new Map<string, number>();
+	for (const c of aussen)
+		if (!c.ready) orte.set(c.outsideNote ?? '', (orte.get(c.outsideNote ?? '') ?? 0) + 1);
+	const aussenNachOrt = [...orte]
+		.map(([ort, anzahl]) => ({ ort, anzahl }))
+		.sort((a, b) => b.anzahl - a.anzahl || a.ort.localeCompare(b.ort, 'de'));
+	const bereit = aussen
+		.filter((c) => c.ready)
+		.map((c) => ({ id: c.id, code: c.code, type: c.type, ort: c.outsideNote }));
+	return {
+		q,
+		treffer,
+		fehler,
+		summaries,
+		total,
+		bereit,
+		aussenNachOrt,
+		aussenAnzahl: aussen.length - bereit.length,
+		inhalt: uebersicht.inhalt,
+		imLager: uebersicht.imLager,
+		unterwegs: mitTraegern ? uebersicht.unterwegs : 0
+	};
 };

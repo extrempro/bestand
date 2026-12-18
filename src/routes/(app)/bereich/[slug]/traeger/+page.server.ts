@@ -17,13 +17,21 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const personId = locals.principal!.personId;
 	const q = (url.searchParams.get('q') ?? '').trim().slice(0, 40);
 	const wo = url.searchParams.get('wo');
+	// Ort außerhalb (aus der Lager-Übersicht); „-“ = ohne Ort
+	const ort = (url.searchParams.get('ort') ?? '').trim().slice(0, 80);
 	const where = wo === 'lager' ? 'store' : wo === 'aussen' ? 'outside' : 'all';
 	const gueltig = !q || validLookup(q);
 	const [types, liste] = await Promise.all([
 		carrierStats(personId, area.id),
-		gueltig ? listCarriers(personId, area.id, { q: q || undefined, where }) : Promise.resolve([])
+		gueltig
+			? listCarriers(personId, area.id, {
+					q: q || undefined,
+					where: ort ? 'outside' : where,
+					ort: ort || undefined
+				})
+			: Promise.resolve([])
 	]);
-	return { q, wo: wo ?? '', gueltig, types, liste };
+	return { q, wo: ort ? 'aussen' : (wo ?? ''), ort, gueltig, types, liste };
 };
 
 export const actions: Actions = {

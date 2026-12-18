@@ -204,6 +204,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Bis es Teile gibt (Etappe 2), zählen Fächer der Art „lose Teile“ bzw. „Mengenartikel“ immer als „für lose Teile“, gemischte Fächer nur nach ihren Trägern.
 - **Muss** Kachel auf der Startseite des Bereichs: „X von Y Plätzen frei · Z Träger leer“, Link zur Auslastung.
 - **Muss** Lageransicht nach Ebenen (oberste zuerst), Belegung farbig **und** mit Text, gesperrte Fächer schraffiert, „Bereit zum Einlagern“, Träger außerhalb.
+  - **Übersicht nach Entwurf (0.40.0):** Kennzahlen als eine Zeile unter dem Titel (am Handy drei kleine Kacheln), Suche oben; Lagerorte als Karten mit der Zahl der freien Plätze und einem Balken belegt/frei/gesperrt (mit Legende); Lagerorte ohne Träger-Plätze ohne Balken, dafür abgelegte Teile, Mengenartikel und „unter Mindestbestand“. „Bereit zum Einlagern“ hervorgehoben mit „Einlagern“ (führt zum Einlagern auf der Seite des Trägers). „Außerhalb des Lagers“ nach Ort gruppiert mit Anzahl; ein Klick zeigt die Trägerliste dieses Orts (`?ort=`), dazu „Alle als Liste“. Träger auf bestätigten, noch nicht erledigten Transporten stehen als Hinweis mit Link zu den Stapler-Aufträgen (sie zählen nicht als außerhalb).
 - **Vorschlag** Warnschwelle je Bereich (Standard: unter 5 % freie Plätze) als Hinweis auf der Auslastung, keine Benachrichtigung.
 
 #### Etiketten und Eingabe
