@@ -10,13 +10,17 @@ export const FOTO_ACCEPT = FOTO_TYPEN.join(',');
 export const FOTO_MAX_BYTES = MAX_UPLOAD_BYTES;
 
 /** Fehlertext für eine gewählte Datei oder null, wenn sie passt. */
-export function fotoFehler(datei: { type: string; size: number }): string | null {
+export function fotoFehler(
+	datei: { type: string; size: number },
+	max: number = FOTO_MAX_BYTES,
+	wort = 'Foto'
+): string | null {
 	// ohne Typ (manche Dateianbieter liefern keinen): der Server prüft am Inhalt
 	if (datei.type && !(FOTO_TYPEN as readonly string[]).includes(datei.type))
-		return 'Das ist kein Foto im passenden Format. Wähle ein JPEG, PNG oder WebP.';
-	if (datei.size === 0) return 'Die Datei ist leer. Wähle ein anderes Foto.';
-	if (datei.size > FOTO_MAX_BYTES)
-		return `Das Foto ist zu groß (${groesse(datei.size, true)}). Höchstens ${groesse(FOTO_MAX_BYTES)}.`;
+		return `Das ist kein ${wort} im passenden Format. Wähle ein JPEG, PNG oder WebP.`;
+	if (datei.size === 0) return `Die Datei ist leer. Wähle ein anderes ${wort}.`;
+	if (datei.size > max)
+		return `Das ${wort} ist zu groß (${groesse(datei.size, true)}). Höchstens ${groesse(max)}.`;
 	return null;
 }
 

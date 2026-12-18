@@ -2,8 +2,13 @@
  * Branding des Betreibers (seit 0.46.0): Akzentfarbe für die ganze App (Verwaltung) und
  * Kennfarbe je Bereich (Bereichseinstellungen). Gespeichert werden nur Farben, die den
  * Kontrast erfüllen; sonst kommt ein Vorschlag zurück (lib/farbe.ts).
+ * Seit 0.47.0 dazu ein eigenes Logo: Typ am Inhalt geprüft, der Worker kodiert neu
+ * (worker/marke.ts); ausgeliefert wird nur die neu kodierte Fassung.
  */
-import { eq } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { eq, inArray } from 'drizzle-orm';
 import {
 	akzentAus,
 	akzentCss,
@@ -15,36 +20,96 @@ import {
 import { audit } from './audit.ts';
 import { db, scoped } from './db/index.ts';
 import { appSettings, areaDocuments } from './db/schema.ts';
+import { AttemptLimiter } from './rate-limit.ts';
 import type { Who } from './lager.ts';
+import { filesDir } from './teile.ts';
+import { sniffImage } from '../teile.ts';
 
 const AKZENT_KEY = 'branding.accent';
+export const LOGO_KEY = 'branding.logo';
+/** Höchstgröße eines Logos beim Hochladen */
+export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 /** Je Prozess zwischengespeichert: bei mehreren Instanzen wirkt eine Änderung spätestens nach einer Minute. */
 const CACHE_MS = 60_000;
 /** Nach einem Fehler der Datenbank kurz nicht erneut fragen */
 const FEHLER_MS = 10_000;
-let cache: { bis: number; farbe: string | null } | null = null;
-let laufend: Promise<string | null> | null = null;
+
+/** Stand des Logos in app_setting (vom Worker auf ready/failed gesetzt) */
+export type LogoStand =
+	| { status: 'pending' | 'failed'; id: string }
+	| { status: 'ready'; id: string; sha: string; breite: number; hoehe: number };
+
+export type Logo = { sha: string; breite: number; hoehe: number };
+
+type Marke = { farbe: string | null; logo: Logo | null };
+let cache: { bis: number; marke: Marke } | null = null;
+let laufend: Promise<Marke> | null = null;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const SHA = /^[0-9a-f]{64}$/;
+const ganz = (x: unknown) => typeof x === 'number' && Number.isInteger(x) && x > 0 && x <= 4096;
+
+/** Gespeicherten Wert streng lesen; alles Unerwartete gilt als kein Logo. */
+export function logoStandAus(v: unknown): LogoStand | null {
+	if (!v || typeof v !== 'object') return null;
+	const o = v as Record<string, unknown>;
+	if (typeof o.id !== 'string' || !UUID.test(o.id)) return null;
+	if (o.status === 'pending' || o.status === 'failed') return { status: o.status, id: o.id };
+	if (
+		o.status === 'ready' &&
+		typeof o.sha === 'string' &&
+		SHA.test(o.sha) &&
+		ganz(o.breite) &&
+		ganz(o.hoehe)
+	)
+		return {
+			status: 'ready',
+			id: o.id,
+			sha: o.sha,
+			breite: o.breite as number,
+			hoehe: o.hoehe as number
+		};
+	return null;
+}
+
+async function loadMarke(): Promise<Marke> {
+	const rows = await db
+		.select({ key: appSettings.key, value: appSettings.value })
+		.from(appSettings)
+		.where(inArray(appSettings.key, [AKZENT_KEY, LOGO_KEY]));
+	const wert = (k: string) => rows.find((r) => r.key === k)?.value;
+	const l = logoStandAus(wert(LOGO_KEY));
+	return {
+		farbe: hexOderNull((wert(AKZENT_KEY) as { farbe?: unknown } | undefined)?.farbe),
+		logo: l?.status === 'ready' ? { sha: l.sha, breite: l.breite, hoehe: l.hoehe } : null
+	};
+}
 
 export async function loadAkzent(): Promise<string | null> {
+	return (await loadMarke()).farbe;
+}
+
+export async function loadLogoStand(): Promise<LogoStand | null> {
 	const [row] = await db
 		.select({ value: appSettings.value })
 		.from(appSettings)
-		.where(eq(appSettings.key, AKZENT_KEY));
-	return hexOderNull((row?.value as { farbe?: unknown } | undefined)?.farbe);
+		.where(eq(appSettings.key, LOGO_KEY));
+	return logoStandAus(row?.value);
 }
 
-/** Zwischengespeichert, eine Abfrage für gleichzeitige Anfragen; Fehler ergeben das neutrale Blau. */
-async function akzentGespeichert(): Promise<string | null> {
-	if (cache && Date.now() < cache.bis) return cache.farbe;
-	laufend ??= loadAkzent()
-		.then((farbe) => {
-			cache = { bis: Date.now() + CACHE_MS, farbe };
-			return farbe;
+/** Zwischengespeichert, eine Abfrage für gleichzeitige Anfragen; Fehler ergeben neutrales Blau ohne Logo. */
+async function markeGespeichert(): Promise<Marke> {
+	if (cache && Date.now() < cache.bis) return cache.marke;
+	laufend ??= loadMarke()
+		.then((marke) => {
+			cache = { bis: Date.now() + CACHE_MS, marke };
+			return marke;
 		})
 		.catch((e) => {
-			console.error('Akzentfarbe nicht lesbar, neutrales Blau:', (e as Error).message);
-			cache = { bis: Date.now() + FEHLER_MS, farbe: null };
-			return null;
+			console.error('Branding nicht lesbar, neutral:', (e as Error).message);
+			const marke = { farbe: null, logo: null };
+			cache = { bis: Date.now() + FEHLER_MS, marke };
+			return marke;
 		})
 		.finally(() => (laufend = null));
 	return laufend;
@@ -52,9 +117,93 @@ async function akzentGespeichert(): Promise<string | null> {
 
 /** CSS für den Kopf der Seite oder leer (neutrales Blau aus app.css); wirft nie. */
 export async function akzentStyle(): Promise<string> {
-	const farbe = await akzentGespeichert();
+	const { farbe } = await markeGespeichert();
 	const a = farbe ? akzentAus(farbe) : null;
 	return a ? akzentCss(a) : '';
+}
+
+/** Fertiges Logo für den Kopf oder null; wirft nie. */
+export async function aktuellesLogo(): Promise<Logo | null> {
+	return (await markeGespeichert()).logo;
+}
+
+/** Pfad des neu kodierten Logos (nur aus dem SHA-256 der Datenbank) */
+export function logoPfad(sha: string): string {
+	if (!SHA.test(sha)) throw new Error('sha');
+	return join(filesDir(), 'marke', `${sha}.webp`);
+}
+
+export function logoEingang(id?: string): string {
+	const dir = join(filesDir(), 'marke', 'incoming');
+	return id ? join(dir, id) : dir;
+}
+
+const logoLimiter = new AttemptLimiter({ limit: 10, windowMs: 10 * 60_000 });
+let logoLaeuft = false;
+
+/** Logo hochladen (nur System-Admins, prüft die Route); der Worker kodiert neu. */
+export async function saveLogo(
+	who: Who,
+	bytes: Uint8Array
+): Promise<{ ok: true } | { ok: false; message: string }> {
+	if (bytes.byteLength === 0) return { ok: false, message: 'Bitte ein Bild wählen.' };
+	if (bytes.byteLength > LOGO_MAX_BYTES)
+		return { ok: false, message: 'Bild zu groß (höchstens 2 MB).' };
+	const kind = sniffImage(bytes.subarray(0, 16));
+	if (!kind) return { ok: false, message: 'Nur JPEG, PNG oder WebP (kein SVG).' };
+	if (logoLaeuft) return { ok: false, message: 'Es läuft schon ein Upload. Bitte kurz warten.' };
+	if (logoLimiter.acquire(who.personId) > 0)
+		return { ok: false, message: 'Zu viele Versuche in kurzer Zeit. Bitte später noch einmal.' };
+	logoLaeuft = true;
+	const id = randomUUID();
+	const dir = logoEingang();
+	const tmp = join(dir, `${id}.part`);
+	try {
+		await mkdir(dir, { recursive: true, mode: 0o700 });
+		await writeFile(tmp, bytes, { mode: 0o600, flag: 'wx' });
+		// erst die Datei, dann der Eintrag: der Worker findet nie einen Eintrag ohne Datei
+		await rename(tmp, join(dir, id));
+		const value = { status: 'pending', id } satisfies LogoStand;
+		await db
+			.insert(appSettings)
+			.values({ key: LOGO_KEY, value, updatedBy: who.personId })
+			.onConflictDoUpdate({
+				target: appSettings.key,
+				set: { value, updatedAt: new Date(), updatedBy: who.personId }
+			});
+	} catch (e) {
+		await rm(tmp, { force: true });
+		await rm(join(dir, id), { force: true });
+		throw e;
+	} finally {
+		logoLaeuft = false;
+	}
+	cache = null;
+	await audit({
+		category: 'admin',
+		action: 'settings.logo',
+		actorId: who.personId,
+		entityType: 'setting',
+		entityId: LOGO_KEY,
+		details: { id, bytes: bytes.byteLength, typ: kind },
+		ip: who.ip
+	});
+	return { ok: true };
+}
+
+/** Logo entfernen: Kopf zeigt wieder die Bildmarke; Dateien räumt der Worker auf. */
+export async function removeLogo(who: Who): Promise<void> {
+	await db.delete(appSettings).where(eq(appSettings.key, LOGO_KEY));
+	cache = null;
+	await audit({
+		category: 'admin',
+		action: 'settings.logo_removed',
+		actorId: who.personId,
+		entityType: 'setting',
+		entityId: LOGO_KEY,
+		details: {},
+		ip: who.ip
+	});
 }
 
 export type FarbErgebnis =

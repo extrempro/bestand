@@ -13,6 +13,7 @@ import { deleteOldFeedback } from '../src/lib/server/rueckmeldung.ts';
 import { db } from '../src/lib/server/db/index.ts';
 import { auditLog } from '../src/lib/server/db/schema.ts';
 import { removeOrphans } from './bilder.ts';
+import { aufraeumenLogo } from './marke.ts';
 
 /** Protokolleinträge werden nach dieser Zeit gelöscht (docs/datenschutz.md). */
 export const AUDIT_RETENTION_DAYS = 365;
@@ -40,6 +41,7 @@ export async function aufraeumen(): Promise<{
 	lists: number;
 	feedback: number;
 	history: number;
+	logo: number;
 	stichtag: string | null;
 }> {
 	const sessions = await schritt('sessions', deleteExpiredSessions, 0);
@@ -54,6 +56,7 @@ export async function aufraeumen(): Promise<{
 		0
 	);
 	const files = await schritt('files', removeOrphans, 0);
+	const logo = await schritt('logo', aufraeumenLogo, 0);
 	const notifications = await schritt('notifications', deleteOldNotifications, 0);
 	const push = await schritt('push', deleteStaleSubscriptions, 0);
 	const mails = await schritt('mails', deleteOldMails, 0);
@@ -74,6 +77,7 @@ export async function aufraeumen(): Promise<{
 		sessions,
 		audit,
 		files,
+		logo,
 		notifications,
 		push,
 		mails,

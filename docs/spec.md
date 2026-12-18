@@ -94,7 +94,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/abmelden` (POST) | – | jede angemeldete Person | ja | 401 |
 | `/` | → Anmeldung | eigene Bereiche | ja | – |
 | `/bereich/[slug]` | → Anmeldung | jede Rolle in diesem Bereich | nur mit Rolle | 404 |
-| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`), `/verwaltung/begriffe` (`?/projekt`), `/verwaltung/darstellung` (`?/akzent`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
+| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`), `/verwaltung/begriffe` (`?/projekt`), `/verwaltung/darstellung` (`?/akzent`, `?/logo`, `?/logo_entfernen`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
 | `/bereich/[slug]/lager`, `…/lager/[id]`, `…/lager/fach/[id]`, `/bereich/[slug]/auslastung` (leitet aufs Lager weiter), `/bereich/[slug]/traeger`, `…/traeger/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/lager/einrichten` (Seite und Aktionen), `…/lager/[id]?/aendern`, `…/lager/fach/[id]?/bearbeiten`, `?/umbenennen`, `…/traeger?/typ`, `?/serie`, `/bereich/[slug]/einstellungen` (Seite und Aktionen `art_neu`, `art_aendern`, `merkmal_neu`, `merkmal_aendern`, `katalog_neu`, `katalog_aendern`) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/teile`, `…/teile/[id]`, `/bereich/[slug]/mengen`, `…/mengen/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
@@ -122,6 +122,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/handbuch` (Seite, `?bereich=`) | → Anmeldung | jede angemeldete Person; Kapitel nach eigenen Rollen, Bereich nur aus den eigenen | ja | unbekannter Bereich: erster eigener Bereich |
 | `/neuigkeiten` (Seite) | → Anmeldung | jede angemeldete Person | ja | – (keine Daten aus der Datenbank) |
 | `/dateien/[id]/[groesse]` (Fotos) | → Anmeldung | jede Rolle im Bereich des Teils | nur mit Rolle | 404 |
+| `/marke/[sha]` (eigenes Logo) | → Anmeldung | jede angemeldete Person, nur das aktuelle Logo | ja | 404 |
 | `/projekte`, `/projekte/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle in irgendeinem Bereich | nur mit Rolle | 403 (unbekanntes Projekt 404) |
 | `/projekte?/anlegen`, `/projekte/[id]?/aendern`, `?/zusammenfuehren` (nur Projekte von Hand) | → Anmeldung | Bereichsverwaltung in irgendeinem Bereich | nur mit Rolle | 403 (geliefertes Projekt: 400) |
 | `/bereich/[slug]/etiketten` (GET, PDF) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich bzw. fremdes Fach 404) |
@@ -202,7 +203,8 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Umgesetzt:** Bildmarke „Fächer“ (vier Fächer, eins frei) in der Akzentfarbe im Kopf, als Favicon und App-Symbol (Startbildschirm, maskierbar).
 - **Umgesetzt:** Akzentfarbe des Betreibers in der Verwaltung („Darstellung“, nur System-Admins): Farbfeld und Hex-Wert, gemessene Kontraste gegen Karte und Seite, bei weniger als 4,5 : 1 ein Vorschlag (abgedunkelt) zum Übernehmen; gespeichert werden nur Farben mit genug Kontrast. Die dunkle Variante, die Fläche für Pillen und deren Schrift leitet die App ab (jeweils 4,5 : 1). Der Server schreibt die Werte als kleines Stylesheet in die ausgelieferte HTML-Seite (nur geprüfte Hex-Werte; braucht `'unsafe-inline'` in `style-src`); ohne Angabe oder wenn die Datenbank nicht antwortet, gilt das neutrale Blau. Je Prozess eine Minute zwischengespeichert: bei mehreren Instanzen wirkt eine Änderung spätestens nach einer Minute. Protokolliert.
 - **Umgesetzt:** Kennfarbe je Bereich (Einstellungen › Bezeichnungen › „Kennfarbe“, Bereichsverwaltung): Punkt in der Bereichsauswahl, Streifen unter dem Kopf; nur Kennzeichen, der Name steht immer daneben. Mindestens 3 : 1, sonst Vorschlag; dunkle Variante abgeleitet. Gespeichert in `area_document.color` (Prüfung in der Datenbank), protokolliert.
-- **Offen:** eigenes Logo des Betreibers (Hochladen, Prüfen und Neukodieren im Worker, Kopf und Etiketten) als eigener Schritt.
+- **Umgesetzt (0.47.0):** eigenes Logo des Betreibers in der Verwaltung („Darstellung“, nur System-Admins): JPEG, PNG oder WebP bis 2 MB, Typ am Inhalt geprüft, kein SVG. Der Worker kodiert neu (WebP mit Transparenz, höchstens 640 × 160, mindestens 16 Pixel je Seite), entfernt alle Metadaten und legt nach SHA-256 ab (`marke/` im Dateiordner); bis dahin zeigt die Seite „Wird aufbereitet“. Im Kopf steht das Logo statt der Bildmarke, der Name „Bestand“ bleibt daneben; im dunklen Modus auf heller Kachel. Ausgeliefert nur nach Anmeldung unter `/marke/[sha]`, nur das aktuelle Logo. „Logo entfernen“ mit Rückfrage; alte Dateien räumt der Worker auf. Hochladen und Entfernen protokolliert. Favicon und App-Symbole bleiben die Bildmarke.
+- **Offen:** Logo auf Etiketten und im Notfall-Export.
 
 #### Auslastung
 

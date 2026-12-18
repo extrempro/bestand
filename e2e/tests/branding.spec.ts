@@ -89,3 +89,66 @@ test('Kennfarbe: Leser darf nicht, fremder Bereich 404', async ({ request }) => 
 	expect((await post('eva', 'bereich-b', '#0f8a8a')).status()).toBe(404);
 	expect((await post('eva', 'bereich-a', '#0f8a8a;}x{')).status()).toBe(400);
 });
+
+test('Logo: hochladen, wartet auf Aufbereitung, entfernen mit Rückfrage', async ({
+	page
+}, info) => {
+	test.skip(info.project.name !== 'pc', 'verändert Daten');
+	await anmelden(page, 'ada');
+	await page.goto('/verwaltung/darstellung');
+	await expect(page.getByText('Bildmarke (kein eigenes Logo)')).toBeVisible();
+	await keineA11yFehler(page);
+	// 1×1-PNG; im Gerät nicht als Foto aufnehmbar, nur wählbar
+	const png = Buffer.from(
+		'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+		'base64'
+	);
+	await expect(page.getByRole('button', { name: /aufnehmen/ })).toHaveCount(0);
+	await page.locator('input[name="logo"]').setInputFiles({
+		name: 'logo.png',
+		mimeType: 'image/png',
+		buffer: png
+	});
+	await page.getByRole('button', { name: 'Hochladen' }).click();
+	await expect(page.getByText('Wird aufbereitet')).toBeVisible();
+	await expect(page.getByText('Hochgeladen.')).toBeVisible();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	// entfernen nur nach Rückfrage
+	await page.getByRole('button', { name: 'Logo entfernen' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Logo entfernen?' });
+	await dialog.getByRole('button', { name: 'Entfernen' }).click();
+	await expect(page.getByText('Logo entfernt.')).toBeVisible();
+	await expect(page.getByText('Bildmarke (kein eigenes Logo)')).toBeVisible();
+});
+
+test('Logo: nur System-Admins, nur Bilder; Auslieferung nur angemeldet und nur das aktuelle', async ({
+	request
+}) => {
+	const post = (wer: 'eva' | 'ada', name: string, mimeType: string, buffer: Buffer) =>
+		request.post(`${BASE.origin}/verwaltung/darstellung?/logo`, {
+			headers: { cookie: `__Host-bestand-sitzung=${token(wer)}`, origin: BASE.origin },
+			multipart: { logo: { name, mimeType, buffer } },
+			maxRedirects: 0
+		});
+	const svg = Buffer.from(
+		'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+	);
+	expect((await post('eva', 'x.svg', 'image/svg+xml', svg)).status()).toBe(403);
+	const r = await post('ada', 'x.png', 'image/png', svg);
+	expect(r.status()).toBe(400);
+	expect(await r.text()).toContain('kein SVG');
+	const sha = 'a'.repeat(64);
+	const fremd = await request.get(`${BASE.origin}/marke/${sha}`, {
+		headers: { cookie: `__Host-bestand-sitzung=${token('ada')}` },
+		maxRedirects: 0
+	});
+	expect(fremd.status()).toBe(404);
+	const ohne = await request.get(`${BASE.origin}/marke/${sha}`, { maxRedirects: 0 });
+	expect([302, 303, 401]).toContain(ohne.status());
+	const pfad = await request.get(`${BASE.origin}/marke/..%2f..%2fetc%2fpasswd`, {
+		headers: { cookie: `__Host-bestand-sitzung=${token('ada')}` },
+		maxRedirects: 0
+	});
+	expect(pfad.status()).toBe(404);
+});

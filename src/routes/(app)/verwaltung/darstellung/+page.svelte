@@ -1,13 +1,26 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import Dateiwahl from '#lib/components/Dateiwahl.svelte';
 	import FarbWahl from '#lib/components/FarbWahl.svelte';
+	import Marke from '#lib/components/Marke.svelte';
+	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
 	import { akzentAus, hexOderNull } from '#lib/farbe.ts';
 
 	let { data, form } = $props();
 	// svelte-ignore state_referenced_locally
 	let farbe = $state(form?.farbe ?? data.akzent);
 	const vorschau = $derived(akzentAus(hexOderNull(farbe) ?? '#2d5b9a'));
+	/** 2 MB wie der Server (LOGO_MAX_BYTES) */
+	const LOGO_MAX = 2 * 1024 * 1024;
+
+	// Während der Worker das Logo aufbereitet: alle 3 Sekunden neu laden
+	$effect(() => {
+		if (data.logo?.status !== 'pending') return;
+		const timer = setTimeout(() => invalidateAll(), 3000);
+		return () => clearTimeout(timer);
+	});
 </script>
 
 <svelte:head><title>Darstellung · Verwaltung · Bestand</title></svelte:head>
@@ -55,7 +68,91 @@
 	</form>
 </section>
 
+<section class="karte" aria-labelledby="logo-titel">
+	<div class="karte-kopf"><h2 id="logo-titel">Logo</h2></div>
+	<p class="leise">
+		Erscheint im Kopf links neben „Bestand“, statt der Bildmarke. Ohne Logo bleibt die Bildmarke.
+	</p>
+	<div class="logostand" aria-live="polite">
+		{#if data.logo?.status === 'ready'}
+			<div class="logovorschau" role="group" aria-label="Aktuelles Logo">
+				<span class="hell">
+					<img
+						src={resolve('/(app)/marke/[sha]', { sha: data.logo.sha })}
+						alt="Aktuelles Logo"
+						width={data.logo.breite}
+						height={data.logo.hoehe}
+					/>
+				</span>
+				<span class="leise">{data.logo.breite} × {data.logo.hoehe} Pixel</span>
+			</div>
+		{:else if data.logo?.status === 'pending'}
+			<p class="pille">Wird aufbereitet …</p>
+		{:else if data.logo?.status === 'failed'}
+			<p class="fehlertext">
+				Das Bild ließ sich nicht lesen oder ist zu klein (mindestens 16 Pixel hoch). Bitte ein
+				anderes wählen.
+			</p>
+		{:else}
+			<div class="logovorschau" role="group" aria-label="Aktuell: Bildmarke">
+				<span class="hell"><Marke groesse={30} /></span>
+				<span class="leise">Bildmarke (kein eigenes Logo)</span>
+			</div>
+		{/if}
+		{#if form?.logoMeldung}<p class="meldung ok">{form.logoMeldung}</p>{/if}
+	</div>
+	<form method="post" action="?/logo" enctype="multipart/form-data" use:enhance class="formular">
+		<Dateiwahl
+			id="logo"
+			name="logo"
+			label={data.logo ? 'Neues Logo' : 'Logo'}
+			wort="Bild"
+			kamera={false}
+			maxBytes={LOGO_MAX}
+			required
+			hilfe="PNG mit transparentem Hintergrund am besten, sonst JPEG oder WebP; höchstens 2 MB, kein SVG. Die App verkleinert auf höchstens 640 × 160 Pixel und entfernt Metadaten."
+			fehler={form?.logoFehler}
+		/>
+		<div class="knopfreihe">
+			<button class="knopf haupt" type="submit">Hochladen</button>
+		</div>
+	</form>
+	{#if data.logo}
+		<Rueckfrage
+			knopf="Logo entfernen"
+			titel="Logo entfernen?"
+			bestaetigen="Entfernen"
+			action="?/logo_entfernen"
+		>
+			<p>Im Kopf steht danach wieder die Bildmarke. Das Logo lässt sich jederzeit neu hochladen.</p>
+		</Rueckfrage>
+	{/if}
+</section>
+
 <style>
+	.logostand {
+		margin: 0 0 var(--abstand-4);
+	}
+	.logovorschau {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-3);
+	}
+	/* wie im Kopf: helle Fläche, auch im dunklen Modus */
+	.logovorschau .hell {
+		display: inline-flex;
+		padding: var(--abstand-2) var(--abstand-3);
+		border: 1px solid var(--linie);
+		border-radius: var(--rund-knopf);
+		background: #ffffff;
+	}
+	.logovorschau img {
+		height: 30px;
+		width: auto;
+		max-width: 160px;
+		object-fit: contain;
+	}
 	/* Vorschau des hellen Modus: feste helle Fläche, auch wenn die Seite dunkel ist */
 	.farbvorschau {
 		padding: var(--abstand-3);
