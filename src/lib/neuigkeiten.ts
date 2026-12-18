@@ -48,7 +48,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
 					'Jedes Fach ist ein Kästchen in der Farbe seines Zustands – je Reihe eine Zeile, die Ebenen nebeneinander.',
 					'Ein Klick zeigt das Fach daneben, am Handy unten: Inhalt, letzte Bewegungen, Auslagern oder Einlagern.',
 					'Filter und das Feld „hervorheben“ helfen beim Suchen; mit der Tastatur wechselst du mit den Pfeiltasten.',
-					'Am Handy klappst du eine Reihe auf und tippst auf große Kästchen.'
+					'Am Handy und Tablet klappst du eine Reihe auf und tippst auf große Kästchen.'
 				]
 			}
 		]
