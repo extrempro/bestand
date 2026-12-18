@@ -445,10 +445,11 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 				'„Erfassen“: Arten mit Kennung und Größe, Merkmale mit Typ und Werten.',
 				'„Wohin es geht“: Orte und weitere Auswahllisten.',
 				'„Belege und Mails“: Absender der Belege und Postfach der Werkstatt.',
-				`„Bezeichnungen“: wie ${T.mehr}, ${Tr.mehr} und ${A.mehr} in diesem Bereich heißen.`
+				`„Bezeichnungen“: wie ${T.mehr}, ${Tr.mehr} und ${A.mehr} in diesem Bereich heißen, dazu die Kennfarbe des Bereichs.`
 			],
 			gutZuWissen: [
 				'**Änderungen gelten sofort für alle im Bereich.**',
+				'**Die Kennfarbe** erscheint als Punkt in der Bereichsauswahl und als Streifen unter dem Kopf. Ist sie zu hell, schlägt Bestand eine dunklere vor.',
 				'**Nicht mehr benötigte Einträge** blendest du mit „Zur Auswahl anbieten“ aus; gelöscht wird nichts, damit alte Einträge lesbar bleiben.'
 			]
 		},
@@ -475,6 +476,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 				'„Bereiche“: anlegen, Profile wählen, aktiv schalten.',
 				'„Rollen“: einer Entra-Gruppe in einem Bereich eine Rolle geben. Neue Zuordnungen gelten ab der nächsten Anmeldung, entfernte sofort.',
 				`„Begriffe“: wie ${P.mehr} in allen Bereichen heißen.`,
+				'„Darstellung“: Akzentfarbe für Knöpfe und Links in der ganzen App. Reicht der Kontrast nicht, schlägt Bestand eine passende Farbe vor.',
 				'„Terminplan“: Abrufe und Feldzuordnung der Schnittstelle.'
 			],
 			gutZuWissen: [

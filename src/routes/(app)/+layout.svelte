@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { kennfarbeAus } from '#lib/farbe.ts';
+	import Marke from '#lib/components/Marke.svelte';
 	import { resolve } from '$app/paths';
 	import { page, updated } from '$app/state';
 	import Symbol, { type SymbolName } from '#lib/components/Symbol.svelte';
@@ -239,14 +241,13 @@
 
 <header class="kopf">
 	<a class="name" href={resolve('/(app)')} aria-label="Bestand – Startseite">
-		<span class="marke"><Symbol name="bestand" groesse={18} /></span><span class="appname">
-			Bestand
-		</span>
+		<span class="marke"><Marke groesse={30} /></span><span class="appname"> Bestand </span>
 	</a>
 	{#if data.areas.length > 0}
 		<details class="bereichswahl aufklapp">
 			<summary class="knopf" data-fuehrung="bereich">
 				<span class="unsichtbar">Bereich:</span>
+				{#if aktuell?.farbe}{@render punkt(aktuell.farbe)}{/if}
 				<span class="kuerzen">{aktuell?.name ?? 'Bereich wählen'}</span>
 			</summary>
 			<ul>
@@ -256,7 +257,7 @@
 							href={resolve('/(app)/bereich/[slug]', { slug: a.slug })}
 							aria-current={aktuell?.id === a.id ? 'page' : undefined}
 						>
-							{a.name}
+							{#if a.farbe}{@render punkt(a.farbe)}{/if}{a.name}
 						</a>
 					</li>
 				{/each}
@@ -382,6 +383,26 @@
 		</details>
 	</div>
 </header>
+{#if aktuell?.farbe && kennfarbeAus(aktuell.farbe)}
+	{@const k = kennfarbeAus(aktuell.farbe)!}
+	<!-- Kennfarbe des Bereichs: nur Kennzeichen, der Name steht in der Auswahl -->
+	<div
+		class="kennstreifen"
+		aria-hidden="true"
+		style:--kenn-hell={k.hell}
+		style:--kenn-dunkel={k.dunkel}
+	></div>
+{/if}
+
+{#snippet punkt(farbe: string)}
+	{@const k = kennfarbeAus(farbe)}
+	{#if k}<span
+			class="kennpunkt"
+			aria-hidden="true"
+			style:--kenn-hell={k.hell}
+			style:--kenn-dunkel={k.dunkel}
+		></span>{/if}
+{/snippet}
 
 {#if data.notfall}
 	<p class="notfall" role="status">
@@ -492,14 +513,6 @@
 	}
 	.marke {
 		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 28px;
-		height: 28px;
-		border-radius: var(--rund-knopf);
-		background: var(--akzent-flaeche);
-		color: var(--auf-akzent);
-		font-size: var(--text-s);
 	}
 	.aufklapp {
 		position: relative;
@@ -510,6 +523,20 @@
 	}
 	.aufklapp > summary::-webkit-details-marker {
 		display: none;
+	}
+	.kennpunkt {
+		display: inline-block;
+		flex: none;
+		width: 10px;
+		height: 10px;
+		margin-right: var(--abstand-2);
+		border-radius: 50%;
+		background: light-dark(var(--kenn-hell), var(--kenn-dunkel));
+		vertical-align: 0.05em;
+	}
+	.kennstreifen {
+		height: 4px;
+		background: light-dark(var(--kenn-hell), var(--kenn-dunkel));
 	}
 	.bereichswahl {
 		flex: 0 1 260px;

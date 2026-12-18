@@ -18,7 +18,7 @@ export function darstellung(v: unknown): Darstellung {
 }
 
 /** Farbe der Browserleiste je Darstellung (wie in app.html) */
-const THEME_HELL = '#1f5f8b';
+const THEME_HELL = '#2d5b9a';
 const THEME_DUNKEL = '#151b22';
 
 /**

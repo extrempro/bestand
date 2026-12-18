@@ -94,7 +94,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/abmelden` (POST) | – | jede angemeldete Person | ja | 401 |
 | `/` | → Anmeldung | eigene Bereiche | ja | – |
 | `/bereich/[slug]` | → Anmeldung | jede Rolle in diesem Bereich | nur mit Rolle | 404 |
-| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`), `/verwaltung/begriffe` (`?/projekt`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
+| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`), `/verwaltung/begriffe` (`?/projekt`), `/verwaltung/darstellung` (`?/akzent`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
 | `/bereich/[slug]/lager`, `…/lager/[id]`, `…/lager/fach/[id]`, `/bereich/[slug]/auslastung` (leitet aufs Lager weiter), `/bereich/[slug]/traeger`, `…/traeger/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/lager/einrichten` (Seite und Aktionen), `…/lager/[id]?/aendern`, `…/lager/fach/[id]?/bearbeiten`, `?/umbenennen`, `…/traeger?/typ`, `?/serie`, `/bereich/[slug]/einstellungen` (Seite und Aktionen `art_neu`, `art_aendern`, `merkmal_neu`, `merkmal_aendern`, `katalog_neu`, `katalog_aendern`) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/teile`, `…/teile/[id]`, `/bereich/[slug]/mengen`, `…/mengen/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
@@ -112,7 +112,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `…/aenderungen/neu` (Seite und `?/anlegen`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/aenderungen/[id]?/status` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Werkstatt | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/einstellungen?/werkstatt` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
-| `…/einstellungen?/absender`, `…/einstellungen?/begriffe` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
+| `…/einstellungen?/absender`, `…/einstellungen?/begriffe`, `…/einstellungen?/kennfarbe` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/stapler`, `…/stapler/[auftrag]` (Seite und `?/traeger`, `?/holen`, `?/bringen`) | → Anmeldung | Transport | nur mit Rolle | 403 (fremder Bereich bzw. fremder Auftrag 404) |
 | `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`, `?/push_an`, `?/push_status`, `?/push_aus`, `?/push_alle_aus`, `?/push_test`) | → Anmeldung | jede angemeldete Person, nur eigene Hinweise und Geräte | ja | fremde ID 404; fremdes Gerät ohne Wirkung; unbekannter Push-Dienst 400; 10 Anmeldungen bzw. Testhinweise in 15 Minuten |
 | `/rueckmeldung` (Seite, `?/senden`) | → Anmeldung | jede angemeldete Person | ja | 10 Rückmeldungen je Stunde; Rücksprungziel nur eigener Pfad |
@@ -196,6 +196,13 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
   - **Fach:** „Im Fach“ mit je Träger Typ, Zahl der Teile und Datum der Einlagerung, „Auslagern“ mit „Wohin“ in einer Zeile; lose Teile als Kennungen (höchstens 50, dann „und N weitere“), Zahl der Mengenartikel; „Einlagern“ als Scan-Feld; „Eigenschaften“ als Raster; „Fach bearbeiten“ und „Feld umbenennen“ unten zugeklappt.
   - **Träger:** „Wo“ (Fach mit Lagerort und Datum, Auslagern) bzw. außerhalb mit Einlagern und „bereit zum Einlagern“; „Darauf“ listet die Teile auf dem Träger (ohne Ausgesonderte, höchstens 200, darüber Hinweis) mit Status und Zustand.
   - **Mengenartikel:** Bestand groß mit Balken gegen den Mindestbestand und „N fehlen“, Bestand je Fach als Tabelle, „Buchen“ als eine Zeile mit Zugang/Abgang als Segmentgruppe.
+
+#### Branding (0.46.0)
+
+- **Umgesetzt:** Bildmarke „Fächer“ (vier Fächer, eins frei) in der Akzentfarbe im Kopf, als Favicon und App-Symbol (Startbildschirm, maskierbar).
+- **Umgesetzt:** Akzentfarbe des Betreibers in der Verwaltung („Darstellung“, nur System-Admins): Farbfeld und Hex-Wert, gemessene Kontraste gegen Karte und Seite, bei weniger als 4,5 : 1 ein Vorschlag (abgedunkelt) zum Übernehmen; gespeichert werden nur Farben mit genug Kontrast. Die dunkle Variante, die Fläche für Pillen und deren Schrift leitet die App ab (jeweils 4,5 : 1). Der Server schreibt die Werte als kleines Stylesheet in die ausgelieferte HTML-Seite (nur geprüfte Hex-Werte; braucht `'unsafe-inline'` in `style-src`); ohne Angabe oder wenn die Datenbank nicht antwortet, gilt das neutrale Blau. Je Prozess eine Minute zwischengespeichert: bei mehreren Instanzen wirkt eine Änderung spätestens nach einer Minute. Protokolliert.
+- **Umgesetzt:** Kennfarbe je Bereich (Einstellungen › Bezeichnungen › „Kennfarbe“, Bereichsverwaltung): Punkt in der Bereichsauswahl, Streifen unter dem Kopf; nur Kennzeichen, der Name steht immer daneben. Mindestens 3 : 1, sonst Vorschlag; dunkle Variante abgeleitet. Gespeichert in `area_document.color` (Prüfung in der Datenbank), protokolliert.
+- **Offen:** eigenes Logo des Betreibers (Hochladen, Prüfen und Neukodieren im Worker, Kopf und Etiketten) als eigener Schritt.
 
 #### Auslastung
 

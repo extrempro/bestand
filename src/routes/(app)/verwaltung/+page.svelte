@@ -34,6 +34,12 @@
 		</a>
 	</li>
 	<li>
+		<a class="karte" href={resolve('/(app)/verwaltung/darstellung')}>
+			<strong>Darstellung</strong>
+			<span class="hilfe">Akzentfarbe für die ganze App</span>
+		</a>
+	</li>
+	<li>
 		<a class="karte" href={resolve('/(app)/verwaltung/rueckmeldungen')}>
 			<strong>Rückmeldungen</strong>
 			<span class="hilfe">Fehler und Ideen aus „Rückmeldung geben“</span>

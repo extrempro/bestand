@@ -1,0 +1,101 @@
+/** Branding mit echter Datenbank: Kennfarbe nur gültig und nur für die Bereichsverwaltung, Protokoll. */
+import { sql } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const url = process.env.TEST_DATABASE_URL;
+if (!url && process.env.CI) throw new Error('TEST_DATABASE_URL fehlt');
+
+const A = '00000000-0000-4000-8000-0000000000a1';
+const B = '00000000-0000-4000-8000-0000000000a2';
+const P = {
+	verwaltungA: '00000000-0000-4000-8000-0000000000c1',
+	leserA: '00000000-0000-4000-8000-0000000000c3',
+	verwaltungB: '00000000-0000-4000-8000-0000000000c4'
+};
+const who = (personId: string) => ({ personId, ip: '192.0.2.1' });
+
+describe.skipIf(!url)('Branding', () => {
+	let M: typeof import('./marke.ts');
+	let dbm: typeof import('./db/index.ts');
+
+	beforeAll(async () => {
+		const { setupTestDatabase } = await import('./db/test-db.ts');
+		await setupTestDatabase('marke');
+		M = await import('./marke.ts');
+		dbm = await import('./db/index.ts');
+		const { db } = dbm;
+		await db.execute(
+			sql`insert into area (id, slug, name) values (${A}, 'bereich-a', 'Bereich A'), (${B}, 'bereich-b', 'Bereich B')`
+		);
+		await db.execute(sql`
+			insert into person (id, email, display_name, auth_source) values
+				(${P.verwaltungA}, 'v@example.com', 'Ina Beispiel', 'entra'),
+				(${P.leserA}, 'l@example.com', 'Lea Leser', 'entra'),
+				(${P.verwaltungB}, 'b@example.com', 'Ben Beispiel', 'entra')`);
+		await db.execute(sql`
+			insert into person_area_role (person_id, area_id, role, group_id) values
+				(${P.verwaltungA}, ${A}, 'verwaltung', 'g1'),
+				(${P.leserA}, ${A}, 'lesen', 'g3'),
+				(${P.verwaltungB}, ${B}, 'verwaltung', 'g4')`);
+	});
+
+	afterAll(async () => {
+		await dbm?.closeDb();
+	});
+
+	it('Kennfarbe: speichern, zu hell mit Vorschlag, nur Verwaltung des eigenen Bereichs', async () => {
+		expect(await M.saveKennfarbe(who(P.verwaltungA), A, '#0f8a8a')).toEqual({ ok: true });
+		const zuHell = await M.saveKennfarbe(who(P.verwaltungA), A, '#f0e9c5');
+		expect(zuHell.ok).toBe(false);
+		expect(zuHell.ok === false && zuHell.vorschlag).toMatch(/^#[0-9a-f]{6}$/);
+		expect((await M.saveKennfarbe(who(P.verwaltungA), A, '#0f8a8a;}x{')).ok).toBe(false);
+		// Leser und fremde Bereichsverwaltung: kein Recht (RLS)
+		expect(await M.saveKennfarbe(who(P.leserA), A, '#0b6b6b')).toEqual({
+			ok: false,
+			message: 'Kein Recht.'
+		});
+		expect(await M.saveKennfarbe(who(P.verwaltungB), A, '#0b6b6b')).toEqual({
+			ok: false,
+			message: 'Kein Recht.'
+		});
+		const { db } = dbm;
+		const [row] = await db.execute<{ color: string }>(
+			sql`select color from area_document where area_id = ${A}`
+		);
+		expect(row.color).toBe('#0f8a8a');
+		// Protokoll
+		const [log] = await db.execute<{ n: number }>(
+			sql`select count(*)::int as n from audit_log where action = 'area.color' and area_id = ${A}`
+		);
+		expect(log.n).toBe(1);
+	});
+
+	it('Datenbank lehnt alles außer #rrggbb ab', async () => {
+		const { db } = dbm;
+		for (const boese of ['#FFFFFF', '#fff;}', 'red', '#0f8a8a ']) {
+			await expect(
+				db.execute(sql`update area_document set color = ${boese} where area_id = ${A}`)
+			).rejects.toThrow();
+		}
+	});
+
+	it('Akzentfarbe: nur mit Kontrast, zurücksetzen, Protokoll, CSS nur aus Hex', async () => {
+		const zuHell = await M.saveAkzent(who(P.verwaltungA), '#e55f22');
+		expect(zuHell.ok).toBe(false);
+		expect(await M.saveAkzent(who(P.verwaltungA), 'url(x)')).toMatchObject({ ok: false });
+		expect(await M.saveAkzent(who(P.verwaltungA), '#2d5b9a')).toEqual({ ok: true });
+		expect(await M.akzentStyle()).toMatch(/^:root\{[-a-z0-9:;#(),]+\}$/);
+		// manipulierter Wert in der Datenbank wird nicht ausgegeben
+		const { db } = dbm;
+		await db.execute(
+			sql`update app_setting set value = '{"farbe":"#2d5b9a;}body{display:none"}'::jsonb where key = 'branding.accent'`
+		);
+		expect(await M.loadAkzent()).toBeNull();
+		await M.saveAkzent(who(P.verwaltungA), ''); // zurücksetzen, leert den Zwischenspeicher
+		expect(await M.akzentStyle()).toBe('');
+		const [log] = await db.execute<{ n: number }>(
+			sql`select count(*)::int as n from audit_log where action = 'settings.accent_color'`
+		);
+		expect(log.n).toBe(2);
+	});
+});

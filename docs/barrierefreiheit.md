@@ -44,6 +44,10 @@ axe läuft in allen Profilen, hell und dunkel, auch mit geöffnetem Blatt.
 
 Neue Farbwerte, gemessen (hell / dunkel): Feldrand gegen Seite 3,3 / 3,9 und gegen Karte 3,9 / 3,5; leiser Text gegen Seite 5,1 / 8,5 und gegen Kopfzeile 5,6 / 6,8; Linkfarbe gegen Seite 5,8 / 8,3; Kennungs-Pille 6,0 / 6,0. Die Linie unter Links im Text hat 70 % Deckung und damit mindestens 3,2 : 1 zur Fläche; sie ist das zweite Zeichen neben der Farbe (Linkfarbe gegen Text nur 2,4 / 1,8). Der Kartenrand (1,4 : 1) gliedert nur und trägt keine Bedeutung. Im Pfad unterscheiden sich Links und aktuelle Stelle durch Farbe und Schriftstärke. axe in allen Profilen, hell und dunkel.
 
+## Branding (0.46.0)
+
+Akzentfarbe: gespeichert wird nur, was gegen alle hellen Flächen mit Akzent-Text 4,5 : 1 erreicht (Karte, Seite, Kopfzeile von Karten, Zebrazeilen, Feld zweiter Ebene). Die dunkle Variante prüft `lib/farbe.ts` gegen alle dunklen Flächen dieser Art und die Schrift auf Knöpfen; die Fläche von Pillen und Auswahl (`--akzent-hell`) wird so schwach getönt, dass der Akzent darauf 4,5 : 1 hält. Ein Unit-Test prüft das für 216 Eingabefarben. Kennfarbe je Bereich: mindestens 3 : 1 (WCAG 1.4.11), nur zusätzlich zum Namen; dunkle Variante abgeleitet. Die Eingabe nennt die Messwerte im Text (`aria-live`), nicht nur über Farbe, und bietet einen Vorschlag zum Übernehmen. Die Bildmarke ist Schmuck (`aria-hidden`), der Name „Bestand“ steht daneben. axe mit gesetzter Akzent- und Kennfarbe, hell und dunkel.
+
 ## Projektregeln
 
 - Jeder Screen mit Browsertest und axe-core in allen Geräteprofilen (PC, Tablet, Handy, Handscanner 360 × 640).
