@@ -38,6 +38,21 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.43.0',
+		datum: '2026-12-18',
+		kurz: 'Die Regalansicht am Handy ist aufgeräumter.',
+		abschnitte: [
+			{
+				bereich: 'Lager',
+				eintraege: [
+					'Oben steht nur noch, wie viel frei ist; die Reihen kommen sofort.',
+					'Jede Reihe zeigt schon zugeklappt, welche Fächer frei, belegt oder gesperrt sind.',
+					'Die Suche öffnest du mit der Lupe, die Farben stehen unter der Liste.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.42.0',
 		datum: '2026-12-18',
 		kurz: 'Ruhigere Links und klarer abgegrenzte Bereiche.',

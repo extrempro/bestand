@@ -6,6 +6,7 @@
 	import { onMount, tick } from 'svelte';
 	import { acceptsCarriers, halves, levelName, slotKindLabel, SLOT_KINDS } from '#lib/lager.ts';
 	import Etiketten from '#lib/components/Etiketten.svelte';
+	import Symbol from '#lib/components/Symbol.svelte';
 
 	let { data } = $props();
 	const slug = $derived(data.area.slug);
@@ -147,7 +148,17 @@
 	// Erst nach dem Laden: ohne JavaScript bleibt jedes Fach ein normaler Link im Tab-Ablauf.
 	let aktiv: string | null = $state(null);
 	let hydriert = $state(false);
-	onMount(() => (hydriert = true));
+	onMount(() => {
+		hydriert = true;
+		// Am Handy gibt es den Filter „Lose …“ nicht: nicht unsichtbar aktiv lassen
+		const schmal = matchMedia('(max-width: 699px)');
+		const pruefen = () => {
+			if (schmal.matches && filter === 'lose') filter = 'alle';
+		};
+		pruefen();
+		schmal.addEventListener('change', pruefen);
+		return () => schmal.removeEventListener('change', pruefen);
+	});
 	const tabStopp = $derived(
 		aktiv && st.slots.some((s) => s.id === aktiv) ? aktiv : (gewaehlt?.id ?? st.slots[0]?.id)
 	);
@@ -197,6 +208,18 @@
 		d.querySelector('summary')?.focus();
 	}
 	let typenModus = $state('');
+	// Handy: Suche hinter der Lupe, öffnet sich auf Knopfdruck (oder bleibt offen, solange etwas drinsteht)
+	let sucheOffen = $state(false);
+	async function lupe() {
+		const offenJetzt = sucheOffen || !!suche;
+		sucheOffen = !offenJetzt;
+		// Zuklappen leert die Suche, sonst bliebe das Feld offen
+		if (offenJetzt) suche = '';
+		if (sucheOffen) {
+			await tick();
+			document.getElementById('hervorheben')?.focus();
+		}
+	}
 	const zustandsWort: Record<Zustand, string> = {
 		frei: 'frei',
 		halb: 'teilweise belegt',
@@ -231,6 +254,12 @@
 					{halves(st.usage.free)} Plätze frei
 				</strong>{/if}{gesperrt ? ` · ${gesperrt} gesperrt` : ''}
 		</p>
+		<!-- Handy: nur das Wichtigste in einer Zeile -->
+		<p class="kennzahlen-kurz">
+			{#if mitTraegern}<strong>
+					{halves(st.usage.free)} frei
+				</strong>&nbsp;·&nbsp;{/if}{`${st.slots.length} ${istBlock ? 'Fächer' : 'Felder'}${gesperrt ? ` · ${gesperrt} gesperrt` : ''}`}
+		</p>
 	</div>
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- Sprungmarken auf dieser Seite -->
 	<div class="kopf-knoepfe">
@@ -252,7 +281,7 @@
 	<p>Hier gibt es noch keine {istBlock ? 'Fächer' : 'Felder'}.</p>
 {:else}
 	<div class="werkzeuge">
-		<div class="suche">
+		<div class="suche" class:zu={!sucheOffen && !suche}>
 			<label class="unsichtbar" for="hervorheben">
 				{mitTraegern ? `Fach oder ${B.traeger.ein} hervorheben` : 'Fach hervorheben'}
 			</label>
@@ -281,13 +310,32 @@
 		{#if istBlock}
 			<div class="segmente" role="group" aria-label="Zeigen">
 				{#each [['alle', 'Alle'], ['frei', 'Nur freie'], ['lose', `Lose ${B.teil.mehr}`], ['gesperrt', 'Gesperrt']] as [k, t] (k)}
-					<button type="button" aria-pressed={filter === k} onclick={() => (filter = k as Filter)}>
+					<button
+						type="button"
+						class:nicht-am-handy={k === 'lose'}
+						aria-pressed={filter === k}
+						onclick={() => (filter = k as Filter)}
+					>
 						{t}
 					</button>
 				{/each}
 			</div>
 		{/if}
-		<ul class="legende" aria-label="Legende">
+		<button
+			type="button"
+			class="knopf lupe"
+			aria-expanded={sucheOffen || !!suche}
+			aria-controls="hervorheben"
+			aria-label={mitTraegern ? `Fach oder ${B.traeger.ein} suchen` : 'Fach suchen'}
+			onclick={lupe}
+		>
+			<Symbol name="suche" />
+		</button>
+		{@render legende('legende-oben')}
+	</div>
+
+	{#snippet legende(klasse: string)}
+		<ul class="legende {klasse}" aria-label="Legende">
 			{#if mitTraegern}<li>
 					<span class="farbe traeger" aria-hidden="true"></span>{B.traeger.ein}
 				</li>{/if}
@@ -301,7 +349,7 @@
 			<li><span class="farbe gesperrt" aria-hidden="true"></span>gesperrt</li>
 			<li><span class="farbe ueber" aria-hidden="true"></span>überbelegt</li>
 		</ul>
-	</div>
+	{/snippet}
 
 	<div class="arbeit" class:mit-blatt={!!auswahl}>
 		<section class="karte flaeche-raster" aria-labelledby="faecher-titel">
@@ -358,12 +406,13 @@
 							>
 								<summary>
 									<span class="r-titel">Reihe {r.row}</span>
-									{#if mitTraegern}
-										<span class="mini" aria-hidden="true">
-											<span style:width={`${r.gesamt ? (r.belegt / r.gesamt) * 100 : 0}%`}></span>
-										</span>
-										<span class="zahl">{halves(r.frei)} frei</span>
-									{/if}
+									<!-- je Fach ein Strich in der Farbe seines Zustands -->
+									<span class="striche" aria-hidden="true">
+										{#each r.ebenen.flatMap((e) => e.faecher) as s, i (i)}
+											<span class="strich {s ? zustand(s) : 'leer'}"></span>
+										{/each}
+									</span>
+									{#if mitTraegern}<span class="zahl">{halves(r.frei)} frei</span>{/if}
 								</summary>
 								{#each r.ebenen as e (e.level)}
 									<div class="h-ebene">
@@ -406,10 +455,16 @@
 				</ul>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/if}
+			<!-- Handy: Farben zum Aufklappen statt dauerhaft oben -->
+			<details class="farben">
+				<summary>Farben</summary>
+				{@render legende('')}
+			</details>
 		</section>
 
 		{#if auswahl && gewaehlt}
 			<section class="karte blatt" aria-labelledby="blatt-titel">
+				<span class="griff" aria-hidden="true"></span>
 				<div class="blatt-kopf">
 					<div>
 						<p class="leise klein">{istBlock ? 'Fach' : 'Feld'}</p>
@@ -425,12 +480,13 @@
 						{zustandsWort[zustand(gewaehlt)]}
 					</span>
 					<a
-						class="schliessen knopf"
+						class="schliessen"
 						href={hier}
 						onclick={schliessen}
 						aria-label="Auswahl schließen"
+						title="Schließen"
 					>
-						Schließen
+						<Symbol name="schliessen" />
 					</a>
 				</div>
 				{#each auswahl.traeger as c (c.id)}
@@ -651,6 +707,12 @@
 		margin: 0;
 		color: var(--text-leise);
 	}
+	.kennzahlen-kurz,
+	.lupe,
+	.farben,
+	.griff {
+		display: none;
+	}
 	.kennzahlen strong {
 		color: var(--text);
 	}
@@ -752,7 +814,39 @@
 			display: none;
 		}
 	}
+	.schliessen {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: var(--ziel);
+		height: var(--ziel);
+		margin: calc(-1 * var(--abstand-2)) calc(-1 * var(--abstand-2)) 0 0;
+		border-radius: var(--rund-knopf);
+		color: var(--text-leise);
+	}
+	.schliessen:hover {
+		background: var(--flaeche-2);
+		color: var(--text);
+	}
 	@media (max-width: 1023px) {
+		/* Blatt kompakt: Griff oben, Knöpfe nebeneinander */
+		.griff {
+			display: block;
+			align-self: center;
+			width: 40px;
+			height: 4px;
+			border-radius: 2px;
+			background: var(--rand-karte);
+			margin-top: calc(-1 * var(--abstand-1));
+		}
+		.blatt .blatt-knoepfe {
+			display: grid;
+			grid-auto-flow: column;
+			grid-auto-columns: minmax(0, 1fr);
+		}
+		.blatt .knopf {
+			min-height: 48px;
+		}
 		.blatt-leer {
 			display: none;
 		}
@@ -858,6 +952,63 @@
 		}
 	}
 	@media (max-width: 699px) {
+		/* Handy nach Entwurf: kurzer Kopf, Knöpfe unten, Suche hinter der Lupe, Farben aufklappbar */
+		.kennzahlen,
+		.kopf-knoepfe,
+		.legende-oben,
+		.nicht-am-handy,
+		.suche.zu {
+			display: none;
+		}
+		/* letzte Bewegungen am Handy nur auf der Fachseite – das Blatt bleibt klein */
+		.blatt .zuletzt {
+			display: none;
+		}
+		.kennzahlen-kurz {
+			display: block;
+			margin: 0;
+			color: var(--text-leise);
+		}
+		.kennzahlen-kurz strong {
+			color: var(--text);
+		}
+		.kopf h1 {
+			margin-bottom: 0;
+		}
+		.lupe {
+			display: inline-flex;
+			justify-content: center;
+			width: var(--ziel);
+			padding: 0;
+		}
+		.werkzeuge {
+			flex-wrap: nowrap;
+		}
+		/* Filter füllen die Zeile neben der Lupe, auch wenn die Suche offen ist */
+		.werkzeuge .segmente {
+			flex: 1 1 14rem;
+		}
+		.werkzeuge .treffer-info {
+			flex-basis: 100%;
+		}
+		.werkzeuge:has(.suche:not(.zu)) {
+			flex-wrap: wrap;
+		}
+		.farben {
+			display: block;
+			border-top: 1px solid var(--linie);
+			padding: var(--abstand-2) 0;
+		}
+		.farben summary {
+			min-height: var(--ziel);
+			display: flex;
+			align-items: center;
+			cursor: pointer;
+			color: var(--text-leise);
+		}
+		.farben .legende {
+			margin: 0 0 var(--abstand-2);
+		}
 		.flaeche-raster {
 			padding: var(--abstand-1) var(--abstand-3);
 		}
@@ -869,8 +1020,7 @@
 		}
 		.werkzeuge .segmente {
 			display: grid;
-			grid-template-columns: repeat(4, auto);
-			width: 100%;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 		.werkzeuge .segmente > button {
 			padding: 0 var(--abstand-2);
@@ -890,6 +1040,23 @@
 	.r-titel {
 		font-weight: 600;
 		min-width: 5.5rem;
+	}
+	.striche {
+		flex: 1;
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		gap: 1px;
+		height: 14px;
+	}
+	.strich {
+		border-radius: 1px;
+	}
+	.strich.leer {
+		background: transparent;
+	}
+	.strich.frei {
+		border-width: 1px;
 	}
 	.mini {
 		flex: 1;
