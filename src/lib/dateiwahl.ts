@@ -11,19 +11,26 @@ export const FOTO_MAX_BYTES = MAX_UPLOAD_BYTES;
 
 /** Fehlertext für eine gewählte Datei oder null, wenn sie passt. */
 export function fotoFehler(datei: { type: string; size: number }): string | null {
-	if (!(FOTO_TYPEN as readonly string[]).includes(datei.type))
+	// ohne Typ (manche Dateianbieter liefern keinen): der Server prüft am Inhalt
+	if (datei.type && !(FOTO_TYPEN as readonly string[]).includes(datei.type))
 		return 'Das ist kein Foto im passenden Format. Wähle ein JPEG, PNG oder WebP.';
 	if (datei.size === 0) return 'Die Datei ist leer. Wähle ein anderes Foto.';
 	if (datei.size > FOTO_MAX_BYTES)
-		return `Das Foto ist zu groß (${groesse(datei.size)}). Höchstens ${groesse(FOTO_MAX_BYTES)}.`;
+		return `Das Foto ist zu groß (${groesse(datei.size, true)}). Höchstens ${groesse(FOTO_MAX_BYTES)}.`;
 	return null;
 }
 
-/** Dateigröße lesbar, deutsch: „3,2 MB“, „850 KB“ */
-export function groesse(bytes: number): string {
-	if (bytes >= 1024 * 1024) {
+/**
+ * Dateigröße lesbar, deutsch: „3,2 MB“, „850 KB“. aufrunden: für „zu groß“, damit knapp über
+ * der Grenze nicht dieselbe Zahl wie die Grenze erscheint („15,1 MB“).
+ */
+export function groesse(bytes: number, aufrunden = false): string {
+	if (bytes >= 1023.5 * 1024) {
 		const mb = bytes / (1024 * 1024);
-		return `${mb.toLocaleString('de-DE', { maximumFractionDigits: mb < 10 ? 1 : 0 })} MB`;
+		const stellen = mb < 10 || aufrunden ? 1 : 0;
+		const f = 10 ** stellen;
+		const wert = aufrunden ? Math.ceil(mb * f) / f : mb;
+		return `${wert.toLocaleString('de-DE', { maximumFractionDigits: stellen })} MB`;
 	}
 	return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('de-DE')} KB`;
 }

@@ -11,6 +11,7 @@
 	import { onMount, tick } from 'svelte';
 	import Symbol from './Symbol.svelte';
 	import { FOTO_ACCEPT, fotoFehler, groesse } from '#lib/dateiwahl.ts';
+	import { VOR_EINGABE } from '#lib/vorLaden.ts';
 
 	let {
 		id,
@@ -43,29 +44,47 @@
 	let url: string | null = $state(null);
 	let lokalerFehler = $state<{ name: string; text: string } | null>(null);
 	let ziehen = $state(false);
+	/** mehrere Dateien abgelegt: nur die erste wird genommen */
+	let nurErste = $state(false);
+	/** seit der letzten Antwort des Servers neu gewählt: dessen Fehler gilt nicht mehr */
+	let neuGewaehlt = $state(false);
 	/** Vorschau lässt sich im Browser nicht anzeigen (der Server prüft trotzdem) */
 	let kaputt = $state(false);
 	let intern = false;
 
-	const fehlerText = $derived(lokalerFehler?.text ?? fehler ?? '');
+	const serverFehler = $derived(neuGewaehlt ? '' : (fehler ?? ''));
+	const fehlerText = $derived(lokalerFehler?.text ?? serverFehler);
 	const beschrieben = $derived(
 		[`${id}-hilfe`, fehlerText ? `${id}-fehler` : ''].filter(Boolean).join(' ')
 	);
 
 	onMount(() => {
 		mitKamera = window.matchMedia('(pointer: coarse)').matches;
-		// schon vor dem Laden gewählt? Dann übernehmen
+		// schon vor dem Laden gewählt? Ausgangsstand ohne Datei merken (Verlassen-Schutz),
+		// dann übernehmen
 		const f = input?.files?.[0];
-		if (f) pruefen(f, false);
+		if (f && input) {
+			input.files = new DataTransfer().files;
+			input.dispatchEvent(new Event(VOR_EINGABE, { bubbles: true }));
+			void pruefen(f, true);
+		}
 		bereit = true;
 		// Formular zurückgesetzt (z. B. nach dem Hochladen): Auswahl leeren
 		const form = input?.form;
 		const leeren = () => {
 			datei = null;
 			lokalerFehler = null;
+			nurErste = false;
+			onwahl?.(null);
 		};
 		form?.addEventListener('reset', leeren);
 		return () => form?.removeEventListener('reset', leeren);
+	});
+
+	// neue Antwort des Servers: deren Fehler wieder zeigen
+	$effect(() => {
+		void fehler;
+		neuGewaehlt = false;
 	});
 
 	$effect(() => {
@@ -77,9 +96,10 @@
 		};
 	});
 
-	/** Datei ins echte Feld legen und das Formular informieren (Verlassen-Schutz) */
+	/** Datei ins echte Feld legen; vorher merkt sich der Verlassen-Schutz den Stand */
 	function insFeld(f: File | null) {
 		if (!input) return;
+		input.dispatchEvent(new Event(VOR_EINGABE, { bubbles: true }));
 		const dt = new DataTransfer();
 		if (f) dt.items.add(f);
 		input.files = dt.files;
@@ -90,6 +110,7 @@
 	}
 
 	async function pruefen(f: File | null, kopieren: boolean) {
+		neuGewaehlt = true;
 		const text = f ? fotoFehler(f) : null;
 		if (f && text) {
 			lokalerFehler = { name: f.name, text };
@@ -119,6 +140,8 @@
 		input?.click();
 	}
 	async function entfernen() {
+		neuGewaehlt = true;
+		nurErste = false;
 		lokalerFehler = null;
 		datei = null;
 		insFeld(null);
@@ -129,12 +152,26 @@
 	function ablegen(e: DragEvent) {
 		e.preventDefault();
 		ziehen = false;
-		const f = e.dataTransfer?.files?.[0];
+		const dateien = e.dataTransfer?.files;
+		const f = dateien?.[0];
+		nurErste = (dateien?.length ?? 0) > 1;
 		if (f) void pruefen(f, true);
+	}
+	function darueber(e: DragEvent) {
+		// nur Dateien annehmen; sonst öffnet der Browser die Datei selbst
+		if (!e.dataTransfer?.types.includes('Files')) return;
+		e.preventDefault();
+		ziehen = true;
 	}
 </script>
 
-<div class="feld dateiwahl">
+<div
+	class={['feld', 'dateiwahl', { ziehen: ziehen && bereit }]}
+	role="presentation"
+	ondragover={bereit ? darueber : undefined}
+	ondragleave={() => (ziehen = false)}
+	ondrop={bereit ? ablegen : undefined}
+>
 	{#if bereit}
 		<p class="label" id={`${id}-label`}>
 			{label}{#if optional}<span class="leise">&nbsp;(optional)</span>{/if}
@@ -188,7 +225,8 @@
 						class="knopf"
 						bind:this={waehlenKnopf}
 						onclick={waehlen}
-						data-feldfehler={fehler ? '' : undefined}
+						data-feldfehler={serverFehler ? '' : undefined}
+						aria-describedby={serverFehler ? beschrieben : undefined}
 					>
 						Anderes Foto
 					</button>
@@ -209,16 +247,7 @@
 					{/if}
 				</div>
 			{:else}
-				<div
-					class={['ablage', { ziehen }]}
-					role="presentation"
-					ondragover={(e) => {
-						e.preventDefault();
-						ziehen = true;
-					}}
-					ondragleave={() => (ziehen = false)}
-					ondrop={ablegen}
-				>
+				<div class={['ablage', { ziehen }]}>
 					<Symbol name="foto" groesse={28} />
 					{#if mitKamera}
 						<button type="button" class="knopf haupt breit" onclick={() => kameraInput?.click()}>
@@ -230,7 +259,8 @@
 						class={['knopf', 'breit', { haupt: !mitKamera }]}
 						bind:this={waehlenKnopf}
 						onclick={waehlen}
-						data-feldfehler={fehler ? '' : undefined}
+						data-feldfehler={serverFehler ? '' : undefined}
+						aria-describedby={serverFehler ? beschrieben : undefined}
 					>
 						<Symbol name="hochladen" />Foto wählen
 					</button>
@@ -241,8 +271,11 @@
 	{/if}
 
 	<p class="hilfe" id={`${id}-hilfe`}>{hilfe}</p>
+	{#if nurErste}
+		<p class="hilfe" role="status">Mehrere Dateien abgelegt – nur die erste wird genommen.</p>
+	{/if}
 	{#if fehlerText}
-		<p class="fehlertext" id={`${id}-fehler`} role={lokalerFehler ? 'alert' : undefined}>
+		<p class="fehlertext" id={`${id}-fehler`} role="alert">
 			{fehlerText}
 		</p>
 	{/if}
@@ -281,6 +314,7 @@
 		color: var(--text-leise);
 		max-width: 28rem;
 	}
+	.dateiwahl.ziehen .gewaehlt,
 	.ablage.ziehen {
 		border-color: var(--akzent);
 		background: var(--akzent-hell);

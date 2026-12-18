@@ -39,8 +39,8 @@ const PDF = { name: 'liste.pdf', mimeType: 'application/pdf', buffer: Buffer.fro
 async function zumTeil(page: Page, code: string) {
 	await page.goto(`${A}/teile?q=${code}`);
 	await page
-		.locator('main a')
-		.filter({ hasText: `Teil ${Number(code.slice(3))}` })
+		.getByRole('main')
+		.getByRole('link', { name: new RegExp(`Teil ${Number(code.slice(3))}\\b`) })
 		.first()
 		.click();
 	await expect(page.getByRole('heading', { level: 1, name: new RegExp(code) })).toBeVisible();
@@ -61,10 +61,27 @@ test('Dateiwahl: wählen, Fehler am Gerät, entfernen, hochladen', async ({ page
 	await expect(page.locator('#foto')).toHaveAttribute('aria-hidden', 'true');
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await keineA11yFehler(page);
+	await page.emulateMedia({ colorScheme: 'light' });
 
-	// ohne Foto absenden: Fehler vom Server am Feld
+	// ohne Foto absenden: Fehler vom Server am Feld, Fokus auf den Knopf, der ihn nennt
 	await page.getByRole('button', { name: 'Hochladen' }).click();
 	await expect(page.getByText('Bitte ein Foto wählen.')).toBeVisible();
+	const waehlen = gruppe.getByRole('button', { name: 'Foto wählen' });
+	await expect(waehlen).toBeFocused();
+	await expect(waehlen).toHaveAccessibleDescription(/Bitte ein Foto wählen\./);
+	// Inhalt ist kein Bild: nur der Server merkt es; danach neue Wahl blendet den Fehler aus
+	await fotoWaehlen(page, {
+		name: 'falsch.png',
+		mimeType: 'image/png',
+		buffer: Buffer.from('kein bild')
+	});
+	await page.getByRole('button', { name: 'Hochladen' }).click();
+	await expect(page.getByText(/Nur Fotos/)).toBeVisible();
+	await fotoWaehlen(page, FOTO, 'Anderes Foto');
+	await expect(page.getByText(/Nur Fotos/)).toHaveCount(0);
+	await gruppe.getByRole('button', { name: 'Entfernen' }).click();
 
 	// falscher Typ: Fehler schon auf dem Gerät, Fokus auf „Anderes Foto“
 	await fotoWaehlen(page, PDF);
@@ -111,6 +128,25 @@ test('Dateiwahl: Ziehen und Ablegen am PC', async ({ page }, info) => {
 	expect(await page.locator('#foto').evaluate((i: HTMLInputElement) => i.files?.[0]?.name)).toBe(
 		'gezogen.png'
 	);
+	// abgelegtes Foto zählt als Eingabe: Verlassen fragt nach
+	await page.getByRole('navigation', { name: 'Pfad' }).getByRole('link').first().click();
+	await expect(page.getByRole('dialog', { name: 'Seite verlassen?' })).toBeVisible();
+	await page.getByRole('button', { name: 'Bleiben' }).click();
+	// mehrere Dateien: nur die erste, mit Hinweis
+	await page.getByRole('button', { name: 'Entfernen' }).click();
+	await page.locator('.ablage').evaluate(
+		(el, bytes) => {
+			const dt = new DataTransfer();
+			dt.items.add(new File([new Uint8Array(bytes)], 'erste.png', { type: 'image/png' }));
+			dt.items.add(new File([new Uint8Array(bytes)], 'zweite.png', { type: 'image/png' }));
+			el.dispatchEvent(
+				new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })
+			);
+		},
+		[...FOTO.buffer]
+	);
+	await expect(page.getByText('erste.png')).toBeVisible();
+	await expect(page.getByText('nur die erste wird genommen')).toBeVisible();
 });
 
 test('Dateiwahl ohne JavaScript: das Dateifeld funktioniert', async ({ browser }, info) => {
@@ -122,4 +158,18 @@ test('Dateiwahl ohne JavaScript: das Dateifeld funktioniert', async ({ browser }
 	await expect(page.getByLabel('Foto (optional)')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Foto wählen' })).toHaveCount(0);
 	await ctx.close();
+});
+
+test('Dateiwahl: „Foto aufnehmen“ legt das Foto ins Formular (Touch)', async ({ page }, info) => {
+	test.skip(info.project.name === 'pc', 'nur mit Touchbedienung');
+	await anmelden(page, 'max');
+	await page.goto(`${A}/teile/neu`);
+	await expect(page.locator('html')).toHaveAttribute('data-bereit');
+	await fotoWaehlen(page, FOTO, 'Foto aufnehmen');
+	await expect(page.getByText('teil.png')).toBeVisible();
+	expect(await page.locator('#foto').evaluate((i: HTMLInputElement) => i.files?.[0]?.name)).toBe(
+		'teil.png'
+	);
+	await page.getByRole('navigation', { name: 'Pfad' }).getByRole('link').first().click();
+	await expect(page.getByRole('dialog', { name: 'Seite verlassen?' })).toBeVisible();
 });
