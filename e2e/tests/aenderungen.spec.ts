@@ -1,6 +1,6 @@
 import { deflateSync, crc32 } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
-import { anmelden, BASE, keineA11yFehler, nichtZuBreit, token } from './helpers';
+import { anmelden, BASE, keineA11yFehler, nichtZuBreit, token, fotoWaehlen } from './helpers';
 
 const A = '/bereich/bereich-a';
 const TEIL = '00000000-0000-4000-8000-000000000211';
@@ -49,9 +49,7 @@ test('Änderungsschein: anlegen mit Foto und Nummern, Werkstatt setzt Status, Re
 	).toBeVisible();
 	await page.getByLabel('Was ist zu tun?').fill(text);
 	await page.getByLabel('eilig').check();
-	await page
-		.getByLabel('Foto (optional)')
-		.setInputFiles({ name: 'teil.png', mimeType: 'image/png', buffer: png(400, 300) });
+	await fotoWaehlen(page, { name: 'teil.png', mimeType: 'image/png', buffer: png(400, 300) });
 	await expect(page.getByRole('toolbar', { name: 'Markieren' })).toBeVisible();
 	await expect
 		.poll(() =>

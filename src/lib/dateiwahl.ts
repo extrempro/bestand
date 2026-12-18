@@ -1,0 +1,29 @@
+/**
+ * Prüfung einer gewählten Datei schon auf dem Gerät (Baustein Dateiwahl).
+ * Der Server prüft unabhängig davon noch einmal am Inhalt.
+ */
+import { MAX_UPLOAD_BYTES } from './teile.ts';
+
+/** Erlaubte Bildtypen, wie in der Datenbank (file_mime) */
+export const FOTO_TYPEN = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const FOTO_ACCEPT = FOTO_TYPEN.join(',');
+export const FOTO_MAX_BYTES = MAX_UPLOAD_BYTES;
+
+/** Fehlertext für eine gewählte Datei oder null, wenn sie passt. */
+export function fotoFehler(datei: { type: string; size: number }): string | null {
+	if (!(FOTO_TYPEN as readonly string[]).includes(datei.type))
+		return 'Das ist kein Foto im passenden Format. Wähle ein JPEG, PNG oder WebP.';
+	if (datei.size === 0) return 'Die Datei ist leer. Wähle ein anderes Foto.';
+	if (datei.size > FOTO_MAX_BYTES)
+		return `Das Foto ist zu groß (${groesse(datei.size)}). Höchstens ${groesse(FOTO_MAX_BYTES)}.`;
+	return null;
+}
+
+/** Dateigröße lesbar, deutsch: „3,2 MB“, „850 KB“ */
+export function groesse(bytes: number): string {
+	if (bytes >= 1024 * 1024) {
+		const mb = bytes / (1024 * 1024);
+		return `${mb.toLocaleString('de-DE', { maximumFractionDigits: mb < 10 ? 1 : 0 })} MB`;
+	}
+	return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('de-DE')} KB`;
+}

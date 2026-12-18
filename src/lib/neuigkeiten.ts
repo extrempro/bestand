@@ -38,6 +38,21 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.38.0',
+		datum: '2026-12-18',
+		kurz: 'Fotos wählst du jetzt überall gleich – mit Kamera oder aus der Galerie.',
+		abschnitte: [
+			{
+				bereich: 'Fotos',
+				eintraege: [
+					'„Foto aufnehmen“ öffnet am Handy und Tablet die Kamera, „Foto wählen“ deine Galerie oder Dateien. Am PC kannst du ein Foto auch hineinziehen.',
+					'Danach siehst du eine Vorschau mit Name und Größe und kannst „Anderes Foto“ wählen oder es entfernen.',
+					'Passt eine Datei nicht (kein Foto oder größer als 15 MB), sagt Bestand das sofort.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.37.0',
 		datum: '2026-12-17',
 		kurz: 'Eine kurze Führung zeigt dir, wo was ist.',

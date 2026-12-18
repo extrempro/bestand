@@ -32,6 +32,7 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 
 - Jeder Screen mit Browsertest und axe-core in allen Geräteprofilen (PC, Tablet, Handy, Handscanner 360 × 640).
 - Zeichnen und Ziehen (Markierungen auf Fotos, Unterschrift) immer mit Alternative ohne Ziehen: Nummern per Tippen, Text bleibt Pflicht.
+- Dateiauswahl (seit 0.38.0): echte Knöpfe mit Text, Gruppe mit Name und Beschreibung (Hinweis und Fehler), Fehler als `role="alert"` mit Fokus auf „Anderes Foto“, nach „Entfernen“ Fokus auf „Foto wählen“; Ablegen per Ziehen ist nur eine Abkürzung; ohne JavaScript bleibt das normale Dateifeld.
 - Scan-Seiten: Ziele mindestens 56 px, „Letzter Scan“ als Statusmeldung (`aria-live`), Rückmeldung nicht nur über Farbe, Ton oder Vibration.
 - Farbfelder (Filter) mit Namen als zugänglichem Text.
 - Warnmerkmale (z. B. Materialhinweis) als Text, nicht nur als Farbe.

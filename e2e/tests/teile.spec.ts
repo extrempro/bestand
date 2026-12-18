@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { anmelden, BASE, keineA11yFehler, nichtZuBreit, token } from './helpers';
+import { anmelden, BASE, keineA11yFehler, nichtZuBreit, token, fotoWaehlen } from './helpers';
 
 const A = '/bereich/bereich-a';
 const TEIL = '00000000-0000-4000-8000-000000000211';
@@ -86,9 +86,7 @@ test('Bearbeiten erfasst ein Teil mit Foto und lagert es um', async ({ page }, i
 	await expect(page.getByLabel('Ort: Träger oder Fach')).toHaveAttribute('aria-invalid', 'true');
 	await keineA11yFehler(page);
 	await page.getByLabel('Ort: Träger oder Fach').fill('wg-0002');
-	await page
-		.getByLabel('Foto (optional)')
-		.setInputFiles({ name: 'teil.png', mimeType: 'image/png', buffer: PNG });
+	await fotoWaehlen(page, { name: 'teil.png', mimeType: 'image/png', buffer: PNG });
 	await page.getByRole('button', { name: 'Erfassen' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: new RegExp(titel) })).toBeVisible();
 	await expect(page.getByText('Teil erfasst.')).toBeVisible();

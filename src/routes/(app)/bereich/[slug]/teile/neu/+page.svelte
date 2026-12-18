@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Dateiwahl from '#lib/components/Dateiwahl.svelte';
 	import { enhance } from '$app/forms';
 	import { der } from '#lib/begriffe.ts';
 	import { resolve } from '$app/paths';
@@ -81,20 +82,11 @@
 				{form?.fehler?.kennung ?? 'Leer lassen: die Kennung wird fortlaufend vergeben.'}
 			</p>
 		</div>
-		<div class="feld">
-			<label for="foto">Foto (optional)</label>
-			<input
-				id="foto"
-				name="foto"
-				type="file"
-				accept="image/jpeg,image/png,image/webp"
-				capture="environment"
-				aria-describedby="foto-hilfe"
-			/>
-			<p class="hilfe" id="foto-hilfe">
-				Nur {der(B.teil, 'akk')} fotografieren. JPEG, PNG oder WebP, höchstens 15 MB.
-			</p>
-		</div>
+		<Dateiwahl
+			id="foto"
+			optional
+			hilfe={`Nur ${der(B.teil, 'akk')} fotografieren, keine Personen. JPEG, PNG oder WebP, höchstens 15 MB. Standortdaten werden entfernt.`}
+		/>
 		<button class="knopf haupt" type="submit" disabled={senden}>
 			{senden ? 'Wird gespeichert …' : 'Erfassen'}
 		</button>

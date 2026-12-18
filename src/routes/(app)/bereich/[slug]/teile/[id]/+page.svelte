@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Dateiwahl from '#lib/components/Dateiwahl.svelte';
 	import { der } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
@@ -258,21 +259,12 @@
 							use:enhance
 							class="formular"
 						>
-							<div class="feld">
-								<label for="foto">Foto</label>
-								<input
-									id="foto"
-									name="foto"
-									type="file"
-									required
-									accept="image/jpeg,image/png,image/webp"
-									capture="environment"
-									aria-describedby="foto-hilfe"
-								/>
-								<p class="hilfe" id="foto-hilfe">
-									Nur {der(B.teil, 'akk')} fotografieren. JPEG, PNG oder WebP, höchstens 15 MB.
-								</p>
-							</div>
+							<Dateiwahl
+								id="foto"
+								required
+								hilfe={`Nur ${der(B.teil, 'akk')} fotografieren, keine Personen. JPEG, PNG oder WebP, höchstens 15 MB. Standortdaten werden entfernt.`}
+								fehler={form?.bereich === 'foto' ? form.fehler?.foto : undefined}
+							/>
 							<button class="knopf haupt" type="submit">Hochladen</button>
 						</form>
 					</details>
