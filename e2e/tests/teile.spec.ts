@@ -122,6 +122,7 @@ test('Transport bucht Mengenartikel; Abgang über den Bestand wird abgelehnt', a
 	await page.getByLabel(/Menge/).fill('15');
 	await page.getByRole('button', { name: 'Buchen' }).click();
 	await expect(page.getByRole('status')).toContainText('Zugang gebucht.');
+	await nichtZuBreit(page);
 	await expect(
 		page.getByRole('listitem').filter({ hasText: '15 Stück in Fach Feld 9' })
 	).toBeVisible();

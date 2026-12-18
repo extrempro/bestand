@@ -81,7 +81,14 @@
 			{#if data.levels.length === 0}
 				<p class="leise">Noch nichts gebucht.</p>
 			{:else}
-				<div class="tabelle karte-voll">
+				<!-- scrollbarer Bereich muss per Tastatur erreichbar sein (WCAG 2.1.1) -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<div
+					class="tabelle kompakt karte-voll"
+					role="region"
+					aria-labelledby="faecher-titel"
+					tabindex="0"
+				>
 					<table>
 						<thead>
 							<tr><th scope="col">Fach</th><th scope="col" class="rechts">Menge</th></tr>

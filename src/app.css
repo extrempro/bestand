@@ -1084,6 +1084,8 @@ details.abschnitt[open] {
 }
 .detail-spalten {
 	display: grid;
+	/* eine Spalte, die nie breiter als der Bildschirm wird (Tabellen scrollen in sich) */
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--abstand-6);
 	align-items: start;
 	margin-bottom: var(--abstand-6);
@@ -1118,6 +1120,10 @@ details.abschnitt[open] {
 	background: var(--flaeche);
 	color: var(--text);
 	font: inherit;
+}
+/* Kleine Tabellen (zwei, drei Spalten) brauchen keine Mindestbreite */
+.tabelle.kompakt table {
+	min-width: 0;
 }
 /* Zeilen in einer Karte: ohne eigenen Rahmen */
 .zeilen.karte-voll {
