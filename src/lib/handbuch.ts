@@ -372,8 +372,9 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			einleitung: `Mit ${ein(A, 'dat')} sagst du der Werkstatt, was an ${ein(T, 'dat')} zu tun ist. Unter „${A.mehr}“ siehst du alle offenen.`,
 			schritte: [
 				`Öffne ${der(T, 'akk')} und wähle „${A.ein} anlegen“ (Rolle Bearbeiten).`,
-				'Beschreibe unter „Was ist zu tun?“ die Arbeit, wähle die Dringlichkeit und füge auf Wunsch ein Foto hinzu.',
-				'Auf dem Foto setzt du Nummern, Kreise oder Pfeile und schreibst zu jeder Nummer einen Text. Ohne Zeichnen genügen die Texte.',
+				'Füge zuerst auf Wunsch ein Foto hinzu („Foto aufnehmen“ oder „Foto wählen“).',
+				'Auf dem Foto setzt du Nummern, Kreise oder Pfeile in Rot oder Gelb und schreibst zu jeder Nummer einen Text. „Rückgängig“ nimmt die letzte Markierung zurück, „Alles entfernen“ alle (nach Rückfrage). Ohne Zeichnen genügen die Texte.',
+				'Beschreibe dann unter „Was ist zu tun?“ die Arbeit, wähle die Dringlichkeit und wähle „Anlegen und an die Werkstatt senden“.',
 				'Den Status „in Arbeit“ und „erledigt“ setzen Werkstatt, Bearbeiten und Bereichsverwaltung.'
 			],
 			begriffe: [

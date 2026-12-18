@@ -21,6 +21,7 @@
 		required = false,
 		hilfe,
 		fehler,
+		vorschau = true,
 		onwahl
 	}: {
 		id: string;
@@ -31,6 +32,8 @@
 		hilfe: string;
 		/** Fehler vom Server */
 		fehler?: string;
+		/** false: kein Vorschaubild, wenn die Seite das Foto selbst groß zeigt (Änderungsschein) */
+		vorschau?: boolean;
 		onwahl?: (datei: File | null) => void;
 	} = $props();
 
@@ -208,8 +211,10 @@
 		/>
 		<div role="group" aria-labelledby={`${id}-label`} aria-describedby={beschrieben}>
 			{#if datei}
-				<div class="gewaehlt">
-					{#if url && !kaputt}
+				<div class={['gewaehlt', { schmal: !vorschau }]}>
+					{#if !vorschau}
+						<!-- das Foto zeigt die Seite selbst -->
+					{:else if url && !kaputt}
 						<img src={url} alt="" onerror={() => (kaputt = true)} />
 					{:else}
 						<span class="ersatz"><Symbol name="foto" groesse={28} /></span>
@@ -333,6 +338,9 @@
 		border-radius: var(--rund-knopf);
 		background: var(--flaeche);
 		max-width: 28rem;
+	}
+	.gewaehlt.schmal {
+		padding: var(--abstand-2) var(--abstand-3);
 	}
 	.gewaehlt.falsch {
 		border: 2px solid var(--fehler);

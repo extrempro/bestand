@@ -17,11 +17,20 @@
 	let { file }: { file: File | null } = $props();
 
 	const COLORS: Record<Color, string> = { rot: '#d32f2f', gelb: '#fbc02d' };
-	const TOOLS: { kind: Kind; label: string }[] = [
-		{ kind: 'nummer', label: 'Nummer (tippen)' },
-		{ kind: 'kreis', label: 'Kreis' },
-		{ kind: 'pfeil', label: 'Pfeil' },
-		{ kind: 'stift', label: 'Stift' }
+	const TOOLS: { kind: Kind; label: string; hilfe: string }[] = [
+		{
+			kind: 'nummer',
+			label: 'Nummer',
+			hilfe:
+				'Auf die Stelle tippen – die Nummer taucht unten auf, dort beschreibst du sie. Geht ohne Ziehen.'
+		},
+		{ kind: 'kreis', label: 'Kreis', hilfe: 'Von der Mitte nach außen ziehen.' },
+		{ kind: 'pfeil', label: 'Pfeil', hilfe: 'Vom Anfang zur Spitze des Pfeils ziehen.' },
+		{ kind: 'stift', label: 'Stift', hilfe: 'Mit Finger oder Maus frei über das Foto zeichnen.' }
+	];
+	const FARBEN: { color: Color; label: string }[] = [
+		{ color: 'rot', label: 'Rot' },
+		{ color: 'gelb', label: 'Gelb – für dunkle Teile' }
 	];
 
 	let tool: Kind = $state('nummer');
@@ -33,6 +42,8 @@
 	let canvas: HTMLCanvasElement | undefined = $state();
 	let img: HTMLImageElement | undefined = $state();
 	let notes: Record<number, string> = $state({});
+	let rueckfrage: HTMLDialogElement | undefined = $state();
+	let entfernenKnopf: HTMLButtonElement | undefined = $state();
 
 	const numbers = $derived(
 		marks
@@ -93,6 +104,11 @@
 		if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.01 && marks.length < 200)
 			marks = [...marks, current];
 		current = null;
+	}
+	function allesEntfernen() {
+		marks = [];
+		notes = {};
+		rueckfrage?.close();
 	}
 	function undo() {
 		const last = marks[marks.length - 1];
@@ -179,78 +195,115 @@
 <input type="hidden" name="markierungen" value={json} />
 {#if url}
 	<div class={['editor', { vollbild }]}>
+		{#if vollbild}
+			<div class="vollbildkopf">
+				<span>Foto markieren</span>
+				<button type="button" class="knopf" onclick={() => (vollbild = false)}>Fertig</button>
+			</div>
+		{/if}
+		<div class="rahmen">
+			<div class="flaeche">
+				<img bind:this={img} src={url} alt="Foto zum Markieren" onload={draw} draggable="false" />
+				<canvas
+					bind:this={canvas}
+					aria-label="Zeichenfläche über dem Foto"
+					onpointerdown={down}
+					onpointermove={move}
+					onpointerup={up}
+					onpointercancel={up}
+				></canvas>
+			</div>
+		</div>
 		<div class="werkzeuge" role="toolbar" aria-label="Markieren">
-			{#each TOOLS as t (t.kind)}
+			<div class="segmente" role="group" aria-label="Werkzeug">
+				{#each TOOLS as t (t.kind)}
+					<button type="button" aria-pressed={tool === t.kind} onclick={() => (tool = t.kind)}>
+						{t.label}
+					</button>
+				{/each}
+			</div>
+			<div class="farben" role="group" aria-label="Farbe">
+				{#each FARBEN as f (f.color)}
+					<button
+						type="button"
+						class={['farbe', f.color]}
+						aria-label={f.label}
+						title={f.label}
+						aria-pressed={color === f.color}
+						onclick={() => (color = f.color)}
+					></button>
+				{/each}
+			</div>
+			<div class="aktionen">
+				<button type="button" class="knopf" onclick={undo} disabled={!marks.length}>
+					Rückgängig
+				</button>
 				<button
 					type="button"
 					class="knopf"
-					aria-pressed={tool === t.kind}
-					onclick={() => (tool = t.kind)}
+					bind:this={entfernenKnopf}
+					disabled={!marks.length}
+					onclick={() => rueckfrage?.showModal()}
 				>
-					{t.label}
+					Alles entfernen
 				</button>
-			{/each}
-			<button
-				type="button"
-				class="knopf farbe"
-				aria-pressed={color === 'rot'}
-				onclick={() => (color = 'rot')}
-			>
-				<span class="punkt rot"></span>Rot
-			</button>
-			<button
-				type="button"
-				class="knopf farbe"
-				aria-pressed={color === 'gelb'}
-				onclick={() => (color = 'gelb')}
-			>
-				<span class="punkt gelb"></span>Gelb
-			</button>
-			<button type="button" class="knopf" onclick={undo} disabled={!marks.length}>
-				Rückgängig
-			</button>
-			<button
-				type="button"
-				class="knopf"
-				aria-pressed={vollbild}
-				onclick={() => (vollbild = !vollbild)}
-			>
-				{vollbild ? 'Vollbild beenden' : 'Vollbild'}
-			</button>
+				{#if !vollbild}
+					<button type="button" class="knopf" onclick={() => (vollbild = true)}>Vollbild</button>
+				{/if}
+			</div>
 		</div>
 		<p class="hilfe" aria-live="polite">
-			{tool === 'nummer'
-				? 'Auf das Foto tippen: setzt die nächste Nummer. Den Text zur Nummer unten eintragen.'
-				: 'Auf dem Foto ziehen.'}
+			{TOOLS.find((t) => t.kind === tool)?.hilfe}
 			{marks.length}
 			{marks.length === 1 ? 'Markierung' : 'Markierungen'}.
 		</p>
-		<div class="flaeche">
-			<img bind:this={img} src={url} alt="Foto zum Markieren" onload={draw} draggable="false" />
-			<canvas
-				bind:this={canvas}
-				aria-label="Zeichenfläche über dem Foto"
-				onpointerdown={down}
-				onpointermove={move}
-				onpointerup={up}
-				onpointercancel={up}
-			></canvas>
-		</div>
+		{#if numbers.length}
+			<fieldset class="nummern">
+				<legend class="unsichtbar">Text je Nummer</legend>
+				{#each numbers as n (n)}
+					{@const farbe = marks.find((m) => m.kind === 'nummer' && m.n === n)?.color ?? 'rot'}
+					<div class="nummer">
+						<label for={`notiz-${n}`}>
+							<span class={['marke', farbe]} aria-hidden="true">{n}</span>
+							<span class="unsichtbar">Nummer {n}</span>
+						</label>
+						<input
+							id={`notiz-${n}`}
+							name={`notiz-${n}`}
+							maxlength="300"
+							placeholder="Was ist hier zu tun?"
+							bind:value={notes[n]}
+						/>
+					</div>
+				{/each}
+			</fieldset>
+		{/if}
 	</div>
-	{#if numbers.length}
-		<fieldset class="feld">
-			<legend>Text je Nummer</legend>
-			{#each numbers as n (n)}
-				<div class="feld">
-					<label for={`notiz-${n}`}>Nummer {n}</label>
-					<input id={`notiz-${n}`} name={`notiz-${n}`} maxlength="300" bind:value={notes[n]} />
-				</div>
-			{/each}
-		</fieldset>
-	{/if}
+	<dialog
+		bind:this={rueckfrage}
+		aria-labelledby="alles-entfernen-titel"
+		onclose={() => entfernenKnopf?.focus()}
+	>
+		<h2 id="alles-entfernen-titel">Alle Markierungen entfernen?</h2>
+		<p>
+			Das Foto bleibt, alle Striche, Pfeile, Kreise und Nummern mit ihren Texten werden entfernt.
+		</p>
+		<div class="knoepfe">
+			<button type="button" class="knopf" onclick={() => rueckfrage?.close()}>Abbrechen</button>
+			<button type="button" class="knopf haupt" onclick={allesEntfernen}>
+				Markierungen entfernen
+			</button>
+		</div>
+	</dialog>
 {/if}
 
 <style>
+	.editor {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		margin-top: var(--abstand-3);
+	}
 	.editor.vollbild {
 		position: fixed;
 		inset: 0;
@@ -258,56 +311,137 @@
 		background: var(--flaeche);
 		padding: var(--abstand-2);
 		overflow: auto;
+		margin: 0;
 	}
-	.werkzeuge {
+	.vollbildkopf {
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-2);
-		margin-bottom: var(--abstand-2);
+		align-items: center;
+		justify-content: space-between;
+		font-weight: 600;
 	}
-	.werkzeuge .knopf[aria-pressed='true'] {
-		outline: 3px solid var(--fokus, currentColor);
-		outline-offset: 1px;
-		font-weight: 700;
+	/* fester 4:3-Rahmen auf dunklem Grund; das Foto passt hinein */
+	.rahmen {
+		container-type: size;
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		max-height: 70vh;
+		background: #2a2f36;
+		border-radius: var(--rund-karte);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		overflow: hidden;
 	}
-	.punkt {
-		display: inline-block;
-		width: 0.9em;
-		height: 0.9em;
-		border-radius: 50%;
-		margin-right: 0.3em;
-		border: 1px solid #000;
-		vertical-align: -0.1em;
-	}
-	.punkt.rot {
-		background: #d32f2f;
-	}
-	.punkt.gelb {
-		background: #fbc02d;
+	.vollbild .rahmen {
+		aspect-ratio: auto;
+		max-height: none;
+		height: calc(100dvh - 14rem);
+		min-height: 12rem;
 	}
 	.flaeche {
 		position: relative;
-		display: inline-block;
-		max-width: 100%;
 		touch-action: none;
+		line-height: 0;
 	}
 	.flaeche img {
 		display: block;
-		max-width: 100%;
-		max-height: 70vh;
+		max-width: 100cqw;
+		max-height: 100cqh;
 		user-select: none;
-	}
-	.vollbild .flaeche img {
-		max-height: calc(100vh - 10rem);
 	}
 	.flaeche canvas {
 		position: absolute;
 		inset: 0;
 		cursor: crosshair;
 	}
-	fieldset {
+	.werkzeuge {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-3);
+	}
+	.farben {
+		display: flex;
+		gap: var(--abstand-2);
+	}
+	.farbe {
+		width: var(--ziel);
+		height: var(--ziel);
+		border-radius: 50%;
+		border: 2px solid var(--linie);
+		cursor: pointer;
+	}
+	.farbe.rot {
+		background: #d32f2f;
+	}
+	.farbe.gelb {
+		background: #fbc02d;
+	}
+	.farbe[aria-pressed='true'] {
+		border: 3px solid var(--text);
+		box-shadow: inset 0 0 0 2px var(--flaeche);
+	}
+	.aktionen {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
+		margin-left: auto;
+	}
+	.nummern {
 		border: 0;
 		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+	}
+	.nummer {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+	}
+	.nummer input {
+		flex: 1;
+		min-width: 0;
+	}
+	.marke {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: 50%;
+		font-weight: 700;
+		flex: none;
+	}
+	.marke.rot {
+		background: #d32f2f;
+		color: #fff;
+	}
+	.marke.gelb {
+		background: #fbc02d;
+		color: #000;
+		border: 1px solid #000;
+	}
+	dialog {
+		border: 1px solid var(--linie);
+		border-radius: var(--rund-karte);
+		background: var(--flaeche);
+		color: var(--text);
+		padding: var(--abstand-6);
+		max-width: min(32rem, calc(100vw - 2 * var(--abstand-4)));
+	}
+	dialog::backdrop {
+		background: rgb(0 0 0 / 0.5);
+	}
+	dialog h2 {
+		margin-top: 0;
+	}
+	.knoepfe {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--abstand-3);
 		margin-top: var(--abstand-4);
 	}
 </style>
