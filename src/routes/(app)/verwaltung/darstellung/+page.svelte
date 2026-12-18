@@ -56,7 +56,13 @@
 </section>
 
 <style>
+	/* Vorschau des hellen Modus: feste helle Fläche, auch wenn die Seite dunkel ist */
 	.farbvorschau {
+		padding: var(--abstand-3);
+		border: 1px solid var(--linie);
+		border-radius: var(--rund-knopf);
+		background: #ffffff;
+		color: #1b2029;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
