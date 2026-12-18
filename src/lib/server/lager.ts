@@ -673,6 +673,7 @@ export async function getSlot(personId: string, areaId: string, id: string) {
 			.select({
 				at: carrierMovements.at,
 				code: carriers.code,
+				carrierId: carrierMovements.carrierId,
 				fromSlotId: carrierMovements.fromSlotId,
 				toSlotId: carrierMovements.toSlotId,
 				note: sql<
@@ -1186,6 +1187,7 @@ export async function getCarrier(personId: string, areaId: string, id: string) {
 				place: sql<
 					string | null
 				>`(select label from catalog_entry c where c.id = ${carrierMovements.toPlaceId})`,
+				toSlotId: carrierMovements.toSlotId,
 				note: carrierMovements.note,
 				personId: carrierMovements.personId
 			})

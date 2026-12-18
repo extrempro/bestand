@@ -131,9 +131,10 @@
 							maxlength="40"
 							autocomplete="off"
 							spellcheck="false"
-							placeholder="z. B. Feld 2"
 							value={form?.place ?? ''}
+							aria-describedby="fach-hilfe"
 						/>
+						<p class="hilfe" id="fach-hilfe">Fach für Mengenartikel, z. B. „Feld 2“</p>
 					</div>
 					<div class="feld menge">
 						<label for="menge">Menge ({m.unit})</label>
@@ -156,7 +157,7 @@
 		{/if}
 	</div>
 
-	<Verlauf eintraege={verlauf} leer="Noch kein Eintrag." />
+	<Verlauf eintraege={verlauf} leer="Noch kein Eintrag." gekuerzt={data.events.length >= 50} />
 </div>
 
 <style>

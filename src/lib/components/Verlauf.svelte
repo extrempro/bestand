@@ -1,18 +1,21 @@
 <!--
   Verlauf als Zeitleiste in einer Karte (design.md Regel 17): neuester Eintrag oben und gefüllt,
-  zuerst die letzten fünf, dann „Alle N anzeigen“ (keine stille Kürzung).
+  zuerst die letzten fünf, dann „Alle N anzeigen“; hat der Server gekürzt, steht das darunter.
 -->
 <script lang="ts">
 	let {
 		eintraege,
 		titel = 'Verlauf',
 		leer = 'Noch keine Bewegungen.',
-		anfangs = 5
+		anfangs = 5,
+		gekuerzt = false
 	}: {
 		eintraege: { at: string | Date; art: string; text: string; zusatz?: string }[];
 		titel?: string;
 		leer?: string;
 		anfangs?: number;
+		/** der Server hat nur die letzten Einträge geladen */
+		gekuerzt?: boolean;
 	} = $props();
 	const id = $props.id();
 	let alle = $state(false);
@@ -46,8 +49,11 @@
 		</ol>
 		{#if eintraege.length > anfangs}
 			<button class="knopf mehr" type="button" aria-expanded={alle} onclick={() => (alle = !alle)}>
-				{alle ? 'Weniger anzeigen' : `Alle ${eintraege.length} anzeigen`}
+				{alle ? 'Weniger anzeigen' : `${gekuerzt ? 'Letzte' : 'Alle'} ${eintraege.length} anzeigen`}
 			</button>
+		{/if}
+		{#if gekuerzt && (alle || eintraege.length <= anfangs)}
+			<p class="leise">Ältere Einträge sind hier nicht aufgeführt.</p>
 		{/if}
 	{/if}
 </section>

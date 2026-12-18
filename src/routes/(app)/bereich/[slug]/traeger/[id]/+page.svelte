@@ -18,7 +18,9 @@
 		if (form && 'rueckfrage' in form && form.rueckfrage) rueckfrage?.showModal();
 	});
 	// seit wann im Fach: letzte Bewegung in dieses Fach
-	const seit = $derived(t.slotId && data.moves[0]?.to === t.slot ? data.moves[0].at : null);
+	const seit = $derived(
+		t.slotId ? (data.moves.find((m) => m.toSlotId === t.slotId)?.at ?? null) : null
+	);
 	const kennzahlen = $derived(
 		[
 			t.type,
@@ -100,9 +102,9 @@
 					</div>
 					{#if data.may.lagern}
 						<form method="post" action="?/auslagern" use:enhance class="inline-form">
-							<label class="unsichtbar" for="ort">Wohin</label>
+							<label class="beschriftung" for="ort">Wohin</label>
 							<select id="ort" name="ort" aria-describedby="ort-hilfe">
-								<option value="">Wohin: Ort offen</option>
+								<option value="">Ort offen</option>
 								{#each data.orte as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
 							</select>
 							<button class="knopf haupt" type="submit">Auslagern</button>
@@ -208,7 +210,7 @@
 		</section>
 	</div>
 
-	<Verlauf eintraege={verlauf} />
+	<Verlauf eintraege={verlauf} gekuerzt={data.movesGekuerzt} />
 </div>
 
 {#if data.may.bearbeiten}

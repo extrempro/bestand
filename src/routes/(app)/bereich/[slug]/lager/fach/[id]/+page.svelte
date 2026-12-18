@@ -128,9 +128,11 @@
 					{#if data.may.lagern}
 						<form method="post" action="?/auslagern" use:enhance class="inline-form">
 							<input type="hidden" name="id" value={c.id} />
-							<label class="unsichtbar" for={`ort-${c.id}`}>Wohin für {c.code}</label>
+							<label class="beschriftung" for={`ort-${c.id}`}>
+								Wohin<span class="unsichtbar"> für {c.code}</span>
+							</label>
 							<select id={`ort-${c.id}`} name="ort">
-								<option value="">Wohin: Ort offen</option>
+								<option value="">Ort offen</option>
 								{#each data.orte as o (o.id)}<option value={o.id}>{o.label}</option>{/each}
 							</select>
 							<button class="knopf haupt" type="submit">Auslagern</button>
@@ -146,8 +148,10 @@
 							<a
 								class="kenn"
 								href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: i.id })}
+								title={i.title}
+								aria-label={`${i.code} – ${i.title}`}
 							>
-								{i.title}
+								{i.code}
 							</a>
 						{/each}
 						{#if data.loseMehr}<span class="leise">und {data.loseMehr} weitere</span>{/if}
@@ -166,7 +170,7 @@
 			<section class="karte" aria-labelledby="einlagern">
 				<div class="karte-kopf"><h2 id="einlagern">{B.traeger.ein} einlagern</h2></div>
 				<form method="post" action="?/einlagern" use:enhance>
-					<label class="unsichtbar" for="traeger">Kennung ({B.traeger.ein})</label>
+					<label class="beschriftung" for="traeger">Kennung ({B.traeger.ein})</label>
 					<div class="inline-form">
 						<input
 							id="traeger"
@@ -236,7 +240,7 @@
 		</section>
 	</div>
 
-	<Verlauf eintraege={verlauf} />
+	<Verlauf eintraege={verlauf} gekuerzt={data.movesGekuerzt} />
 </div>
 
 {#if data.may.bearbeiten}

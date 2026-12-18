@@ -1175,3 +1175,10 @@ details.abschnitt[open] {
 .detail-spalten .karte p {
 	margin-block: 0;
 }
+/* Kleine sichtbare Beschriftung über bzw. vor einem Feld in einer Zeile (WCAG 3.3.2) */
+.inline-form .beschriftung,
+.beschriftung {
+	flex-basis: 100%;
+	font-size: var(--text-s);
+	font-weight: 600;
+}

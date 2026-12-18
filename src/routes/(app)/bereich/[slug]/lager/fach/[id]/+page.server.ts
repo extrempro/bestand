@@ -33,7 +33,7 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 			slot.slot.id,
 			inSlot.map((c) => c.id)
 		),
-		itemsInSlot(personId, area.id, slot.slot.id, 51)
+		itemsInSlot(personId, area.id, slot.slot.id)
 	]);
 	return {
 		orte,
@@ -50,16 +50,18 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 			teile: inhalt.jeTraeger[c.id] ?? 0,
 			eingelagert:
 				slot.moves
-					.find((m) => m.toSlotId === slot.slot.id && m.code === c.code)
+					.find((m) => m.toSlotId === slot.slot.id && m.carrierId === c.id)
 					?.at.toISOString() ?? null
 		})),
-		lose: lose.slice(0, 50),
+		lose,
 		loseMehr: inhalt.teile > 50 ? inhalt.teile - 50 : 0,
 		mengen: inhalt.mengen,
 		allowed: slot.allowed,
 		types: slot.types,
 		aliases: slot.aliases.map((a) => ({ label: a.label, validUntil: a.validUntil.toISOString() })),
-		moves: slot.moves.map((m) => ({ ...m, at: m.at.toISOString() }))
+		moves: slot.moves.map((m) => ({ ...m, at: m.at.toISOString() })),
+		// getSlot lädt die letzten 30 Bewegungen
+		movesGekuerzt: slot.moves.length >= 30
 	};
 };
 

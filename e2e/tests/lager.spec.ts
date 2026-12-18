@@ -137,7 +137,9 @@ test('Einlagern mit Rückfrage und Auslagern (Transport)', async ({ page }, info
 	await page.getByLabel(`Wohin für ${traeger}`).selectOption({ label: 'Bereitstellung' });
 	await page.getByRole('button', { name: 'Auslagern' }).click();
 	await expect(page.getByRole('status')).toContainText('Ausgelagert');
-	await expect(page.getByText(`${traeger} ausgelagert · Bereitstellung`)).toBeVisible();
+	await expect(
+		page.getByRole('region', { name: 'Verlauf' }).getByText(`${traeger} nach Bereitstellung`)
+	).toBeVisible();
 });
 
 test('Nicht zulässig: Träger in ein Feld für lose Teile', async ({ page }, info) => {
@@ -168,6 +170,8 @@ test('Lager einrichten: Fläche anlegen, Feld umbenennen, Fächer gemeinsam sper
 
 	await page.getByRole('link', { name: new RegExp(`Feld ${n}a`) }).click();
 	await page.getByRole('link', { name: 'Feld öffnen' }).click();
+	// Bearbeiten und Umbenennen stehen unten zugeklappt
+	await page.locator('summary').filter({ hasText: 'Fach bearbeiten' }).click();
 	await page.getByLabel('Neuer Name').fill(`Feld ${n}c`);
 	await page.getByRole('button', { name: 'Umbenennen' }).click();
 	await expect(page.getByRole('status')).toContainText('Umbenannt');
