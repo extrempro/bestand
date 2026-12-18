@@ -210,8 +210,9 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 				f.carriers
 					? `Suche oben mit „Fach, ${Tr.ein} finden“ nach einer Fachbezeichnung oder Kennung; der Handscanner schreibt direkt hinein.`
 					: 'Suche nach einer Fachbezeichnung.',
-				'Öffne einen Lagerort. Bei einem Lagerblock klappst du eine Reihe auf; die Fächer stehen nach Ebenen, die oberste zuerst, und ein Punkt mit Wort zeigt den Zustand.',
-				'Ein Klick auf ein Fach zeigt, was darin steht, was hineindarf und was zuletzt bewegt wurde.',
+				'Öffne einen Lagerort. Bei einem Lagerblock siehst du alle Fächer als Kästchen: je Reihe eine Zeile, die Ebenen nebeneinander, die oberste zuerst. Die Farbe zeigt den Zustand, die Legende darüber erklärt sie. Am Handy klappst du eine Reihe auf.',
+				'Ein Klick auf ein Fach zeigt daneben (am Handy unten), was darin steht und was zuletzt bewegt wurde; „Fach öffnen“ zeigt alles. Mit der Tastatur wechselst du mit den Pfeiltasten das Fach.',
+				'„Nur freie“, „Lose …“ oder „Gesperrt“ blenden die übrigen Fächer ab; im Feld „hervorheben“ findest du ein Fach über seine Bezeichnung.',
 				'„Auslastung“ zeigt die freien Plätze je Lagerort und je Typ.',
 				...(f.carriers
 					? [

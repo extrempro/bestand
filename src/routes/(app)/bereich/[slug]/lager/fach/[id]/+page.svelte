@@ -64,7 +64,7 @@
 	{/if}
 </dl>
 
-<h2>{B.traeger.mehr} in diesem Fach</h2>
+<h2 id="im-fach">{B.traeger.mehr} in diesem Fach</h2>
 {#if data.inSlot.length === 0}
 	<p>Das Fach ist leer.</p>
 {:else}
@@ -94,7 +94,7 @@
 {/if}
 
 {#if data.may.lagern && data.features.carriers && f.active && acceptsCarriers(f.kind)}
-	<h2>{B.traeger.ein} einlagern</h2>
+	<h2 id="einlagern">{B.traeger.ein} einlagern</h2>
 	<form method="post" action="?/einlagern" use:enhance class="formular">
 		<div class="feld">
 			<label for="traeger">Kennung ({B.traeger.ein})</label>

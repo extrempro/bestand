@@ -3,8 +3,10 @@ import { error, fail } from '@sveltejs/kit';
 import { SLOT_KINDS, type SlotKind } from '#lib/lager.ts';
 import { areaFor, formInt, formText } from '#lib/server/bereich.ts';
 import {
+	getSlot,
 	getStorage,
 	isUuid,
+	slotContents,
 	listCarrierTypes,
 	updateSlots,
 	type SlotChange
@@ -12,14 +14,54 @@ import {
 import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
-export const load: PageServerLoad = async ({ parent, locals, params }) => {
+export const load: PageServerLoad = async ({ parent, locals, params, url }) => {
 	const { area } = await parent();
 	const personId = locals.principal!.personId;
 	const storage = await getStorage(personId, area.id, params.id);
 	if (!storage) error(404, 'Nicht gefunden.');
-	const types = featuresOf(area.profiles).carriers ? await listCarrierTypes(personId, area.id) : [];
-	return { storage, types: types.map((t) => ({ id: t.id, name: t.name })) };
+	const mitTraegern = featuresOf(area.profiles).carriers;
+	const types = mitTraegern ? await listCarrierTypes(personId, area.id) : [];
+	return {
+		storage,
+		types: types.map((t) => ({ id: t.id, name: t.name })),
+		auswahl: await auswahl(personId, area.id, storage, url.searchParams.get('fach'), mitTraegern)
+	};
 };
+
+/** Gewähltes Fach (?fach=) für die Seitenleiste; nur Fächer dieses Lagerorts. */
+async function auswahl(
+	personId: string,
+	areaId: string,
+	storage: NonNullable<Awaited<ReturnType<typeof getStorage>>>,
+	fachId: string | null,
+	mitTraegern: boolean
+) {
+	if (!fachId || !isUuid(fachId) || !storage.slots.some((s) => s.id === fachId)) return null;
+	const slot = await getSlot(personId, areaId, fachId);
+	if (!slot) return null;
+	const inSlot = mitTraegern ? slot.inSlot : [];
+	const inhalt = await slotContents(
+		personId,
+		areaId,
+		fachId,
+		inSlot.map((c) => c.id)
+	);
+	const zuletzt = slot.moves.find((m) => m.toSlotId === fachId);
+	return {
+		id: fachId,
+		traeger: inSlot.map((c) => ({ ...c, teile: inhalt.jeTraeger[c.id] ?? 0 })),
+		teile: inhalt.teile,
+		mengen: inhalt.mengen,
+		eingelagert: zuletzt ? zuletzt.at.toISOString() : null,
+		moves: slot.moves.slice(0, 3).map((m) => ({
+			at: m.at.toISOString(),
+			code: m.code,
+			rein: m.toSlotId === fachId,
+			note: m.note,
+			person: m.person
+		}))
+	};
+}
 
 export const actions: Actions = {
 	/** Mehrfachauswahl: Fächer nach Reihe/Ebene bzw. einzeln, dann Art, Fassung, Typen, Sperre */

@@ -28,6 +28,10 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 
 - Modaler `dialog` mit Titel und Text als Name und Beschreibung, Fokus auf „Weiter“ bzw. „Fertig“, Esc beendet; Titel und Text stehen in einer Live-Region, damit der Wechsel der Station angesagt wird, obwohl der Fokus auf „Weiter“ bleibt; nach dem Schließen Fokus auf das Konto-Menü (WCAG 2.4.3); die Hervorhebung ist zusätzlich zur Beschreibung im Text (nie nur optisch). axe in der E2E.
 
+## Regalansicht (0.41.0)
+
+Die Fächer eines Lagerblocks stehen am PC als dichtes Raster mit Zellen von etwa 22 px. Das unterschreitet die Zielgröße nach 2.5.8; gleichwertige Wege sind ein einziger Tab-Stopp mit Pfeiltasten, das Feld „hervorheben“ (Enter wählt den ersten Treffer), die Liste „Fach öffnen“ in der Seitenleiste und am Handy dieselben Zellen mit 42 px. Jede Zelle nennt Bezeichnung und Zustand; Farben haben eine Legende, gesperrt ist zusätzlich schraffiert. Das Blatt von unten (unter 1024 px) bekommt beim Wählen den Fokus und gibt ihn beim Schließen an das Fach zurück; die Seite hat darunter Platz, damit nichts verdeckt bleibt. axe in allen Profilen, hell und dunkel.
+
 ## Projektregeln
 
 - Jeder Screen mit Browsertest und axe-core in allen Geräteprofilen (PC, Tablet, Handy, Handscanner 360 × 640).

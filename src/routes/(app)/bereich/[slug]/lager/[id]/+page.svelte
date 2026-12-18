@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { mehrDativ } from '#lib/begriffe.ts';
+	import { anzahl, mehrDativ } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { halves, levelName, slotKindLabel, SLOT_KINDS } from '#lib/lager.ts';
-	import Belegung from '#lib/components/Belegung.svelte';
+	import { tick } from 'svelte';
+	import { acceptsCarriers, halves, levelName, slotKindLabel, SLOT_KINDS } from '#lib/lager.ts';
 	import Etiketten from '#lib/components/Etiketten.svelte';
 
 	let { data } = $props();
@@ -11,50 +12,177 @@
 	const B = $derived(data.begriffe);
 	const st = $derived(data.storage);
 	const istBlock = $derived(st.parent.kind === 'block');
+	const mitTraegern = $derived(data.features.carriers);
+	const hier = $derived(resolve('/(app)/bereich/[slug]/lager/[id]', { slug, id: st.parent.id }));
+	const fachSeite = (id: string) => resolve('/(app)/bereich/[slug]/lager/fach/[id]', { slug, id });
 
 	type Slot = (typeof data.storage.slots)[number];
-	const reihen = $derived.by(() => {
-		if (!istBlock) return [];
-		const rows = [...new Set(st.slots.map((s) => s.row!))].sort((a, b) => a - b);
-		return rows.map((row) => {
-			const slots = st.slots.filter((s) => s.row === row);
-			const levels = [...new Set(slots.map((s) => s.level!))].sort((a, b) => b - a);
-			return {
-				row,
-				levels: levels.map((l) => ({ level: l, slots: slots.filter((s) => s.level === l) })),
-				frei: slots.reduce(
-					(a, s) =>
-						a +
-						(s.active && ['carrier', 'mixed'].includes(s.kind!)
-							? Math.max(0, s.capacity! - s.used)
-							: 0),
-					0
-				)
-			};
-		});
-	});
-	const ebenen = $derived([...new Set(st.slots.map((s) => s.level ?? 0))].sort((a, b) => a - b));
-	const ebeneName = (l: number) => levelName(st.parent.scheme, l);
-	const zustand = (s: Slot) =>
-		!s.active || s.kind === 'locked'
-			? 'gesperrt'
-			: s.kind === 'parts' || s.kind === 'stock'
-				? slotKindLabel(s.kind, B) + (s.used > s.capacity! ? ' · überbelegt' : '')
-				: s.carriers.length
-					? s.carriers.map((c) => c.code).join(', ') + (s.used > s.capacity! ? ' · überbelegt' : '')
-					: `frei · ${halves(s.capacity!)} ${s.capacity === 2 ? 'Platz' : 'Plätze'}`;
-	/** Zustand als Punktfarbe; der Text daneben sagt ihn immer mit */
-	const punkt = (s: Slot) =>
+	type Zustand = 'frei' | 'halb' | 'traeger' | 'lose' | 'gesperrt' | 'ueber';
+	const zustand = (s: Slot): Zustand =>
 		!s.active || s.kind === 'locked'
 			? 'gesperrt'
 			: s.used > s.capacity!
 				? 'ueber'
 				: s.kind === 'parts' || s.kind === 'stock'
 					? 'lose'
-					: s.carriers.length
-						? 'traeger'
-						: 'frei';
+					: s.used === 0
+						? 'frei'
+						: s.used < s.capacity!
+							? 'halb'
+							: 'traeger';
+	const zustandText = (s: Slot) => {
+		const z = zustand(s);
+		const codes = s.carriers.map((c) => c.code).join(', ');
+		if (z === 'gesperrt') return 'gesperrt';
+		if (z === 'lose') return slotKindLabel(s.kind!, B);
+		if (z === 'frei')
+			return `frei · ${halves(s.capacity!)} ${s.capacity === 2 ? 'Platz' : 'Plätze'}`;
+		if (z === 'ueber') return `${codes || slotKindLabel(s.kind!, B)} · überbelegt`;
+		if (z === 'halb') return `${codes} · ${halves(s.capacity! - s.used)} frei`;
+		return codes;
+	};
+	const freiIn = (s: Slot) =>
+		s.active && ['carrier', 'mixed'].includes(s.kind!) ? Math.max(0, s.capacity! - s.used) : 0;
+
+	// Raster: Reihen untereinander, je Reihe die Ebenen (oberste zuerst) mit ihren Plätzen
+	const ebenen = $derived([...new Set(st.slots.map((s) => s.level ?? 0))].sort((a, b) => b - a));
+	const plaetze = $derived(Math.max(1, ...st.slots.map((s) => s.place ?? 1)));
+	const reihen = $derived.by(() => {
+		if (!istBlock) return [];
+		const rows = [...new Set(st.slots.map((s) => s.row!))].sort((a, b) => a - b);
+		const map = new Map(st.slots.map((s) => [`${s.row}|${s.level}|${s.place}`, s]));
+		return rows.map((row) => {
+			const eigene = st.slots.filter((s) => s.row === row);
+			return {
+				row,
+				ebenen: ebenen.map((l) => ({
+					level: l,
+					faecher: Array.from(
+						{ length: plaetze },
+						(_, i) => map.get(`${row}|${l}|${i + 1}`) ?? null
+					)
+				})),
+				frei: eigene.reduce((a, s) => a + freiIn(s), 0),
+				belegt: eigene.reduce((a, s) => a + Math.min(s.used, s.capacity ?? 0), 0),
+				gesamt: eigene.reduce((a, s) => a + (s.capacity ?? 0), 0)
+			};
+		});
+	});
+	const ebeneName = (l: number) => levelName(st.parent.scheme, l);
+	const ebeneKurz = (l: number) =>
+		ebeneName(l)
+			.replace(/^Ebene /, '')
+			.replace(' (unten)', '');
+	const gesperrt = $derived(st.slots.filter((s) => zustand(s) === 'gesperrt').length);
+
+	// Zeigen-Filter (nur Hervorhebung, die Fächer bleiben bedienbar)
+	type Filter = 'alle' | 'frei' | 'lose' | 'gesperrt';
+	let filter: Filter = $state('alle');
+	const passt = (s: Slot) => {
+		const z = zustand(s);
+		return (
+			filter === 'alle' ||
+			(filter === 'frei' && (z === 'frei' || z === 'halb')) ||
+			(filter === 'lose' && z === 'lose') ||
+			(filter === 'gesperrt' && z === 'gesperrt')
+		);
+	};
+
+	// Fach oder Träger hervorheben
+	let suche = $state('');
+	const norm = (t: string) => t.replace(/\s+/g, '').toUpperCase();
+	const treffer = $derived.by(() => {
+		const q = norm(suche.slice(0, 40));
+		if (!q) return new Set<string>();
+		return new Set(
+			st.slots
+				.filter(
+					(s) => norm(s.label).startsWith(q) || s.carriers.some((c) => norm(c.code).startsWith(q))
+				)
+				.map((s) => s.id)
+		);
+	});
+	const ersterTreffer = $derived(st.slots.find((s) => treffer.has(s.id)));
+
+	// Auswahl (?fach=) – Seitenleiste am PC, Blatt von unten auf kleineren Geräten
+	const auswahl = $derived(data.auswahl);
+	const gewaehlt = $derived(st.slots.find((s) => s.id === auswahl?.id) ?? null);
+	const fachLink = (id: string) => `${hier}?fach=${id}`;
+	let blattTitel: HTMLElement | undefined = $state();
+	async function waehlen(e: MouseEvent, id: string) {
+		if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		e.preventDefault();
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur ?fach=
+		await goto(fachLink(id), { noScroll: true, keepFocus: true, replaceState: true });
+		// Auf kleinen Geräten liegt das Blatt über dem Raster: Fokus hinein
+		if (!matchMedia('(min-width: 1024px)').matches) {
+			await tick();
+			blattTitel?.focus();
+		}
+	}
+	async function schliessen(e: MouseEvent) {
+		e.preventDefault();
+		const id = auswahl?.id;
+		await goto(hier, { noScroll: true, keepFocus: true, replaceState: true });
+		if (id) document.querySelector<HTMLElement>(`[data-fach="${id}"]:not([hidden])`)?.focus();
+	}
+
+	// Pfeiltasten im Raster (ein Tab-Stopp: das gewählte bzw. erste Fach)
+	const tabStopp = $derived(gewaehlt?.id ?? st.slots[0]?.id);
+	function pfeile(e: KeyboardEvent) {
+		const el = e.target as HTMLElement;
+		const r = Number(el.dataset.r);
+		const i = Number(el.dataset.i);
+		if (!Number.isInteger(r)) return;
+		const ziel = (row: number, idx: number) =>
+			rasterEl?.querySelector<HTMLElement>(`[data-r="${row}"][data-i="${idx}"]`);
+		const breite = ebenen.length * plaetze;
+		let neu: HTMLElement | null | undefined;
+		if (e.key === 'ArrowRight') for (let k = i + 1; k < breite && !neu; k++) neu = ziel(r, k);
+		else if (e.key === 'ArrowLeft') for (let k = i - 1; k >= 0 && !neu; k--) neu = ziel(r, k);
+		else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			const idx = reihen.findIndex((x) => x.row === r);
+			const schritt = e.key === 'ArrowDown' ? 1 : -1;
+			for (let k = idx + schritt; k >= 0 && k < reihen.length && !neu; k += schritt)
+				neu = ziel(reihen[k].row, i);
+		} else if (e.key === 'Home') for (let k = 0; k < breite && !neu; k++) neu = ziel(r, k);
+		else if (e.key === 'End') for (let k = breite - 1; k >= 0 && !neu; k--) neu = ziel(r, k);
+		else return;
+		e.preventDefault();
+		if (neu) {
+			rasterEl?.querySelectorAll<HTMLElement>('a.zelle').forEach((a) => (a.tabIndex = -1));
+			neu.tabIndex = 0;
+			neu.focus();
+		}
+	}
+	let rasterEl: HTMLElement | undefined = $state();
+
+	const datum = new Intl.DateTimeFormat('de-DE', {
+		day: '2-digit',
+		month: '2-digit',
+		timeZone: 'Europe/Berlin'
+	});
+	const tage = (iso: string) =>
+		Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 86_400_000));
+
+	// „Fächer bearbeiten“ und „Etiketten drucken“ oben öffnen ihren Abschnitt unten
+	function oeffnen(e: MouseEvent, id: string) {
+		const d = document.getElementById(id)?.querySelector('details') ?? document.getElementById(id);
+		if (!(d instanceof HTMLDetailsElement)) return;
+		e.preventDefault();
+		d.open = true;
+		d.scrollIntoView({ block: 'start' });
+		d.querySelector('summary')?.focus();
+	}
 	let typenModus = $state('');
+	const zustandsWort: Record<Zustand, string> = {
+		frei: 'frei',
+		halb: 'teilweise belegt',
+		traeger: 'belegt',
+		lose: 'lose',
+		gesperrt: 'gesperrt',
+		ueber: 'überbelegt'
+	};
 </script>
 
 <svelte:head><title>{st.parent.label} · Lager · Bestand</title></svelte:head>
@@ -64,210 +192,479 @@
 	<a href={resolve('/(app)/bereich/[slug]/lager', { slug })}>Lager</a> ›
 	<span>{st.parent.label}</span>
 </nav>
-<h1>{st.parent.label}</h1>
-<p class="leise">
-	{istBlock ? 'Lagerblock' : 'Fläche'}{st.parent.site ? ` · ${st.parent.site}` : ''} · {st.slots
-		.length}
-	{istBlock ? 'Fächer' : 'Felder'}
-</p>
-<div class="zusammenfassung"><Belegung usage={st.usage} /></div>
-<p class="untertitel">
-	{istBlock
-		? 'Klappe eine Reihe auf, um ihre Fächer zu sehen. Ein Fach öffnest du mit einem Klick.'
-		: 'Ein Feld öffnest du mit einem Klick.'}
-	{#if data.may.einrichten}Unten änderst du mehrere {istBlock ? 'Fächer' : 'Felder'} auf einmal.{/if}
-</p>
 
-{#if st.slots.length}
-	<h2 class="unsichtbar">{istBlock ? 'Fächer' : 'Felder'}</h2>
-	<ul class="legende" aria-label="Legende">
-		<li><span class="punkt frei" aria-hidden="true"></span>frei</li>
-		{#if data.features.carriers}<li>
-				<span class="punkt traeger" aria-hidden="true"></span>{B.traeger.mehr}
-			</li>{/if}
-		<li>
-			<span class="punkt lose" aria-hidden="true"></span>lose {B.teil.mehr} oder Mengenartikel
-		</li>
-		<li><span class="punkt gesperrt" aria-hidden="true"></span>gesperrt</li>
-		<li><span class="punkt ueber" aria-hidden="true"></span>überbelegt</li>
-	</ul>
-{/if}
+<div class="kopf">
+	<div class="kopf-text">
+		<h1>{st.parent.label}</h1>
+		<p class="kennzahlen">
+			{[
+				istBlock ? 'Lagerblock' : 'Fläche',
+				st.parent.site,
+				istBlock ? `${reihen.length} ${reihen.length === 1 ? 'Reihe' : 'Reihen'}` : null,
+				istBlock ? `${ebenen.length} ${ebenen.length === 1 ? 'Ebene' : 'Ebenen'}` : null,
+				`${st.slots.length} ${istBlock ? 'Fächer' : 'Felder'}`
+			]
+				.filter(Boolean)
+				.join(' · ')}{#if mitTraegern}&nbsp;· <strong>
+					{halves(st.usage.free)} Plätze frei
+				</strong>{/if}{gesperrt ? ` · ${gesperrt} gesperrt` : ''}
+		</p>
+	</div>
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- Sprungmarken auf dieser Seite -->
+	<div class="kopf-knoepfe">
+		{#if data.may.bearbeiten && st.slots.length}
+			<a class="knopf" href="#etiketten" onclick={(e) => oeffnen(e, 'etiketten')}>
+				Etiketten drucken
+			</a>
+		{/if}
+		{#if data.may.einrichten}
+			<a class="knopf" href="#bearbeiten" onclick={(e) => oeffnen(e, 'bearbeiten')}>
+				{istBlock ? 'Fächer' : 'Felder'} bearbeiten
+			</a>
+		{/if}
+	</div>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
+</div>
 
-{#if istBlock}
-	<div class="reihen">
-		{#each reihen as r (r.row)}
-			<details class="abschnitt">
-				<summary>Reihe {r.row} <span class="leise">· {halves(r.frei)} Plätze frei</span></summary>
-				{#each r.levels as l (l.level)}
-					<div class="ebene-zeile">
-						<h3 class="ebene">{ebeneName(l.level)}</h3>
-						<ul class="raster" role="list">
-							{#each l.slots as s (s.id)}
-								<li>{@render fach(s)}</li>
+{#if st.slots.length === 0}
+	<p>Hier gibt es noch keine {istBlock ? 'Fächer' : 'Felder'}.</p>
+{:else}
+	<div class="werkzeuge">
+		<div class="suche">
+			<label class="unsichtbar" for="hervorheben">
+				{mitTraegern ? `Fach oder ${B.traeger.ein} hervorheben` : 'Fach hervorheben'}
+			</label>
+			<input
+				id="hervorheben"
+				type="search"
+				maxlength="40"
+				autocomplete="off"
+				placeholder={mitTraegern ? `Fach oder ${B.traeger.ein}` : 'Fach'}
+				bind:value={suche}
+				onkeydown={(e) => {
+					if (e.key === 'Enter' && ersterTreffer) {
+						e.preventDefault();
+						// eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur ?fach=
+						goto(fachLink(ersterTreffer.id), {
+							noScroll: true,
+							keepFocus: true,
+							replaceState: true
+						});
+					}
+				}}
+			/>
+		</div>
+		<p class="unsichtbar" role="status">
+			{suche.trim()
+				? treffer.size
+					? `${treffer.size} ${treffer.size === 1 ? 'Treffer' : 'Treffer'} hervorgehoben, Enter zeigt den ersten.`
+					: 'Kein Treffer.'
+				: ''}
+		</p>
+		{#if istBlock}
+			<div class="segmente" role="group" aria-label="Zeigen">
+				{#each [['alle', 'Alle'], ['frei', 'Nur freie'], ['lose', `Lose ${B.teil.mehr}`], ['gesperrt', 'Gesperrt']] as [k, t] (k)}
+					<button type="button" aria-pressed={filter === k} onclick={() => (filter = k as Filter)}>
+						{t}
+					</button>
+				{/each}
+			</div>
+		{/if}
+		<ul class="legende" aria-label="Legende">
+			{#if mitTraegern}<li>
+					<span class="farbe traeger" aria-hidden="true"></span>{B.traeger.ein}
+				</li>{/if}
+			<li><span class="farbe frei" aria-hidden="true"></span>frei</li>
+			{#if mitTraegern}<li>
+					<span class="farbe halb" aria-hidden="true"></span>teilweise belegt
+				</li>{/if}
+			<li>
+				<span class="farbe lose" aria-hidden="true"></span>lose {B.teil.mehr} oder Mengenartikel
+			</li>
+			<li><span class="farbe gesperrt" aria-hidden="true"></span>gesperrt</li>
+			<li><span class="farbe ueber" aria-hidden="true"></span>überbelegt</li>
+		</ul>
+	</div>
+
+	<div class="arbeit" class:mit-blatt={!!auswahl}>
+		<section class="karte flaeche-raster" aria-labelledby="faecher-titel">
+			<h2 id="faecher-titel" class="unsichtbar">{istBlock ? 'Fächer' : 'Felder'}</h2>
+			{#if istBlock}
+				<!-- PC und Tablet: alle Fächer als Raster -->
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<div
+					class="raster-pc"
+					bind:this={rasterEl}
+					onkeydown={pfeile}
+					aria-describedby="raster-hilfe"
+				>
+					<div class="r-zeile r-kopf" aria-hidden="true" style:--ebenen={ebenen.length}>
+						<span>Reihe</span>
+						{#each ebenen as l (l)}<span>{ebeneName(l)}</span>{/each}
+						<span class="rechts">frei</span>
+					</div>
+					{#each reihen as r (r.row)}
+						<div
+							class="r-zeile"
+							role="group"
+							aria-label={`Reihe ${r.row}`}
+							style:--ebenen={ebenen.length}
+						>
+							<span class="r-nr">{r.row}</span>
+							{#each r.ebenen as e, ei (e.level)}
+								<div
+									class="r-ebene"
+									role="group"
+									aria-label={ebeneName(e.level)}
+									style:--plaetze={plaetze}
+								>
+									{#each e.faecher as s, pi (pi)}
+										{#if s}
+											{@render zelle(s, r.row, ei * plaetze + pi)}
+										{:else}
+											<span class="zelle leer" aria-hidden="true"></span>
+										{/if}
+									{/each}
+								</div>
+							{/each}
+							<span class="rechts zahl">{mitTraegern ? halves(r.frei) : ''}</span>
+						</div>
+					{/each}
+					<p class="leise klein" id="raster-hilfe">
+						Ein Kästchen ist ein Fach. Ein Klick zeigt es {auswahl ? 'daneben' : 'genauer'};
+						Pfeiltasten wechseln das Fach, Enter öffnet es.
+					</p>
+				</div>
+
+				<!-- Handy: Reihen als Zeilen, aufklappbar -->
+				<ul class="reihen-handy">
+					{#each reihen as r (r.row)}
+						<li>
+							<details open={gewaehlt?.row === r.row}>
+								<summary>
+									<span class="r-titel">Reihe {r.row}</span>
+									{#if mitTraegern}
+										<span class="mini" aria-hidden="true">
+											<span style:width={`${r.gesamt ? (r.belegt / r.gesamt) * 100 : 0}%`}></span>
+										</span>
+										<span class="zahl">{halves(r.frei)} frei</span>
+									{/if}
+								</summary>
+								{#each r.ebenen as e (e.level)}
+									<div class="h-ebene">
+										<span class="h-ebene-name" aria-hidden="true">{ebeneKurz(e.level)}</span>
+										<div class="h-faecher" role="group" aria-label={ebeneName(e.level)}>
+											{#each e.faecher as s, pi (pi)}
+												{#if s}
+													{@render zelle(s, null, pi)}
+												{:else}
+													<span class="zelle leer" aria-hidden="true"></span>
+												{/if}
+											{/each}
+										</div>
+									</div>
+								{/each}
+							</details>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur ?fach= -->
+				<ul class="felder">
+					{#each st.slots as s (s.id)}
+						<li>
+							<a
+								class="feld-zeile"
+								class:gewaehlt={s.id === auswahl?.id}
+								class:treffer={treffer.has(s.id)}
+								href={fachLink(s.id)}
+								data-fach={s.id}
+								aria-current={s.id === auswahl?.id ? 'true' : undefined}
+								onclick={(e) => waehlen(e, s.id)}
+							>
+								<span class="farbe {zustand(s)}" aria-hidden="true"></span>
+								<strong>{s.label}</strong>
+								<span class="leise">{zustandText(s)}</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{/if}
+		</section>
+
+		{#if auswahl && gewaehlt}
+			<section class="karte blatt" aria-labelledby="blatt-titel">
+				<div class="blatt-kopf">
+					<div>
+						<p class="leise klein">{istBlock ? 'Fach' : 'Feld'}</p>
+						<h2 id="blatt-titel" tabindex="-1" bind:this={blattTitel}>{gewaehlt.label}</h2>
+					</div>
+					<span
+						class="pille {zustand(gewaehlt) === 'gesperrt' || zustand(gewaehlt) === 'ueber'
+							? 'warn'
+							: zustand(gewaehlt) === 'frei'
+								? 'ok'
+								: 'info'}"
+					>
+						{zustandsWort[zustand(gewaehlt)]}
+					</span>
+					<a
+						class="schliessen knopf"
+						href={hier}
+						onclick={schliessen}
+						aria-label="Auswahl schließen"
+					>
+						Schließen
+					</a>
+				</div>
+				{#each auswahl.traeger as c (c.id)}
+					<div class="inhalt">
+						<p class="leise klein">{B.traeger.ein}</p>
+						<p>
+							<a href={resolve('/(app)/bereich/[slug]/traeger/[id]', { slug, id: c.id })}>
+								<strong>{c.code}</strong>
+							</a>
+							· {c.type}
+						</p>
+						<p>{anzahl(c.teile, B.teil)}</p>
+					</div>
+				{/each}
+				{#if auswahl.teile || auswahl.mengen}
+					<div class="inhalt">
+						<p class="leise klein">Im Fach</p>
+						<p>
+							{[
+								auswahl.teile ? `${anzahl(auswahl.teile, B.teil)} lose` : null,
+								auswahl.mengen
+									? `${auswahl.mengen} ${auswahl.mengen === 1 ? 'Mengenartikel' : 'Mengenartikel'}`
+									: null
+							]
+								.filter(Boolean)
+								.join(' · ')}
+						</p>
+					</div>
+				{/if}
+				{#if !auswahl.traeger.length && !auswahl.teile && !auswahl.mengen}
+					<p class="leise">{zustandText(gewaehlt)}</p>
+				{/if}
+				{#if auswahl.traeger.length && auswahl.eingelagert}
+					<p class="leise klein">
+						eingelagert {tage(auswahl.eingelagert) === 0
+							? 'heute'
+							: tage(auswahl.eingelagert) === 1
+								? 'gestern'
+								: `vor ${tage(auswahl.eingelagert)} Tagen`}
+					</p>
+				{/if}
+				<div class="blatt-knoepfe">
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur Sprungmarke -->
+					{#if data.may.lagern && mitTraegern && auswahl.traeger.length}
+						<a class="knopf haupt" href={`${fachSeite(gewaehlt.id)}#im-fach`}>Auslagern</a>
+					{:else if data.may.lagern && mitTraegern && gewaehlt.active && acceptsCarriers(gewaehlt.kind!)}
+						<a class="knopf haupt" href={`${fachSeite(gewaehlt.id)}#einlagern`}>Einlagern</a>
+					{/if}
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					<a class="knopf" href={fachSeite(gewaehlt.id)}>{istBlock ? 'Fach' : 'Feld'} öffnen</a>
+				</div>
+				{#if auswahl.moves.length}
+					<div class="zuletzt">
+						<h3>Zuletzt</h3>
+						<ul>
+							{#each auswahl.moves as m, i (i)}
+								<li>
+									{datum.format(new Date(m.at))} · {m.code}
+									{m.rein ? 'eingelagert' : 'ausgelagert'}{m.note && !m.rein
+										? ` nach ${m.note}`
+										: ''} · {m.person}
+								</li>
 							{/each}
 						</ul>
 					</div>
-				{/each}
-			</details>
-		{/each}
+				{/if}
+			</section>
+		{:else}
+			<aside class="karte blatt-leer" aria-label="Hinweis">
+				<p class="leise">
+					Wähle ein {istBlock ? 'Fach' : 'Feld'}, um hier zu sehen, was darin steht.
+				</p>
+			</aside>
+		{/if}
 	</div>
-{:else}
-	<ul class="raster" role="list">
-		{#each st.slots as s (s.id)}
-			<li>{@render fach(s)}</li>
-		{/each}
-	</ul>
 {/if}
 
-{#snippet fach(s: Slot)}
+{#snippet zelle(s: Slot, row: number | null, i: number)}
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur ?fach= -->
 	<a
-		class="fach"
-		class:gesperrt={!s.active || s.kind === 'locked'}
-		class:ueber={s.used > s.capacity!}
-		href={resolve('/(app)/bereich/[slug]/lager/fach/[id]', { slug, id: s.id })}
+		class="zelle {zustand(s)}"
+		class:blass={!passt(s)}
+		class:treffer={treffer.has(s.id)}
+		class:gewaehlt={s.id === auswahl?.id}
+		href={fachLink(s.id)}
+		data-fach={s.id}
+		data-r={row ?? undefined}
+		data-i={row === null ? undefined : i}
+		tabindex={row === null ? undefined : s.id === tabStopp ? 0 : -1}
+		aria-current={s.id === auswahl?.id ? 'true' : undefined}
+		aria-label={`Fach ${s.label}: ${zustandText(s)}`}
+		title={`${s.label}: ${zustandText(s)}`}
+		onclick={(e) => waehlen(e, s.id)}
 	>
-		<strong class="kennung">{s.label}</strong>
-		<span class="inhalt">
-			<span class="punkt {punkt(s)}" aria-hidden="true"></span>{zustand(s)}
-		</span>
+		{#if row === null}<span aria-hidden="true">{s.place ?? ''}</span>{/if}
 	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
 
 {#if data.may.bearbeiten && st.slots.length}
-	<Etiketten
-		action={resolve('/(app)/bereich/[slug]/etiketten', { slug })}
-		params={{ ort: st.parent.id }}
-		reihen={reihen.map((r) => r.row)}
-		anzahl={st.slots.length}
-	/>
+	<div id="etiketten">
+		<Etiketten
+			action={resolve('/(app)/bereich/[slug]/etiketten', { slug })}
+			params={{ ort: st.parent.id }}
+			reihen={reihen.map((r) => r.row)}
+			anzahl={st.slots.length}
+		/>
+	</div>
 {/if}
 
 {#if data.may.einrichten}
-	<h2>{istBlock ? 'Fächer' : 'Felder'} gemeinsam ändern</h2>
-	<p class="hilfe">
-		Wähle aus, welche {istBlock ? 'Fächer' : 'Felder'} betroffen sind, und setze nur, was sich ändern
-		soll; alles auf „unverändert“ bleibt, wie es ist.
-	</p>
-	<form method="post" action="?/aendern" use:enhance class="formular">
-		{#if istBlock}
-			<div class="nebeneinander">
-				<div class="feld">
-					<label for="reihe_von">Reihe von</label>
-					<input id="reihe_von" name="reihe_von" type="number" min="1" value="1" required />
-				</div>
-				<div class="feld">
-					<label for="reihe_bis">bis</label>
-					<input
-						id="reihe_bis"
-						name="reihe_bis"
-						type="number"
-						min="1"
-						value={reihen.length}
-						required
-					/>
-				</div>
-			</div>
-			<fieldset class="checkliste">
-				<legend>Ebenen</legend>
-				{#each ebenen as l (l)}
-					<label><input type="checkbox" name="ebene" value={l} /> {ebeneName(l)}</label>
-				{/each}
-			</fieldset>
-		{:else}
-			<fieldset class="checkliste">
-				<legend>Felder</legend>
-				{#each st.slots as s (s.id)}
-					<label><input type="checkbox" name="fach" value={s.id} /> {s.label}</label>
-				{/each}
-			</fieldset>
-		{/if}
-		<div class="feld">
-			<label for="art">Art</label>
-			<select id="art" name="art">
-				<option value="">unverändert</option>
-				{#each SLOT_KINDS as k (k)}<option value={k}>{slotKindLabel(k, B)}</option>{/each}
-			</select>
-		</div>
-		<div class="feld">
-			<label for="fassung">Fassung</label>
-			<select id="fassung" name="fassung">
-				<option value="">unverändert</option>
-				{#each [1, 2, 3, 4] as h (h)}<option value={h}>
-						{halves(h)}
-						{h === 2 ? 'Platz' : 'Plätze'} ({h} halbe)
-					</option>{/each}
-			</select>
-		</div>
-		<div class="feld">
-			<label for="typen_modus">Zulässige Typen ({B.traeger.mehr})</label>
-			<select id="typen_modus" name="typen_modus" bind:value={typenModus}>
-				<option value="">unverändert</option>
-				<option value="alle">alle Typen</option>
-				<option value="auswahl">nur bestimmte Typen …</option>
-			</select>
-		</div>
-		{#if typenModus === 'auswahl'}
-			<fieldset class="checkliste">
-				<legend>Nur diese Typen</legend>
-				{#each data.types as t (t.id)}
-					<label><input type="checkbox" name="typ" value={t.id} /> {t.name}</label>
-				{/each}
-			</fieldset>
-		{/if}
-		<div class="feld">
-			<label for="aktiv">Sperre</label>
-			<select id="aktiv" name="aktiv">
-				<option value="">unverändert</option>
-				<option value="nein">sperren</option>
-				<option value="ja">freigeben</option>
-			</select>
-		</div>
+	<details class="abschnitt" id="bearbeiten">
+		<summary>{istBlock ? 'Fächer' : 'Felder'} bearbeiten</summary>
 		<p class="hilfe">
-			Fächer mit {mehrDativ(B.traeger)} lassen sich nicht sperren und nicht auf eine Art ohne
-			{B.traeger.mehr} umstellen.
+			Mehrere {istBlock ? 'Fächer' : 'Felder'} auf einmal ändern: wähle aus, welche betroffen sind, und
+			setze nur, was sich ändern soll; alles auf „unverändert“ bleibt, wie es ist.
 		</p>
-		<button class="knopf haupt" type="submit">Ändern</button>
-	</form>
+		<form method="post" action="?/aendern" use:enhance class="formular">
+			{#if istBlock}
+				<div class="nebeneinander">
+					<div class="feld">
+						<label for="reihe_von">Reihe von</label>
+						<input id="reihe_von" name="reihe_von" type="number" min="1" value="1" required />
+					</div>
+					<div class="feld">
+						<label for="reihe_bis">bis</label>
+						<input
+							id="reihe_bis"
+							name="reihe_bis"
+							type="number"
+							min="1"
+							value={reihen.length}
+							required
+						/>
+					</div>
+				</div>
+				<fieldset class="checkliste">
+					<legend>Ebenen</legend>
+					{#each ebenen as l (l)}
+						<label><input type="checkbox" name="ebene" value={l} /> {ebeneName(l)}</label>
+					{/each}
+				</fieldset>
+			{:else}
+				<fieldset class="checkliste">
+					<legend>Felder</legend>
+					{#each st.slots as s (s.id)}
+						<label><input type="checkbox" name="fach" value={s.id} /> {s.label}</label>
+					{/each}
+				</fieldset>
+			{/if}
+			<div class="feld">
+				<label for="art">Art</label>
+				<select id="art" name="art">
+					<option value="">unverändert</option>
+					{#each SLOT_KINDS as k (k)}<option value={k}>{slotKindLabel(k, B)}</option>{/each}
+				</select>
+			</div>
+			<div class="feld">
+				<label for="fassung">Fassung</label>
+				<select id="fassung" name="fassung">
+					<option value="">unverändert</option>
+					{#each [1, 2, 3, 4] as h (h)}<option value={h}>
+							{halves(h)}
+							{h === 2 ? 'Platz' : 'Plätze'} ({h} halbe)
+						</option>{/each}
+				</select>
+			</div>
+			<div class="feld">
+				<label for="typen_modus">Zulässige Typen ({B.traeger.mehr})</label>
+				<select id="typen_modus" name="typen_modus" bind:value={typenModus}>
+					<option value="">unverändert</option>
+					<option value="alle">alle Typen</option>
+					<option value="auswahl">nur bestimmte Typen …</option>
+				</select>
+			</div>
+			{#if typenModus === 'auswahl'}
+				<fieldset class="checkliste">
+					<legend>Nur diese Typen</legend>
+					{#each data.types as t (t.id)}
+						<label><input type="checkbox" name="typ" value={t.id} /> {t.name}</label>
+					{/each}
+				</fieldset>
+			{/if}
+			<div class="feld">
+				<label for="aktiv">Sperre</label>
+				<select id="aktiv" name="aktiv">
+					<option value="">unverändert</option>
+					<option value="nein">sperren</option>
+					<option value="ja">freigeben</option>
+				</select>
+			</div>
+			<p class="hilfe">
+				Fächer mit {mehrDativ(B.traeger)} lassen sich nicht sperren und nicht auf eine Art ohne
+				{B.traeger.mehr} umstellen.
+			</p>
+			<button class="knopf haupt" type="submit">Ändern</button>
+		</form>
+	</details>
 {/if}
 
 <style>
-	.reihen {
-		margin-bottom: var(--abstand-6);
-	}
-	.zusammenfassung {
-		max-width: 32rem;
+	.kopf {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: var(--abstand-3) var(--abstand-4);
 		margin-bottom: var(--abstand-4);
 	}
-	.raster {
-		list-style: none;
-		padding: 0;
-		margin: 0 0 var(--abstand-3);
+	.kopf-text {
+		flex: 1 1 20rem;
+		min-width: 0;
 	}
-	.ebene {
-		font-size: var(--text-s);
-		font-weight: 500;
+	.kopf h1 {
+		margin-bottom: var(--abstand-1);
+	}
+	.kennzahlen {
+		margin: 0;
 		color: var(--text-leise);
-		margin: var(--abstand-2) 0;
 	}
-	/* Ab Tablet: Ebene links neben ihren Fächern, oberste Ebene oben */
-	@media (min-width: 700px) {
-		.ebene-zeile {
-			display: grid;
-			grid-template-columns: 6rem minmax(0, 1fr);
-			align-items: center;
-			gap: var(--abstand-3);
-		}
-		.ebene-zeile .raster {
-			margin-bottom: var(--abstand-2);
-		}
+	.kennzahlen strong {
+		color: var(--text);
+	}
+	.kopf-knoepfe {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
+	}
+	.werkzeuge {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-3);
+		margin-bottom: var(--abstand-4);
+	}
+	.suche {
+		flex: 0 1 16rem;
+		min-width: 0;
+	}
+	.suche input {
+		width: 100%;
+		min-height: var(--ziel);
 	}
 	.legende {
 		list-style: none;
 		padding: 0;
-		margin: 0 0 var(--abstand-4);
+		margin: 0 0 0 auto;
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--abstand-2) var(--abstand-4);
+		gap: var(--abstand-1) var(--abstand-3);
 		font-size: var(--text-s);
 		color: var(--text-leise);
 	}
@@ -276,31 +673,302 @@
 		align-items: center;
 		gap: 6px;
 	}
-	.punkt {
+	.farbe {
 		display: inline-block;
 		flex: none;
-		width: 8px;
-		height: 8px;
-		margin-right: 6px;
-		border-radius: 50%;
-		background: var(--text-leise);
-		vertical-align: 0.05em;
+		width: 14px;
+		height: 14px;
+		border-radius: 3px;
+		box-sizing: border-box;
 	}
-	.legende .punkt {
-		margin-right: 0;
-	}
-	.punkt.frei {
-		background: transparent;
-		border: 1.5px solid var(--text-leise);
-	}
-	.punkt.traeger {
+	/* Zustandsfarben; Text sagt den Zustand immer mit (aria-label, Titel, Legende) */
+	.traeger {
 		background: var(--akzent);
 	}
-	.punkt.lose {
+	.frei {
+		background: var(--flaeche);
+		border: 1.5px solid var(--text-leise);
+	}
+	.halb {
+		background: linear-gradient(90deg, var(--akzent) 0 50%, var(--akzent-flaeche) 50%);
+	}
+	.lose {
 		background: var(--ok);
 	}
-	.punkt.ueber {
+	.gesperrt {
+		background: repeating-linear-gradient(45deg, var(--text-leise) 0 3px, var(--linie) 3px 6px);
+	}
+	.ueber {
 		background: var(--warnung);
+	}
+	.karte {
+		background: var(--flaeche);
+		border: 1px solid var(--linie);
+		border-radius: var(--rund-karte);
+		padding: var(--abstand-3) var(--abstand-4);
+	}
+	.arbeit {
+		display: grid;
+		gap: var(--abstand-4);
+		margin-bottom: var(--abstand-6);
+	}
+	@media (min-width: 1024px) {
+		.arbeit {
+			grid-template-columns: minmax(0, 1fr) 20rem;
+			align-items: start;
+		}
+		.blatt,
+		.blatt-leer {
+			position: sticky;
+			top: var(--abstand-4);
+		}
+		.schliessen {
+			display: none;
+		}
+	}
+	@media (max-width: 1023px) {
+		.blatt-leer {
+			display: none;
+		}
+		/* Blatt von unten; die Seite bekommt darunter Platz, damit nichts verdeckt bleibt */
+		.blatt {
+			position: fixed;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			z-index: 20;
+			max-height: 60vh;
+			overflow-y: auto;
+			border-radius: var(--rund-karte) var(--rund-karte) 0 0;
+			box-shadow: 0 -4px 16px rgb(0 0 0 / 0.15);
+			padding-bottom: calc(var(--abstand-4) + env(safe-area-inset-bottom));
+		}
+		.mit-blatt {
+			padding-bottom: 60vh;
+		}
+	}
+	/* Raster am PC */
+	.raster-pc {
+		overflow-x: auto;
+	}
+	.r-zeile {
+		display: grid;
+		grid-template-columns: 3rem repeat(var(--ebenen), minmax(0, 1fr)) 3.5rem;
+		gap: 4px var(--abstand-3);
+		align-items: center;
+		padding: 3px 0;
+		border-bottom: 1px solid var(--linie);
+		min-width: calc(var(--ebenen) * 8rem + 7rem);
+	}
+	.r-kopf {
+		font-size: var(--text-s);
+		color: var(--text-leise);
+		padding-bottom: var(--abstand-1);
+	}
+	.r-nr,
+	.zahl {
+		font-variant-numeric: tabular-nums;
+	}
+	.r-nr {
+		font-weight: 600;
+	}
+	.rechts {
+		text-align: right;
+	}
+	.r-ebene {
+		display: grid;
+		grid-template-columns: repeat(var(--plaetze), minmax(0, 1fr));
+		gap: 3px;
+	}
+	/* Ausnahme Zielgröße: Zellen ~20 px hoch, damit ein Block auf einen Blick passt;
+	   gleichwertige Wege: Suche „hervorheben“, Pfeiltasten, Handy-Ansicht mit 42 px */
+	.zelle {
+		display: block;
+		height: 22px;
+		border-radius: 3px;
+		box-sizing: border-box;
+	}
+	.zelle.leer {
+		background: transparent;
+		border: 1px dashed var(--linie);
+	}
+	.zelle:hover {
+		outline: 2px solid var(--text);
+		outline-offset: 1px;
+	}
+	.zelle:focus-visible {
+		outline: 3px solid var(--akzent);
+		outline-offset: 2px;
+	}
+	.zelle.blass {
+		opacity: 0.2;
+	}
+	.zelle.treffer,
+	.feld-zeile.treffer {
+		outline: 3px solid var(--fehler);
+		outline-offset: 1px;
+	}
+	.zelle.gewaehlt {
+		outline: 3px solid var(--text);
+		outline-offset: 2px;
+	}
+	/* Handy */
+	.reihen-handy {
+		display: none;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	@media (max-width: 699px) {
+		.raster-pc {
+			display: none;
+		}
+		.reihen-handy {
+			display: block;
+		}
+		.flaeche-raster {
+			padding: var(--abstand-1) var(--abstand-3);
+		}
+		.legende {
+			margin-left: 0;
+		}
+		.suche {
+			flex: 1 1 100%;
+		}
+	}
+	.reihen-handy > li + li {
+		border-top: 1px solid var(--linie);
+	}
+	.reihen-handy summary {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		min-height: var(--ziel);
+		cursor: pointer;
+	}
+	.r-titel {
+		font-weight: 600;
+		min-width: 5.5rem;
+	}
+	.mini {
+		flex: 1;
+		height: 8px;
+		border-radius: 4px;
+		background: var(--akzent-hell);
+		overflow: hidden;
+	}
+	.mini span {
+		display: block;
+		height: 100%;
+		background: var(--akzent);
+	}
+	.h-ebene {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		margin: 4px 0;
+	}
+	.h-ebene-name {
+		width: 1.5rem;
+		font-weight: 600;
+		color: var(--text-leise);
+	}
+	.h-faecher {
+		flex: 1;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+		gap: 4px;
+	}
+	.h-faecher .zelle {
+		height: 42px;
+		display: flex;
+		align-items: flex-end;
+		justify-content: flex-end;
+		padding: 2px 4px;
+		font-size: 11px;
+		color: var(--text-leise);
+		text-decoration: none;
+	}
+	.h-faecher .zelle.traeger,
+	.h-faecher .zelle.lose,
+	.h-faecher .zelle.ueber {
+		color: var(--auf-akzent);
+	}
+	/* Flächen */
+	.felder {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.felder li + li {
+		border-top: 1px solid var(--linie);
+	}
+	.feld-zeile {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		min-height: var(--ziel);
+		color: inherit;
+		text-decoration: none;
+	}
+	.feld-zeile.gewaehlt {
+		background: var(--akzent-hell);
+	}
+	/* Seitenleiste / Blatt */
+	.blatt {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
+	}
+	.blatt p {
+		margin: 0;
+	}
+	.blatt-kopf {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--abstand-2);
+	}
+	.blatt-kopf > div {
+		flex: 1;
+	}
+	.blatt-kopf h2 {
+		margin: 0;
+		font-size: var(--text-l);
+		font-family: ui-monospace, Consolas, monospace;
+	}
+	.inhalt {
+		background: var(--bg);
+		border-radius: var(--rund-knopf);
+		padding: var(--abstand-3);
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.blatt-knoepfe {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+	}
+	.blatt-knoepfe .knopf {
+		justify-content: center;
+	}
+	.zuletzt {
+		border-top: 1px solid var(--linie);
+		padding-top: var(--abstand-3);
+	}
+	.zuletzt h3 {
+		margin: 0 0 var(--abstand-1);
+		font-size: var(--text-s);
+		color: var(--text-leise);
+	}
+	.zuletzt ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		font-size: var(--text-s);
+	}
+	.klein {
+		font-size: var(--text-s);
 	}
 	.nebeneinander {
 		display: flex;
@@ -308,5 +976,8 @@
 	}
 	.nebeneinander .feld {
 		flex: 1;
+	}
+	#etiketten {
+		margin-bottom: var(--abstand-3);
 	}
 </style>

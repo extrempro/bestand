@@ -691,6 +691,52 @@ export async function getSlot(personId: string, areaId: string, id: string) {
 	return { ...data, moves: await withNames(data.moves) };
 }
 
+/**
+ * Inhalt eines Fachs für die Seitenleiste der Regalansicht: Gegenstände je Träger,
+ * lose Gegenstände und Mengenartikel im Fach. Nur Zahlen, ohne Ausgemusterte.
+ */
+export async function slotContents(
+	personId: string,
+	areaId: string,
+	slotId: string,
+	carrierIds: string[]
+) {
+	if (!isUuid(slotId)) return { jeTraeger: {}, teile: 0, mengen: 0 };
+	const ids = carrierIds.filter(isUuid);
+	return scoped(personId, async (tx) => {
+		const jeTraeger = ids.length
+			? await tx
+					.select({ id: items.carrierId, n: sql<number>`count(*)::int` })
+					.from(items)
+					.where(
+						and(
+							eq(items.areaId, areaId),
+							inArray(items.carrierId, ids),
+							sql`${items.status} <> 'retired'`
+						)
+					)
+					.groupBy(items.carrierId)
+			: [];
+		const [lose] = await tx
+			.select({ n: sql<number>`count(*)::int` })
+			.from(items)
+			.where(
+				and(eq(items.areaId, areaId), eq(items.slotId, slotId), sql`${items.status} <> 'retired'`)
+			);
+		const [mengen] = await tx
+			.select({ n: sql<number>`count(*)::int` })
+			.from(stockLevels)
+			.where(
+				and(eq(stockLevels.areaId, areaId), eq(stockLevels.slotId, slotId), gt(stockLevels.qty, 0))
+			);
+		return {
+			jeTraeger: Object.fromEntries(jeTraeger.map((r) => [r.id!, r.n])) as Record<string, number>,
+			teile: lose?.n ?? 0,
+			mengen: mengen?.n ?? 0
+		};
+	});
+}
+
 /** Namen der handelnden Personen (Besitzer-Verbindung: die App-Rolle liest keine Personen). */
 export async function withNames<T extends { personId: string | null }>(rows: T[]) {
 	const ids = [...new Set(rows.map((r) => r.personId).filter((x): x is string => !!x))];

@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.41.0] – 2026-12-18
+
+### Geändert
+
+- Regalansicht eines Lagerorts: alle Fächer eines Lagerblocks als Raster (je Reihe eine Zeile, Ebenen nebeneinander) mit Farben und Legende, Filter und Feld zum Hervorheben; ein Klick zeigt das Fach mit Inhalt, letzten Bewegungen und „Auslagern“ bzw. „Einlagern“ daneben, am Handy als Blatt von unten. Am Handy Reihen als aufklappbare Zeilen mit großen Kästchen. „Fächer bearbeiten“ und „Etiketten drucken“ stehen oben und sind unten zugeklappt.
+
 ## [0.40.0] – 2026-12-18
 
 ### Geändert

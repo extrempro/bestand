@@ -572,6 +572,32 @@ describe.skipIf(!url)('Lagermodell', () => {
 		await db.execute(
 			sql`insert into stock_level (area_id, stock_item_id, slot_id, qty) values (${A}, ${menge}, ${vorrat}, 10)`
 		);
+		// Inhalt eines Fachs für die Seitenleiste der Regalansicht
+		const traeger = (
+			await db.execute<{ id: string }>(
+				sql`select id from carrier where area_id = ${A} and active order by code limit 1`
+			)
+		)[0].id;
+		await db.execute(
+			sql`insert into item (area_id, item_type_id, code, search_key, title, carrier_id) values (${A}, ${typ}, 'UE-4', 'UE4', 'Vier', ${traeger})`
+		);
+		expect(await L.slotContents(P.leserA, A, feld, [traeger])).toEqual({
+			jeTraeger: { [traeger]: 1 },
+			teile: 2,
+			mengen: 0
+		});
+		expect((await L.slotContents(P.leserA, A, vorrat, [])).mengen).toBe(1);
+		// fremder Bereich: nichts, auch mit fremden Kennungen
+		expect(await L.slotContents(P.verwaltungB, A, feld, [traeger])).toEqual({
+			jeTraeger: {},
+			teile: 0,
+			mengen: 0
+		});
+		expect(await L.slotContents(P.leserA, A, 'kein-uuid', ['x'])).toEqual({
+			jeTraeger: {},
+			teile: 0,
+			mengen: 0
+		});
 		const u = await L.storageOverview(P.leserA, A);
 		expect(u.inhalt[surfaceId]).toEqual({ teile: 2, mengen: 1, unterMin: 1 });
 		expect(u.imLager).toBeGreaterThanOrEqual(0);
