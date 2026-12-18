@@ -148,7 +148,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 				'Wähle die Art. Sie bestimmt die Kennung und welche Angaben gefragt sind.',
 				'Trage Ort und Angaben ein; Pflichtfelder sind markiert.',
 				'Gibt es schon ein Etikett, trag dessen Nummer unter „Vorhandenes Etikett (optional)“ ein. Sonst vergibt Bestand die nächste Kennung der Art.',
-				'Füge auf Wunsch ein Foto hinzu und wähle „Erfassen“.'
+				'Füge auf Wunsch ein Foto hinzu – am Handy mit „Foto aufnehmen“ direkt mit der Kamera, sonst mit „Foto wählen“ oder am PC durch Hineinziehen – und wähle „Erfassen“.'
 			],
 			gutZuWissen: [
 				'**Fotografiere nur den Gegenstand,** keine Personen. Bestand entfernt Ortsangaben und andere Metadaten aus Fotos.',

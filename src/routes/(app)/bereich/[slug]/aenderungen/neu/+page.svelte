@@ -4,6 +4,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import MarkierungEditor from '#lib/components/MarkierungEditor.svelte';
+	import Dateiwahl from '#lib/components/Dateiwahl.svelte';
 
 	let { data, form } = $props();
 	const slug = $derived(data.area.slug);
@@ -12,11 +13,6 @@
 	const e = $derived((form?.errors ?? {}) as Record<string, string>);
 	let foto: File | null = $state(null);
 	let arbeitet = $state(false);
-
-	function gewaehlt(ev: Event) {
-		const f = (ev.currentTarget as HTMLInputElement).files?.[0];
-		foto = f ?? null;
-	}
 </script>
 
 <svelte:head><title>{B.aenderung.ein} · {t.code} · Bestand</title></svelte:head>
@@ -75,22 +71,13 @@
 		{/each}
 		{#if e.dringlichkeit}<p class="fehlertext">{e.dringlichkeit}</p>{/if}
 	</fieldset>
-	<div class="feld">
-		<label for="foto">Foto (optional)</label>
-		<input
-			id="foto"
-			name="foto"
-			type="file"
-			accept="image/jpeg,image/png,image/webp"
-			onchange={gewaehlt}
-			aria-invalid={e.foto ? 'true' : undefined}
-			aria-describedby={e.foto ? 'foto-fehler' : 'foto-hilfe'}
-		/>
-		<p class="hilfe" id="foto-hilfe">
-			JPEG, PNG oder WebP bis 15 MB. Bitte nur {der(B.teil, 'akk')} fotografieren.
-		</p>
-		{#if e.foto}<p id="foto-fehler" class="fehlertext">{e.foto}</p>{/if}
-	</div>
+	<Dateiwahl
+		id="foto"
+		optional
+		hilfe={`Nur ${der(B.teil, 'akk')} fotografieren, keine Personen. JPEG, PNG oder WebP, höchstens 15 MB. Standortdaten werden entfernt.`}
+		fehler={e.foto}
+		onwahl={(f) => (foto = f)}
+	/>
 	{#if e.markierungen}<p class="fehlertext" role="alert">{e.markierungen}</p>{/if}
 	<MarkierungEditor file={foto} />
 	<div class="aktionen">

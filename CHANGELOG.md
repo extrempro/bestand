@@ -4,6 +4,17 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.38.0] – 2026-12-18
+
+### Geändert
+
+- Fotos wählen überall gleich (Teil erfassen, Foto am Teil hinzufügen, Änderungsschein): „Foto aufnehmen“ öffnet am Handy und Tablet die Kamera, „Foto wählen“ Galerie oder Dateien, am PC auch Hineinziehen. Danach Vorschau mit Name und Größe, „Anderes Foto“ und „Entfernen“. Falscher Dateityp oder zu große Datei wird sofort gemeldet.
+
+### Behoben
+
+- Am Handy ließ sich beim Teil kein vorhandenes Foto aus der Galerie wählen, weil sich nur die Kamera öffnete.
+- Fehler beim Hochladen eines Fotos am Teil („Bitte ein Foto wählen.“) stehen jetzt am Feld.
+
 ## [0.37.0] – 2026-12-17
 
 ### Neu

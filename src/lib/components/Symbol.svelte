@@ -21,7 +21,10 @@
 		glocke: 'M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 003.4 0',
 		person: 'M20 21a8 8 0 10-16 0M12 13a4 4 0 100-8 4 4 0 000 8z',
 		mehr: 'M5 12h.01M12 12h.01M19 12h.01',
-		start: 'M3 11l9-8 9 8M5 10v10h14V10'
+		start: 'M3 11l9-8 9 8M5 10v10h14V10',
+		kamera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z',
+		hochladen: 'M12 16V4M7 9l5-5 5 5M4 20h16',
+		foto: 'M3 5h18v14H3zM9 11.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM21 16l-5-5-8 8'
 	} as const;
 	export type SymbolName = keyof typeof SYMBOLE;
 </script>

@@ -2,7 +2,7 @@
   Schwebende Rückmeldungen (docs/design.md, Regeln 11 und 12): unten in der Mitte, am Handy
   über der unteren Leiste. Erfolg verschwindet nach 6 Sekunden (bleibt bei Maus oder Fokus),
   Fehler bleiben bis zum Schließen oder zur nächsten Eingabe. Feldfehler: Fokus aufs erste
-  markierte Feld. Darunter „Neue Version“ (bleibt bis „Neu laden“ oder „Später“; auf
+  markierte Feld (aria-invalid, beim Baustein Dateiwahl data-feldfehler). Darunter „Neue Version“ (bleibt bis „Neu laden“ oder „Später“; auf
   Scan-Seiten stattdessen klein in der Kopfzeile). Der Fokus bleibt sonst, wo er ist.
 -->
 <script lang="ts">
@@ -28,7 +28,9 @@
 		await new Promise((fertig) => requestAnimationFrame(fertig));
 		const a = ausFormular(page.form as Record<string, unknown> | null, page.status);
 		const feld =
-			page.status >= 400 ? document.querySelector<HTMLElement>('main [aria-invalid="true"]') : null;
+			page.status >= 400
+				? document.querySelector<HTMLElement>('main [aria-invalid="true"], main [data-feldfehler]')
+				: null;
 		if (a && !(a.jeFeld && feld)) meldungen.zeige(a.text, a.art);
 		else if (feld) meldungen.zeige('Nicht gespeichert – prüfe die markierten Felder.', 'fehler');
 		feld?.focus();

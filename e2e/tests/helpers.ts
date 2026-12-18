@@ -79,3 +79,16 @@ export function totp(schluessel: string, versatz = 0): string {
 	const n = (h.readUInt32BE(o) & 0x7fffffff) % 1_000_000;
 	return String(n).padStart(6, '0');
 }
+
+/** Foto über den Baustein Dateiwahl wählen (Knopf „Foto wählen“ bzw. „Anderes Foto“). */
+export async function fotoWaehlen(
+	page: Page,
+	datei: { name: string; mimeType: string; buffer: Buffer },
+	knopf = 'Foto wählen'
+) {
+	const [auswahl] = await Promise.all([
+		page.waitForEvent('filechooser'),
+		page.getByRole('button', { name: knopf, exact: true }).click()
+	]);
+	await auswahl.setFiles(datei);
+}

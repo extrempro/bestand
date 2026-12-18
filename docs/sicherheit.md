@@ -707,6 +707,27 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Dateiwahl (0.38.0, 18.12.2026)
+
+Berührt: neuer Baustein `Dateiwahl.svelte` mit `dateiwahl.ts` an den drei Upload-Stellen (Teil erfassen, Foto am Teil, Änderungsschein) unter `src/routes/(app)/bereich/*`; Selektor in `Meldungen.svelte`. Serverseitig unverändert: Größe, Inhalt (`sniffImage`), Rechte und Begrenzungen bleiben maßgeblich. Unabhängiger Prüfer nur mit dem Commit, Proben in allen Geräteprofilen, hell und dunkel.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| W1 | Nach Ziehen und Ablegen fragte der Verlassen-Schutz nicht | mittel | behoben: vor dem Einsetzen `bestand-vor-eingabe`; E2E |
+| W2 | Vor dem Laden gewählte Datei: kein Verlassen-Schutz | niedrig | behoben: Stand ohne Datei merken, dann einsetzen |
+| W3 | Fehler vom Server blieb nach neuer gültiger Wahl stehen | niedrig | behoben; E2E mit Inhaltsfehler |
+| W4 | Fokussierter Knopf nannte den Fehler nicht; Serverfehler ohne `role="alert"` | niedrig | behoben: `aria-describedby` am Knopf, Fehler immer `role="alert"`; E2E |
+| W5 | Dateien ohne Typ wurden schon auf dem Gerät abgewiesen | niedrig | behoben: Server entscheidet am Inhalt |
+| W6 | Missverständliche Größen („zu groß (15 MB). Höchstens 15 MB“, „1.024 KB“) | niedrig | behoben, Unit-Test |
+| W7 | Im Zustand „gewählt“ und „Fehler“ keine Ablagefläche; Browser öffnete die Datei | niedrig | behoben: Ablegen auf dem ganzen Feld, nur Dateien |
+| W8 | Mehrere Dateien abgelegt: stillschweigend die erste; `onwahl` beim Zurücksetzen fehlte | Info | behoben: Hinweis, `onwahl(null)` |
+| W9 | „Foto aufnehmen“ nur bei `pointer: coarse` (Laptop mit Touchscreen ohne) | Info | akzeptiert: „Foto wählen“ öffnet dort die Kamera ohnehin über den Dialog |
+| W10 | Vorschau dekodiert große Bildflächen auf dem eigenen Gerät | Info | akzeptiert: betrifft nur das eigene Gerät |
+
+**Ohne Fund geprüft:** Dateiname mit HTML wird als Text gezeigt (kein `{@html}`); SVG und falsche Typen schon auf dem Gerät abgewiesen, Größe vor der Objekt-URL geprüft; Objekt-URLs werden freigegeben (4 erzeugt, 4 freigegeben); beim Ablegen nur `files[0]`, kein Text oder Link; `data-feldfehler` nur aus dem Serverfehler, wirkt nur bei Status ≥ 400; versteckte Eingaben nicht per Tab erreichbar und nicht im Barrierefreiheitsbaum; axe ohne Verstöße in allen Profilen, hell und dunkel; Ziele mindestens 44 px; `capture` erzwingt die Kamera nicht mehr.
+
+**Nicht geprüft:** echte Geräte mit Kamera und Galerie (iOS, Android, Handscanner), HEIC-Umwandlung unter iOS, echtes Ziehen per Maus, Screenreader, Absenden ohne JavaScript.
+
 ## Nachprüfung Führung (0.37.0, 17.12.2026)
 
 Berührt: Spalte `person.guided_at` (Migration 0027), Sitzungsdaten (`guided`), `POST /fuehrung` (setzt nur den eigenen Zeitpunkt, einmalig), Autostart im App-Layout, Baustein `Fuehrung.svelte`, Stationen in `fuehrung.ts`. Unabhängiger Prüfer nur mit dem Commit, Browserproben in allen Rollen und bei 1280, 390, 360 und 320 px.
