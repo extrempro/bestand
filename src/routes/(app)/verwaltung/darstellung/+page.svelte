@@ -33,7 +33,7 @@
 			hilfe="Text, Links und Knöpfe brauchen 4,5 : 1. Für den dunklen Modus leitet die App eine hellere Variante selbst ab."
 		/>
 		{#if vorschau}
-			<div class="vorschau" aria-label="Vorschau" role="group">
+			<div class="farbvorschau" aria-label="Vorschau" role="group">
 				<span class="vk" style:background={vorschau.hell}>Knopf</span>
 				<span class="vl" style:color={vorschau.hell}>Link im Text</span>
 				<span class="vp" style:background={vorschau.pilleHell} style:color={vorschau.pilleTextHell}>
@@ -56,7 +56,7 @@
 </section>
 
 <style>
-	.vorschau {
+	.farbvorschau {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;

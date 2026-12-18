@@ -10,14 +10,14 @@ test('Akzentfarbe: zu hell wird abgelehnt, Vorschlag übernehmen, gilt in der Ap
 	await anmelden(page, 'ada');
 	await page.goto('/verwaltung/darstellung');
 	await keineA11yFehler(page);
-	const feld = page.getByRole('textbox', { name: 'Farbe' });
+	const feld = page.getByRole('textbox', { name: 'Farbe', exact: true });
 	await feld.fill('#e55f22');
-	await expect(page.getByText(/nötig 4,5 : 1/)).toContainText('✕');
+	await expect(page.locator('#farbe-pruefung')).toContainText('✕');
 	// der Server prüft auch: ohne Vorschlag abgelehnt
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('alert')).toContainText('Zu wenig Kontrast');
 	await page.getByRole('button', { name: 'Übernehmen' }).click();
-	await expect(page.getByText(/nötig 4,5 : 1/)).toContainText('✓');
+	await expect(page.locator('#farbe-pruefung')).toContainText('✓');
 	const vorschlag = await feld.inputValue();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('status')).toContainText('Gespeichert');
@@ -54,7 +54,7 @@ test('Kennfarbe je Bereich: Punkt in der Auswahl und Streifen unter dem Kopf', a
 	await anmelden(page, 'eva');
 	await page.goto(`${A}/einstellungen`);
 	await page.locator('summary').filter({ hasText: 'Kennfarbe' }).click();
-	const feld = page.getByRole('textbox', { name: 'Kennfarbe (optional)' });
+	const feld = page.getByRole('textbox', { name: 'Kennfarbe (optional)', exact: true });
 	await feld.fill('#f0e9c5');
 	await page.getByRole('button', { name: 'Kennfarbe speichern' }).click();
 	await expect(page.getByRole('alert')).toContainText('nötig 3 : 1');
