@@ -38,6 +38,21 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.46.0',
+		datum: '2026-12-18',
+		kurz: 'Neues Zeichen und eigene Farben.',
+		abschnitte: [
+			{
+				bereich: 'Darstellung',
+				eintraege: [
+					'Bestand hat ein neues Zeichen: vier Fächer, eins frei.',
+					'Die Verwaltung kann eine eigene Akzentfarbe wählen; Bestand prüft den Kontrast und schlägt bei Bedarf eine passende Farbe vor.',
+					'Jeder Bereich kann eine Kennfarbe bekommen. Sie steht als Punkt in der Bereichsauswahl und als Streifen unter dem Kopf.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.45.0',
 		datum: '2026-12-18',
 		kurz: 'Die Auslastung steht jetzt direkt im Lager.',

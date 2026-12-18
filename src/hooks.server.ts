@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { inSeite } from '#lib/darstellung.ts';
+import { akzentStyle } from '#lib/server/marke.ts';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { loadPrincipal } from '#lib/server/auth/access.ts';
 import { deleteSessionCookie, SESSION_COOKIE, validateSession } from '#lib/server/auth/session.ts';
@@ -87,8 +88,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	// Darstellung aus dem Konto schon im ausgelieferten HTML (kein Aufblitzen, kein Skript)
 	const d = event.locals.person?.appearance ?? 'auto';
+	// Akzentfarbe des Betreibers (Verwaltung › Darstellung), nur geprüfte Hex-Werte
+	const akzent = await akzentStyle();
 	const response = await resolve(event, {
-		transformPageChunk: ({ html }) => inSeite(html, d)
+		transformPageChunk: ({ html }) => {
+			const mitDarstellung = inSeite(html, d);
+			return akzent
+				? mitDarstellung.replace('</head>', `<style id="akzent">${akzent}</style></head>`)
+				: mitDarstellung;
+		}
 	});
 	for (const [name, value] of Object.entries(securityHeaders)) {
 		response.headers.set(name, value);

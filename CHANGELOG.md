@@ -4,6 +4,14 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.46.0] – 2026-12-18
+
+### Neu
+
+- Bildmarke „Fächer“ im Kopf, als Favicon und App-Symbol.
+- Verwaltung › Darstellung: eigene Akzentfarbe für die ganze App. Reicht der Kontrast nicht (4,5 : 1), zeigt die Seite die Messwerte und schlägt eine passende Farbe vor; die dunkle Variante leitet Bestand selbst ab.
+- Kennfarbe je Bereich (Einstellungen › Bezeichnungen): Punkt in der Bereichsauswahl und Streifen unter dem Kopf, mit Prüfung auf 3 : 1 und Vorschlag.
+
 ## [0.45.0] – 2026-12-18
 
 ### Geändert

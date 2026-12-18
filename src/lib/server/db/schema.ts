@@ -1165,10 +1165,13 @@ export const areaDocuments = pgTable(
 		workshopMail: text('workshop_mail').notNull().default(''),
 		/** Eigene Begriffe des Bereichs (Teil, Träger, Änderungsschein), siehe lib/begriffe.ts */
 		terms: jsonb('terms').notNull().default({}),
+		/** Kennfarbe des Bereichs (#rrggbb) oder leer; nur Kennzeichen, nie Text (lib/farbe.ts) */
+		color: text('color').notNull().default(''),
 		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 	},
 	(t) => [
 		check('area_document_sender_len', sql`char_length(${t.sender}) <= 400`),
+		check('area_document_color_ok', sql`${t.color} = '' or ${t.color} ~ '^#[0-9a-f]{6}$'`),
 		check(
 			'area_document_terms_ok',
 			sql`jsonb_typeof(${t.terms}) = 'object' and octet_length(${t.terms}::text) <= 2048`

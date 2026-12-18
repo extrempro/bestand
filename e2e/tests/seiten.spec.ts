@@ -11,6 +11,7 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	{ wer: 'ada', pfad: '/verwaltung', titel: 'Verwaltung' },
 	{ wer: 'ada', pfad: '/verwaltung/bereiche', titel: 'Bereiche' },
 	{ wer: 'ada', pfad: '/verwaltung/rollen', titel: 'Rollen' },
+	{ wer: 'ada', pfad: '/verwaltung/darstellung', titel: 'Darstellung' },
 	{ wer: 'ada', pfad: '/verwaltung/protokoll', titel: 'Protokoll' },
 	{ wer: 'ina', pfad: '/bereich/bereich-a/lager', titel: 'Lager' },
 	{

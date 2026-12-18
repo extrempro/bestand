@@ -12,6 +12,7 @@ import {
 import { loadSender, saveSender } from '#lib/server/belege.ts';
 import { saveBegriffe } from '#lib/server/begriffe.ts';
 import { loadWorkshopMail, saveWorkshopMail } from '#lib/server/aenderungen.ts';
+import { saveKennfarbe } from '#lib/server/marke.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
@@ -68,6 +69,14 @@ export const actions: Actions = {
 				begriffFehler: r.errors
 			});
 		return { bereich: 'begriffe', meldung: 'Gespeichert.' };
+	},
+	/** Kennfarbe des Bereichs (Punkt in der Auswahl, Streifen unter dem Kopf) */
+	kennfarbe: async ({ request, locals, params, getClientAddress }) => {
+		const { area, who } = await areaFor(locals, params.slug, 'einrichten', getClientAddress());
+		const kennfarbe = formText(await readForm(request), 'kennfarbe', 20);
+		const r = await saveKennfarbe(who, area.id, kennfarbe);
+		if (!r.ok) return fail(400, { bereich: 'kennfarbe', fehler: r.message, kennfarbe });
+		return { bereich: 'kennfarbe', meldung: 'Gespeichert.' };
 	},
 	/** Absender im Kopf von Lieferschein und Zoll-Warenliste */
 	absender: async ({ request, locals, params, getClientAddress }) => {

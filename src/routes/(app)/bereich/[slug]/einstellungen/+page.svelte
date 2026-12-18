@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Textfeld from '#lib/components/Textfeld.svelte';
+	import FarbWahl from '#lib/components/FarbWahl.svelte';
+	import { kennfarbeAus } from '#lib/farbe.ts';
 	import { enhance } from '$app/forms';
 	import BegriffFelder from '#lib/components/BegriffFelder.svelte';
 	import Info from '#lib/components/Info.svelte';
@@ -22,6 +24,8 @@
 	const B = $derived(data.begriffe);
 	const offen = (b: string) => form?.bereich === b;
 	let neuerTyp = $state('select');
+	// svelte-ignore state_referenced_locally
+	let kennfarbe = $state(form && 'kennfarbe' in form ? String(form.kennfarbe) : data.area.farbe);
 </script>
 
 <svelte:head><title>Einstellungen · {data.area.name} · Bestand</title></svelte:head>
@@ -359,6 +363,27 @@
 					/>
 				{/each}
 				<button class="knopf haupt" type="submit">Begriffe speichern</button>
+			</form>
+		</details>
+
+		<details class="abschnitt" open={offen('kennfarbe')}>
+			{@render kopf('Kennfarbe', 'Farbe dieses Bereichs in Auswahl und Kopf')}
+			<p class="hilfe">
+				Erscheint als Punkt in der Bereichsauswahl und als Streifen unter dem Kopf – nur als
+				Kennzeichen, der Name steht immer daneben. Knöpfe und Links bleiben in der Akzentfarbe.
+			</p>
+			<form method="post" action="?/kennfarbe" use:enhance class="formular">
+				<FarbWahl
+					id="kennfarbe"
+					name="kennfarbe"
+					label="Kennfarbe (optional)"
+					bind:wert={kennfarbe}
+					mindest={3}
+					vorschlagFuer={(f) => kennfarbeAus(f)?.hell ?? null}
+					fehler={form?.bereich === 'kennfarbe' && 'fehler' in form ? String(form.fehler) : ''}
+					hilfe="Punkte und Streifen brauchen 3 : 1 zur Fläche; für den dunklen Modus leitet die App eine hellere Variante ab. Leer lassen für keine Kennfarbe."
+				/>
+				<button class="knopf haupt" type="submit">Kennfarbe speichern</button>
 			</form>
 		</details>
 	</div>
