@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.40.0] – 2026-12-18
+
+### Geändert
+
+- Lager-Übersicht neu aufgebaut: Kennzahlen als eine Zeile (am Handy drei kleine Kacheln), Suche oben; Lagerorte als Karten mit freien Plätzen und einem Balken für belegt, frei und gesperrt; Lagerorte ohne Träger-Plätze zeigen abgelegte Teile, Mengenartikel und „unter Mindestbestand“. „Bereit zum Einlagern“ hat einen Knopf „Einlagern“. Träger außerhalb des Lagers sind nach Ort gruppiert; ein Klick zeigt die Liste dieses Orts.
+
 ## [0.39.0] – 2026-12-18
 
 ### Geändert

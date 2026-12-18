@@ -38,6 +38,22 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.40.0',
+		datum: '2026-12-18',
+		kurz: 'Die Lager-Übersicht ist kompakter und zeigt mehr auf einen Blick.',
+		abschnitte: [
+			{
+				bereich: 'Lager',
+				eintraege: [
+					'Die Suche steht oben; der Handscanner schreibt direkt hinein.',
+					'Jeder Lagerort zeigt groß, wie viele Plätze frei sind, und einen Balken für belegt, frei und gesperrt.',
+					'Was außerhalb des Lagers steht, ist nach Ort zusammengefasst. Ein Klick zeigt die Liste dieses Orts.',
+					'Bei „Bereit zum Einlagern“ kommst du mit „Einlagern“ direkt zum Einlagern.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.39.0',
 		datum: '2026-12-18',
 		kurz: 'Aufträge an die Werkstatt mit Foto sind übersichtlicher.',

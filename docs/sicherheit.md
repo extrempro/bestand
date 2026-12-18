@@ -707,6 +707,21 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Lager-Übersicht nach Entwurf (0.40.0, 18.12.2026)
+
+Berührt: `src/lib/server/lager.ts` (neu `storageOverview`, Option `ort` in `listCarriers`), Seiten `lager` und `traeger` unter `src/routes/(app)/bereich/*` (Parameter `ort` bzw. `ohneort`, Sprungmarke `#einlagern`). Keine neue Route, keine neue Aktion. Unabhängiger Prüfer nur mit dem Commit, reine Code-Prüfung (Migrationen und RLS-Richtlinien gelesen).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| L1 | Zahl je Ort in der Übersicht ohne bereitgemeldete Träger, die gefilterte Liste mit ihnen | niedrig | behoben: Ortsfilter blendet bereitgemeldete aus; DB-Test |
+| L2 | Ein Ort mit dem Namen „-“ war nicht filterbar („-“ stand für „ohne Ort“) | niedrig | behoben: eigener Parameter `ohneort=1`, leere Angabe zählt als ohne Ort; DB-Test |
+| L3 | Link „Stapler-Aufträge“ auch für Rollen ohne Transportrecht (Zielseite 403) | Info | behoben: Link nur mit Recht, sonst Text |
+| L4 | „unterwegs“ zählte inaktive Träger mit und erschien auch ohne Profil „Transporte“ | Info | behoben: nur aktive Träger, nur mit Profil; Satz ohne „dazu“ |
+
+**Ohne Fund geprüft:** alle neuen Abfragen in `scoped()` mit RLS und zusätzlichem Bereichsfilter; Unterabfrage auf `stock_level` und Joins auf `transport`/`transport_line` durch RLS und zusammengesetzte Fremdschlüssel im Bereich; fremder Bereich sieht leere Zahlen (DB-Test); `ort` gekürzt auf 80 Zeichen, nur als gebundener Parameter, in Links mit `encodeURIComponent`, Ausgabe als Text (kein `{@html}`); Ausgesonderte nicht gezählt; keine Doppelzählung (`item_one_place`, `count(distinct …)`); Rechte unverändert (Lesen genügt, ohne Rolle 404); axe ohne Verstöße in allen Profilen, hell und dunkel.
+
+**Nicht geprüft:** RLS zur Laufzeit mit fremden Sitzungen über die Oberfläche (nur DB-Test), Laufzeit der Mindestbestands-Unterabfrage bei großen Datenmengen, Screenreader.
+
 ## Nachprüfung Änderungsschein nach Entwurf (0.39.0, 18.12.2026)
 
 Berührt: Seite `aenderungen/neu` unter `src/routes/(app)/bereich/*` (Aufbau, Formular-Ziel `?teil=…&/anlegen`), `MarkierungEditor.svelte`, Klasse `.segmente`, Platz für schwebende Meldungen. Server unverändert. Unabhängiger Prüfer nur mit dem Diff, Proben bei 1280, 390 und 360 px, hell und dunkel, ohne angelegte Scheine.

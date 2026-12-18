@@ -204,15 +204,20 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			gruppe: 'Lager',
 			fuer: ALLE_ROLLEN,
 			einleitung: f.carriers
-				? `Unter „Lager“ siehst du, wie viele Plätze frei sind, welche ${Tr.mehr} bereitstehen und was außerhalb des Lagers ist. Ein Lagerort öffnet seine Fächer.`
+				? `Unter „Lager“ siehst du, wie viele Plätze frei sind, welche ${Tr.mehr} bereitstehen und was außerhalb des Lagers ist – nach Ort gruppiert. Ein Lagerort öffnet seine Fächer.`
 				: 'Unter „Lager“ siehst du, wie viele Plätze frei sind. Ein Lagerort öffnet seine Fächer.',
 			schritte: [
 				f.carriers
-					? `Suche mit „Fach oder ${Tr.ein} suchen“ nach einer Fachbezeichnung oder Kennung.`
+					? `Suche oben mit „Fach, ${Tr.ein} finden“ nach einer Fachbezeichnung oder Kennung; der Handscanner schreibt direkt hinein.`
 					: 'Suche nach einer Fachbezeichnung.',
 				'Öffne einen Lagerort. Bei einem Lagerblock klappst du eine Reihe auf; die Fächer stehen nach Ebenen, die oberste zuerst, und ein Punkt mit Wort zeigt den Zustand.',
 				'Ein Klick auf ein Fach zeigt, was darin steht, was hineindarf und was zuletzt bewegt wurde.',
-				'„Auslastung“ zeigt die freien Plätze je Lagerort und je Typ.'
+				'„Auslastung“ zeigt die freien Plätze je Lagerort und je Typ.',
+				...(f.carriers
+					? [
+							`Unter „Außerhalb des Lagers“ führt ein Ort zu der Liste seiner ${Tr.mehr}; „Einlagern“ bei „Bereit zum Einlagern“ führt direkt zum Einlagern.`
+						]
+					: [])
 			],
 			begriffe: [
 				{ wort: 'Lagerblock', text: 'Regal mit Reihen, Ebenen und nummerierten Fächern.' },

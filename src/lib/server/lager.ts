@@ -26,11 +26,16 @@ import {
 	carriers,
 	carrierTypes,
 	catalogEntries,
+	items,
 	itemTypes,
 	locationAliases,
 	locations,
 	persons,
-	slotCarrierTypes
+	slotCarrierTypes,
+	stockItems,
+	stockLevels,
+	transportLines,
+	transports
 } from './db/schema.ts';
 
 /** Übergeordneter Lagerblock bzw. Fläche eines Fachs (eigener Name in Abfragen) */
@@ -168,6 +173,98 @@ export async function listStorage(personId: string, areaId: string) {
 			};
 		});
 		return { summaries, total: sumUsage(usage) };
+	});
+}
+
+/**
+ * Zusätze für die Lager-Übersicht (Spec Kap. 6.4): Inhalt der Lagerorte ohne Träger-Plätze
+ * (lose Teile, Mengenartikel, Mengenartikel unter Mindestbestand), Träger im Lager und
+ * Träger auf bestätigten, noch nicht erledigten Transporten. Alles im Bereich (RLS).
+ */
+export async function storageOverview(personId: string, areaId: string) {
+	return scoped(personId, async (tx) => {
+		const slot = alias(locations, 'slot');
+		const teile = await tx
+			.select({ parentId: slot.parentId, n: sql<number>`count(*)::int` })
+			.from(items)
+			.innerJoin(slot, eq(slot.id, items.slotId))
+			.where(and(eq(items.areaId, areaId), sql`${items.status} <> 'retired'`))
+			.groupBy(slot.parentId);
+		const mengen = await tx
+			.select({
+				parentId: slot.parentId,
+				n: sql<number>`count(distinct ${stockLevels.stockItemId})::int`
+			})
+			.from(stockLevels)
+			.innerJoin(slot, eq(slot.id, stockLevels.slotId))
+			.where(and(eq(stockLevels.areaId, areaId), gt(stockLevels.qty, 0)))
+			.groupBy(slot.parentId);
+		// unter Mindestbestand: Summe über alle Fächer < Minimum; gezählt bei jedem Lagerort,
+		// in dem der Mengenartikel liegt
+		const unterMin = await tx
+			.select({
+				parentId: slot.parentId,
+				n: sql<number>`count(distinct ${stockItems.id})::int`
+			})
+			.from(stockItems)
+			.innerJoin(stockLevels, eq(stockLevels.stockItemId, stockItems.id))
+			.innerJoin(slot, eq(slot.id, stockLevels.slotId))
+			.where(
+				and(
+					eq(stockItems.areaId, areaId),
+					sql`${stockItems.minQty} is not null`,
+					sql`(select coalesce(sum(x.qty), 0) from stock_level x where x.stock_item_id = ${stockItems.id}) < ${stockItems.minQty}`
+				)
+			)
+			.groupBy(slot.parentId);
+		const [imLager] = await tx
+			.select({ n: sql<number>`count(*)::int` })
+			.from(carriers)
+			.where(
+				and(
+					eq(carriers.areaId, areaId),
+					eq(carriers.active, true),
+					sql`${carriers.slotId} is not null`
+				)
+			);
+		const [unterwegs] = await tx
+			.select({ n: sql<number>`count(distinct ${transportLines.carrierId})::int` })
+			.from(transportLines)
+			.innerJoin(transports, eq(transports.id, transportLines.transportId))
+			.innerJoin(carriers, eq(carriers.id, transportLines.carrierId))
+			.where(
+				and(
+					eq(transportLines.areaId, areaId),
+					eq(carriers.active, true),
+					eq(transports.status, 'confirmed'),
+					isNull(transportLines.doneAt),
+					sql`${transportLines.carrierId} is not null`
+				)
+			);
+		const proOrt = new Map<string, { teile: number; mengen: number; unterMin: number }>();
+		const eintrag = (id: string | null) => {
+			if (!id) return null;
+			let e = proOrt.get(id);
+			if (!e) proOrt.set(id, (e = { teile: 0, mengen: 0, unterMin: 0 }));
+			return e;
+		};
+		for (const r of teile) {
+			const e = eintrag(r.parentId);
+			if (e) e.teile = r.n;
+		}
+		for (const r of mengen) {
+			const e = eintrag(r.parentId);
+			if (e) e.mengen = r.n;
+		}
+		for (const r of unterMin) {
+			const e = eintrag(r.parentId);
+			if (e) e.unterMin = r.n;
+		}
+		return {
+			inhalt: Object.fromEntries(proOrt),
+			imLager: imLager?.n ?? 0,
+			unterwegs: unterwegs?.n ?? 0
+		};
 	});
 }
 
@@ -948,7 +1045,7 @@ export async function createCarrierSeries(
 export async function listCarriers(
 	personId: string,
 	areaId: string,
-	opts: { q?: string; where?: 'all' | 'store' | 'outside' }
+	opts: { q?: string; where?: 'all' | 'store' | 'outside'; ort?: string | null }
 ) {
 	return scoped(personId, (tx) =>
 		tx
@@ -971,7 +1068,15 @@ export async function listCarriers(
 					eq(carriers.active, true),
 					opts.q ? sql`${carriers.searchKey} like ${`${searchKey(opts.q)}%`}` : undefined,
 					opts.where === 'store' ? sql`${carriers.slotId} is not null` : undefined,
-					opts.where === 'outside' ? isNull(carriers.slotId) : undefined
+					opts.where === 'outside' ? isNull(carriers.slotId) : undefined,
+					// Ort außerhalb (Name aus dem Katalog oder freie Angabe); null = ohne Ort.
+					// Wie in der Lager-Übersicht ohne die bereitgemeldeten (die stehen dort eigens).
+					opts.ort === undefined ? undefined : eq(carriers.ready, false),
+					opts.ort === null
+						? sql`nullif(coalesce(${catalogEntries.label}, ${carriers.outsideNote}), '') is null`
+						: opts.ort
+							? sql`coalesce(${catalogEntries.label}, ${carriers.outsideNote}) = ${opts.ort}`
+							: undefined
 				)
 			)
 			.orderBy(asc(carriers.code))
