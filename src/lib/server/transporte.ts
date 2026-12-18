@@ -747,7 +747,7 @@ export async function lookupCode(
 		const place = alias(catalogEntries, 'place');
 		const auch = (spalte: 'carrier_id' | 'item_id', id: string) =>
 			tx.execute(
-				sql`select t.number, t.starts_at as "startsAt" from transport_line l join transport t on t.id = l.transport_id
+				sql`select t.number, to_char(t.starts_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as "startsAt" from transport_line l join transport t on t.id = l.transport_id
 					where t.area_id = ${areaId} and t.status in ('requested', 'confirmed', 'tentative', 'proposed')
 					and ${sql.raw(spalte === 'carrier_id' ? 'l.carrier_id' : 'l.item_id')} = ${id}
 					order by t.starts_at limit 3`

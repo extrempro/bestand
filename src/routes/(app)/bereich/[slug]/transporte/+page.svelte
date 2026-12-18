@@ -314,7 +314,7 @@
 			{@const n = data.liste.filter((t) => amTag(t, d)).length}
 			<a
 				href={adresse({ tag: d })}
-				aria-current={d === data.woche.tag ? 'date' : undefined}
+				aria-current={d === data.woche.tag ? 'true' : undefined}
 				class={{ heute: d === heute }}
 			>
 				<span class="wt">{tagKurz.format(new Date(d + 'T00:00:00Z'))}</span>
@@ -557,6 +557,22 @@
 		align-items: center;
 		padding: var(--abstand-3) var(--abstand-4);
 		border-top: 1px solid var(--linie);
+	}
+	/* ganze Zeile öffnet den Transport; Kennungen bleiben eigene Links darüber */
+	.transporte > li {
+		position: relative;
+	}
+	.transporte > li:hover {
+		background: var(--flaeche-zebra);
+	}
+	.titel::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	.posten :global(a.kenn) {
+		position: relative;
+		z-index: 1;
 	}
 	.transporte > li:first-child {
 		border-top: 0;

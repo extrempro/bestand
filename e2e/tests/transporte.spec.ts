@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { anmelden, BASE, keineA11yFehler, nichtZuBreit, token } from './helpers';
+import { anmelden, BASE, keineA11yFehler, nichtZuBreit, token, type Person } from './helpers';
 
 const A = '/bereich/bereich-a';
 
@@ -9,6 +9,7 @@ test.describe('Transporte: Rechte', () => {
 		await page.goto(`${A}/transporte`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Transporte' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Transport anfragen' })).toHaveCount(0);
+		await expect(page.getByRole('region', { name: 'Wartet auf dich' })).toHaveCount(0);
 		expect((await page.goto(`${A}/transporte/neu`))!.status()).toBe(403);
 		expect((await page.goto('/bereich/bereich-b/transporte'))!.status()).toBe(404);
 		expect(
@@ -47,7 +48,7 @@ test.describe('Transporte: Rechte', () => {
 	});
 
 	test('Kennung prüfen: nur wer anfragen darf, nur im eigenen Bereich', async ({ request }) => {
-		const get = (wer: 'ina' | 'tom' | 'max' | 'eva' | null, pfad: string) =>
+		const get = (wer: Person | null, pfad: string) =>
 			request.get(pfad, {
 				headers: wer ? { cookie: `__Host-bestand-sitzung=${token(wer)}` } : {},
 				maxRedirects: 0
@@ -61,6 +62,7 @@ test.describe('Transporte: Rechte', () => {
 		expect((await get('max', `${A}/transporte/kennung?k=${'A'.repeat(41)}`)).status()).toBe(400);
 		expect((await get('ina', `${A}/transporte/kennung?k=WG-0001`)).status()).toBe(403);
 		expect((await get('tom', `${A}/transporte/kennung?k=WG-0001`)).status()).toBe(403);
+		expect((await get('uwe', `${A}/transporte/kennung?k=WG-0001`)).status()).toBe(403);
 		// ohne Rolle im anderen Bereich: 404
 		expect((await get('eva', '/bereich/bereich-b/transporte/kennung?k=WG-0001')).status()).toBe(
 			404
@@ -180,6 +182,35 @@ async function kennungEintragen(page: Page, code: string) {
 	await feld.press('Enter');
 	await expect(page.getByRole('list', { name: 'Gewählt' })).toContainText(code);
 }
+
+test('Gleiche Kennung in anderer Schreibweise nur einmal; Getipptes ohne Enter geht mit', async ({
+	page
+}, info) => {
+	test.skip(info.project.name !== 'pc', 'verändert Daten');
+	await anmelden(page, 'max');
+	await page.goto(`${A}/transporte/neu`);
+	const feld = page.getByLabel('Kennung scannen oder eintippen');
+	await feld.fill('wg-8');
+	await feld.press('Enter');
+	const gewaehlt = page.getByRole('list', { name: 'Gewählt' });
+	// nach der Prüfung in der richtigen Schreibweise
+	await expect(gewaehlt).toContainText('WG-0008');
+	await feld.fill('WG-0008');
+	await feld.press('Enter');
+	await expect(gewaehlt.getByRole('listitem')).toHaveCount(1);
+	await expect(
+		page.getByRole('status').filter({ hasText: 'steht schon in der Liste' })
+	).toBeVisible();
+	// getippt, aber nicht übernommen: kommt beim Anfragen mit
+	await feld.fill('TL-0010');
+	await page.getByLabel('ins Lager').check();
+	await page.getByLabel('Datum', { exact: true }).fill('2030-02-02');
+	await page.getByLabel('Uhrzeit', { exact: true }).fill('08:00');
+	await page.getByRole('button', { name: 'Anfragen' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: /^Transport \d+$/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: /TL-0010/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: /WG-0008/ })).toBeVisible();
+});
 
 test('Zurückziehen mit Rückfrage', async ({ page }, info) => {
 	test.skip(info.project.name !== 'pc', 'verändert Daten');

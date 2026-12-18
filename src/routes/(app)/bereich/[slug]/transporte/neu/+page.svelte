@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { flushSync, onMount } from 'svelte';
+	import { searchKey } from '#lib/lager.ts';
 	import Kamera from '#lib/components/Kamera.svelte';
 	import Textfeld from '#lib/components/Textfeld.svelte';
 	import { kein } from '#lib/begriffe.ts';
@@ -39,16 +40,36 @@
 		problem?: string | null;
 		auch?: { number: number; startsAt: string }[];
 	};
-	type Posten = { code: string; status: 'laedt' | 'ok' | 'fehlt' | 'fehler'; info: Info | null };
+	type Posten = {
+		/** laufende Nummer als Schlüssel der Liste (die Kennung kann sich nach der Prüfung ändern) */
+		nr: number;
+		code: string;
+		status: 'laedt' | 'ok' | 'fehlt' | 'fehler';
+		info: Info | null;
+	};
+	let naechste = 0;
+	/** Gleiche Kennung in anderer Schreibweise (wg-7 = WG-0007) */
+	const schluessel = (code: string) => searchKey(code) || code.toUpperCase();
+	function ohneDoppelte(codes: string[]): Posten[] {
+		// nur innerhalb der Funktion, nicht reaktiv
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const gesehen = new Set<string>();
+		const liste: Posten[] = [];
+		for (const code of codes) {
+			const k = schluessel(code);
+			if (gesehen.has(k) || liste.length >= MAX_LINES) continue;
+			gesehen.add(k);
+			liste.push({ nr: naechste++, code, status: 'laedt', info: null });
+		}
+		return liste;
+	}
 
 	// svelte-ignore state_referenced_locally
 	const anfang = splitCodes(form?.values?.kennungen ?? data.vorbelegt);
 	let bereit = $state(false);
 	let mitKamera = $state(false);
 	let kamera = $state(false);
-	let posten = $state<Posten[]>(
-		anfang.map((code) => ({ code, status: 'laedt' as const, info: null }))
-	);
+	let posten = $state<Posten[]>(ohneDoppelte(anfang));
 	let eingabe = $state('');
 	let meldung = $state('');
 	let feld: HTMLInputElement | undefined = $state();
@@ -79,8 +100,19 @@
 			});
 			if (!r.ok) throw new Error(String(r.status));
 			const info = (await r.json()) as Info;
+			if (info.gefunden && info.code) {
+				// steht dieselbe Kennung in anderer Schreibweise schon in der Liste: zusammenführen
+				const doppelt = posten.find(
+					(x) => x.nr !== p.nr && schluessel(x.code) === schluessel(info.code!)
+				);
+				if (doppelt) {
+					posten = posten.filter((x) => x.nr !== p.nr);
+					meldung = `${info.code} steht schon in der Liste.`;
+					return;
+				}
+				p.code = info.code;
+			}
 			p.info = info;
-			if (info.gefunden && info.code) p.code = info.code;
 			p.status = info.gefunden ? 'ok' : 'fehlt';
 		} catch {
 			// der Server prüft beim Anfragen ohnehin
@@ -89,26 +121,40 @@
 	}
 
 	function hinzufuegen(roh: string) {
+		meldung = '';
 		const neu = splitCodes(roh).map((c) => c.slice(0, 40));
-		let doppelt = 0;
+		let doppelt = '';
+		let dazu = '';
 		for (const code of neu) {
-			if (posten.some((p) => p.code.toUpperCase() === code.toUpperCase())) {
-				doppelt++;
+			if (posten.some((p) => schluessel(p.code) === schluessel(code))) {
+				doppelt ||= code;
 				continue;
 			}
 			if (posten.length >= MAX_LINES) {
 				meldung = `Höchstens ${MAX_LINES} je Transport.`;
 				break;
 			}
-			posten.push({ code, status: 'laedt', info: null });
+			posten.push({ nr: naechste++, code, status: 'laedt', info: null });
 			pruefen(posten[posten.length - 1]);
+			dazu = code;
 		}
-		if (neu.length && !meldung)
-			meldung = doppelt ? `${neu[0]} steht schon in der Liste.` : `${neu.at(-1)} hinzugefügt.`;
+		if (!meldung)
+			meldung = doppelt
+				? `${doppelt} steht schon in der Liste.${dazu ? ` ${dazu} hinzugefügt.` : ''}`
+				: dazu
+					? `${dazu} hinzugefügt.`
+					: '';
+	}
+
+	/** Getippte, aber noch nicht übernommene Kennung beim Anfragen nicht verlieren */
+	function vorDemSenden() {
+		if (!bereit || !eingabe.trim()) return;
+		hinzufuegen(eingabe);
+		eingabe = '';
+		flushSync();
 	}
 
 	function eintragen() {
-		meldung = '';
 		if (eingabe.trim()) hinzufuegen(eingabe);
 		eingabe = '';
 		feld?.focus();
@@ -127,11 +173,7 @@
 		const t = setTimeout(() => {
 			const feldVorher = document.getElementById('kennungen');
 			if (feldVorher instanceof HTMLTextAreaElement) {
-				posten = splitCodes(feldVorher.value).map((code) => ({
-					code,
-					status: 'laedt',
-					info: null
-				}));
+				posten = ohneDoppelte(splitCodes(feldVorher.value));
 			}
 			if (bisDatum || bisZeit) modus = 'zeitraum';
 			bereit = true;
@@ -194,7 +236,7 @@
 
 {#if e.form}<p class="meldung fehler" role="alert">{e.form}</p>{/if}
 
-<form method="post" action="?/anlegen" use:enhance class="anfrage">
+<form method="post" action="?/anlegen" use:enhance class="anfrage" onsubmitcapture={vorDemSenden}>
 	<div class="schritte">
 		<section class="karte schritt" aria-labelledby="s1">
 			<div class="karte-kopf">
@@ -258,10 +300,10 @@
 							ergibt sich aus dem Ort jetzt.
 						</p>
 					</div>
-					<p class="unsichtbar" role="status">{meldung}</p>
+					<p class="hilfe rueckmeldung" role="status">{meldung}</p>
 					{#if posten.length}
 						<ul class="posten" aria-label="Gewählt">
-							{#each posten as p, i (p.code)}
+							{#each posten as p, i (p.nr)}
 								<li class={{ falsch: p.status === 'fehlt' || !!p.info?.problem }}>
 									<span class="code">{p.code}</span>
 									<span class="angabe">
@@ -373,8 +415,12 @@
 			<div class="inhalt">
 				<fieldset class="segmente">
 					<legend class="unsichtbar">Art des Termins</legend>
-					<label><input type="radio" value="termin" bind:group={modus} /> Fester Termin</label>
-					<label><input type="radio" value="zeitraum" bind:group={modus} /> Zeitraum</label>
+					<label>
+						<input type="radio" name="modus" value="termin" bind:group={modus} /> Fester Termin
+					</label>
+					<label>
+						<input type="radio" name="modus" value="zeitraum" bind:group={modus} /> Zeitraum
+					</label>
 				</fieldset>
 				<div class="paar">
 					<div class="feld">
@@ -691,6 +737,10 @@
 		.zusammenfassung h2,
 		.nicht-schmal {
 			display: none;
+		}
+		/* Fokus nie hinter der Leiste unten (WCAG 2.4.11) */
+		:global(html:has(.zusammenfassung)) {
+			scroll-padding-bottom: calc(68px + 15rem);
 		}
 		.zusammenfassung .kurzangaben {
 			gap: 0 var(--abstand-2);

@@ -53,7 +53,15 @@
 		accepted: 'Vorschlag angenommen',
 		withdrawn: 'zurückgezogen'
 	};
-	let antwort = $state<Answer>('confirm');
+	// erste erlaubte Antwort (bei offenem Vorschlag nicht „Bestätigen“)
+	let antwort = $state<Answer>(
+		(['confirm', 'tentative', 'propose', 'done'] as Answer[]).find((a) =>
+			answerAllowed(data.t.status as TransportStatus, a)
+		) ?? 'confirm'
+	);
+	$effect(() => {
+		if (erlaubt.length && !erlaubt.includes(antwort)) antwort = erlaubt[0];
+	});
 	const ERKLAERUNG: Record<Answer, string> = {
 		confirm: 'Termin passt',
 		tentative: 'passt vermutlich',
@@ -198,7 +206,7 @@
 						<span class="leise">bei Anfrage {l.fromLabel ?? '–'} · jetzt {l.now}</span>
 						{#if l.also.length && status !== 'done' && status !== 'withdrawn'}
 							<p class="hinweis">
-								steht auch in
+								<span class="unsichtbar">{l.code}</span> steht auch in
 								{#each l.also as o, i (o.id)}{i ? ', ' : ''}<a
 										href={resolve('/(app)/bereich/[slug]/transporte/[id]', { slug, id: o.id })}
 									>

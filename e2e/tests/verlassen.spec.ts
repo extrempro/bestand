@@ -17,13 +17,13 @@ test.describe('Verlassen-Schutz', () => {
 	});
 
 	test('ohne Änderung und nach dem Zurücknehmen keine Abfrage', async ({ page }) => {
-		await page.getByLabel('Träger und Teile').click();
+		await page.getByLabel('Bemerkung (optional)').click();
 		await weg(page);
 		await expect(page).toHaveURL(/\/$/);
 		await page.goto(NEU);
 		await bereit(page);
-		await page.getByLabel('Träger und Teile').fill('WG-0001');
-		await page.getByLabel('Träger und Teile').fill('');
+		await page.getByLabel('Bemerkung (optional)').fill('WG-0001');
+		await page.getByLabel('Bemerkung (optional)').fill('');
 		await weg(page);
 		await expect(page).toHaveURL(/\/$/);
 	});
@@ -31,7 +31,7 @@ test.describe('Verlassen-Schutz', () => {
 	test('Änderung: Rückfrage mit „Bleiben“ vorausgewählt; Bleiben, Escape, Verlassen', async ({
 		page
 	}) => {
-		await page.getByLabel('Träger und Teile').fill('WG-0001');
+		await page.getByLabel('Bemerkung (optional)').fill('WG-0001');
 		await weg(page);
 		await expect(dialog(page)).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Bleiben' })).toBeFocused();
@@ -40,17 +40,17 @@ test.describe('Verlassen-Schutz', () => {
 		await page.getByRole('button', { name: 'Bleiben' }).click();
 		await expect(dialog(page)).toBeHidden();
 		await expect(page).toHaveURL(new RegExp(`${NEU}$`));
-		await expect(page.getByLabel('Träger und Teile')).toHaveValue('WG-0001');
+		await expect(page.getByLabel('Bemerkung (optional)')).toHaveValue('WG-0001');
 		await weg(page);
 		await expect(dialog(page)).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(dialog(page)).toBeHidden();
-		await expect(page.getByLabel('Träger und Teile')).toHaveValue('WG-0001');
+		await expect(page.getByLabel('Bemerkung (optional)')).toHaveValue('WG-0001');
 		// Zurück im Browser fragt ebenso (innerhalb der App)
 		await page.getByRole('link', { name: 'Transporte', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Verlassen' }).click();
 		await page.getByRole('link', { name: 'Transport anfragen' }).first().click();
-		await page.getByLabel('Träger und Teile').fill('WG-0001');
+		await page.getByLabel('Bemerkung (optional)').fill('WG-0001');
 		await page.goBack();
 		await expect(dialog(page)).toBeVisible();
 		await page.getByRole('button', { name: 'Bleiben' }).click();
@@ -61,13 +61,16 @@ test.describe('Verlassen-Schutz', () => {
 	});
 
 	test('Speichern mit Fehler: weiter geschützt', async ({ page }) => {
-		await page.getByLabel('Träger und Teile').fill('WG-0001');
+		const kennung = page.getByLabel('Kennung scannen oder eintippen');
+		await kennung.fill('WG-0001');
+		await kennung.press('Enter');
 		await page.getByLabel('Ort', { exact: true }).selectOption({ label: 'Bereitstellung' });
 		// Zeitraum über 31 Tage: der Server lehnt ab
-		await page.getByLabel('Datum', { exact: true }).fill('2030-01-07');
-		await page.getByLabel('Uhrzeit', { exact: true }).fill('09:00');
-		await page.getByLabel('bis Datum (optional)').fill('2030-03-07');
-		await page.getByLabel('bis Uhrzeit (optional)').fill('09:00');
+		await page.getByLabel('Zeitraum').check();
+		await page.getByLabel('von Datum').fill('2030-01-07');
+		await page.getByLabel('von Uhrzeit').fill('09:00');
+		await page.getByLabel('bis Datum').fill('2030-03-07');
+		await page.getByLabel('bis Uhrzeit').fill('09:00');
 		await page.getByRole('button', { name: 'Anfragen' }).click();
 		await expect(page.locator('[aria-invalid="true"]').first()).toBeVisible();
 		// Meldung unten im Fenster, Fokus auf dem ersten markierten Feld
@@ -93,7 +96,7 @@ test.describe('Verlassen-Schutz', () => {
 	});
 
 	test('Neuladen: Abfrage des Browsers', async ({ page }) => {
-		await page.getByLabel('Träger und Teile').fill('WG-0001');
+		await page.getByLabel('Bemerkung (optional)').fill('WG-0001');
 		const art = new Promise<string>((ok) =>
 			page.once('dialog', (d) => {
 				ok(d.type());
@@ -102,6 +105,6 @@ test.describe('Verlassen-Schutz', () => {
 		);
 		void page.reload().catch(() => undefined);
 		expect(await art).toBe('beforeunload');
-		await expect(page.getByLabel('Träger und Teile')).toHaveValue('WG-0001');
+		await expect(page.getByLabel('Bemerkung (optional)')).toHaveValue('WG-0001');
 	});
 });
