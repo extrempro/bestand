@@ -52,8 +52,7 @@ test('Kennfarbe je Bereich: Punkt in der Auswahl und Streifen unter dem Kopf', a
 }, info) => {
 	test.skip(info.project.name !== 'pc', 'verändert Daten');
 	await anmelden(page, 'eva');
-	await page.goto(`${A}/einstellungen`);
-	await page.locator('summary').filter({ hasText: 'Kennfarbe' }).click();
+	await page.goto(`${A}/einstellungen/bezeichnungen`);
 	const feld = page.getByRole('textbox', { name: 'Kennfarbe (optional)', exact: true });
 	await feld.fill('#f0e9c5');
 	await page.getByRole('button', { name: 'Kennfarbe speichern' }).click();
@@ -72,8 +71,7 @@ test('Kennfarbe je Bereich: Punkt in der Auswahl und Streifen unter dem Kopf', a
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await keineA11yFehler(page);
 	// entfernen
-	await page.goto(`${A}/einstellungen`);
-	await page.locator('summary').filter({ hasText: 'Kennfarbe' }).click();
+	await page.goto(`${A}/einstellungen/bezeichnungen`);
 	await feld.fill('');
 	await page.getByRole('button', { name: 'Kennfarbe speichern' }).click();
 	await expect(page.getByRole('status')).toContainText('Gespeichert');
@@ -83,7 +81,7 @@ test('Kennfarbe je Bereich: Punkt in der Auswahl und Streifen unter dem Kopf', a
 
 test('Kennfarbe: Leser darf nicht, fremder Bereich 404', async ({ request }) => {
 	const post = (wer: 'ina' | 'eva', bereich: string, farbe: string) =>
-		request.post(`${BASE.origin}/bereich/${bereich}/einstellungen?/kennfarbe`, {
+		request.post(`${BASE.origin}/bereich/${bereich}/einstellungen/bezeichnungen?/kennfarbe`, {
 			headers: { cookie: `__Host-bestand-sitzung=${token(wer)}`, origin: BASE.origin },
 			form: { kennfarbe: farbe },
 			maxRedirects: 0

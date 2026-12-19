@@ -4,6 +4,15 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.55.0] – 2026-12-19
+
+### Geändert
+
+- Bereichseinstellungen neu: Übersicht mit Stand der Einrichtung und Kacheln, je Thema eine eigene Seite (Arten, Merkmale, Schlagworte, Prüfstatus, Orte außerhalb, Absender und Werkstatt, Begriffe und Kennfarbe), am PC mit Seitenmenü.
+- Listen als Tabelle mit Verwendung; „Ändern“ und „+ anlegen“ in einer Fläche neben der Liste.
+- Merkmalswerte einzeln mit Reihenfolge (↑ ↓) und Vorschau „So sieht es beim Erfassen aus“.
+- Bereichswechsel behält die Unterseite der Einstellungen.
+
 ## [0.54.0] – 2026-12-19
 
 ### Geändert

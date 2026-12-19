@@ -10,8 +10,7 @@ test('Belege: Absender in den Einstellungen, PDF aus einer Merkliste, Rechte', a
 }, info) => {
 	// Absender pflegt die Bereichsverwaltung
 	await anmelden(page, 'eva');
-	await page.goto(`${A}/einstellungen`);
-	await page.locator('summary').filter({ hasText: 'Absender' }).click();
+	await page.goto(`${A}/einstellungen/belege`);
 	await page
 		.getByLabel('Absender im Kopf von Lieferschein und Zoll-Warenliste')
 		.fill('Firma A\nStraße 1\n12345 Ort');

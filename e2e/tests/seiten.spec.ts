@@ -27,6 +27,18 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	{ wer: 'eva', pfad: '/bereich/bereich-a/lager/einrichten', titel: 'Lager einrichten' },
 	{ wer: 'eva', pfad: '/bereich/bereich-a/traeger', titel: 'Träger' },
 	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen', titel: 'Einstellungen' },
+	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen/arten', titel: 'Arten' },
+	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen/arten?neu', titel: 'Arten' },
+	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen/merkmale', titel: 'Merkmale' },
+	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen/schlagworte', titel: 'Schlagworte' },
+	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen/pruefstatus', titel: 'Prüfstatus' },
+	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen/orte', titel: 'Orte außerhalb' },
+	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen/belege', titel: 'Absender und Werkstatt' },
+	{
+		wer: 'eva',
+		pfad: '/bereich/bereich-a/einstellungen/bezeichnungen',
+		titel: 'Begriffe und Kennfarbe'
+	},
 	{ wer: 'ina', pfad: '/bereich/bereich-a/teile', titel: 'Teile' },
 	{ wer: 'max', pfad: '/bereich/bereich-a/teile/neu', titel: 'Teil erfassen' },
 	{

@@ -707,6 +707,23 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Bereichseinstellungen neu (0.55.0, 19.12.2026)
+
+Berührt: `src/routes/(app)/bereich/*` (Einstellungen als Übersicht mit Layout-Ladefunktion und sechs neuen Unterseiten mit eigenen Aktionen), `src/lib/server/einstellungen.ts` (neu `loadUsage`, Katalog-Filter in `updateCatalogEntry`), neu `src/lib/server/einstellungen-aktionen.ts`, `src/lib/bereichswechsel.ts`. Unabhängiger Prüfer mit Diff und laufender Instanz (auch schreibende Angriffe).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| N1 | Ändern über die Seiten „Prüfstatus“ und „Orte“ traf Einträge jedes Katalogs des Bereichs (auch Schlagworte, an deren Regeln vorbei); bestand schon bei der alten Aktion `katalog_aendern` | niedrig | behoben: `updateCatalogEntry` filtert auf den Katalog der Seite; DB-Test |
+| N2 | Zwei gleiche Werte im Werte-Editor brachen die Seite ab (Vorschau mit doppelten Schlüsseln) | Info | behoben: Doppelte am Feld markiert („Gibt es schon.“), nicht weitergegeben; E2E-Test |
+| N3 | Unterseiten prüften die Rolle nur über die Layout-Ladefunktion | Info | behoben: jede Seite prüft zusätzlich selbst (`nurVerwaltung`) |
+| N4 | Absender der Belege ohne Audit-Eintrag (alt) | Info | offen, eigener Punkt |
+
+**Ohne Fund geprüft:** Lesen und alle Aktionen je Person und Bereich (Verwaltung 200, andere Rollen 403, fremder oder unbekannter Bereich 404, ohne Anmeldung 401), fremde Aktionsnamen 404, Übersicht ohne Aktionen; Ids aus anderen Bereichen in allen Aktionen; CSRF (fremder, `null` oder fehlender Origin, `text/plain`, `multipart`); XSS über Namen, Werte, Farben und Absender in allen Unterseiten, Werte-Editor und Vorschau; Farbwerte nur über `hexOderNull`; `loadUsage` nur parametrisiert, unter RLS, nur Zahlen; Auswahl über `?art=` usw. nur gegen Ids der Liste, keine Weiterleitung; `wechselZiel` nur feste Unterseiten.
+
+**Nicht geprüft:** Absender im PDF mit präparierten Werten, Werkstatt mit gültiger Adresse (keine Mail in der Testumgebung).
+
+**Hinweis Testumgebung:** DB-Tests (Vitest) setzen das Passwort der Rolle `bestand_app` im gemeinsamen Test-Cluster; nicht parallel zur E2E-Instanz laufen lassen.
+
 ## Nachprüfung Detailseite Teil (0.54.0, 19.12.2026)
 
 Berührt: `src/routes/(app)/bereich/*` (nur `teile/[id]/+page.svelte`: neue Gliederung, Links zu Träger, Fach und `?tag=`, Sprünge zu Formularfeldern, Fotogalerie). Ladefunktion und Aktionen unverändert. Unabhängiger Prüfer mit Diff und laufender Instanz, präparierte Inhalte vorübergehend in der Testdatenbank.

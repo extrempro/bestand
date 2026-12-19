@@ -373,4 +373,41 @@ describe.skipIf(!url)('Bereichseinstellungen', () => {
 		expect(wg!.map((l) => l.text)).toEqual(['WG-0001', 'WG-0002', 'WG-0003']);
 		expect(await Et.carrierLabels(P.verwaltungB, A, { q: 'wg' })).toEqual([]);
 	});
+
+	it('Verwendung (0.55.0): Teile je Art, Merkmal und Prüfstatus; nur der eigene Bereich', async () => {
+		const s = await E.loadSettings(P.verwaltungA, A);
+		const typ = s.types[0];
+		const [{ id: chk }] = await dbm.db.execute<{ id: string }>(
+			sql`insert into catalog_entry (area_id, catalog, label) values (${A}, 'check', 'Geprüft U') returning id`
+		);
+		await dbm.db.execute(sql`
+			insert into item (area_id, item_type_id, code, search_key, title, check_id, attributes) values
+				(${A}, ${typ.id}, 'U-1', 'u1', 'Eins', ${chk}, '{"m1": "x"}'),
+				(${A}, ${typ.id}, 'U-2', 'u2', 'Zwei', null, '{}')`);
+		const u = await E.loadUsage(P.verwaltungA, A);
+		expect(u.types.get(typ.id)).toBeGreaterThanOrEqual(2);
+		expect(u.entries.get(chk)).toBe(1);
+		expect(u.attrs.get('m1')).toBe(1);
+		// anderer Bereich sieht nichts davon
+		const fremd = await E.loadUsage(P.verwaltungB, A);
+		expect(fremd.types.size).toBe(0);
+	});
+
+	it('Katalog-Seite ändert nur ihren Katalog (0.55.0)', async () => {
+		const [{ id: tag }] = await dbm.db.execute<{ id: string }>(
+			sql`insert into catalog_entry (area_id, catalog, label) values (${A}, 'tag', 'Fremdkatalog') returning id`
+		);
+		const r = await E.updateCatalogEntry(
+			who(P.verwaltungA),
+			A,
+			tag,
+			{ label: 'Umbenannt', active: true },
+			'check'
+		);
+		expect(r.ok).toBe(false);
+		const [{ label }] = await dbm.db.execute<{ label: string }>(
+			sql`select label from catalog_entry where id = ${tag}`
+		);
+		expect(label).toBe('Fremdkatalog');
+	});
 });

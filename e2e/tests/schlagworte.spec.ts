@@ -64,7 +64,10 @@ test('Vorschlag übernehmen, Gruppe anlegen, je Gruppe ein Filter in der Liste',
 
 	await anmelden(page, 'eva');
 	await page.goto(`${A}/einstellungen`);
-	await page.getByRole('link', { name: /Schlagworte/ }).click();
+	await page
+		.getByRole('heading', { level: 3, name: /^Schlagworte/ })
+		.getByRole('link')
+		.click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Schlagworte' })).toBeVisible();
 	// Gruppe anlegen
 	await page.getByLabel('Gruppe anlegen').fill(`Gruppe ${n}`);
