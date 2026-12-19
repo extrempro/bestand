@@ -146,14 +146,14 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			fuer: BEARBEITEN,
 			einleitung: `Neue ${T.mehr} legst du unter „${T.mehr}“ mit „+ ${T.ein} erfassen“ an.`,
 			schritte: [
-				'Wähle die Art. Sie bestimmt die Kennung und welche Angaben gefragt sind.',
-				'Trage Ort und Angaben ein; Pflichtfelder sind markiert.',
-				'Gibt es schon ein Etikett, trag dessen Nummer unter „Vorhandenes Etikett (optional)“ ein. Sonst vergibt Bestand die nächste Kennung der Art.',
-				'Füge auf Wunsch ein Foto hinzu – am Handy mit „Foto aufnehmen“ direkt mit der Kamera, sonst mit „Foto wählen“ oder am PC durch Hineinziehen – und wähle „Erfassen“.'
+				'„Etikett und Foto“: Gibt es schon ein Etikett, trag dessen Nummer ein oder tippe auf „Scannen“. Sonst vergibt Bestand die nächste Kennung der Art. Füge auf Wunsch ein Foto hinzu – am Handy mit „Foto aufnehmen“, sonst mit „Foto wählen“ oder am PC durch Hineinziehen.',
+				'„Was ist es?“: Wähle die Art – sie bestimmt die Kennung und welche Angaben gefragt sind – und trage Bezeichnung und Merkmale ein. Für Schlagworte tippst du den Anfang und übernimmst einen Vorschlag mit Enter oder per Klick; „Häufig“ zeigt die meistgenutzten.',
+				'„Wo steht es?“: Trage den Ort ein oder scanne ihn; unter „Zuletzt“ stehen die letzten Orte auf diesem Gerät.',
+				'Zustand, Status, Wert und Notiz stehen unter „Mehr“. Wähle „Erfassen“ – oder „Erfassen und nächstes“, wenn gleich das nächste folgt: Art, Ort und Schlagworte bleiben dann stehen.'
 			],
 			gutZuWissen: [
 				'**Fotografiere nur den Gegenstand,** keine Personen. Bestand entfernt Ortsangaben und andere Metadaten aus Fotos.',
-				'**Arten und Merkmale** legt die Bereichsverwaltung unter „Einstellungen“ an.'
+				'**Arten, Merkmale und Schlagworte** legt die Bereichsverwaltung unter „Einstellungen“ an.'
 			],
 			siehe: ['teil-detail', 'einstellungen']
 		},

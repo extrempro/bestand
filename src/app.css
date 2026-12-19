@@ -1560,3 +1560,107 @@ details.abschnitt[open] {
 	font-size: var(--text-s);
 	font-weight: 600;
 }
+
+/* Auswahl als Chips (Radio, ein Wert): für kurze Wertelisten wie Merkmale (docs/design.md) */
+.chipwahl {
+	border: 0;
+	padding: 0;
+	margin: 0;
+	min-width: 0;
+}
+.chipwahl > legend {
+	font-weight: 600;
+	padding: 0;
+	margin-bottom: var(--abstand-2);
+}
+.chipwahl .werte {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--abstand-2);
+}
+.chipwahl label {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--abstand-2);
+	min-height: var(--ziel);
+	padding: 0 var(--abstand-3);
+	border: 1px solid var(--rand-feld);
+	border-radius: 999px;
+	background: var(--flaeche);
+	font-weight: 400;
+	cursor: pointer;
+}
+/* Radio bleibt bedienbar und für Screenreader da, sichtbar ist der Chip */
+.chipwahl label > input {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	margin: 0;
+	cursor: pointer;
+}
+.chipwahl label:has(input:checked) {
+	/* wie gewählte Segmente (Regel 14), dazu Rand in Akzentfarbe */
+	background: var(--akzent-hell);
+	border-color: var(--akzent);
+	box-shadow: inset 0 0 0 1px var(--akzent);
+	color: var(--akzent);
+	font-weight: 600;
+}
+.chipwahl label:has(input:focus-visible) {
+	outline: 3px solid var(--akzent);
+	outline-offset: 2px;
+}
+.chipwahl .farbfeld {
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	border: 1px solid var(--rand-feld);
+	flex: none;
+}
+.chipwahl label:has(input:checked) .farbfeld {
+	box-shadow: 0 0 0 2px var(--flaeche);
+}
+
+/* Formular in Abschnitten (Teil erfassen und ändern): Karten mit Nummer */
+.abschnitte {
+	display: flex;
+	flex-direction: column;
+	gap: var(--abstand-4);
+	counter-reset: abschnitt;
+}
+.abschnitt-karte {
+	display: flex;
+	flex-direction: column;
+	gap: var(--abstand-3);
+	padding: var(--abstand-4);
+	border: 1px solid var(--linie);
+	border-radius: var(--rund-karte);
+	background: var(--flaeche);
+	min-width: 0;
+}
+.abschnitt-karte .feld {
+	margin-bottom: 0;
+}
+.abschnitt-titel {
+	display: flex;
+	align-items: center;
+	gap: var(--abstand-2);
+	margin: 0;
+	font-size: 1.0625rem;
+}
+.abschnitte .abschnitt-titel::before {
+	counter-increment: abschnitt;
+	content: counter(abschnitt);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	background: var(--akzent);
+	color: var(--auf-akzent);
+	font-size: 0.875rem;
+	font-weight: 600;
+	flex: none;
+}

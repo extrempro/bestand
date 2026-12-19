@@ -132,20 +132,22 @@ test('Bearbeiten erfasst ein Teil mit Foto und lagert es um', async ({ page }, i
 	await anmelden(page, 'max');
 	await page.goto(`${A}/teile`);
 	await page.getByRole('link', { name: 'Teil erfassen' }).click();
+	// erst auf der Erfassen-Seite weiter (die Liste hat auch ein Feld „Art“)
+	await expect(page).toHaveURL(/\/teile\/neu/);
 	// Auswahl erst nach dem Laden der Seite im Browser wirksam: bis die Anzeige reagiert
 	await expect(async () => {
 		await page.getByLabel('Art', { exact: true }).selectOption({ label: 'Teil' });
-		await expect(page.getByText(/Nächste Kennung: TL-00\d\d/)).toBeVisible({ timeout: 1000 });
+		await expect(page.getByText(/nächste Kennung \(TL-00\d\d\)/)).toBeVisible({ timeout: 1000 });
 	}).toPass({ timeout: 10_000 });
 	await page.getByLabel('Bezeichnung').fill(titel);
 	await page.getByLabel('Ort: Träger oder Fach').fill('Feld 2x');
-	await page.getByRole('button', { name: 'Erfassen' }).click();
+	await page.getByRole('button', { name: 'Erfassen', exact: true }).click();
 	await expect(page.getByText('„Feld 2x“ ist weder Träger noch Fach.')).toBeVisible();
 	await expect(page.getByLabel('Ort: Träger oder Fach')).toHaveAttribute('aria-invalid', 'true');
 	await keineA11yFehler(page);
 	await page.getByLabel('Ort: Träger oder Fach').fill('wg-0002');
 	await fotoWaehlen(page, { name: 'teil.png', mimeType: 'image/png', buffer: PNG });
-	await page.getByRole('button', { name: 'Erfassen' }).click();
+	await page.getByRole('button', { name: 'Erfassen', exact: true }).click();
 	await expect(page.getByRole('heading', { level: 1, name: new RegExp(titel) })).toBeVisible();
 	await expect(page.getByText('Teil erfasst.')).toBeVisible();
 	await expect(page.getByText('auf Träger WG-0002')).toBeVisible();
@@ -153,6 +155,7 @@ test('Bearbeiten erfasst ein Teil mit Foto und lagert es um', async ({ page }, i
 
 	await page.getByText('Teil ändern').click();
 	await page.getByLabel('Ort: Träger oder Fach').fill('Feld 2');
+	await page.getByText(/^Mehr: Zustand/).click();
 	await page.locator('#f-status').selectOption({ label: 'außer Haus' });
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Gespeichert.' })).toBeVisible();
@@ -163,6 +166,62 @@ test('Bearbeiten erfasst ein Teil mit Foto und lagert es um', async ({ page }, i
 	await page.getByRole('link', { name: 'Startseite' }).click();
 	await expect(page.getByRole('dialog', { name: 'Seite verlassen?' })).toHaveCount(0);
 	await expect(page).toHaveURL(/\/$/);
+});
+
+test('Erfassen: Merkmale als Chips, Schlagworte mit Vorschlägen, „Erfassen und nächstes“', async ({
+	page
+}, info) => {
+	test.skip(info.project.name !== 'pc' && info.project.name !== 'handy', 'verändert Daten');
+	const titel = `Serie ${info.project.name}${info.retry}`;
+	await anmelden(page, 'max');
+	await page.goto(`${A}/teile/neu`);
+	await expect(page.getByRole('heading', { level: 2, name: 'Was ist es?' })).toBeVisible();
+	await page.getByLabel('Bezeichnung').fill(`${titel} A`);
+	// Merkmal mit wenigen Werten: Chips (Radio)
+	const material = page.getByRole('group', { name: /Material/ });
+	await material.getByRole('radio', { name: 'Holz' }).check();
+	await expect(material.getByRole('radio', { name: 'Holz' })).toBeChecked();
+	// Schlagwort: Tippen zeigt Vorschläge, Pfeil und Enter übernehmen, ohne das Formular zu senden
+	const eingabe = page.getByRole('combobox', { name: /Schlagworte/ });
+	await expect(async () => {
+		await eingabe.fill('Tag 1');
+		await expect(page.getByRole('listbox', { name: 'Passende Schlagworte' })).toBeVisible({
+			timeout: 1000
+		});
+	}).toPass({ timeout: 10_000 });
+	await expect(eingabe).toHaveAttribute('aria-expanded', 'true');
+	await keineA11yFehler(page);
+	await page.keyboard.press('ArrowDown');
+	await expect(eingabe).toHaveAttribute('aria-activedescendant', 'schlagwort-opt-0');
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/teile\/neu$/);
+	const gewaehlt = page.getByRole('list', { name: 'Gewählte Schlagworte' });
+	await expect(gewaehlt).toContainText('Tag 1');
+	// unbekanntes Schlagwort: Hinweis, nichts übernommen
+	await eingabe.fill('gibtsnicht');
+	await expect(page.getByText('Kein Schlagwort „gibtsnicht“.')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await eingabe.fill('');
+	await page.getByLabel('Ort: Träger oder Fach').fill('Feld 2');
+	await page.getByRole('button', { name: 'Erfassen und nächstes' }).click();
+	// zurück im leeren Formular: Ort und Schlagwort bleiben, Meldung mit Kennung
+	await expect(page.getByText(/[A-Z]{1,4}-?\d+ erfasst\. Jetzt das nächste\./)).toBeVisible();
+	await expect(page.getByLabel('Bezeichnung')).toHaveValue('');
+	await expect(page.getByLabel('Ort: Träger oder Fach')).toHaveValue('Feld 2');
+	await expect(gewaehlt).toContainText('Tag 1');
+	await expect(page.getByRole('button', { name: 'Feld 2' })).toBeVisible();
+	// doppelte Schlagworte in der Adresse und Text statt Kennung: Seite bleibt bedienbar, keine Meldung
+	const url = new URL(page.url());
+	const tag = url.searchParams.get('tag')!;
+	url.searchParams.append('tag', tag);
+	url.searchParams.set('erfasst', 'Bitte neu anmelden');
+	await page.goto(url.toString());
+	await expect(gewaehlt.getByRole('listitem')).toHaveCount(1);
+	await expect(page.getByText(/neu anmelden/)).toHaveCount(0);
+	// Schlagwort per ✕ entfernen
+	await page.getByRole('button', { name: '„Tag 1“ entfernen' }).click();
+	await expect(gewaehlt).toHaveCount(0);
+	await nichtZuBreit(page);
 });
 
 test('Transport bucht Mengenartikel; Abgang über den Bestand wird abgelehnt', async ({

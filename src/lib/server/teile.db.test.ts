@@ -199,6 +199,20 @@ describe.skipIf(!url)('Teile', () => {
 		expect(T.sortFromParams(new URLSearchParams('sort=name'))).toBe('name');
 	});
 
+	it('0.52.0: Formularkontext zählt Schlagworte je Bereich (ohne ausgesonderte)', async () => {
+		const ctx = await T.formContext(P.leser, A);
+		const tag = ctx.tags.find((t) => t.id === TAG)!;
+		const [{ n }] = await dbm.db.execute<{ n: number }>(
+			sql`select count(*)::int as n from item where area_id = ${A} and ${TAG}::uuid = any(tag_ids) and status <> 'retired'`
+		);
+		expect(n).toBeGreaterThan(0);
+		expect(tag.uses).toBe(n);
+		// fremder Bereich: eigenes Schlagwort, nicht mitgezählt
+		const ctxB = await T.formContext(P.fremd, B);
+		expect(ctxB.tags.find((t) => t.id === TAG)).toBeUndefined();
+		expect(ctxB.tags.find((t) => t.id === TAG_B)?.uses ?? 0).toBe(0);
+	});
+
 	it('Rechte: Nur lesen und Transport erfassen nicht; fremder Bereich sieht nichts', async () => {
 		await expect(T.createItem(who(P.leser), A, TYP, '', input())).rejects.toThrow();
 		await expect(T.createItem(who(P.transport), A, TYP, '', input())).rejects.toThrow();

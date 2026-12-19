@@ -38,6 +38,23 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.52.0',
+		datum: '2026-12-19',
+		kurz: 'Erfassen geht jetzt schneller.',
+		abschnitte: [
+			{
+				bereich: 'Erfassen',
+				eintraege: [
+					'Das Formular folgt der Arbeit: erst Etikett und Foto, dann „Was ist es?“, dann „Wo steht es?“.',
+					'Schlagworte suchst du beim Tippen; „Häufig“ zeigt die meistgenutzten.',
+					'Merkmale mit wenigen Werten wählst du mit einem Klick.',
+					'Etikett und Ort lassen sich mit der Kamera scannen.',
+					'„Erfassen und nächstes“: Art, Ort und Schlagworte bleiben für das nächste stehen.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.51.0',
 		datum: '2026-12-19',
 		kurz: 'Der Kopf ist neu.',
