@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.55.1] – 2026-12-19
+
+### Behoben
+
+- Absender der Belege: Speichern steht jetzt im Audit-Log (`area.sender`, nur Zahl der Zeilen, nicht der Text).
+
 ## [0.55.0] – 2026-12-19
 
 ### Geändert

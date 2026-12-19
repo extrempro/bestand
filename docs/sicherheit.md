@@ -716,7 +716,7 @@ Berührt: `src/routes/(app)/bereich/*` (Einstellungen als Übersicht mit Layout-
 | N1 | Ändern über die Seiten „Prüfstatus“ und „Orte“ traf Einträge jedes Katalogs des Bereichs (auch Schlagworte, an deren Regeln vorbei); bestand schon bei der alten Aktion `katalog_aendern` | niedrig | behoben: `updateCatalogEntry` filtert auf den Katalog der Seite; DB-Test |
 | N2 | Zwei gleiche Werte im Werte-Editor brachen die Seite ab (Vorschau mit doppelten Schlüsseln) | Info | behoben: Doppelte am Feld markiert („Gibt es schon.“), nicht weitergegeben; E2E-Test |
 | N3 | Unterseiten prüften die Rolle nur über die Layout-Ladefunktion | Info | behoben: jede Seite prüft zusätzlich selbst (`nurVerwaltung`) |
-| N4 | Absender der Belege ohne Audit-Eintrag (alt) | Info | offen, eigener Punkt |
+| N4 | Absender der Belege ohne Audit-Eintrag (alt) | Info | behoben in 0.55.1: `area.sender` mit Zahl der Zeilen, ohne Text; DB-Test |
 
 **Ohne Fund geprüft:** Lesen und alle Aktionen je Person und Bereich (Verwaltung 200, andere Rollen 403, fremder oder unbekannter Bereich 404, ohne Anmeldung 401), fremde Aktionsnamen 404, Übersicht ohne Aktionen; Ids aus anderen Bereichen in allen Aktionen; CSRF (fremder, `null` oder fehlender Origin, `text/plain`, `multipart`); XSS über Namen, Werte, Farben und Absender in allen Unterseiten, Werte-Editor und Vorschau; Farbwerte nur über `hexOderNull`; `loadUsage` nur parametrisiert, unter RLS, nur Zahlen; Auswahl über `?art=` usw. nur gegen Ids der Liste, keine Weiterleitung; `wechselZiel` nur feste Unterseiten.
 
