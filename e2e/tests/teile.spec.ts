@@ -197,11 +197,12 @@ test('Erfassen: Merkmale als Chips, Schlagworte mit Vorschlägen, „Erfassen un
 	await expect(page).toHaveURL(/\/teile\/neu$/);
 	const gewaehlt = page.getByRole('list', { name: 'Gewählte Schlagworte' });
 	await expect(gewaehlt).toContainText('Tag 1');
-	// unbekanntes Schlagwort: Hinweis, nichts übernommen
-	await eingabe.fill('gibtsnicht');
-	await expect(page.getByText('Kein Schlagwort „gibtsnicht“.')).toBeVisible();
-	await page.keyboard.press('Escape');
-	await eingabe.fill('');
+	// unbekanntes Schlagwort: „Bearbeiten“ schlägt es vor, es gilt sofort
+	const neuName = `Vorschlag ${info.project.name}${info.retry}-${Date.now() % 100_000}`;
+	await eingabe.fill(neuName);
+	await page.getByRole('option', { name: new RegExp(`„${neuName}“ vorschlagen`) }).click();
+	await expect(gewaehlt).toContainText(neuName);
+	await expect(eingabe).toHaveValue('');
 	await page.getByLabel('Ort: Träger oder Fach').fill('Feld 2');
 	await page.getByRole('button', { name: 'Erfassen und nächstes' }).click();
 	// zurück im leeren Formular: Ort und Schlagwort bleiben, Meldung mit Kennung
@@ -216,11 +217,12 @@ test('Erfassen: Merkmale als Chips, Schlagworte mit Vorschlägen, „Erfassen un
 	url.searchParams.append('tag', tag);
 	url.searchParams.set('erfasst', 'Bitte neu anmelden');
 	await page.goto(url.toString());
-	await expect(gewaehlt.getByRole('listitem')).toHaveCount(1);
+	await expect(gewaehlt.getByRole('listitem')).toHaveCount(2);
 	await expect(page.getByText(/neu anmelden/)).toHaveCount(0);
 	// Schlagwort per ✕ entfernen
 	await page.getByRole('button', { name: '„Tag 1“ entfernen' }).click();
-	await expect(gewaehlt).toHaveCount(0);
+	await expect(gewaehlt.getByRole('listitem')).toHaveCount(1);
+	await expect(gewaehlt).not.toContainText('Tag 1');
 	await nichtZuBreit(page);
 });
 

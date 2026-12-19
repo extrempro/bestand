@@ -300,7 +300,32 @@ export async function mergeTag(
 ): Promise<Result<{ teile: number }>> {
 	if (!isUuid(von) || !isUuid(nach) || von === nach)
 		return { ok: false, errors: { ziel: 'Bitte ein anderes Schlagwort als Ziel.' } };
-	const r = await scoped(who.personId, async (tx) => {
+	let r: number | null;
+	try {
+		r = await mergeIn(who, areaId, von, nach);
+	} catch (e) {
+		// Ohne Recht an den Schlagworten (RLS) ist das Ausblenden leer: alles zurückgerollt
+		if (e instanceof KeinRecht) return { ok: false, errors: { ziel: 'Keine Berechtigung.' } };
+		throw e;
+	}
+	if (r === null) return { ok: false, errors: { ziel: 'Schlagwort nicht gefunden.' } };
+	await audit({
+		category: 'admin',
+		action: 'settings.tag_merged',
+		actorId: who.personId,
+		areaId,
+		entityType: 'catalog_entry',
+		entityId: von,
+		details: { into: nach, items: r },
+		ip: who.ip
+	});
+	return { ok: true, teile: r };
+}
+
+class KeinRecht extends Error {}
+
+function mergeIn(who: Who, areaId: string, von: string, nach: string) {
+	return scoped(who.personId, async (tx) => {
 		const beide = await tx
 			.select({ id: catalogEntries.id, active: catalogEntries.active })
 			.from(catalogEntries)
@@ -322,19 +347,7 @@ export async function mergeTag(
 			.set({ active: false, proposed: false })
 			.where(and(eq(catalogEntries.id, von), eq(catalogEntries.areaId, areaId)))
 			.returning({ id: catalogEntries.id });
-		if (!aus.length) throw new Error('Zusammenführen fehlgeschlagen');
+		if (!aus.length) throw new KeinRecht();
 		return teile.length;
 	});
-	if (r === null) return { ok: false, errors: { ziel: 'Schlagwort nicht gefunden.' } };
-	await audit({
-		category: 'admin',
-		action: 'settings.tag_merged',
-		actorId: who.personId,
-		areaId,
-		entityType: 'catalog_entry',
-		entityId: von,
-		details: { into: nach, items: r },
-		ip: who.ip
-	});
-	return { ok: true, teile: r };
 }

@@ -26,6 +26,10 @@
 	let neuerTyp = $state('select');
 	// svelte-ignore state_referenced_locally
 	let kennfarbe = $state(form && 'kennfarbe' in form ? String(form.kennfarbe) : data.area.farbe);
+	const tagZahl = $derived(data.entries.filter((e) => e.catalog === 'tag').length);
+	const warten = $derived(
+		data.entries.filter((e) => e.catalog === 'tag' && e.proposed && e.active).length
+	);
 </script>
 
 <svelte:head><title>Einstellungen · {data.area.name} · Bestand</title></svelte:head>
@@ -273,13 +277,11 @@
 		</details>
 
 		<!-- Schlagworte mit Gruppen und Vorschlägen auf eigener Seite (seit 0.53.0) -->
-		{@const tags = data.entries.filter((e) => e.catalog === 'tag')}
-		{@const warten = tags.filter((e) => e.proposed && e.active).length}
 		<a
 			class="abschnitt-link"
 			href={resolve('/(app)/bereich/[slug]/einstellungen/schlagworte', { slug })}
 		>
-			Schlagworte ({tags.length})<span class="abschnitt-kurz">
+			Schlagworte ({tagZahl})<span class="abschnitt-kurz">
 				{warten
 					? `${warten} ${warten === 1 ? 'Vorschlag wartet' : 'Vorschläge warten'}`
 					: 'mit Gruppen, zum Filtern'}

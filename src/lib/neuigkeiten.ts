@@ -38,6 +38,27 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.53.0',
+		datum: '2026-12-19',
+		kurz: 'Schlagworte lassen sich ordnen und vorschlagen.',
+		abschnitte: [
+			{
+				bereich: 'Schlagworte',
+				eintraege: [
+					'Fehlt ein Schlagwort, schlägst du es beim Erfassen direkt vor. Es gilt sofort.',
+					'In der Liste gibt es je Gruppe von Schlagworten eine eigene Auswahl; mehrere wirken zusammen.'
+				]
+			},
+			{
+				bereich: 'Für die Bereichsverwaltung',
+				eintraege: [
+					'Schlagworte haben eine eigene Seite: Gruppen anlegen, Vorschläge übernehmen, doppelte zusammenführen.',
+					'Zu jedem Schlagwort siehst du, wie oft es verwendet wird.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.52.0',
 		datum: '2026-12-19',
 		kurz: 'Erfassen geht jetzt schneller.',

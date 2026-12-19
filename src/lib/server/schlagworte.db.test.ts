@@ -124,13 +124,18 @@ describe.skipIf(!url)('Schlagworte', () => {
 
 	it('Datenbank: Vorschlag nur als eigener, ohne Gruppe; Lesen und fremder Bereich nicht', async () => {
 		const ins = (person: string, area: string, extra: string) =>
-			dbm.scoped(person, (tx) =>
-				tx.execute(
-					sql.raw(
-						`insert into catalog_entry (area_id, catalog, label, proposed, proposed_by, group_id) values ('${area}', 'tag', 'Test ${Math.random()}', ${extra})`
+			dbm
+				.scoped(person, (tx) =>
+					tx.execute(
+						sql.raw(
+							`insert into catalog_entry (area_id, catalog, label, proposed, proposed_by, group_id) values ('${area}', 'tag', 'Test ${Math.random()}', ${extra})`
+						)
 					)
 				)
-			);
+				.catch((e: unknown) => {
+					// drizzle verpackt den Datenbankfehler; der Grund steht in cause
+					throw new Error(String((e as { cause?: { message?: string } }).cause?.message ?? e));
+				});
 		// Bearbeiten: Vorschlag ohne proposed, mit fremder Person oder mit Gruppe abgelehnt
 		await expect(ins(P.bearbeiten, A, `false, null, null`)).rejects.toThrow(/row-level security/);
 		await expect(ins(P.bearbeiten, A, `true, '${P.verwaltung}', null`)).rejects.toThrow(

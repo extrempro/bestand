@@ -30,6 +30,8 @@
 	const aktive = $derived(data.tags.filter((t) => t.active && !t.proposed));
 	const teileLink = (id: string) =>
 		`${resolve('/(app)/bereich/[slug]/teile', { slug })}?tag=${encodeURIComponent(id)}&status=all`;
+	const feTag = $derived(fehler('schlagwort_neu') as Record<string, string>);
+	const feGruppe = $derived(fehler('gruppe_neu') as Record<string, string>);
 </script>
 
 <svelte:head><title>Schlagworte · {data.area.name} · Bestand</title></svelte:head>
@@ -129,6 +131,7 @@
 					<div class="zeilenkopf">
 						<strong>{t.label}</strong>
 						<span class="pille warn">vorgeschlagen</span>
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur die Abfrage ?tag= -->
 						<a href={teileLink(t.id)}>{anzahl(t.uses, B.teil)}</a>
 					</div>
 					{@render aendern(t, true)}
@@ -213,6 +216,7 @@
 								{t.label}
 								{#if !t.active}<span class="pille">ausgeblendet</span>{/if}
 							</span>
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur die Abfrage ?tag= -->
 							<a href={teileLink(t.id)}>{anzahl(t.uses, B.teil)}</a>
 							<details class="aufklapp-klein">
 								<summary>Ändern<span class="unsichtbar"> {t.label}</span></summary>
@@ -235,7 +239,6 @@
 	<h2 id="neu-titel">Neu</h2>
 	<div class="neu-raster">
 		<form method="post" action="?/schlagwort_neu" use:enhance class="formular">
-			{@const fe = fehler('schlagwort_neu') as Record<string, string>}
 			<div class="feld">
 				<label for="neu-tags">Schlagworte, eines je Zeile</label>
 				<textarea
@@ -243,9 +246,11 @@
 					name="schlagworte"
 					rows="3"
 					required
-					aria-invalid={fe.schlagworte ? 'true' : undefined}
-					aria-describedby={fe.schlagworte ? 'neu-tags-f' : undefined}></textarea>
-				{#if fe.schlagworte}<p class="hilfe fehlertext" id="neu-tags-f">{fe.schlagworte}</p>{/if}
+					aria-invalid={feTag.schlagworte ? 'true' : undefined}
+					aria-describedby={feTag.schlagworte ? 'neu-tags-f' : undefined}></textarea>
+				{#if feTag.schlagworte}<p class="hilfe fehlertext" id="neu-tags-f">
+						{feTag.schlagworte}
+					</p>{/if}
 			</div>
 			<div class="feld">
 				<label for="neu-gruppe">Gruppe</label>
@@ -257,7 +262,6 @@
 			<button class="knopf haupt" type="submit">Schlagworte anlegen</button>
 		</form>
 		<form method="post" action="?/gruppe_neu" use:enhance class="formular">
-			{@const fe = fehler('gruppe_neu') as Record<string, string>}
 			<div class="feld">
 				<label for="neu-g">Gruppe anlegen</label>
 				<input
@@ -265,10 +269,10 @@
 					name="name"
 					required
 					maxlength="40"
-					aria-invalid={fe.name ? 'true' : undefined}
-					aria-describedby={fe.name ? 'neu-g-f' : 'neu-g-h'}
+					aria-invalid={feGruppe.name ? 'true' : undefined}
+					aria-describedby={feGruppe.name ? 'neu-g-f' : 'neu-g-h'}
 				/>
-				{#if fe.name}<p class="hilfe fehlertext" id="neu-g-f">{fe.name}</p>
+				{#if feGruppe.name}<p class="hilfe fehlertext" id="neu-g-f">{feGruppe.name}</p>
 				{:else}<p class="hilfe" id="neu-g-h">
 						z. B. Stil, Einsatz, Material – je Gruppe ein Filter.
 					</p>{/if}
