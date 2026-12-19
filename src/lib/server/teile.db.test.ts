@@ -318,7 +318,18 @@ describe.skipIf(!url)('Teile', () => {
 		const d = await M.getStock(P.leser, A, id);
 		expect(d!.levels).toEqual([{ slotId: feldMengen, slot: 'Feld 3', qty: 7 }]);
 		expect(d!.events.map((e) => e.delta)).toEqual([-5, 12]);
-		expect((await M.listStock(P.leser, A, ''))[0]).toMatchObject({ total: 7, min: 10 });
+		expect((await M.listStock(P.leser, A, ''))[0]).toMatchObject({
+			total: 7,
+			min: 10,
+			faecher: 1,
+			fach: 'Feld 3'
+		});
+		// Zahlen für die Chips, mit Suche; fremder Bereich sieht nichts
+		expect(await M.countStock(P.leser, A, '')).toEqual({ alle: 1, unter: 1 });
+		expect(await M.countStock(P.leser, A, 'Schrau')).toEqual({ alle: 1, unter: 1 });
+		expect(await M.countStock(P.leser, A, 'nichts')).toEqual({ alle: 0, unter: 0 });
+		expect(await M.countStock(P.fremd, A, '')).toEqual({ alle: 0, unter: 0 });
+		expect(await M.listStock(P.leser, A, '', true)).toHaveLength(1);
 		expect(await M.getStock(P.fremd, A, id)).toBeNull();
 		await expect(
 			dbm.scoped(P.bearbeiten, (tx) => tx.execute(sql`update stock_level set qty = -1`))

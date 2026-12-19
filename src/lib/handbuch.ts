@@ -188,7 +188,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			schritte: [
 				'Mit „Mengenartikel anlegen“ legst du Art, Bezeichnung, Einheit und auf Wunsch einen Mindestbestand fest (Rolle Bearbeiten).',
 				'Auf der Seite eines Mengenartikels wählst du unter „Buchen“ Zugang oder Abgang, das Fach und die Menge, dann „Buchen“.',
-				'„nur unter Mindestbestand“ zeigt, was nachbestellt werden sollte.'
+				'„Unter Mindestbestand“ zeigt, was nachbestellt werden sollte; der Balken zeigt den Bestand, der Strich den Mindestbestand.'
 			],
 			begriffe: [
 				{ wort: 'Bestand', text: 'Die Summe über alle Fächer.' },
@@ -391,7 +391,8 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 				'Füge zuerst auf Wunsch ein Foto hinzu: „Foto wählen“, am Handy und Tablet auch „Foto aufnehmen“.',
 				'Auf dem Foto setzt du Nummern, Kreise, Pfeile oder Striche mit dem Stift in Rot oder Gelb und schreibst zu jeder Nummer einen Text. „Vollbild“ zeigt das Foto groß (am Handy praktisch), „Fertig“ oder Esc kehrt zurück. „Rückgängig“ nimmt die letzte Markierung zurück, „Alles entfernen“ alle (nach Rückfrage). Ohne Zeichnen genügen die Texte.',
 				'Beschreibe dann unter „Was ist zu tun?“ die Arbeit, wähle die Dringlichkeit und wähle „Anlegen und an die Werkstatt senden“.',
-				'Den Status „in Arbeit“ und „erledigt“ setzen Werkstatt, Bearbeiten und Bereichsverwaltung.'
+				'Den Status „in Arbeit“ und „erledigt“ setzen Werkstatt, Bearbeiten und Bereichsverwaltung.',
+				`In der Liste „${A.mehr}“ wählst du oben den Status (mit Anzahl); „nur meine“ zeigt, was du angelegt hast.`
 			],
 			begriffe: [
 				{ wort: 'offen', text: 'Noch nicht begonnen.' },
@@ -413,7 +414,8 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			schritte: [
 				'Lege unter „Typ anlegen“ Name, Größe in Plätzen und auf Wunsch Maße und Tragfähigkeit fest.',
 				`Unter „${Tr.mehr} als Serie anlegen“ wählst du Typ, Vorsilbe und den Nummernbereich.`,
-				'Drucke die Etiketten von der Seite des Eintrags oder des Fachs.'
+				'Drucke die Etiketten von der Seite des Eintrags oder des Fachs.',
+				`In der Liste filtern „Im Lager“, „Außerhalb“ und „Bereit zum Einlagern“ (mit Anzahl); ein Klick auf eine Typ-Karte zeigt nur diesen Typ.`
 			],
 			siehe: ['lager-einrichten']
 		},
@@ -470,7 +472,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			fuer: ALLE_ROLLEN,
 			einleitung: `${P.mehr} kommen aus dem Terminplan. Unter „${P.mehr}“ siehst du sie mit ihren nächsten Terminen.`,
 			schritte: [
-				'Suche nach dem Titel; „auch beendete“ zeigt ältere.',
+				'Suche nach Titel oder Untertitel – die Liste filtert beim Tippen; „Mit beendeten“ zeigt auch ältere.',
 				`Was noch nicht im Terminplan steht, legt die Bereichsverwaltung mit „${P.ein} von Hand anlegen“ an.`,
 				`Steht es später im Terminplan, führt sie beide auf der Seite des Eintrags mit „Zusammenführen“ zusammen.`
 			]

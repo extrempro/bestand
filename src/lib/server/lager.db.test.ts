@@ -616,6 +616,10 @@ describe.skipIf(!url)('Lagermodell', () => {
 		expect(mitDarauf!.darauf.map((i) => i.code)).toContain('UE-4');
 		expect(mitDarauf!.darauf.map((i) => i.code)).not.toContain('UE-5');
 		expect(mitDarauf!.carrier.lagerort).not.toBeNull();
+		// Liste zählt die Teile auf dem Träger
+		const inListe = (await L.listCarriers(P.leserA, A, {})).find((c) => c.id === traeger.id);
+		expect(inListe!.teile).toBe(mitDarauf!.darauf.length);
+		expect(inListe!.teile).toBeGreaterThan(0);
 		expect(await L.getCarrier(P.verwaltungB, A, traeger.id)).toBeNull();
 		expect(await L.getCarrier(P.verwaltungB, B, traeger.id)).toBeNull();
 		const u = await L.storageOverview(P.leserA, A);
@@ -638,5 +642,37 @@ describe.skipIf(!url)('Lagermodell', () => {
 			sql`update carrier set ready = true where area_id = ${A} and outside_note = 'Ort Ü'`
 		);
 		expect(await L.listCarriers(P.leserA, A, { where: 'outside', ort: 'Ort Ü' })).toHaveLength(0);
+		// eigener Zustand „bereit“, Zahlen je Zustand passen zu den Listen
+		const bereit = await L.listCarriers(P.leserA, A, { where: 'ready' });
+		expect(bereit.map((c) => c.outsideNote)).toContain('Ort Ü');
+		expect(bereit.every((c) => c.ready && c.slotId === null)).toBe(true);
+		const z = await L.countCarriers(P.leserA, A, {});
+		expect(z.bereit).toBe(bereit.length);
+		expect(z.aussen).toBe((await L.listCarriers(P.leserA, A, { where: 'outside' })).length);
+		expect(z.lager).toBe((await L.listCarriers(P.leserA, A, { where: 'store' })).length);
+		expect(z.alle).toBe(z.lager + z.aussen + z.bereit);
+		// Typ-Filter
+		const einer = (await L.listCarriers(P.leserA, A, {}))[0];
+		const [{ typ: typId }] = await db.execute<{ typ: string }>(
+			sql`select carrier_type_id as typ from carrier where id = ${einer.id}`
+		);
+		const nachTyp = await L.listCarriers(P.leserA, A, { typeId: typId });
+		expect(nachTyp.every((c) => c.type === einer.type)).toBe(true);
+		expect((await L.countCarriers(P.leserA, A, { typeId: typId })).alle).toBe(nachTyp.length);
+		// Zahl der Teile je Träger, fremder Bereich sieht nichts
+		expect(nachTyp.every((c) => typeof c.teile === 'number')).toBe(true);
+		expect(await L.countCarriers(P.verwaltungB, A, {})).toEqual({
+			alle: 0,
+			lager: 0,
+			aussen: 0,
+			bereit: 0
+		});
+		// Adresse → Filter
+		const f = L.carrierFilterFromParams(new URLSearchParams(`wo=bereit&typ=${typId}&q=WG`));
+		expect(f).toMatchObject({ where: 'ready', typeId: typId, q: 'WG', gueltig: true });
+		expect(L.carrierFilterFromParams(new URLSearchParams('ort=X&wo=lager')).where).toBe('outside');
+		expect(L.carrierFilterFromParams(new URLSearchParams('ohneort=1')).ort).toBeNull();
+		expect(L.carrierFilterFromParams(new URLSearchParams('typ=kein-uuid')).typeId).toBeUndefined();
+		expect(L.carrierFilterFromParams(new URLSearchParams("q='%3B--")).gueltig).toBe(false);
 	});
 });

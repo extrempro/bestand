@@ -1,8 +1,9 @@
 import { fail } from '@sveltejs/kit';
-import { validLookup } from '#lib/lager.ts';
 import { areaFor, formInt, formText } from '#lib/server/bereich.ts';
 import {
+	carrierFilterFromParams,
 	carrierStats,
+	countCarriers,
 	createCarrierSeries,
 	createCarrierType,
 	listCarriers
@@ -15,25 +16,26 @@ import { readForm } from '#lib/server/form.ts';
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const { area } = await parent();
 	const personId = locals.principal!.personId;
-	const q = (url.searchParams.get('q') ?? '').trim().slice(0, 40);
-	const wo = url.searchParams.get('wo');
-	// Ort außerhalb (aus der Lager-Übersicht); ohneort=1 = ohne Ortsangabe
-	const ohneOrt = url.searchParams.get('ohneort') === '1';
-	const ort = ohneOrt ? '' : (url.searchParams.get('ort') ?? '').trim().slice(0, 80);
-	const ortFilter = ohneOrt || !!ort;
-	const where = wo === 'lager' ? 'store' : wo === 'aussen' ? 'outside' : 'all';
-	const gueltig = !q || validLookup(q);
-	const [types, liste] = await Promise.all([
+	const { gueltig, ...filter } = carrierFilterFromParams(url.searchParams);
+	const [types, liste, zahlen] = await Promise.all([
 		carrierStats(personId, area.id),
+		gueltig ? listCarriers(personId, area.id, filter) : Promise.resolve([]),
 		gueltig
-			? listCarriers(personId, area.id, {
-					q: q || undefined,
-					where: ortFilter ? 'outside' : where,
-					ort: ohneOrt ? null : ort || undefined
-				})
-			: Promise.resolve([])
+			? countCarriers(personId, area.id, filter)
+			: Promise.resolve({ alle: 0, lager: 0, aussen: 0, bereit: 0 })
 	]);
-	return { q, wo: ortFilter ? 'aussen' : (wo ?? ''), ort, ohneOrt, gueltig, types, liste };
+	return {
+		q: filter.q ?? '',
+		wo: url.searchParams.get('wo') ?? '',
+		where: filter.where ?? 'all',
+		typeId: filter.typeId ?? '',
+		ort: filter.ort ?? '',
+		ohneOrt: filter.ort === null,
+		gueltig,
+		types,
+		liste,
+		zahlen
+	};
 };
 
 export const actions: Actions = {

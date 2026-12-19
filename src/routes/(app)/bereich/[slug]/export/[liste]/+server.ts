@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 import { CSV_BOM, csvFilename, csvLine, toCsv } from '#lib/csv.ts';
-import { validLookup } from '#lib/lager.ts';
 import { audit } from '#lib/server/audit.ts';
 import { featuresOf } from '#lib/bereich.ts';
 import { areaFor, requireCarriers } from '#lib/server/bereich.ts';
+import { carrierFilterFromParams } from '#lib/server/lager.ts';
 import {
 	exportCarriers,
 	exportStock,
@@ -129,12 +129,18 @@ export const GET: RequestHandler = async ({ locals, params, url, request, getCli
 			filter = { ...(q ? { q } : {}), ...(unter ? { unter } : {}) };
 			table = await exportStock(who.personId, area.id, q, unter);
 		} else {
-			const q = (sp.get('q') ?? '').slice(0, 40).trim();
-			if (q && !validLookup(q)) error(400, 'Ungültige Eingabe.');
-			const wo = sp.get('wo');
-			const where = wo === 'lager' ? 'store' : wo === 'aussen' ? 'outside' : 'all';
-			filter = { ...(q ? { q } : {}), ...(where !== 'all' ? { wo } : {}) };
-			table = await exportCarriers(who.personId, area.id, { q: q || undefined, where });
+			const { gueltig, ...f } = carrierFilterFromParams(sp);
+			if (!gueltig) error(400, 'Ungültige Eingabe.');
+			// Protokoll: nur gesetzte Filter
+			filter = Object.fromEntries(
+				Object.entries({
+					q: f.q,
+					wo: f.where !== 'all' ? f.where : undefined,
+					typ: f.typeId,
+					ort: f.ort
+				}).filter(([, v]) => v !== undefined)
+			);
+			table = await exportCarriers(who.personId, area.id, f);
 		}
 		fertig();
 		await protokoll(filter, table.rows.length);

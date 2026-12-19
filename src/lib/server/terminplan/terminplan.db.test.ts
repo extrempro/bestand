@@ -89,6 +89,12 @@ describe.skipIf(!url)('Terminplan', () => {
 		expect(await T.runDue()).toBe(false);
 		const list = await Pr.listProjects(P.leser, {});
 		expect(list.map((p) => p.title)).toEqual(['Projekt 1', 'Projekt 2']);
+		// nächster Termin: der kommende, nicht der vergangene
+		expect(list.every((p) => p.next !== null)).toBe(true);
+		expect(new Date(list[0].next!).getTime()).toBeGreaterThan(Date.now());
+		expect(await Pr.countProjects(P.leser)).toEqual({ laufend: 2, alle: 2 });
+		expect(await Pr.countProjects(P.leser, 'Projekt 2')).toEqual({ laufend: 1, alle: 1 });
+		expect(await Pr.countProjects(P.ohneRolle)).toEqual({ laufend: 0, alle: 0 });
 	});
 
 	it('nicht mehr geliefert: beendet; Termine ersetzt; weniger als die Hälfte: alter Stand bleibt', async () => {

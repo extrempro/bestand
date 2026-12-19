@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import { areaFor, formText } from '#lib/server/bereich.ts';
-import { createStockItem, listStock } from '#lib/server/mengen.ts';
+import { countStock, createStockItem, listStock } from '#lib/server/mengen.ts';
 import { formContext } from '#lib/server/teile.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
@@ -11,11 +11,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { area, who } = await areaFor(locals, params.slug, 'lesen');
 	const q = (url.searchParams.get('q') ?? '').slice(0, 60).trim();
 	const unter = url.searchParams.get('unter') === '1';
-	const [liste, ctx] = await Promise.all([
+	const [liste, zahlen, ctx] = await Promise.all([
 		listStock(who.personId, area.id, q, unter),
+		countStock(who.personId, area.id, q),
 		formContext(who.personId, area.id)
 	]);
-	return { q, unter, liste, types: ctx.types };
+	return { q, unter, liste, zahlen, types: ctx.types };
 };
 
 export const actions: Actions = {

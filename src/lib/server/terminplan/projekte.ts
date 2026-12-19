@@ -31,7 +31,9 @@ export async function listProjects(
 				category: projects.category,
 				source: projects.source,
 				ended: projects.ended,
-				next: sql<Date | null>`(select min(e.starts_at) from schedule_event e where e.project_id = ${projects.id} and e.starts_at >= now())`
+				// Tabellenname ausdrücklich: drizzle schreibt Spalten der Auswahl ohne Join unqualifiziert,
+				// „id“ träfe in der Unterabfrage sonst schedule_event.id (nächster Termin war immer leer)
+				next: sql<Date | null>`(select min(e.starts_at) from schedule_event e where e.project_id = project.id and e.starts_at >= now())`
 			})
 			.from(projects)
 			.where(
@@ -46,6 +48,27 @@ export async function listProjects(
 			.orderBy(asc(projects.ended), asc(projects.title))
 			.limit(opts.limit ?? 300)
 	);
+}
+
+/** Zahlen für die Chips: laufende und alle (mit beendeten), mit Suche */
+export async function countProjects(personId: string, q?: string) {
+	return scoped(personId, async (tx) => {
+		const [r] = await tx
+			.select({
+				laufend: sql<number>`count(*) filter (where not ${projects.ended})::int`,
+				alle: sql<number>`count(*)::int`
+			})
+			.from(projects)
+			.where(
+				and(
+					isNull(projects.mergedIntoId),
+					q
+						? sql`(${projects.title} ilike ${likeTerm(q)} or ${projects.subtitle} ilike ${likeTerm(q)})`
+						: undefined
+				)
+			);
+		return r;
+	});
 }
 
 export async function getProject(personId: string, id: string) {

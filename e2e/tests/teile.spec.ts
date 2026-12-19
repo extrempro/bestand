@@ -198,12 +198,20 @@ test('Mengenartikel: Filter „nur unter Mindestbestand“ auch im Export', asyn
 	await page.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: new RegExp(titel) })).toBeVisible();
 	await page.goto(`${A}/mengen`);
-	await page.getByLabel('nur unter Mindestbestand').check();
-	await page.getByRole('button', { name: 'Suchen' }).click();
+	const chips = page.getByRole('navigation', { name: 'Bestand' });
+	await chips.getByRole('link', { name: /^Unter Mindestbestand \d+$/ }).click();
 	await expect(page).toHaveURL(/unter=1/);
 	await expect(page.locator('[data-eintrag]:visible').filter({ hasText: titel })).toBeVisible();
-	await expect(page.getByLabel('nur unter Mindestbestand')).toBeChecked();
+	await expect(chips.getByRole('link', { name: /^Unter Mindestbestand \d+$/ })).toHaveAttribute(
+		'aria-current',
+		'true'
+	);
 	await expect(page.locator('form.export input[name="unter"]')).toHaveValue('1');
+	// Suche wirkt sofort und behält den Filter
+	await page.getByLabel('Kennung oder Bezeichnung').fill(titel);
+	await expect(page).toHaveURL(/q=Unter/);
+	await expect(page).toHaveURL(/unter=1/);
+	await expect(page.locator('[data-eintrag]:visible')).toHaveCount(1);
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
 });

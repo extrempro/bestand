@@ -91,6 +91,18 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 Die Akzentfarbe des Betreibers steht in der Datenbank und wird vom Server als `<style id="akzent">` in jede ausgelieferte HTML-Seite geschrieben (nur geprüfte Hex-Werte aus `lib/farbe.ts`). Das ist nur möglich, weil `style-src` `'unsafe-inline'` erlaubt (wie schon für Sveltes Stile). Fällt `'unsafe-inline'` einmal weg, braucht der Block eine Nonce (`%sveltekit.nonce%`), sonst wird die Farbe still blockiert und es gilt das neutrale Blau.
 
+## Unterabfragen in der Auswahl: Spalten der äußeren Tabelle mit Tabellennamen (0.50.0, 19.12.2026)
+
+**Entscheidung:** In `sql`-Ausdrücken der Auswahl (`select({ … })`) einer Abfrage ohne Join schreiben Unterabfragen die Spalte der äußeren Tabelle ausdrücklich als `tabelle.spalte` (z. B. `stock_item.id`), nicht als `${stockItems.id}`.
+
+**Grund:** drizzle schreibt Spalten in der Auswahl einer Abfrage ohne Join ohne Tabellennamen (`"id"`). Hat die Tabelle der Unterabfrage eine gleichnamige Spalte, bezieht Postgres sie auf diese – still falsch. So war in der Projektliste der nächste Termin immer leer (`e.project_id = "id"` traf `schedule_event.id`). In `where` und bei Abfragen mit Join schreibt drizzle den Tabellennamen dazu; die übrigen Stellen im Code sind deshalb richtig, wurden aber geprüft.
+
+## Träger „außerhalb“ ohne die bereitgemeldeten (0.50.0, 19.12.2026)
+
+**Entscheidung:** Der Filter `wo=aussen` der Träger-Liste (und ihr Export) zeigt nur Träger außerhalb, die nicht zum Einlagern bereitgemeldet sind; die bereitgemeldeten haben einen eigenen Filter `wo=bereit`.
+
+**Grund:** In der Lager-Übersicht und in den Typ-Karten sind „außerhalb“ und „bereit“ schon getrennte Zustände; die Liste zählte bisher beide als außerhalb, die Chips hätten sonst nicht zur Übersicht gepasst. Links aus der Übersicht (`?wo=aussen`, `?ort=`) gelten unverändert.
+
 ## Bereichstrennung: lesbare Bereiche einmal je Abfrage (0.49.0, 19.12.2026)
 
 **Entscheidung:** Die Lese-Richtlinien der Bereichstabellen prüfen `area_id = ANY ((SELECT bestand_read_areas())::uuid[])` statt `bestand_may_read(area_id)`.
