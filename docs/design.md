@@ -142,7 +142,7 @@ Diese Regeln verhindern Fehler, die schon einmal aufgetreten sind.
     2. **Häufigste Unterscheidung als Chips mit Zahl** (`Chips.svelte`); die Zahlen folgen allen anderen Filtern.
     3. **Häufige Filter sichtbar, seltene im Blatt** hinter „Filter“ mit Zahl (am Handy alle im Blatt); gesetzte Filter als entfernbare Chips mit „Alle Filter zurücksetzen“ (`GesetzteFilter.svelte`); unbekannte Werte erscheinen nicht.
     4. **Eine Zeile über der Liste:** Anzahl (Statusmeldung), „Sortieren“ (wirkt sofort), seltene Aktionen wie der CSV-Export unter „⋯“ (`MehrMenue.svelte`, Escape schließt).
-    5. **Zeile:** Bild, Name, Kennung; Ort mit Fach und Träger als Kennungs-Links über der gestreckten Zeile; Status kompakt.
+    5. **Zeile:** Bild, Name, Kennung; Ort mit Fach und Träger als Kennungs-Links über der gestreckten Zeile (mindestens 28 px hoch, als Kennung im Text unter `--ziel`, WCAG 2.5.8 erfüllt); Status kompakt.
     6. **Lange Listen** in Schritten („Weitere N anzeigen“, „N von M“); danach steht der Fokus auf dem ersten neuen Eintrag.
-    7. **Handy:** Suche und „Filter“ bleiben oben, Chips wischbar, „Sortieren“ ohne sichtbares Wort.
+    7. **Handy:** Karten statt Tabelle (ganze Karte ist der Link, der Ort daher ohne eigene Links), Chips wischbar, „Sortieren“ ohne sichtbares Wort.
     8. **Leere Liste:** bei Filtern „Suche und Filter zurücksetzen“, sonst der Weg zum Anlegen.

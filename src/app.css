@@ -1161,6 +1161,13 @@ details.abschnitt[open] {
 		flex-basis: 0;
 		flex-grow: 1;
 	}
+	/* Suche und „Filter“ in einer Zeile, das Blatt darunter */
+	.listenfilter .filterknopf {
+		order: 1;
+	}
+	.listenfilter .felder {
+		order: 2;
+	}
 	/* am Handy alle Filter im Blatt (ohne JavaScript untereinander sichtbar) */
 	.listenfilter[data-bereit] .felder {
 		display: none;
@@ -1256,6 +1263,8 @@ details.abschnitt[open] {
 }
 .listen-kopf {
 	display: grid;
+	/* Spalte darf schmaler als der Inhalt werden (wischbare Chips), sonst wird die Seite breit */
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--abstand-3);
 	margin-bottom: var(--abstand-3);
 }
