@@ -166,7 +166,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			einleitung: `Die Detailseite zeigt oben Kennung und Status, links die Fotos, daneben die Karten „Wo“, „Eigenschaften“ und „Weitere Angaben“, rechts ${A.mehr} und den Verlauf.`,
 			schritte: [
 				`„Ändern“ an einer Karte öffnet „${T.ein} ändern“ beim passenden Feld (Rolle Bearbeiten).`,
-				'Ein Klick auf ein Schlagwort zeigt die Liste mit allen, die es auch haben; der Ort führt zum Träger bzw. Fach.',
+				'Ein Klick auf ein Schlagwort zeigt die Liste mit allen, die es auch haben; auch der Ort ist ein Link.',
 				'Unter dem großen Foto wählst du ein anderes; „＋“ lädt ein weiteres hoch, „Foto entfernen“ löscht das gezeigte nach Rückfrage (Rolle Bearbeiten, bis zu 8 Fotos).',
 				'„Merken“ setzt den Eintrag auf eine Merkliste.',
 				'„Etikett“ oben öffnet „Etikett drucken“: ein PDF mit Code zum Aufkleben (Rolle Bearbeiten).'
