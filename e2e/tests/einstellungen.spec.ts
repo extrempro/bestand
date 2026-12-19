@@ -168,6 +168,12 @@ test('Merkmal: Werte einzeln mit Vorschau wie beim Erfassen', async ({ page }, i
 	// Vorschau als Chips
 	const vorschau = page.getByRole('group', { name: 'So sieht es beim Erfassen aus' });
 	await expect(vorschau.getByText('zwei')).toBeVisible();
+	// doppelter Wert: Hinweis am Feld, Seite bleibt bedienbar
+	await werte.getByRole('button', { name: '+ Wert hinzufügen' }).click();
+	await page.keyboard.type('Eins');
+	await expect(werte.getByText('Gibt es schon.')).toBeVisible();
+	await werte.getByRole('button', { name: 'Wert 3 entfernen' }).click();
+	await expect(werte.getByText('Gibt es schon.')).toHaveCount(0);
 	await werte.getByRole('button', { name: 'Wert 2 nach oben' }).click();
 	await expect(werte.getByLabel('Wert 1', { exact: true })).toHaveValue('zwei');
 	await keineA11yFehler(page);

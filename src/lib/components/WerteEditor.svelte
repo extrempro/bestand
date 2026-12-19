@@ -29,9 +29,14 @@
 	let n = 0;
 	// svelte-ignore state_referenced_locally
 	let zeilen = $state(start.map((c) => ({ key: n++, label: c.label, hex: c.hex ?? '' })));
+	// Doppelte (ohne Groß-/Kleinschreibung) markieren; weitergegeben wird nur der erste
+	const doppelt = $derived.by(() => {
+		const k = zeilen.map((z) => z.label.trim().toLocaleLowerCase('de-DE'));
+		return new Set(zeilen.filter((z, i) => k[i] && k.indexOf(k[i]) < i).map((z) => z.key));
+	});
 	const werte = $derived(
 		zeilen
-			.filter((z) => z.label.trim())
+			.filter((z) => z.label.trim() && !doppelt.has(z.key))
 			.map((z) => ({
 				label: z.label.trim(),
 				...(farbe && hexOderNull(z.hex) ? { hex: hexOderNull(z.hex)! } : {})
@@ -78,7 +83,13 @@
 			{#each zeilen as z, i (z.key)}
 				<li>
 					<label class="unsichtbar" for={`${id}-${z.key}`}>Wert {i + 1}</label>
-					<input id={`${id}-${z.key}`} bind:value={z.label} maxlength="60" />
+					<input
+						id={`${id}-${z.key}`}
+						bind:value={z.label}
+						maxlength="60"
+						aria-invalid={doppelt.has(z.key) ? 'true' : undefined}
+						aria-describedby={doppelt.has(z.key) ? `${id}-${z.key}-doppelt` : undefined}
+					/>
 					{#if farbe}
 						<label class="unsichtbar" for={`${id}-${z.key}-farbe`}>Farbe von Wert {i + 1}</label>
 						<input
@@ -117,6 +128,9 @@
 					>
 						✕
 					</button>
+					{#if doppelt.has(z.key)}<p class="fehlertext" id={`${id}-${z.key}-doppelt`}>
+							Gibt es schon.
+						</p>{/if}
 				</li>
 			{/each}
 		</ol>
@@ -153,8 +167,15 @@
 	}
 	li {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--abstand-2);
+	}
+	.fehlertext {
+		flex-basis: 100%;
+		margin: 0;
+		color: var(--fehler);
+		font-size: var(--text-s);
 	}
 	li > input:not(.farbe) {
 		flex: 1;

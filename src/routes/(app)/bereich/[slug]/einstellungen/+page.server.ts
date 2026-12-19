@@ -1,4 +1,5 @@
+import { nurVerwaltung } from '#lib/server/einstellungen-aktionen.ts';
 import type { PageServerLoad } from './$types';
 
-/** Übersicht der Einstellungen; Daten und Rechteprüfung im Layout (+layout.server.ts). */
-export const load: PageServerLoad = async () => ({});
+/** Übersicht; Daten im Layout, Rechte zusätzlich hier geprüft. */
+export const load: PageServerLoad = nurVerwaltung;

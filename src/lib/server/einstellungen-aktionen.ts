@@ -28,6 +28,15 @@ const fehler = (bereich: string, errors: Record<string, string>) =>
 
 const bereich = (e: Ev) => areaFor(e.locals, e.params.slug, 'einrichten', e.getClientAddress());
 
+/**
+ * Rechteprüfung für jede Seite der Einstellungen. Jede Unterseite ruft sie in ihrem eigenen
+ * load auf, damit sie nicht allein vom Layout abhängt (Nachprüfung 0.55.0).
+ */
+export async function nurVerwaltung(e: Pick<Ev, 'locals' | 'params'>) {
+	await areaFor(e.locals, e.params.slug, 'einrichten');
+	return {};
+}
+
 /** Alles, was Übersicht und Unterseiten anzeigen (eine Abfrage-Runde je Seitenaufruf) */
 export async function loadEinstellungen(e: Pick<Ev, 'locals' | 'params'>) {
 	const { area, who } = await areaFor(e.locals, e.params.slug, 'einrichten');
