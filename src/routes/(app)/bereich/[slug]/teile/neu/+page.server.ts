@@ -15,16 +15,18 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const art = (sp.get('art') ?? '').slice(0, 40);
 	// „Erfassen und nächstes“: Ort und Schlagworte des vorigen Teils übernehmen
 	const ort = cleanLabel((sp.get('ort') ?? '').slice(0, 80), 40);
-	const tags = sp
-		.getAll('tag')
+	// doppelte entfernen (Schlüssel in der Anzeige müssen eindeutig sein)
+	const tags = [...new Set(sp.getAll('tag'))]
 		.slice(0, 20)
 		.filter((t) => ctx.tags.some((x) => x.id === t));
 	const erfasst = (sp.get('erfasst') ?? '').slice(0, 20);
+	// nur eine Kennung (Buchstaben, Ziffern, Bindestrich), kein beliebiger Text in der Meldung
+	const kennungOk = /^[\p{L}\p{N}][\p{L}\p{N}-]{0,19}$/u.test(erfasst) && validLookup(erfasst);
 	return {
 		ctx,
 		art: ctx.types.some((t) => t.id === art) ? art : (ctx.types[0]?.id ?? ''),
 		vorher: { ...(ort ? { ort } : {}), ...(tags.length ? { tags } : {}) },
-		erfasst: validLookup(erfasst) ? erfasst : ''
+		erfasst: kennungOk ? erfasst : ''
 	};
 };
 

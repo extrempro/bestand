@@ -56,7 +56,9 @@
 		try {
 			const r: unknown = JSON.parse(localStorage.getItem(schluessel) ?? '[]');
 			if (Array.isArray(r))
-				zuletzt = r.filter((x): x is string => typeof x === 'string' && x.length <= 40).slice(0, 3);
+				zuletzt = [
+					...new Set(r.filter((x): x is string => typeof x === 'string' && x.length <= 40))
+				].slice(0, 3);
 		} catch {
 			zuletzt = [];
 		}
@@ -193,7 +195,7 @@
 				<span class="pille {ITEM_STATUS_PILLE[v.status as ItemStatus] ?? ''}">
 					{ITEM_STATUS_LABELS[v.status as ItemStatus] ?? ''}
 				</span>
-				{#each v.tags as id (id)}<span class="pille info">{tagLabel(id)}</span>{/each}
+				{#each [...new Set(v.tags)] as id (id)}<span class="pille info">{tagLabel(id)}</span>{/each}
 			</p>
 			<p class="leise">{typ?.name}{v.ort ? ` · ${v.ort}` : ' · ohne Ort'}</p>
 			<p class="hilfe">So erscheint {der(B.teil, 'nom')} in der Liste.</p>

@@ -27,8 +27,12 @@ export function formEcho(f: FormData): Record<string, string | string[]> {
 	const out: Record<string, string | string[]> = {};
 	for (const [k, v] of f.entries()) {
 		if (typeof v !== 'string' || k.length > 60) continue;
-		if (k === 'tags') out.tags = [...((out.tags as string[]) ?? []), v.slice(0, 40)];
-		else out[k] = v.slice(0, 500);
+		if (k === 'tags') {
+			// doppelte nicht zurückgeben (Schlüssel in der Anzeige)
+			const t = v.slice(0, 40);
+			const bisher = (out.tags as string[]) ?? [];
+			if (!bisher.includes(t) && bisher.length < 20) out.tags = [...bisher, t];
+		} else out[k] = v.slice(0, 500);
 	}
 	return out;
 }

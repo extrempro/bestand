@@ -23,7 +23,7 @@
 	// eslint-disable-next-line svelte/prefer-writable-derived -- Startwert aus den Props, danach eigene Auswahl
 	let ids = $state<string[]>([]);
 	$effect.pre(() => {
-		ids = gewaehlt.filter((id) => alle.some((s) => s.id === id));
+		ids = [...new Set(gewaehlt)].filter((id) => alle.some((s) => s.id === id));
 	});
 	let eingabe = $state('');
 	let offen = $state(false);

@@ -132,6 +132,8 @@ test('Bearbeiten erfasst ein Teil mit Foto und lagert es um', async ({ page }, i
 	await anmelden(page, 'max');
 	await page.goto(`${A}/teile`);
 	await page.getByRole('link', { name: 'Teil erfassen' }).click();
+	// erst auf der Erfassen-Seite weiter (die Liste hat auch ein Feld „Art“)
+	await expect(page).toHaveURL(/\/teile\/neu/);
 	// Auswahl erst nach dem Laden der Seite im Browser wirksam: bis die Anzeige reagiert
 	await expect(async () => {
 		await page.getByLabel('Art', { exact: true }).selectOption({ label: 'Teil' });
@@ -208,6 +210,14 @@ test('Erfassen: Merkmale als Chips, Schlagworte mit Vorschlägen, „Erfassen un
 	await expect(page.getByLabel('Ort: Träger oder Fach')).toHaveValue('Feld 2');
 	await expect(gewaehlt).toContainText('Tag 1');
 	await expect(page.getByRole('button', { name: 'Feld 2' })).toBeVisible();
+	// doppelte Schlagworte in der Adresse und Text statt Kennung: Seite bleibt bedienbar, keine Meldung
+	const url = new URL(page.url());
+	const tag = url.searchParams.get('tag')!;
+	url.searchParams.append('tag', tag);
+	url.searchParams.set('erfasst', 'Bitte neu anmelden');
+	await page.goto(url.toString());
+	await expect(gewaehlt.getByRole('listitem')).toHaveCount(1);
+	await expect(page.getByText(/neu anmelden/)).toHaveCount(0);
 	// Schlagwort per ✕ entfernen
 	await page.getByRole('button', { name: '„Tag 1“ entfernen' }).click();
 	await expect(gewaehlt).toHaveCount(0);

@@ -707,6 +707,20 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Teil erfassen (0.52.0, 19.12.2026)
+
+Berührt: `src/routes/(app)/bereich/*` (`teile/neu`: Vorbelegung aus der Adresse `art`, `ort`, `tag`, `erfasst`, Weiterleitung nach „Erfassen und nächstes“), `src/lib/server/teile.ts` (Verwendung je Schlagwort im Formularkontext, Roh-SQL), `src/lib/server/teile-form.ts`, neue Bausteine `SchlagwortWahl`, `ChipWahl`, `ScanKnopf`. Unabhängiger Prüfer mit Diff und laufender Instanz (nur lesende Anfragen).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| F1 | Doppelte Schlagwort-Ids in der Adresse (bzw. im zurückgegebenen Formular) brachen die Anzeige im Browser (doppelte Schlüssel), über einen präparierten Link nur für die öffnende Person | niedrig | behoben: doppelte entfernt (Laden, `formEcho`, Baustein, Vorschau); Unit- und E2E-Test |
+| F2 | „Zuletzt“-Orte aus dem Browser-Speicher ohne Entfernen doppelter (nur bei manipuliertem Speicher) | Info | behoben |
+| F3 | `erfasst` aus der Adresse erlaubte kurzen Text statt einer Kennung in der Meldung (nur Text, kein XSS) | Info | behoben: nur Buchstaben, Ziffern, Bindestrich; E2E-Test |
+
+**Ohne Fund geprüft:** `ort` aus der Adresse kodiert ausgegeben (kein `{@html}`), bereinigt und beim Speichern erneut geprüft; Weiterleitung aus `resolve()` mit geprüftem Kurznamen und `URLSearchParams` (keine offene Weiterleitung); vorbelegte Schlagworte nur aus dem eigenen Bereich, `createItem` prüft weiter; Zählung parametrisiert, in `scoped()` (RLS) und mit `area_id`, ohne Personenbezug; Rechte auf `teile/neu` unverändert (lesen/transport 403, fremd 404); Kamera-Code auf die Feldlänge gekürzt, nur als Wert gesetzt; Foto-Vorschau nur als lokale `blob:`-Adresse, wird freigegeben.
+
+**Nicht geprüft:** CSRF mit fremdem Origin praktisch (Aktion und Schutz unverändert), Absenden live (nur lesend), Abhängigkeiten (keine neuen).
+
 ## Nachprüfung Kopf und Bereichswechsel (0.51.0, 19.12.2026)
 
 Berührt: `src/routes/(app)/+layout.server.ts` (je sichtbarem Bereich die eigenen Rollen), dazu `src/lib/bereichswechsel.ts` und der Kopf in `src/routes/(app)/+layout.svelte`. Unabhängiger Prüfer mit Diff und laufender Instanz (nur lesende Anfragen).
