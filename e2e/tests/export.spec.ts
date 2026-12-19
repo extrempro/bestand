@@ -63,6 +63,8 @@ test('Knopf in der Teile-Liste lädt die gefilterte CSV', async ({ page }, info)
 	test.skip(info.project.name !== 'pc', 'Download nur einmal prüfen');
 	await anmelden(page, 'ina');
 	await page.goto(`${A}/teile?q=Teil%20Eins`);
+	// der Export steht unter „⋯“
+	await page.getByTitle('Weitere Aktionen').click();
 	const [download] = await Promise.all([
 		page.waitForEvent('download'),
 		page.getByRole('button', { name: 'Als CSV exportieren' }).click()

@@ -52,6 +52,10 @@ Akzentfarbe: gespeichert wird nur, was gegen alle hellen Flächen mit Akzent-Tex
 
 Filter und Ansicht sind Links mit `aria-current`, der Wochentag im Streifen mit `aria-current="date"` und der Zahl der Transporte als Text. Die Zahl der Treffer steht in einer Statusmeldung. Beim Anfragen sagt eine Statusmeldung an, was hinzugefügt oder entfernt wurde. „Entfernen“ nennt die Kennung im zugänglichen Namen, Prüffehler stehen als Text, nicht nur in Rot. Die Wahlkacheln sind echte Radios in einer Gruppe mit Legende; der Fokus ist an der ganzen Kachel sichtbar. Die Schnellwahl-Knöpfe melden mit `aria-pressed`, ob sie gerade gelten; die Felder bleiben immer bedienbar. Die Ablauf-Stufen sind eine Liste mit `aria-current="step"`. Wochenblöcke nennen den Status als Text, nicht nur über die Farbe.
 
+## Listen-Muster (0.49.0)
+
+Die Suche hat eine Beschriftung („Suchen nach …“) und behält beim Tippen den Fokus; die Anzahl steht in einer Statusmeldung. Status-Chips sind Links in einer Navigation „Status“ mit `aria-current`. Gesetzte Filter sind Links mit dem zugänglichen Namen „… – Filter entfernen“ in einer Liste „Gesetzte Filter“. „Sortieren“ ist am Handy nur sichtbar versteckt, nicht für Screenreader. „⋯“ hat den Namen „Weitere Aktionen“ und schließt mit Escape (Fokus zurück). Nach „Weitere anzeigen“ springt der Fokus auf den ersten neuen Eintrag. Kennungs-Links im Ort liegen über dem gestreckten Zeilenlink und sind einzeln erreichbar.
+
 ## Projektregeln
 
 - Jeder Screen mit Browsertest und axe-core in allen Geräteprofilen (PC, Tablet, Handy, Handscanner 360 × 640).

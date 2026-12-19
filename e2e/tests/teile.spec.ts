@@ -60,10 +60,50 @@ test('Liste: Suche, Filter und „Weitere anzeigen“', async ({ page }) => {
 	await expect(page.locator('[data-eintrag]:visible')).toHaveCount(20);
 	await page.getByRole('button', { name: /Weitere \d+ anzeigen/ }).click();
 	await expect(page.locator('[data-eintrag]:visible')).not.toHaveCount(20);
-	await page.getByLabel('Kennung, Bezeichnung oder Träger').fill('wg 1');
-	await page.getByRole('button', { name: 'Anzeigen' }).click();
+	// Fokus auf den ersten neuen Eintrag
+	await expect(page.locator('[data-eintrag]:visible a:focus')).toHaveCount(1);
+	// Suche wirkt beim Tippen, der Fokus bleibt im Feld, kein Knopf „Anzeigen“
+	await expect(page.getByRole('button', { name: 'Anzeigen' })).toBeHidden();
+	const suche = page.getByLabel('Suchen nach Kennung, Bezeichnung oder Träger');
+	await suche.pressSequentially('wg 1', { delay: 30 });
 	await expect(page.getByText('1 Teil', { exact: true })).toBeVisible();
+	await expect(suche).toBeFocused();
+	await expect(page).toHaveURL(/\?q=wg\+1$/);
 	await expect(page.locator('[data-eintrag]:visible').filter({ hasText: 'TL-0001' })).toBeVisible();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+});
+
+test('Liste: Status-Chips, Reparatur, Sortierung, gesetzte Filter entfernen', async ({ page }) => {
+	await anmelden(page, 'ina');
+	await page.goto(`${A}/teile`);
+	const status = page.getByRole('navigation', { name: 'Status' });
+	await expect(status.getByRole('link', { name: /^Aktiv \d+$/ })).toHaveAttribute(
+		'aria-current',
+		'true'
+	);
+	await status.getByRole('link', { name: /^Alle \d+$/ }).click();
+	await expect(page).toHaveURL(/status=all/);
+	await expect(status.getByRole('link', { name: /^Alle \d+$/ })).toHaveAttribute(
+		'aria-current',
+		'true'
+	);
+	await status.getByRole('link', { name: /Reparatur nötig/ }).click();
+	await expect(page).toHaveURL(/zustand=reparatur/);
+	await expect(page.locator('[data-eintrag]:visible').first()).toContainText(
+		/muss repariert werden|defekt/
+	);
+	// Sortierung wirkt sofort und behält die Filter
+	await page.getByLabel('Sortieren').selectOption({ label: 'Bezeichnung A–Z' });
+	await expect(page).toHaveURL(/sort=name/);
+	await expect(page).toHaveURL(/zustand=reparatur/);
+	// gesetzter Filter als Chip, einzeln entfernbar
+	await page.goto(`${A}/teile?groesse=38`);
+	await page.getByRole('link', { name: /Größe 38 ± 1.*Filter entfernen/ }).click();
+	await expect(page).toHaveURL(new RegExp(`${A}/teile$`));
+	// unbekannte Werte erscheinen nicht als Chip
+	await page.goto(`${A}/teile?art=unbekannt`);
+	await expect(page.getByRole('list', { name: 'Gesetzte Filter' })).toHaveCount(0);
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
 });

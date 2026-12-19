@@ -91,3 +91,11 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 
 Die Akzentfarbe des Betreibers steht in der Datenbank und wird vom Server als `<style id="akzent">` in jede ausgelieferte HTML-Seite geschrieben (nur geprüfte Hex-Werte aus `lib/farbe.ts`). Das ist nur möglich, weil `style-src` `'unsafe-inline'` erlaubt (wie schon für Sveltes Stile). Fällt `'unsafe-inline'` einmal weg, braucht der Block eine Nonce (`%sveltekit.nonce%`), sonst wird die Farbe still blockiert und es gilt das neutrale Blau.
 
+## Bereichstrennung: lesbare Bereiche einmal je Abfrage (0.49.0, 19.12.2026)
+
+**Entscheidung:** Die Lese-Richtlinien der Bereichstabellen prüfen `area_id = ANY ((SELECT bestand_read_areas())::uuid[])` statt `bestand_may_read(area_id)`.
+
+**Grund:** `bestand_may_read` lief je Zeile (rund 12 µs); bei 20 000 Teilen kostete jeder Durchlauf etwa 240 ms, die Liste mit Zahlen über eine Sekunde. Als Teilabfrage ohne Bezug zur Zeile rechnet Postgres die Liste der Bereiche einmal (InitPlan). Die Regel ist dieselbe (aktive Person, aktiver Bereich, mindestens eine Rolle); ein DB-Test vergleicht beide für jede Person und jeden Bereich. Die Cast-Schreibweise ist nötig, weil `= ANY ((SELECT …))` sonst als Mengen-Vergleich gelesen wird.
+
+**Nicht geändert:** Richtlinien mit Zusatzbedingungen (`area`, Merklisten) und alle Schreib-Richtlinien (`bestand_may` je Zeile, bei Einzelzeilen unkritisch).
+

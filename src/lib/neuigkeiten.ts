@@ -38,6 +38,23 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.49.0',
+		datum: '2026-12-19',
+		kurz: 'Teile-Liste schneller durchsuchen.',
+		abschnitte: [
+			{
+				bereich: 'Teile',
+				eintraege: [
+					'Die Suche wirkt schon beim Tippen, ohne „Anzeigen“.',
+					'Status und „Reparatur nötig“ wählst du mit einem Klick; die Zahl zeigt, wie viele es sind.',
+					'Gesetzte Filter stehen über der Liste und lassen sich einzeln entfernen.',
+					'Neu: Sortieren nach Bezeichnung oder zuletzt geändert. Der CSV-Export steht unter „⋯“.'
+				]
+			},
+			{ bereich: 'Allgemein', eintraege: ['Listen laden in großen Bereichen deutlich schneller.'] }
+		]
+	},
+	{
 		version: '0.48.0',
 		datum: '2026-12-18',
 		kurz: 'Transporte übersichtlicher.',

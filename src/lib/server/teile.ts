@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { and, asc, count, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { featuresOf, itemCode, type SizeKind } from '../bereich.ts';
 import { cleanLabel, searchKey, validLookup } from '../lager.ts';
@@ -415,9 +415,19 @@ export interface ItemFilter {
 	tagId?: string;
 	size?: string;
 	attr?: { id: string; value: string };
+	/** nur Teile, die repariert werden müssen oder defekt sind */
+	repair?: boolean;
 	/** Profil „Träger“: Suche auch über die Kennung des Trägers (Standard ja) */
 	carriers?: boolean;
 }
+
+/** Sortierung der Liste (Spec Kap. 6.1): Kennung (Standard), Bezeichnung, zuletzt geändert */
+export const ITEM_SORTS = ['kennung', 'name', 'geaendert'] as const;
+export type ItemSort = (typeof ITEM_SORTS)[number];
+export const sortFromParams = (sp: URLSearchParams): ItemSort =>
+	(ITEM_SORTS as readonly string[]).includes(sp.get('sort') ?? '')
+		? (sp.get('sort') as ItemSort)
+		: 'kennung';
 
 /** Filter der Teile-Liste aus den Suchparametern (Liste und Export). */
 export function filterFromParams(sp: URLSearchParams) {
@@ -431,7 +441,8 @@ export function filterFromParams(sp: URLSearchParams) {
 		attr:
 			text('merkmal', 40) && text('wert')
 				? { id: text('merkmal', 40), value: text('wert') }
-				: undefined
+				: undefined,
+		repair: sp.get('zustand') === 'reparatur'
 	};
 }
 
@@ -457,8 +468,35 @@ export function filterWhere(areaId: string, f: ItemFilter): SQL | undefined {
 		f.size ? sizeMatch(f.size) : undefined,
 		f.attr && isUuid(f.attr.id)
 			? sql`${items.attributes} ->> ${f.attr.id} = ${f.attr.value.slice(0, 60)}`
-			: undefined
+			: undefined,
+		f.repair ? inArray(items.condition, ['repair', 'broken']) : undefined
 	);
+}
+
+/**
+ * Zahlen für die Filter-Chips: je Status (ohne den Statusfilter) und „Reparatur nötig“
+ * (ohne den Zustandsfilter), jeweils mit allen anderen Filtern.
+ */
+export async function countItems(personId: string, areaId: string, f: ItemFilter) {
+	return scoped(personId, async (tx) => {
+		const rows = await tx
+			.select({ status: items.status, n: count() })
+			.from(items)
+			.where(filterWhere(areaId, { ...f, status: 'all' }))
+			.groupBy(items.status);
+		const [{ n: reparatur }] = await tx
+			.select({ n: count() })
+			.from(items)
+			.where(filterWhere(areaId, { ...f, repair: true }));
+		const je = Object.fromEntries(ITEM_STATUSES.map((s) => [s, 0])) as Record<ItemStatus, number>;
+		for (const r of rows) je[r.status as ItemStatus] = r.n;
+		return {
+			aktiv: je.stock + je.out,
+			alle: je.stock + je.out + je.retired,
+			...je,
+			reparatur
+		};
+	});
 }
 
 /** Größe: Zahlen ± 1 (Kopfumfang, Schuh, Konfektion in Zahlen), sonst genau. */
@@ -477,12 +515,14 @@ export async function listItems(
 	personId: string,
 	areaId: string,
 	f: ItemFilter,
-	limit = PAGE_SIZE
+	limit = PAGE_SIZE,
+	sort: ItemSort = 'kennung'
 ) {
 	return scoped(personId, async (tx) => {
 		const where = filterWhere(areaId, f);
 		const slot = alias(locations, 'slot');
 		const carrierSlot = alias(locations, 'carrier_slot');
+		const place = alias(catalogEntries, 'place');
 		const rows = await tx
 			.select({
 				id: items.id,
@@ -493,8 +533,13 @@ export async function listItems(
 				status: items.status,
 				condition: items.condition,
 				carrier: carriers.code,
+				carrierId: carriers.id,
 				carrierSlot: carrierSlot.label,
+				carrierSlotId: carrierSlot.id,
 				slot: slot.label,
+				slotId: slot.id,
+				// außerhalb: Ort aus dem Katalog, sonst die Notiz
+				outside: sql<string | null>`coalesce(${place.label}, ${carriers.outsideNote})`,
 				photo: sql<
 					string | null
 				>`(select p.file_id from item_photo p join file f on f.id = p.file_id and f.status = 'ready' where p.item_id = ${items.id} order by p.sort, p.created_at limit 1)`
@@ -503,9 +548,16 @@ export async function listItems(
 			.innerJoin(itemTypes, eq(itemTypes.id, items.itemTypeId))
 			.leftJoin(carriers, eq(carriers.id, items.carrierId))
 			.leftJoin(carrierSlot, eq(carrierSlot.id, carriers.slotId))
+			.leftJoin(place, eq(place.id, carriers.outsidePlaceId))
 			.leftJoin(slot, eq(slot.id, items.slotId))
 			.where(where)
-			.orderBy(asc(items.code))
+			.orderBy(
+				...(sort === 'name'
+					? [asc(items.title), asc(items.code)]
+					: sort === 'geaendert'
+						? [desc(items.updatedAt), asc(items.code)]
+						: [asc(items.code)])
+			)
 			.limit(Math.min(Math.max(limit, PAGE_SIZE), 500));
 		const [{ total }] = await tx.select({ total: count() }).from(items).where(where);
 		return { rows, total };

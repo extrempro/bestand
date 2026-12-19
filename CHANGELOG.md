@@ -4,6 +4,17 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.49.0] – 2026-12-19
+
+### Neu
+
+- Teile-Liste nach dem neuen Listen-Muster: Suche wirkt beim Tippen, Status als Knöpfe mit Zahl und „Reparatur nötig“, gesetzte Filter einzeln entfernbar, Sortierung (Kennung, Bezeichnung, zuletzt geändert), Fach und Träger im Ort als Links, CSV-Export unter „⋯“, nach „Weitere anzeigen“ Fokus auf dem ersten neuen Eintrag.
+- Gemeinsame Bausteine für Listen: `Chips`, `GesetzteFilter`, `MehrMenue`, `lib/listen.ts`.
+
+### Geändert
+
+- Bereichstrennung beim Lesen deutlich schneller: die lesbaren Bereiche werden einmal je Abfrage ermittelt statt je Zeile (gleiche Regel). Bei 20 000 Teilen lädt die Liste in etwa 0,15 statt 1,1 Sekunden.
+
 ## [0.48.0] – 2026-12-18
 
 ### Neu
