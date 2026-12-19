@@ -228,4 +228,34 @@ describe.skipIf(!url)('Schlagworte', () => {
 		expect(tags.find((t) => t.id === ids.innen)).toMatchObject({ groupId: null, active: true });
 		expect((await S.deleteGroup(who(P.bearbeiten), A, ids.stil)).ok).toBe(false);
 	});
+
+	it('Nachprüfung: parallele Gruppen über der Grenze, offene Vorschläge begrenzt, Ausgeblendete zählen nicht', async () => {
+		// F2: 40 parallele Anfragen ergeben höchstens MAX_GROUPS Gruppen
+		await Promise.all(
+			Array.from({ length: 40 }, (_, i) => S.createGroup(who(P.fremd), B, `Par ${i}`))
+		);
+		const [{ n }] = await dbm.db.execute<{ n: number }>(
+			sql`select count(*)::int as n from tag_group where area_id = ${B}`
+		);
+		expect(n).toBe(S.MAX_GROUPS);
+		// F1: offene Vorschläge je Bereich begrenzt
+		S.proposeLimiter.reset(P.bearbeiten);
+		const offen = await dbm.db.execute<{ n: number }>(
+			sql`select count(*)::int as n from catalog_entry where area_id = ${A} and catalog = 'tag' and proposed and active`
+		);
+		const frei = S.MAX_OPEN_PROPOSALS - offen[0].n;
+		await dbm.db.execute(sql`
+			insert into catalog_entry (area_id, catalog, label, proposed, proposed_by)
+			select ${A}, 'tag', 'Offen ' || g, true, ${P.bearbeiten}::uuid from generate_series(1, ${frei}) g`);
+		const zuviel = await S.addTag(who(P.bearbeiten), A, 'Noch einer', { proposal: true });
+		expect(zuviel).toMatchObject({ ok: false });
+		// Ausblenden gibt Platz frei
+		await dbm.db.execute(
+			sql`update catalog_entry set active = false where area_id = ${A} and label like 'Offen %'`
+		);
+		S.proposeLimiter.reset(P.bearbeiten);
+		expect(await S.addTag(who(P.bearbeiten), A, 'Noch einer', { proposal: true })).toMatchObject({
+			ok: true
+		});
+	});
 });

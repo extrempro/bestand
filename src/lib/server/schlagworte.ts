@@ -15,6 +15,12 @@ import { isUuid, type Result, type Who } from './lager.ts';
 import { AttemptLimiter } from './rate-limit.ts';
 
 export const MAX_GROUPS = 30;
+/** Offene Vorschläge je Bereich: darüber erst übernehmen oder zusammenführen */
+export const MAX_OPEN_PROPOSALS = 50;
+
+/** Zählen und Anlegen je Bereich nacheinander (sonst überschreiten parallele Anfragen die Grenzen) */
+const sperre = (tx: Parameters<Parameters<typeof scoped>[1]>[0], art: string, areaId: string) =>
+	tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`bestand-${art}:${areaId}`}, 0))`);
 /** Vorschläge je Person: 20 in der Stunde */
 export const proposeLimiter = new AttemptLimiter({ limit: 20, windowMs: 60 * 60_000 });
 
@@ -56,6 +62,7 @@ export async function createGroup(who: Who, areaId: string, name: string): Promi
 	const n = cleanLabel(name, 40);
 	if (!n) return { ok: false, errors: { name: 'Bitte einen Namen.' } };
 	const r = await scoped(who.personId, async (tx) => {
+		await sperre(tx, 'tag_group', areaId);
 		const [{ count, max }] = await tx
 			.select({
 				count: sql<number>`count(*)::int`,
@@ -144,7 +151,18 @@ export async function moveGroup(
 				.where(and(eq(tagGroups.id, g.id), eq(tagGroups.areaId, areaId)));
 		return true;
 	});
-	return ok ? { ok: true } : { ok: false, errors: { form: 'Gruppe nicht gefunden.' } };
+	if (!ok) return { ok: false, errors: { form: 'Gruppe nicht gefunden.' } };
+	await audit({
+		category: 'admin',
+		action: 'settings.tag_group_moved',
+		actorId: who.personId,
+		areaId,
+		entityType: 'tag_group',
+		entityId: id,
+		details: { direction: richtung },
+		ip: who.ip
+	});
+	return { ok: true };
 }
 
 /** Gruppe löschen: ihre Schlagworte bleiben, dann ohne Gruppe */
@@ -187,8 +205,14 @@ export async function addTag(
 	if (opts.proposal && proposeLimiter.acquire(who.personId) > 0)
 		return { ok: false, errors: { label: 'Zu viele Vorschläge. Bitte später noch einmal.' } };
 	const r = await scoped(who.personId, async (tx) => {
+		await sperre(tx, 'tag', areaId);
 		const vorhanden = await tx
-			.select({ id: catalogEntries.id, label: catalogEntries.label, active: catalogEntries.active })
+			.select({
+				id: catalogEntries.id,
+				label: catalogEntries.label,
+				active: catalogEntries.active,
+				proposed: catalogEntries.proposed
+			})
 			.from(catalogEntries)
 			.where(and(eq(catalogEntries.areaId, areaId), eq(catalogEntries.catalog, 'tag')));
 		const gleich = gleiches(
@@ -198,7 +222,11 @@ export async function addTag(
 		if (gleich) return { id: gleich.id, label: gleich.label, existing: true };
 		// ausgeblendet mit gleichem Namen: nicht neu anlegen (Name ist eindeutig)
 		if (gleiches(vorhanden, l)) return 'ausgeblendet' as const;
-		if (vorhanden.length >= MAX_ENTRIES_PER_CATALOG) return 'voll' as const;
+		// nur angebotene zählen: Ausblenden und Zusammenführen geben wieder Platz frei
+		const aktiv = vorhanden.filter((v) => v.active);
+		if (aktiv.length >= MAX_ENTRIES_PER_CATALOG) return 'voll' as const;
+		if (opts.proposal && aktiv.filter((v) => v.proposed).length >= MAX_OPEN_PROPOSALS)
+			return 'vorschlaege' as const;
 		const [row] = await tx
 			.insert(catalogEntries)
 			.values({
@@ -230,6 +258,13 @@ export async function addTag(
 		};
 	if (r === 'voll')
 		return { ok: false, errors: { label: `Höchstens ${MAX_ENTRIES_PER_CATALOG} Schlagworte.` } };
+	if (r === 'vorschlaege')
+		return {
+			ok: false,
+			errors: {
+				label: 'Es warten schon viele Vorschläge. Die Bereichsverwaltung muss sie erst ansehen.'
+			}
+		};
 	if (!r.existing)
 		await audit({
 			category: 'admin',
@@ -300,7 +335,7 @@ export async function mergeTag(
 ): Promise<Result<{ teile: number }>> {
 	if (!isUuid(von) || !isUuid(nach) || von === nach)
 		return { ok: false, errors: { ziel: 'Bitte ein anderes Schlagwort als Ziel.' } };
-	let r: number | null;
+	let r: string[] | null;
 	try {
 		r = await mergeIn(who, areaId, von, nach);
 	} catch (e) {
@@ -316,10 +351,10 @@ export async function mergeTag(
 		areaId,
 		entityType: 'catalog_entry',
 		entityId: von,
-		details: { into: nach, items: r },
+		details: { into: nach, items: r.length, itemIds: r.slice(0, 500) },
 		ip: who.ip
 	});
-	return { ok: true, teile: r };
+	return { ok: true, teile: r.length };
 }
 
 class KeinRecht extends Error {}
@@ -348,6 +383,6 @@ function mergeIn(who: Who, areaId: string, von: string, nach: string) {
 			.where(and(eq(catalogEntries.id, von), eq(catalogEntries.areaId, areaId)))
 			.returning({ id: catalogEntries.id });
 		if (!aus.length) throw new KeinRecht();
-		return teile.length;
+		return teile.map((x) => x.id);
 	});
 }
