@@ -10,6 +10,7 @@ import { and, eq, inArray, ne } from 'drizzle-orm';
 import PDFDocument from 'pdfkit';
 import { formatEuro } from '../teile.ts';
 import { mehrDativ } from '../begriffe.ts';
+import { audit } from './audit.ts';
 import { begriffeFuerBereich } from './begriffe.ts';
 import { scoped } from './db/index.ts';
 import { areaDocuments, items } from './db/schema.ts';
@@ -74,7 +75,19 @@ export async function saveSender(who: Who, areaId: string, raw: string) {
 				})
 				.returning({ areaId: areaDocuments.areaId })
 		);
-		return r.length ? { ok: true as const } : { ok: false as const, message: 'Kein Recht.' };
+		if (!r.length) return { ok: false as const, message: 'Kein Recht.' };
+		// Audit ohne den Text selbst (Anschrift), nur der Umfang
+		await audit({
+			category: 'admin',
+			action: 'area.sender',
+			actorId: who.personId,
+			areaId,
+			entityType: 'area',
+			entityId: areaId,
+			details: { lines: sender ? sender.split('\n').length : 0 },
+			ip: who.ip
+		});
+		return { ok: true as const };
 	} catch (e) {
 		// RLS: nur die Bereichsverwaltung
 		const code =

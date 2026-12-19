@@ -98,6 +98,13 @@ describe.skipIf(!url)('Belege', () => {
 			{ ok: true }
 		);
 		expect(await B.loadSender(P.les, A)).toBe('Firma A\nAbteilung B\nStraße 1\n12345 Ort');
+		// Audit-Eintrag ohne den Text (0.55.1)
+		const log = (await dbm.db.execute(
+			sql`select actor_id, details from audit_log where action = 'area.sender' and area_id = ${A}`
+		)) as unknown as { actor_id: string; details: Record<string, unknown> }[];
+		expect(log).toHaveLength(1);
+		expect(log[0]).toMatchObject({ actor_id: P.verw, details: { lines: 4 } });
+		expect(JSON.stringify(log[0].details)).not.toContain('Firma');
 		const [{ id: item1 }] = (await dbm.db.execute(
 			sql`select id from item where code = 'TL-0001'`
 		)) as unknown as { id: string }[];
