@@ -40,10 +40,10 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
 		version: '0.49.0',
 		datum: '2026-12-19',
-		kurz: 'Teile-Liste schneller durchsuchen.',
+		kurz: 'Den Bestand schneller durchsuchen.',
 		abschnitte: [
 			{
-				bereich: 'Teile',
+				bereich: 'Bestand',
 				eintraege: [
 					'Die Suche wirkt schon beim Tippen, ohne „Anzeigen“.',
 					'Status und „Reparatur nötig“ wählst du mit einem Klick; die Zahl zeigt, wie viele es sind.',
