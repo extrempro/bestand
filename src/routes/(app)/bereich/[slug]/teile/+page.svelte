@@ -43,10 +43,46 @@
 	const mitGroesse = $derived(data.rows.some((r) => r.size));
 	// nur bekannte Werte als Chip (unbekannte ignoriert der Server ohnehin)
 	const typName = $derived(data.ctx.types.find((t) => t.id === f.typeId)?.name);
-	const tagName = $derived(data.ctx.tags.find((t) => t.id === f.tagId)?.label);
+	/** gewählte Schlagworte (nur bekannte), mit Gruppe für den Chip */
+	const tagsGesetzt = $derived(
+		(f.tagIds ?? [])
+			.map((id) => data.ctx.tags.find((t) => t.id === id))
+			.filter((t): t is (typeof data.ctx.tags)[number] => !!t)
+	);
+	/** Schlagwort-Filter: je Gruppe einer, dazu „weitere“ ohne Gruppe; ohne Gruppen einer für alle */
+	const tagFilter = $derived(
+		data.ctx.groups.length
+			? [
+					...data.ctx.groups.map((g) => ({
+						id: g.id,
+						name: g.name,
+						tags: data.ctx.tags.filter((t) => t.groupId === g.id)
+					})),
+					{
+						id: 'ohne',
+						name: 'Weitere Schlagworte',
+						tags: data.ctx.tags.filter((t) => !t.groupId)
+					}
+				].filter((g) => g.tags.length)
+			: [{ id: 'alle', name: 'Schlagwort', tags: data.ctx.tags }].filter((g) => g.tags.length)
+	);
+	const gewaehltIn = (tags: { id: string }[]) =>
+		tags.find((t) => f.tagIds?.includes(t.id))?.id ?? '';
+	/** ein Schlagwort aus der Adresse nehmen, die anderen bleiben */
+	function ohneTag(id: string) {
+		const q = new URLSearchParams(
+			[...sp.entries()].filter(([k, v]) => k !== 'n' && !(k === 'tag' && v === id))
+		);
+		const s = q.toString();
+		return s ? `${basis}?${s}` : basis;
+	}
 	/** seltene Filter (im Blatt) und alle (am Handy) */
-	const selten = $derived([f.size, f.attr?.id].filter((x) => x).length);
-	const alleGesetzt = $derived(selten + [typName, tagName].filter((x) => x).length);
+	const selten = $derived(
+		[f.size, f.attr?.id].filter((x) => x).length + (data.ctx.groups.length ? tagsGesetzt.length : 0)
+	);
+	const alleGesetzt = $derived(
+		selten + [typName].filter((x) => x).length + (data.ctx.groups.length ? 0 : tagsGesetzt.length)
+	);
 
 	const STATUS = $derived([
 		{ k: '', text: 'Aktiv', zahl: data.zahlen.aktiv },
@@ -76,7 +112,10 @@
 	const gesetzt = $derived(
 		[
 			typName && { text: `Art: ${typName}`, href: adresse({ art: null }) },
-			tagName && { text: `Schlagwort: ${tagName}`, href: adresse({ tag: null }) },
+			...tagsGesetzt.map((t) => ({
+				text: t.gruppe ? `${t.gruppe}: ${t.label}` : `Schlagwort: ${t.label}`,
+				href: ohneTag(t.id)
+			})),
 			f.size && { text: `Größe ${f.size} ± 1`, href: adresse({ groesse: null }) },
 			f.attr && {
 				text: `${auswahl.find((a) => a.id === f.attr!.id)?.name ?? 'Merkmal'}: ${f.attr.value}`,
@@ -166,17 +205,36 @@
 							{t.name}
 						</option>{/each}
 				</select>
-				{#if data.ctx.tags.length}
-					<label class="unsichtbar" for="tag">Schlagwort</label>
-					<select id="tag" name="tag" data-sofort>
-						<option value="">Alle Schlagworte</option>
-						{#each data.ctx.tags as t (t.id)}<option value={t.id} selected={f.tagId === t.id}>
-								{t.label}
-							</option>{/each}
-					</select>
+				{#if !data.ctx.groups.length}
+					{#each tagFilter as g (g.id)}
+						<label class="unsichtbar" for="tag">Schlagwort</label>
+						<select id="tag" name="tag" data-sofort>
+							<option value="">Alle Schlagworte</option>
+							{#each g.tags as t (t.id)}<option value={t.id} selected={gewaehltIn(g.tags) === t.id}>
+									{t.label}
+								</option>{/each}
+						</select>
+					{/each}
 				{/if}
 			</div>
 			<div class={['selten', { offen: filterOffen }]}>
+				{#if data.ctx.groups.length}
+					<!-- je Gruppe ein Filter; gewählte Schlagworte müssen alle zutreffen -->
+					{#each tagFilter as g (g.id)}
+						<label>
+							{g.name}
+							<select name="tag" data-sofort>
+								<option value="">alle</option>
+								{#each g.tags as t (t.id)}<option
+										value={t.id}
+										selected={gewaehltIn(g.tags) === t.id}
+									>
+										{t.label}
+									</option>{/each}
+							</select>
+						</label>
+					{/each}
+				{/if}
 				<label>
 					Größe (Zahlen ± 1)
 					<input class="feld-klein" name="groesse" value={f.size} maxlength="10" size="8" />
@@ -245,7 +303,7 @@
 					q: f.q,
 					art: f.typeId,
 					status: f.status,
-					tag: f.tagId,
+					tag: f.tagIds,
 					groesse: f.size,
 					merkmal: f.attr?.id,
 					wert: f.attr?.value,

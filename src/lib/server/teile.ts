@@ -41,7 +41,8 @@ import {
 	itemPhotos,
 	items,
 	itemTypes,
-	locations
+	locations,
+	tagGroups
 } from './db/schema.ts';
 import { isUuid, withNames, type Errors, type Result, type Who } from './lager.ts';
 
@@ -81,11 +82,19 @@ export async function formContext(personId: string, areaId: string) {
 			.select({
 				id: catalogEntries.id,
 				catalog: catalogEntries.catalog,
-				label: catalogEntries.label
+				label: catalogEntries.label,
+				groupId: catalogEntries.groupId,
+				proposed: catalogEntries.proposed
 			})
 			.from(catalogEntries)
 			.where(and(eq(catalogEntries.areaId, areaId), eq(catalogEntries.active, true)))
 			.orderBy(asc(catalogEntries.sort), asc(catalogEntries.label));
+		const groups = await tx
+			.select({ id: tagGroups.id, name: tagGroups.name })
+			.from(tagGroups)
+			.where(eq(tagGroups.areaId, areaId))
+			.orderBy(asc(tagGroups.sort), asc(tagGroups.name));
+		const gruppe = new Map(groups.map((g) => [g.id, g.name]));
 		// Verwendung je Schlagwort (ohne ausgesonderte) für Vorschläge und „Häufig“
 		const uses = new Map(
 			(
@@ -98,9 +107,17 @@ export async function formContext(personId: string, areaId: string) {
 		return {
 			types,
 			attrs,
+			groups,
 			tags: entries
 				.filter((e) => e.catalog === 'tag')
-				.map((e) => ({ id: e.id, label: e.label, uses: uses.get(e.id) ?? 0 })),
+				.map((e) => ({
+					id: e.id,
+					label: e.label,
+					uses: uses.get(e.id) ?? 0,
+					groupId: e.groupId,
+					...(e.groupId && gruppe.has(e.groupId) ? { gruppe: gruppe.get(e.groupId) } : {}),
+					...(e.proposed ? { vorgeschlagen: true } : {})
+				})),
 			checks: entries.filter((e) => e.catalog === 'check')
 		};
 	});
@@ -423,7 +440,8 @@ export interface ItemFilter {
 	q?: string;
 	typeId?: string;
 	status?: string;
-	tagId?: string;
+	/** Schlagworte: Teile mit allen gewählten (höchstens 5) */
+	tagIds?: string[];
 	size?: string;
 	attr?: { id: string; value: string };
 	/** nur Teile, die repariert werden müssen oder defekt sind */
@@ -447,7 +465,9 @@ export function filterFromParams(sp: URLSearchParams) {
 		q: text('q'),
 		typeId: text('art', 40),
 		status: text('status', 10),
-		tagId: text('tag', 40),
+		tagIds: [...new Set(sp.getAll('tag').map((t) => t.slice(0, 40)))]
+			.filter((t) => isUuid(t))
+			.slice(0, 5),
 		size: text('groesse', 10),
 		attr:
 			text('merkmal', 40) && text('wert')
@@ -475,7 +495,12 @@ export function filterWhere(areaId: string, f: ItemFilter): SQL | undefined {
 			: f.status === 'all'
 				? undefined
 				: sql`${items.status} <> 'retired'`,
-		f.tagId && isUuid(f.tagId) ? sql`${f.tagId}::uuid = any(${items.tagIds})` : undefined,
+		f.tagIds?.length
+			? sql`${items.tagIds} @> array[${sql.join(
+					f.tagIds.filter(isUuid).map((t) => sql`${t}::uuid`),
+					sql`, `
+				)}]::uuid[]`
+			: undefined,
 		f.size ? sizeMatch(f.size) : undefined,
 		f.attr && isUuid(f.attr.id)
 			? sql`${items.attributes} ->> ${f.attr.id} = ${f.attr.value.slice(0, 60)}`

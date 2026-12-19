@@ -31,7 +31,8 @@
 		ebene = 2,
 		vorne,
 		zuletzt = [],
-		onort
+		onort,
+		anlegen
 	}: {
 		attrs: AttributeDef[];
 		tags: Schlagwort[];
@@ -48,6 +49,8 @@
 		/** zuletzt benutzte Orte (nur Erfassen) */
 		zuletzt?: string[];
 		onort?: (ort: string) => void;
+		/** neue Schlagworte anlegen bzw. vorschlagen (Adresse und Recht) */
+		anlegen?: { url: string; art: 'anlegen' | 'vorschlagen' };
 	} = $props();
 
 	const w = (k: string) => (typeof werte[k] === 'string' ? (werte[k] as string) : '');
@@ -182,8 +185,8 @@
 		{/if}
 	{/each}
 
-	{#if tags.length}
-		<SchlagwortWahl alle={tags} {gewaehlt} fehler={fehler.tags} />
+	{#if tags.length || anlegen}
+		<SchlagwortWahl alle={tags} {gewaehlt} fehler={fehler.tags} {anlegen} />
 	{/if}
 </section>
 

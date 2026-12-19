@@ -397,6 +397,28 @@ export const carrierMovements = pgTable(
  * Kataloge je Bereich (Spec Kap. 8): Schlagworte, Prüfstatus, Orte außerhalb.
  * Einträge werden nicht gelöscht, nur ausgeblendet (Verlauf bleibt lesbar).
  */
+/**
+ * Gruppen für Schlagworte (seit 0.53.0): je Gruppe ein Filter in der Liste.
+ * Anlegen, umbenennen, ordnen und löschen nur Bereichsverwaltung.
+ */
+export const tagGroups = pgTable(
+	'tag_group',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		sort: integer('sort').notNull().default(0),
+		createdAt: createdAt()
+	},
+	(t) => [
+		unique('tag_group_id_area_key').on(t.id, t.areaId),
+		uniqueIndex('tag_group_name_key').on(t.areaId, sql`lower(${t.name})`),
+		check('tag_group_name_len', sql`char_length(${t.name}) between 1 and 40`)
+	]
+);
+
 export const catalogEntries = pgTable(
 	'catalog_entry',
 	{
@@ -408,12 +430,19 @@ export const catalogEntries = pgTable(
 		label: text('label').notNull(),
 		sort: integer('sort').notNull().default(0),
 		active: boolean('active').notNull().default(true),
+		/** nur Schlagworte: Gruppe (optional) */
+		groupId: uuid('group_id'),
+		/** nur Schlagworte: von „Bearbeiten“ vorgeschlagen, wartet auf die Bereichsverwaltung */
+		proposed: boolean('proposed').notNull().default(false),
+		proposedBy: uuid('proposed_by').references(() => persons.id, { onDelete: 'set null' }),
 		createdAt: createdAt()
 	},
 	(t) => [
 		unique('catalog_entry_id_area_key').on(t.id, t.areaId),
 		uniqueIndex('catalog_entry_label_key').on(t.areaId, t.catalog, sql`lower(${t.label})`),
-		check('catalog_entry_label_len', sql`char_length(${t.label}) between 1 and 40`)
+		check('catalog_entry_label_len', sql`char_length(${t.label}) between 1 and 40`),
+		check('catalog_entry_group_tag', sql`${t.groupId} is null or ${t.catalog} = 'tag'`),
+		check('catalog_entry_proposed_tag', sql`not ${t.proposed} or ${t.catalog} = 'tag'`)
 	]
 );
 
@@ -632,7 +661,9 @@ export const items = pgTable(
 			'item_attributes',
 			sql`jsonb_typeof(${t.attributes}) = 'object' and octet_length(${t.attributes}::text) <= 16000`
 		),
-		check('item_tags', sql`cardinality(${t.tagIds}) <= 20`)
+		check('item_tags', sql`cardinality(${t.tagIds}) <= 20`),
+		// Filter nach Schlagworten (enthält alle gewählten)
+		index('item_tag_ids_gin').using('gin', t.tagIds)
 	]
 );
 

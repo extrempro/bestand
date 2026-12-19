@@ -7,12 +7,23 @@ export interface Schlagwort {
 	label: string;
 	/** Zahl der Teile mit diesem Schlagwort (ohne ausgesonderte) */
 	uses: number;
+	/** Name der Gruppe, falls zugeordnet */
+	gruppe?: string;
+	/** vorgeschlagen, von der Bereichsverwaltung noch nicht übernommen */
+	vorgeschlagen?: boolean;
+}
+
+/** Vorhandenes Schlagwort mit gleicher Vergleichsform (gegen Doppelte beim Vorschlagen) */
+export function gleiches(alle: readonly { id: string; label: string }[], label: string) {
+	const n = norm(label);
+	return n ? alle.find((s) => norm(s.label) === n) : undefined;
 }
 
 /** Höchstzahl je Teil (wie die Datenbank, item_tags) */
 export const MAX_SCHLAGWORTE = 20;
 
-const norm = (s: string) =>
+/** Vergleichsform: ohne Groß-/Kleinschreibung, Akzente, ß, Leerzeichen und Bindestriche */
+export const norm = (s: string) =>
 	s
 		.toLocaleLowerCase('de-DE')
 		.normalize('NFKD')
