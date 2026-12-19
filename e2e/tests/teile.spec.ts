@@ -151,7 +151,7 @@ test('Bearbeiten erfasst ein Teil mit Foto und lagert es um', async ({ page }, i
 	await expect(page.getByRole('heading', { level: 1, name: new RegExp(titel) })).toBeVisible();
 	await expect(page.getByText('Teil erfasst.')).toBeVisible();
 	await expect(page.getByText('auf Träger WG-0002')).toBeVisible();
-	await expect(page.locator('.fotos li')).toHaveCount(1);
+	await expect(page.getByRole('region', { name: 'Fotos' }).locator('figure')).toHaveCount(1);
 
 	await page.getByText('Teil ändern').click();
 	await page.getByLabel('Ort: Träger oder Fach').fill('Feld 2');
