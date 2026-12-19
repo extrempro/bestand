@@ -392,4 +392,22 @@ describe.skipIf(!url)('Bereichseinstellungen', () => {
 		const fremd = await E.loadUsage(P.verwaltungB, A);
 		expect(fremd.types.size).toBe(0);
 	});
+
+	it('Katalog-Seite ändert nur ihren Katalog (0.55.0)', async () => {
+		const [{ id: tag }] = await dbm.db.execute<{ id: string }>(
+			sql`insert into catalog_entry (area_id, catalog, label) values (${A}, 'tag', 'Fremdkatalog') returning id`
+		);
+		const r = await E.updateCatalogEntry(
+			who(P.verwaltungA),
+			A,
+			tag,
+			{ label: 'Umbenannt', active: true },
+			'check'
+		);
+		expect(r.ok).toBe(false);
+		const [{ label }] = await dbm.db.execute<{ label: string }>(
+			sql`select label from catalog_entry where id = ${tag}`
+		);
+		expect(label).toBe('Fremdkatalog');
+	});
 });

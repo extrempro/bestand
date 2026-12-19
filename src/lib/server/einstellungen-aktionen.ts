@@ -185,10 +185,13 @@ export function katalogAendern(katalog: 'check' | 'place') {
 	return async (e: Ev) => {
 		const { area, who } = await bereich(e);
 		const f = await readForm(e.request);
-		const r = await updateCatalogEntry(who, area.id, formText(f, 'id', 40), {
-			label: formText(f, 'name', 60),
-			active: formText(f, 'aktiv', 1) === '1'
-		});
+		const r = await updateCatalogEntry(
+			who,
+			area.id,
+			formText(f, 'id', 40),
+			{ label: formText(f, 'name', 60), active: formText(f, 'aktiv', 1) === '1' },
+			katalog
+		);
 		if (!r.ok) return fehler(katalog, r.errors);
 		return { bereich: katalog, meldung: 'Gespeichert.' };
 	};

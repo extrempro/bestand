@@ -415,7 +415,9 @@ export async function updateCatalogEntry(
 	who: Who,
 	areaId: string,
 	id: string,
-	input: { label: string; active: boolean }
+	input: { label: string; active: boolean },
+	/** Nur Einträge dieses Katalogs (seit 0.55.0 hat jede Seite ihren Katalog) */
+	catalog?: Catalog
 ): Promise<Result> {
 	if (!isUuid(id)) return { ok: false, errors: { label: 'Eintrag nicht gefunden.' } };
 	const label = cleanLabel(input.label, 40);
@@ -424,7 +426,13 @@ export async function updateCatalogEntry(
 		tx
 			.update(catalogEntries)
 			.set({ label, active: input.active })
-			.where(and(eq(catalogEntries.id, id), eq(catalogEntries.areaId, areaId)))
+			.where(
+				and(
+					eq(catalogEntries.id, id),
+					eq(catalogEntries.areaId, areaId),
+					catalog ? eq(catalogEntries.catalog, catalog) : undefined
+				)
+			)
 			.returning({ id: catalogEntries.id })
 	).catch((err) => {
 		if (isUniqueViolation(err)) return 'dup' as const;
