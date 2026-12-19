@@ -26,7 +26,7 @@ export function stationen(B: Begriffe): Station[] {
 		{
 			id: 'bereich',
 			titel: 'Dein Bereich',
-			text: 'Hier wählst du den Bereich. Jeder Bereich hat eigene Bestände, ein eigenes Lager und eigene Rollen.',
+			text: 'Hier stehen dein Bereich und deine Rolle. Hast du Rollen in mehreren Bereichen, wechselst du hier – die geöffnete Liste bleibt dabei offen. Jeder Bereich hat eigene Bestände, ein eigenes Lager und eigene Rollen.',
 			ziel: ['bereich'],
 			nurMitZiel: true
 		},

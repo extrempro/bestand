@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { kennfarbeAus } from '#lib/farbe.ts';
+	import { kennfarbeAus, kontrast } from '#lib/farbe.ts';
 	import Marke from '#lib/components/Marke.svelte';
 	import { resolve } from '$app/paths';
 	import { page, updated } from '$app/state';
@@ -11,11 +11,17 @@
 	import { stationen } from '#lib/fuehrung.ts';
 	import { onMount } from 'svelte';
 	import { DARSTELLUNGEN, DARSTELLUNG_LABELS, type Darstellung } from '#lib/darstellung.ts';
+	import { initialen, wechselZiel } from '#lib/bereichswechsel.ts';
+	import { ROLE_LABELS, type AreaRole } from '#lib/roles.ts';
 
 	let { data, children } = $props();
 
 	const aktuell = $derived(
-		data.areas.find((a) => page.url.pathname.startsWith(`/bereich/${a.slug}`)) ?? null
+		data.areas.find(
+			(a) =>
+				page.url.pathname === `/bereich/${a.slug}` ||
+				page.url.pathname.startsWith(`/bereich/${a.slug}/`)
+		) ?? null
 	);
 
 	type Eintrag = {
@@ -175,12 +181,26 @@
 	const mehr = $derived(eintraege.filter((e) => !unten.includes(e)));
 	let mehrOffen = $state(false);
 	let kontoOffen = $state(false);
+	let bereichOffen = $state(false);
 	$effect(() => {
 		// nach dem Wechsel der Seite schließen
 		void page.url.pathname;
 		mehrOffen = false;
 		kontoOffen = false;
+		bereichOffen = false;
 	});
+	/** Schrift auf der Kennfarbe: weiß, wenn das 4,5 : 1 schafft, sonst dunkel */
+	const schrift = (f: string) => (kontrast(f, '#ffffff') >= 4.5 ? '#ffffff' : '#1b2029');
+	/** Rollen als Text, z. B. „Bearbeiten“ oder „Bereichsverwaltung, Transport“ */
+	const rollenText = (r: readonly AreaRole[]) => r.map((x) => ROLE_LABELS[x]).join(', ');
+	/** Bereich im Kopf: nur ein Bereich → Anzeige, ab zwei → Schalter (docs/design.md, Rahmen) */
+	const einziger = $derived(data.areas.length === 1 ? data.areas[0] : null);
+	function bereichTaste(e: KeyboardEvent) {
+		if (e.key === 'Escape' && bereichOffen) {
+			bereichOffen = false;
+			(document.querySelector('.bereichswahl > summary') as HTMLElement | null)?.focus();
+		}
+	}
 
 	// Darstellung: ohne Seitenwechsel speichern und sofort anwenden; ohne JavaScript per Formular
 	let gewaehlt = $derived<Darstellung>(data.person.appearance);
@@ -237,6 +257,8 @@
 	});
 </script>
 
+<svelte:window onkeydown={bereichTaste} />
+
 <a class="sprung" href="#inhalt">Zum Inhalt springen</a>
 
 <header class="kopf">
@@ -254,25 +276,69 @@
 			<span class="marke"><Marke groesse={30} /></span>
 		{/if}<span class="appname"> Bestand </span>
 	</a>
-	{#if data.areas.length > 0}
-		<details class="bereichswahl aufklapp">
-			<summary class="knopf" data-fuehrung="bereich">
-				<span class="unsichtbar">Bereich:</span>
-				{#if aktuell?.farbe}{@render punkt(aktuell.farbe)}{/if}
-				<span class="kuerzen">{aktuell?.name ?? 'Bereich wählen'}</span>
+	{#if einziger}
+		<!-- nur ein Bereich: Anzeige statt Auswahl -->
+		<span class="trenner" aria-hidden="true"></span>
+		<a
+			class="bereich-anzeige"
+			data-fuehrung="bereich"
+			href={resolve('/(app)/bereich/[slug]', { slug: einziger.slug })}
+		>
+			{@render balken(einziger.farbe)}
+			<span class="bereich-text">
+				<strong class="kuerzen">{einziger.name}</strong>
+				<span class="rolle kuerzen">{rollenText(einziger.rollen)}</span>
+			</span>
+		</a>
+	{:else if data.areas.length > 1}
+		<span class="trenner" aria-hidden="true"></span>
+		<details class="bereichswahl aufklapp" bind:open={bereichOffen}>
+			<summary class="bereich-knopf" data-fuehrung="bereich">
+				<span class="unsichtbar">Bereich wechseln, aktuell:</span>
+				{@render balken(aktuell?.farbe ?? '')}
+				<span class="bereich-text">
+					<strong class="kuerzen">{aktuell?.name ?? 'Bereich wählen'}</strong>
+					{#if aktuell}<span class="rolle kuerzen">{rollenText(aktuell.rollen)}</span>{/if}
+				</span>
 			</summary>
-			<ul>
-				{#each data.areas as a (a.id)}
-					<li>
-						<a
-							href={resolve('/(app)/bereich/[slug]', { slug: a.slug })}
-							aria-current={aktuell?.id === a.id ? 'page' : undefined}
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+			<div
+				class="bereich-liste"
+				onclick={(e) => e.target === e.currentTarget && (bereichOffen = false)}
+			>
+				<div class="bereich-blatt">
+					<div class="blatt-kopf">
+						<p class="blatt-titel" id="bereich-titel">Bereich wechseln</p>
+						<button
+							class="link-knopf schliessen"
+							type="button"
+							onclick={() => (bereichOffen = false)}
 						>
-							{#if a.farbe}{@render punkt(a.farbe)}{/if}{a.name}
-						</a>
-					</li>
-				{/each}
-			</ul>
+							Schließen
+						</button>
+					</div>
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- Ziel aus wechselZiel (nur /bereich/<slug>/<liste>) -->
+					<ul aria-labelledby="bereich-titel">
+						{#each data.areas as a (a.id)}
+							<li>
+								<a
+									href={wechselZiel(page.url.pathname, a)}
+									aria-current={aktuell?.id === a.id ? 'page' : undefined}
+								>
+									{@render kachel(a.farbe, a.name)}
+									<span class="bereich-text">
+										<strong>{a.name}</strong>
+										<span class="rolle">{rollenText(a.rollen)}</span>
+									</span>
+									{#if aktuell?.id === a.id}<span class="haken" aria-hidden="true">✓</span>{/if}
+								</a>
+							</li>
+						{/each}
+					</ul>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					<p class="blatt-fuss"><a href={resolve('/(app)')}>Alle Bereiche im Überblick</a></p>
+				</div>
+			</div>
 		</details>
 	{/if}
 	{#if updated.current && istScanSeite(page.route.id)}
@@ -285,6 +351,16 @@
 		</span>
 	{/if}
 	<div class="person">
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu der aktuelle Bereich -->
+		<a
+			class="knopf symbolknopf hilfe"
+			href={`${resolve('/(app)/handbuch')}${aktuell ? `?bereich=${aktuell.slug}` : ''}`}
+			aria-current={page.url.pathname === '/handbuch' ? 'page' : undefined}
+			title="Handbuch"
+		>
+			<span aria-hidden="true">?</span><span class="unsichtbar">Handbuch</span>
+		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		<a
 			class="knopf symbolknopf glocke"
 			data-fuehrung="glocke"
@@ -300,7 +376,7 @@
 		</a>
 		<details class="konto aufklapp" bind:open={kontoOffen}>
 			<summary class="knopf symbolknopf" data-fuehrung="konto">
-				<Symbol name="person" />
+				<span class="initialen" aria-hidden="true">{initialen(data.person.displayName)}</span>
 				<span class="personname">{data.person.displayName}</span>
 				<span class="unsichtbar">Konto</span>
 				{#if neuigkeitenNeu}<span class="punkt-neu" aria-hidden="true"></span><span
@@ -405,14 +481,27 @@
 	></div>
 {/if}
 
-{#snippet punkt(farbe: string)}
+{#snippet balken(farbe: string)}
 	{@const k = kennfarbeAus(farbe)}
-	{#if k}<span
-			class="kennpunkt"
-			aria-hidden="true"
-			style:--kenn-hell={k.hell}
-			style:--kenn-dunkel={k.dunkel}
-		></span>{/if}
+	<span
+		class={['kennbalken', { ohne: !k }]}
+		aria-hidden="true"
+		style:--kenn-hell={k?.hell}
+		style:--kenn-dunkel={k?.dunkel}
+	></span>
+{/snippet}
+{#snippet kachel(farbe: string, name: string)}
+	{@const k = kennfarbeAus(farbe)}
+	<span
+		class={['kennkachel', { ohne: !k }]}
+		aria-hidden="true"
+		style:--kenn-hell={k?.hell}
+		style:--kenn-dunkel={k?.dunkel}
+		style:--kenn-text-hell={k && schrift(k.hell)}
+		style:--kenn-text-dunkel={k && schrift(k.dunkel)}
+	>
+		{initialen(name)}
+	</span>
 {/snippet}
 
 {#if data.notfall}
@@ -552,26 +641,57 @@
 	.aufklapp > summary::-webkit-details-marker {
 		display: none;
 	}
-	.kennpunkt {
-		display: inline-block;
+	.trenner {
+		width: 1px;
+		height: 28px;
+		background: var(--linie);
 		flex: none;
-		width: 10px;
-		height: 10px;
-		margin-right: var(--abstand-2);
-		border-radius: 50%;
+	}
+	/* Kennfarbe als Balken neben dem Namen; ohne Kennfarbe neutral */
+	.kennbalken {
+		width: 6px;
+		height: 28px;
+		border-radius: 3px;
+		flex: none;
 		background: light-dark(var(--kenn-hell), var(--kenn-dunkel));
-		vertical-align: 0.05em;
+	}
+	.kennbalken.ohne {
+		background: var(--rand-feld);
+	}
+	.kennkachel {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 9px;
+		flex: none;
+		font-weight: 700;
+		font-size: 0.875rem;
+		background: light-dark(var(--kenn-hell), var(--kenn-dunkel));
+		color: light-dark(var(--kenn-text-hell), var(--kenn-text-dunkel));
+	}
+	.kennkachel.ohne {
+		background: var(--akzent-hell);
+		color: var(--akzent);
 	}
 	.kennstreifen {
-		height: 4px;
+		height: 3px;
 		background: light-dark(var(--kenn-hell), var(--kenn-dunkel));
 	}
-	.bereichswahl {
-		flex: 0 1 260px;
+	.bereich-text {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		line-height: 1.2;
+		text-align: left;
 	}
-	.bereichswahl summary {
-		width: 100%;
-		justify-content: space-between;
+	.bereich-text strong {
+		font-size: 0.9375rem;
+	}
+	.rolle {
+		font-size: 0.75rem;
+		color: var(--text-leise);
 		font-weight: 400;
 	}
 	.kuerzen {
@@ -579,48 +699,192 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	/* Pfeil als Hinweis auf die Auswahl (gezeichnet, kein Schriftzeichen) */
-	.bereichswahl summary::after {
-		content: '';
-		flex: none;
-		width: 0.5em;
-		height: 0.5em;
-		border-right: 2px solid currentColor;
-		border-bottom: 2px solid currentColor;
-		transform: translateY(-25%) rotate(45deg);
-	}
-	.bereichswahl[open] summary::after {
-		transform: translateY(25%) rotate(-135deg);
-	}
-	.bereichswahl ul,
-	.konto .menue {
-		position: absolute;
-		z-index: 20;
-		margin: var(--abstand-1) 0 0;
-		padding: var(--abstand-1);
-		list-style: none;
-		background: var(--flaeche);
-		border: 1px solid var(--linie);
-		border-radius: var(--rund-karte);
-		box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
-		min-width: 14rem;
-	}
-	.bereichswahl a {
-		display: flex;
+	/* nur ein Bereich: Anzeige (Link zur Startseite des Bereichs), keine Auswahl */
+	.bereich-anzeige {
+		display: inline-flex;
 		align-items: center;
+		gap: var(--abstand-2);
 		min-height: var(--ziel);
-		padding: 0 var(--abstand-3);
+		min-width: 0;
+		padding: 0 var(--abstand-1);
 		color: var(--text);
 		text-decoration: none;
 		border-radius: var(--rund-knopf);
 	}
-	.bereichswahl a:hover {
+	.bereich-anzeige:hover {
 		background: var(--flaeche-2);
 	}
-	.bereichswahl a[aria-current='page'] {
+	.bereichswahl {
+		flex: 0 1 auto;
+	}
+	.bereich-knopf {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: var(--ziel);
+		max-width: 18rem;
+		padding: 0 var(--abstand-3) 0 var(--abstand-2);
+		border-radius: 10px;
+		background: var(--flaeche-2);
+		color: var(--text);
+		cursor: pointer;
+	}
+	.bereich-knopf:hover {
+		box-shadow: inset 0 0 0 1px var(--rand-feld);
+	}
+	.bereichswahl[open] .bereich-knopf {
+		background: var(--akzent-hell);
+	}
+	/* Pfeil als Hinweis auf die Auswahl (gezeichnet, kein Schriftzeichen) */
+	.bereich-knopf::after {
+		content: '';
+		flex: none;
+		margin-left: var(--abstand-1);
+		width: 0.45em;
+		height: 0.45em;
+		border-right: 2px solid var(--text-leise);
+		border-bottom: 2px solid var(--text-leise);
+		transform: translateY(-25%) rotate(45deg);
+	}
+	.bereichswahl[open] .bereich-knopf::after {
+		transform: translateY(25%) rotate(-135deg);
+	}
+	.bereich-blatt {
+		position: absolute;
+		z-index: 20;
+		margin-top: var(--abstand-1);
+		width: min(26rem, calc(100vw - 2 * var(--abstand-3)));
+		padding: var(--abstand-2);
+		background: var(--flaeche);
+		border: 1px solid var(--linie);
+		border-radius: 14px;
+		box-shadow: 0 12px 32px rgb(16 24 40 / 0.16);
+	}
+	.blatt-kopf {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--abstand-1) var(--abstand-3);
+	}
+	.blatt-titel {
+		margin: 0;
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--text-leise);
+	}
+	.schliessen {
+		display: none;
+		border: 0;
+		background: transparent;
+		color: var(--akzent);
+		font: inherit;
+		font-weight: 500;
+		padding: 0 var(--abstand-2);
+		cursor: pointer;
+		border-radius: var(--rund-knopf);
+	}
+	.bereich-blatt ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.bereich-blatt li a {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		min-height: 56px;
+		padding: var(--abstand-2) var(--abstand-3);
+		color: var(--text);
+		text-decoration: none;
+		border-radius: 10px;
+	}
+	.bereich-blatt li a:hover {
+		background: var(--flaeche-2);
+	}
+	.bereich-blatt li a[aria-current='page'] {
+		background: var(--akzent-hell);
+	}
+	.bereich-blatt li a[aria-current='page'] strong {
+		color: var(--akzent);
+	}
+	.bereich-blatt .bereich-text {
+		flex: 1;
+	}
+	.haken {
+		color: var(--akzent);
 		font-weight: 700;
+	}
+	.blatt-fuss {
+		margin: var(--abstand-1) var(--abstand-1) 0;
+		padding: var(--abstand-2) var(--abstand-2) var(--abstand-1);
+		border-top: 1px solid var(--linie);
+		font-size: 0.875rem;
+	}
+	/* Handy: Auswahl als Blatt von unten über einem abgedunkelten Hintergrund */
+	@media (max-width: 699.98px) {
+		.bereichswahl {
+			flex: 1 1 auto;
+		}
+		.bereich-knopf {
+			max-width: none;
+		}
+		.bereichswahl[open] .bereich-liste {
+			position: fixed;
+			inset: 0;
+			/* über der unteren Leiste (z-index 30) */
+			z-index: 40;
+			background: rgb(16 24 40 / 0.45);
+		}
+		.bereich-blatt {
+			position: fixed;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			width: auto;
+			max-height: 80vh;
+			overflow-y: auto;
+			margin: 0;
+			padding: var(--abstand-3) var(--abstand-2)
+				calc(var(--abstand-4) + env(safe-area-inset-bottom));
+			border-radius: 18px 18px 0 0;
+			border-bottom: 0;
+		}
+		.blatt-titel {
+			font-size: 1.0625rem;
+			letter-spacing: 0;
+			text-transform: none;
+			color: var(--text);
+		}
+		.schliessen {
+			display: inline-flex;
+			min-height: var(--ziel);
+			align-items: center;
+		}
+		.bereich-anzeige {
+			flex: 1 1 auto;
+		}
+		.trenner {
+			display: none;
+		}
+	}
+	.initialen {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
 		background: var(--akzent-hell);
 		color: var(--akzent);
+		font-weight: 600;
+		font-size: 0.8125rem;
+		flex: none;
+	}
+	.hilfe {
+		font-weight: 700;
+		font-size: 1.125rem;
 	}
 	.person {
 		margin-left: auto;
@@ -639,6 +903,15 @@
 		background: var(--flaeche-2);
 	}
 	.konto .menue {
+		position: absolute;
+		z-index: 20;
+		margin: var(--abstand-1) 0 0;
+		list-style: none;
+		background: var(--flaeche);
+		border: 1px solid var(--linie);
+		border-radius: var(--rund-karte);
+		box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+		min-width: 14rem;
 		right: 0;
 		padding: var(--abstand-3);
 	}

@@ -4,6 +4,15 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.51.0] – 2026-12-19
+
+### Neu
+
+- Kopf neu: Bereich mit Kennfarbe und eigener Rolle; den Schalter gibt es nur, wer Rollen in mehreren Bereichen hat, sonst steht dort nur der Bereich.
+- Bereichsauswahl mit Kachel in der Kennfarbe, Rollen je Bereich und „Alle Bereiche im Überblick“; am Handy als Blatt von unten.
+- Beim Wechsel des Bereichs bleibt die geöffnete Liste offen (wenn es sie im anderen Bereich gibt und die Rolle reicht).
+- „?“ im Kopf öffnet das Handbuch; Konto als Kreis mit Initialen.
+
 ## [0.50.0] – 2026-12-19
 
 ### Neu

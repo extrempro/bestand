@@ -63,7 +63,10 @@ test('Kennfarbe je Bereich: Punkt in der Auswahl und Streifen unter dem Kopf', a
 	await expect(page.getByRole('status')).toContainText('Gespeichert');
 	await page.goto(`${A}/lager`);
 	await expect(page.locator('.kennstreifen')).toBeVisible();
-	await expect(page.locator('.bereichswahl summary .kennpunkt')).toBeVisible();
+	// nur ein Bereich: Anzeige mit Kennfarbe und Rolle, keine Auswahl
+	await expect(page.locator('.bereich-anzeige .kennbalken:not(.ohne)')).toBeVisible();
+	await expect(page.locator('.bereich-anzeige')).toContainText('Bereich A');
+	await expect(page.locator('.bereichswahl')).toHaveCount(0);
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
 	await page.emulateMedia({ colorScheme: 'dark' });
