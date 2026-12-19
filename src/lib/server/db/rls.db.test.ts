@@ -139,6 +139,79 @@ describe.skipIf(!url)('Row Level Security', () => {
 		expect(leer).toBe(0);
 	});
 
+	it('0.49.0: Lese-Richtlinien über bestand_read_areas() – gleiche Regel wie bestand_may_read()', async () => {
+		const { db } = mod;
+		// je Bereich ein Eintrag, auch im inaktiven
+		await db.execute(sql`
+			insert into catalog_entry (area_id, catalog, label) values
+				(${A.a}, 'place', 'Ort A'), (${A.b}, 'place', 'Ort B'), (${A.aus}, 'place', 'Ort C')`);
+		const sichtbar = (personId: string) =>
+			mod.scoped(personId, async (tx) =>
+				(
+					await tx.execute<{ label: string }>(sql`select label from catalog_entry order by label`)
+				).map((r) => r.label)
+			);
+		expect(await sichtbar(P.leserA)).toEqual(['Ort A']);
+		expect(await sichtbar(P.beide)).toEqual(['Ort A', 'Ort B']);
+		expect(await sichtbar(P.ohne)).toEqual([]);
+		expect(await sichtbar(P.gesperrt)).toEqual([]);
+		// Funktion und alte Prüfung stimmen für jede Person und jeden Bereich überein
+		for (const p of Object.values(P)) {
+			for (const a of Object.values(A)) {
+				const [r] = await mod.scoped(p, (tx) =>
+					tx.execute<{ alt: boolean; neu: boolean }>(
+						sql`select bestand_may_read(${a}::uuid) as alt, ${a}::uuid = any(bestand_read_areas()) as neu`
+					)
+				);
+				expect(r.neu, `${p} / ${a}`).toBe(r.alt);
+			}
+		}
+		// ohne Person in der Transaktion: leer
+		const leer = await mod.scoped(P.beide, async (tx) => {
+			await tx.execute(sql`select set_config('app.person_id', '', true)`);
+			return (await tx.execute(sql`select 1 from catalog_entry`)).length;
+		});
+		expect(leer).toBe(0);
+		// Rolle entzogen: sofort nichts mehr (keine zwischengespeicherte Liste über Transaktionen)
+		await db.execute(sql`delete from person_area_role where person_id = ${P.leserA}`);
+		expect(await sichtbar(P.leserA)).toEqual([]);
+		await db.execute(
+			sql`insert into person_area_role (person_id, area_id, role, group_id) values (${P.leserA}, ${A.a}, 'lesen', ${G})`
+		);
+		// keine Lese-Richtlinie prüft mehr je Zeile allein bestand_may_read(area_id)
+		const [{ n }] = await db.execute<{ n: number }>(
+			sql`select count(*)::int as n from pg_policies where qual = 'bestand_may_read(area_id)'`
+		);
+		expect(n).toBe(0);
+		const [{ m }] = await db.execute<{ m: number }>(
+			sql`select count(*)::int as m from pg_policies where qual like '%bestand_read_areas()%' and cmd = 'SELECT' and roles = '{bestand_app}'`
+		);
+		expect(m).toBe(22);
+		// Schreiben mit RETURNING unter der neuen Leseregel: eigener Bereich ja, fremder nein
+		const [neu] = await mod.scoped(P.beide, (tx) =>
+			tx.execute<{ label: string }>(
+				sql`insert into catalog_entry (area_id, catalog, label) values (${A.b}, 'place', 'Ort B2') returning label`
+			)
+		);
+		expect(neu.label).toBe('Ort B2');
+		// RLS lehnt die neue Zeile ab (row-level security)
+		const fehler = await mod
+			.scoped(P.leserA, (tx) =>
+				tx.execute(
+					sql`insert into catalog_entry (area_id, catalog, label) values (${A.b}, 'place', 'Ort X') returning label`
+				)
+			)
+			.then(
+				() => null,
+				(e: Error & { cause?: Error }) => `${e.message} ${e.cause?.message ?? ''}`
+			);
+		expect(fehler).toMatch(/row-level security/);
+		const geaendert = await mod.scoped(P.leserA, (tx) =>
+			tx.execute(sql`update catalog_entry set label = 'neu' where area_id = ${A.b} returning id`)
+		);
+		expect(geaendert).toHaveLength(0);
+	});
+
 	it('App-Rolle darf im Schema nichts anlegen', async () => {
 		await denied(() => mod.scoped(P.beide, (tx) => tx.execute(sql`create table boese (id int)`)));
 	});

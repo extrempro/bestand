@@ -707,6 +707,30 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Listen-Muster und Lese-Richtlinien (0.49.0, 19.12.2026)
+
+Berührt: Migration `drizzle/0029_rls_lesen_einmal.sql` (neue Funktion `bestand_read_areas()`, 22 Lese-Richtlinien umgestellt), `src/lib/server/db/schema.ts` (Kommentar), `src/routes/(app)/bereich/*/teile` (Liste, Load), `src/lib/server/teile.ts` (Zahlen, Sortierung, Zustandsfilter, auch im Export). Unabhängiger Prüfer nur mit dem Diff, reine Code-Prüfung; Leistung selbst gemessen (20 000 Teile: Liste 1,1 s → 0,15 s).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| R1 | Suchfeld: Wert vom Server (gekürzt) überschrieb beim Tippen mit Pause das Feld, ein Leerzeichen ging verloren | mittel | behoben: eigener Stand, nur ohne Fokus abgeglichen; E2E mit Pause |
+| R2 | Seltene Filter ohne JavaScript nicht erreichbar | niedrig | behoben: nur mit JavaScript im Blatt |
+| R3 | „Suche bleibt am Handy oben“ wirkte nicht (sticky im zu kleinen Elternelement) | niedrig | Regel gestrichen (design.md 20.7) |
+| R4 | „Reparatur nötig“ in derselben Navigation wie der Status: zwei „aktuelle“ Einträge | niedrig | behoben: eigene Gruppe „Zustand“ |
+| R5 | Kennungs-Links in der Tabelle klein neben dem gestreckten Zeilenlink | niedrig | behoben: mindestens 28 px hoch; Abweichung von `--ziel` begründet (Kennung im Text, WCAG 2.5.8 erfüllt) |
+| R6 | Am Handy kein Link im Ort (ganze Karte ist der Link) | Info | bewusst; in Spec und design.md genannt |
+| R7 | Klick auf einen Chip während der Tipp-Pause konnte vom verzögerten Absenden überschrieben werden | Info | behoben: Klick auf einen Link löscht die Pause |
+| R8 | Kopfzahl folgte den Filtern, las sich wie Bereichszahl | Info | behoben: Kopf ohne Zahl |
+| R9 | Export ohne die gewählte Sortierung | Info | bewusst: CSV nach Kennung (Spec) |
+| R10 | Kommentar im Schema empfahl noch `bestand_may_read` je Zeile | Info | behoben |
+| R11 | Fehlende Tests | niedrig | ergänzt: Einheitentest `mitParametern`; RLS (Gleichwertigkeit je Person und Bereich, genau 22 Richtlinien, keine alte übrig, INSERT/UPDATE mit RETURNING, Rolle entzogen, ohne Person); DB (Zahlen, Reparatur, Sortierung, IDs, fremder Bereich, Parameter); E2E (Chips, Zustand, Sortierung, Filter entfernen, Tippen mit Pause, Escape im Menü, Export mit Zustand) |
+
+**Ohne Fund geprüft (Lese-Richtlinien):** gleichwertig zu `bestand_may_read(area_id)` in allen Fällen: keine oder leere Person (leeres Array), NULL in `area_id`, inaktive Person oder inaktiver Bereich, keine Rolle (gleiche Joins wie `bestand_area_roles`). Funktion `SECURITY DEFINER` mit festem `search_path`, nur für `bestand_app` ausführbar, gibt nur die eigenen Bereiche preis. Der InitPlan wird je Ausführung neu berechnet, kein Zwischenspeicher über Anweisungen oder Transaktionen. `ALTER POLICY … USING` behält `FOR SELECT TO bestand_app`. Richtlinien mit Zusatzbedingungen (`area`, Merklisten) und alle Schreib-Richtlinien unverändert.
+
+**Ohne Fund geprüft (Liste):** `sort`, `status`, `zustand` und `n` über feste Listen bzw. Grenzen, alle Werte als Parameter. Zählabfragen und neuer Ort-Join unter RLS. Keine offene Weiterleitung (nur der Pfad der Seite bzw. `resolve()`), kein `{@html}`.
+
+**Nicht geprüft:** Lasttest mit vielen gleichzeitigen Nutzern (je Aufruf drei Abfragen, Suche beim Tippen gebremst auf 350 ms Pause), Safari, Screenreader.
+
 ## Liste der sicherheitskritischen Pfade ergänzt (18.12.2026)
 
 Auf Auftrag der Person: `src/routes/(app)/marke/*` (Auslieferung des Logos) und `src/lib/server/marke.ts` (Upload, Stand des Logos) stehen jetzt in `.github/sicherheitskritisch.txt`, wie in der Nachprüfung 0.47.0 als L5 offen vermerkt. L5 ist damit erledigt. Kein Code geändert; im selben PR wartet ein Browser-Test auf die Rückmeldung zwischen zwei Scans.

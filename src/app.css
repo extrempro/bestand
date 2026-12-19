@@ -984,6 +984,291 @@ details.abschnitt[open] {
 	background: var(--flaeche-2);
 }
 
+/* --- Listen-Muster (design.md Regel 20, seit 0.49.0) --- */
+.tabelle a.kenn {
+	position: relative;
+	z-index: 1;
+	/* größeres Ziel neben dem gestreckten Zeilenlink (mindestens 24 px, WCAG 2.5.8) */
+	min-height: 28px;
+	padding-block: 3px;
+}
+/* Chips: Filter mit Zahl, als Links */
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--abstand-2);
+	align-items: center;
+}
+.chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--abstand-2);
+	min-height: var(--ziel);
+	padding: 0 var(--abstand-3);
+	border: 1px solid var(--rand-feld);
+	border-radius: 999px;
+	background: var(--flaeche);
+	color: var(--text);
+	text-decoration: none;
+	white-space: nowrap;
+}
+.chip:hover {
+	border-color: var(--akzent);
+}
+.chip[aria-current] {
+	background: var(--akzent);
+	border-color: var(--akzent);
+	color: var(--auf-akzent);
+	font-weight: 600;
+}
+.chip-zahl {
+	font-size: var(--text-s);
+	padding: 0 7px;
+	border-radius: 999px;
+	background: var(--flaeche-kopf);
+	color: var(--text-leise);
+	font-weight: 600;
+}
+.chip[aria-current] .chip-zahl {
+	background: var(--flaeche);
+	color: var(--akzent);
+}
+.chip .haken {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	border: 1.5px solid currentColor;
+	border-radius: 4px;
+	font-size: 13px;
+	line-height: 1;
+}
+/* Gesetzte Filter: entfernbar */
+.gesetzt {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--abstand-2);
+}
+.gesetzt-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--abstand-2);
+	min-height: var(--ziel);
+	padding: 0 var(--abstand-2) 0 var(--abstand-3);
+	border-radius: 999px;
+	background: var(--akzent-hell);
+	color: var(--akzent);
+	text-decoration: none;
+	font-weight: 500;
+}
+.gesetzt-chip .weg {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: var(--flaeche);
+	font-size: 12px;
+}
+.gesetzt-chip:hover .weg {
+	background: var(--akzent);
+	color: var(--auf-akzent);
+}
+/* Filterformular: Suche, häufige Filter, Knopf „Filter“; seltene Filter im Blatt */
+.listenfilter {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--abstand-2);
+	align-items: center;
+}
+.listenfilter .suche {
+	flex: 1 1 260px;
+	min-width: 0;
+	min-height: var(--ziel);
+	padding: 0 var(--abstand-3) 0 2.4rem;
+	border: 1px solid var(--rand-feld);
+	border-radius: var(--rund-knopf);
+	background: var(--flaeche)
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23788292' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
+		no-repeat 0.75rem center;
+	color: var(--text);
+	font: inherit;
+}
+.listenfilter select,
+.listenfilter .feld-klein {
+	min-height: var(--ziel);
+	padding: 0 var(--abstand-3);
+	border: 1px solid var(--rand-feld);
+	border-radius: var(--rund-knopf);
+	background: var(--flaeche);
+	color: var(--text);
+	font: inherit;
+	min-width: 0;
+}
+.listenfilter .felder {
+	display: contents;
+}
+.listenfilter .haeufig {
+	display: contents;
+}
+.listenfilter .haeufig select {
+	flex: 0 1 200px;
+}
+.listenfilter .filterknopf .chip-zahl {
+	background: var(--akzent);
+	color: var(--auf-akzent);
+}
+.listenfilter .selten {
+	display: flex;
+	flex: 1 1 100%;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--abstand-3);
+	padding: var(--abstand-3) var(--abstand-4);
+	background: var(--flaeche);
+	border: 1px solid var(--rand-karte);
+	border-radius: var(--rund-karte);
+	box-shadow: var(--schatten-karte);
+}
+/* mit JavaScript hinter „Filter“; ohne bleibt alles sichtbar */
+.listenfilter[data-bereit] .selten {
+	display: none;
+}
+.listenfilter[data-bereit] .selten.offen {
+	display: flex;
+}
+.listenfilter:not([data-bereit]) .filterknopf {
+	display: none;
+}
+.listenfilter .selten label {
+	display: flex;
+	flex-direction: column;
+	gap: var(--abstand-1);
+	font-weight: 500;
+	font-size: var(--text-s);
+}
+.listenfilter[data-bereit] .ohne-js {
+	display: none;
+}
+@media (max-width: 699.98px) {
+	.listenfilter .suche {
+		flex-basis: 0;
+		flex-grow: 1;
+	}
+	/* Suche und „Filter“ in einer Zeile, das Blatt darunter */
+	.listenfilter .filterknopf {
+		order: 1;
+	}
+	.listenfilter .felder {
+		order: 2;
+	}
+	/* am Handy alle Filter im Blatt (ohne JavaScript untereinander sichtbar) */
+	.listenfilter[data-bereit] .felder {
+		display: none;
+	}
+	.listenfilter .felder,
+	.listenfilter[data-bereit] .felder.offen {
+		display: flex;
+		flex: 1 1 100%;
+		flex-direction: column;
+		gap: var(--abstand-3);
+		padding: var(--abstand-3);
+		background: var(--flaeche);
+		border: 1px solid var(--rand-karte);
+		border-radius: var(--rund-karte);
+		box-shadow: var(--schatten-karte);
+	}
+	.listenfilter .felder .haeufig {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+	}
+	.listenfilter .felder .selten {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		padding: 0;
+		border: 0;
+		box-shadow: none;
+	}
+	.listenfilter .haeufig select {
+		flex: none;
+	}
+	.chips.wischen {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		padding-bottom: 2px;
+	}
+}
+/* Zeile über der Liste: Anzahl links, Sortierung und „⋯“ rechts */
+.werkzeugzeile {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--abstand-2) var(--abstand-3);
+}
+.werkzeugzeile .anzahl {
+	font-weight: 600;
+	margin-right: auto;
+}
+.werkzeugzeile .sortieren {
+	display: flex;
+	align-items: center;
+	gap: var(--abstand-2);
+	color: var(--text-leise);
+	font-size: var(--text-s);
+}
+.werkzeugzeile select {
+	min-height: var(--ziel);
+	padding: 0 var(--abstand-3);
+	border: 1px solid var(--rand-feld);
+	border-radius: var(--rund-knopf);
+	background: var(--flaeche);
+	color: var(--text);
+	font: inherit;
+}
+.mehr-menue {
+	position: relative;
+}
+.mehr-menue > summary {
+	list-style: none;
+	min-width: var(--ziel);
+	justify-content: center;
+	font-size: 1.25rem;
+	line-height: 1;
+}
+.mehr-menue > summary::-webkit-details-marker {
+	display: none;
+}
+.mehr-menue-inhalt {
+	position: absolute;
+	right: 0;
+	top: calc(100% + var(--abstand-1));
+	z-index: 5;
+	min-width: 16rem;
+	padding: var(--abstand-2) var(--abstand-3);
+	background: var(--flaeche);
+	border: 1px solid var(--rand-karte);
+	border-radius: var(--rund-karte);
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+.mehr-menue-inhalt .export {
+	margin: 0;
+}
+.listen-kopf {
+	display: grid;
+	/* Spalte darf schmaler als der Inhalt werden (wischbare Chips), sonst wird die Seite breit */
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--abstand-3);
+	margin-bottom: var(--abstand-3);
+}
+
 /* Filterleiste: eine Zeile; am Handy Suche und „Filter“, der Rest im Blatt */
 .filterleiste {
 	display: flex;

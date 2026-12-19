@@ -1,6 +1,12 @@
 import { featuresOf } from '#lib/bereich.ts';
 import { areaFor } from '#lib/server/bereich.ts';
-import { filterFromParams, formContext, listItems } from '#lib/server/teile.ts';
+import {
+	countItems,
+	filterFromParams,
+	formContext,
+	listItems,
+	sortFromParams
+} from '#lib/server/teile.ts';
 import { PAGE_SIZE } from '#lib/teile.ts';
 import type { PageServerLoad } from './$types';
 
@@ -10,14 +16,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const sp = url.searchParams;
 	const filter = filterFromParams(sp);
 	const n = Math.min(Math.max(Number(sp.get('n')) || PAGE_SIZE, PAGE_SIZE), 500);
-	const [ctx, list] = await Promise.all([
+	const sort = sortFromParams(sp);
+	const f = { ...filter, q: filter.q || undefined, carriers: featuresOf(area.profiles).carriers };
+	const [ctx, list, zahlen] = await Promise.all([
 		formContext(who.personId, area.id),
-		listItems(
-			who.personId,
-			area.id,
-			{ ...filter, q: filter.q || undefined, carriers: featuresOf(area.profiles).carriers },
-			n
-		)
+		listItems(who.personId, area.id, f, n, sort),
+		countItems(who.personId, area.id, f)
 	]);
-	return { filter, n, ctx, ...list };
+	return { filter, sort, n, ctx, zahlen, ...list };
 };

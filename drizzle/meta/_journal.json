@@ -204,6 +204,13 @@
       "when": 1797613204215,
       "tag": "0028_kennfarbe",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797658317407,
+      "tag": "0029_rls_lesen_einmal",
+      "breakpoints": true
     }
   ]
 }

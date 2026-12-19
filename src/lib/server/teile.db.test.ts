@@ -160,6 +160,45 @@ describe.skipIf(!url)('Teile', () => {
 		expect((await T.listItems(P.leser, A, { attr: { id: MAT, value: 'Holz' } })).total).toBe(3);
 	});
 
+	it('0.49.0: Zahlen je Status, Reparatur-Filter, Sortierung, Ort mit IDs', async () => {
+		const r = await T.createItem(
+			who(P.bearbeiten),
+			A,
+			TYP,
+			'',
+			input({ title: 'Aaa kaputt', condition: 'broken' })
+		);
+		expect(r.ok).toBe(true);
+		const z = await T.countItems(P.leser, A, {});
+		const alle = await T.listItems(P.leser, A, { status: 'all' }, 500);
+		expect(z.alle).toBe(alle.total);
+		expect(z.aktiv).toBe((await T.listItems(P.leser, A, {}, 500)).total);
+		expect(z.stock + z.out + z.retired).toBe(z.alle);
+		// Zahlen folgen den anderen Filtern, nicht dem Status
+		expect((await T.countItems(P.leser, A, { status: 'retired' })).alle).toBe(z.alle);
+		const rep = await T.listItems(P.leser, A, { repair: true }, 500);
+		expect(rep.total).toBe(z.reparatur);
+		expect(rep.rows.every((x) => x.condition === 'repair' || x.condition === 'broken')).toBe(true);
+		expect(rep.rows.some((x) => x.title === 'Aaa kaputt')).toBe(true);
+		// Sortierung
+		const name = (await T.listItems(P.leser, A, {}, 500, 'name')).rows.map((x) => x.title);
+		expect(name).toEqual(
+			[...name].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
+		);
+		const neu = await T.listItems(P.leser, A, {}, 500, 'geaendert');
+		expect(neu.rows[0].title).toBe('Aaa kaputt');
+		// Ort mit IDs für die Links
+		const tl1 = (await T.listItems(P.leser, A, { q: 'TL-0001' })).rows[0];
+		expect(tl1.carrierId).toBeTruthy();
+		// fremder Bereich: keine Zahlen
+		expect(await T.countItems(P.fremd, A, {})).toMatchObject({ alle: 0, reparatur: 0 });
+		// Filter aus der Adresse
+		expect(T.filterFromParams(new URLSearchParams('zustand=reparatur')).repair).toBe(true);
+		expect(T.filterFromParams(new URLSearchParams('zustand=x')).repair).toBe(false);
+		expect(T.sortFromParams(new URLSearchParams('sort=drop table'))).toBe('kennung');
+		expect(T.sortFromParams(new URLSearchParams('sort=name'))).toBe('name');
+	});
+
 	it('Rechte: Nur lesen und Transport erfassen nicht; fremder Bereich sieht nichts', async () => {
 		await expect(T.createItem(who(P.leser), A, TYP, '', input())).rejects.toThrow();
 		await expect(T.createItem(who(P.transport), A, TYP, '', input())).rejects.toThrow();

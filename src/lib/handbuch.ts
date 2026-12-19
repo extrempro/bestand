@@ -118,9 +118,10 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			fuer: ALLE_ROLLEN,
 			einleitung: `Unter „${T.mehr}“ findest du alle ${T.mehr} des Bereichs. Ein Klick auf eine Zeile öffnet die Detailseite.`,
 			schritte: [
-				'Gib Kennung oder Bezeichnung ins Suchfeld ein und wähle „Anzeigen“.',
-				'Mit „Filter“ schränkst du nach Art, Status, Schlagwort, Größe oder Merkmal ein. Die Zahl am Knopf zeigt, wie viele Filter gesetzt sind.',
-				'„Filter aufheben“ zeigt wieder alles. Lange Listen laden mit „Weitere … anzeigen“ nach.',
+				'Tippe Kennung oder Bezeichnung ins Suchfeld; die Liste passt sich beim Tippen an.',
+				'Die Knöpfe darunter wählen den Status („Aktiv“, „Im Bestand“, „Außer Haus“, „Ausgesondert“, „Alle“) und auf Wunsch „Reparatur nötig“; die Zahl zeigt, wie viele es jeweils sind.',
+				'Art und Schlagwort wählst du direkt, Größe und Merkmal unter „Filter“. Gesetzte Filter stehen als Knöpfe über der Liste; ✕ entfernt einen, „Alle Filter zurücksetzen“ alle.',
+				'„Sortieren“ ordnet nach Kennung, Bezeichnung oder zuletzt geändert. Lange Listen laden mit „Weitere … anzeigen“ nach.',
 				'„Als CSV exportieren“ lädt die gefilterte Liste als Datei für Tabellen.'
 			],
 			begriffe: [
@@ -134,7 +135,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			],
 			gutZuWissen: [
 				'**Die Adresse enthält die Filter.** Du kannst sie teilen oder als Lesezeichen speichern.',
-				'**Exporte werden protokolliert** (wer, welche Liste, welche Filter).'
+				'**Exporte werden protokolliert** (wer, welche Liste, welche Filter). Der Export steht unter „⋯“ neben „Sortieren“.'
 			],
 			siehe: ['teil-detail']
 		},
