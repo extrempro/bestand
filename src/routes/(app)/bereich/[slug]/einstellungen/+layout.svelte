@@ -36,17 +36,19 @@
 			<ul aria-labelledby={`em-${g.titel}`}>
 				{#each g.seiten as s (s)}
 					<li>
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Adresse aus einstUrl() (resolve() mit fester Route) -->
 						<a href={seiteUrl(s)} aria-current={aktuell === s ? 'page' : undefined}>
 							{EINST_TITEL[s]}
 							{#if s === 'schlagworte' && stand.vorschlaege}
-								<span class="zahl">{stand.vorschlaege}<span class="unsichtbar">
-										{stand.vorschlaege === 1 ? 'Vorschlag wartet' : 'Vorschläge warten'}</span
-									></span
-								>
+								<span class="zahl">
+									{stand.vorschlaege}<span class="unsichtbar">
+										{stand.vorschlaege === 1 ? 'Vorschlag wartet' : 'Vorschläge warten'}
+									</span>
+								</span>
 							{:else if offen.has(s)}
 								<span class="punkt" aria-hidden="true"></span><span class="unsichtbar">
-									– noch nicht eingerichtet</span
-								>
+									– noch nicht eingerichtet
+								</span>
 							{/if}
 						</a>
 					</li>
@@ -59,7 +61,9 @@
 				<a href={resolve('/(app)/bereich/[slug]/lager/einrichten', { slug })}>Lager einrichten</a>
 			</li>
 			<li>
-				<a href={resolve('/(app)/bereich/[slug]/traeger', { slug })}>{data.begriffe.traeger.mehr}</a>
+				<a href={resolve('/(app)/bereich/[slug]/traeger', { slug })}>
+					{data.begriffe.traeger.mehr}
+				</a>
 			</li>
 		</ul>
 	</nav>
@@ -142,5 +146,6 @@
 	}
 	.einst-inhalt {
 		min-width: 0;
+		container-type: inline-size;
 	}
 </style>

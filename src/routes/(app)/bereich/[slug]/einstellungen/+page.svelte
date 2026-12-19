@@ -59,7 +59,9 @@
 		schlagworte: {
 			zahl: tags.length,
 			text: tags.length
-				? `in ${e.groups.length} ${e.groups.length === 1 ? 'Gruppe' : 'Gruppen'}${e.groups.length ? `: ${liste(e.groups, 3)}` : ''}`
+				? e.groups.length
+					? `in ${e.groups.length} ${e.groups.length === 1 ? 'Gruppe' : 'Gruppen'}: ${liste(e.groups, 3)}`
+					: `ohne Gruppen: ${liste(tags)}`
 				: 'Mehrere je Eintrag, zum Filtern.',
 			hinweis: vorschlaege
 				? {
@@ -120,8 +122,11 @@
 	{#if stand.offen.length}
 		<p class="offen">
 			Noch nicht eingerichtet:
-			{#each stand.offen as p, i (p.text)}<a href={einstUrl(p.seite, slug)}>{p.text}</a
-				>{i < stand.offen.length - 1 ? ', ' : ''}{/each}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Adresse aus einstUrl() (resolve() mit fester Route) -->
+			{#each stand.offen as p, i (p.text)}<a href={einstUrl(p.seite, slug)}>{p.text}</a>{i <
+				stand.offen.length - 1
+					? ', '
+					: ''}{/each}
 		</p>
 	{/if}
 </section>
@@ -135,10 +140,11 @@
 				<li class="kachel">
 					<div class="kachel-kopf">
 						<h3>
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Adresse aus einstUrl() (resolve() mit fester Route) -->
 							<a href={einstUrl(s, slug)}>
-								{EINST_TITEL[s]}{#if k.zahl !== undefined}<span class="leise">
-										{k.zahl}</span
-									>{/if}
+								{EINST_TITEL[s]}{#if k.zahl !== undefined}<span class="zahl-pille">
+										{k.zahl}
+									</span>{/if}
 							</a>
 						</h3>
 						{#if k.hinweis}<span class="pille {k.hinweis.art}">{k.hinweis.text}</span>{/if}
@@ -230,8 +236,16 @@
 		font-size: var(--text-m);
 	}
 	.kachel h3 a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
 		color: var(--text);
 		text-decoration: none;
+	}
+	.kachel .zahl-pille {
+		min-height: 0;
+		padding-block: 0;
+		font-weight: 500;
 	}
 	.kachel h3 a::after {
 		content: '';

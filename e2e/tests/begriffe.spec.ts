@@ -86,11 +86,14 @@ test.describe('Begriffe', () => {
 			maxRedirects: 0
 		});
 		expect(p.status()).toBe(403);
-		const b = await request.post(`${BASE.origin}/bereich/bereich-a/einstellungen/bezeichnungen?/begriffe`, {
-			headers: als('ina'),
-			form: { 'teil-ein': 'Ding', 'teil-mehr': 'Dinge', 'teil-genus': 'n' },
-			maxRedirects: 0
-		});
+		const b = await request.post(
+			`${BASE.origin}/bereich/bereich-a/einstellungen/bezeichnungen?/begriffe`,
+			{
+				headers: als('ina'),
+				form: { 'teil-ein': 'Ding', 'teil-mehr': 'Dinge', 'teil-genus': 'n' },
+				maxRedirects: 0
+			}
+		);
 		expect(b.status()).toBe(403);
 	});
 });

@@ -13,7 +13,15 @@ test.describe('Einstellungen: Rechte', () => {
 		await expect(page.getByRole('link', { name: 'Einstellungen' })).toHaveCount(0);
 		expect((await page.goto(`${A}/einstellungen`))!.status()).toBe(403);
 		await anmelden(page, 'max');
-		for (const u of ['', '/arten', '/merkmale', '/pruefstatus', '/orte', '/belege', '/bezeichnungen']) {
+		for (const u of [
+			'',
+			'/arten',
+			'/merkmale',
+			'/pruefstatus',
+			'/orte',
+			'/belege',
+			'/bezeichnungen'
+		]) {
 			expect((await page.goto(`${A}/einstellungen${u}`))!.status(), u).toBe(403);
 		}
 		await anmelden(page, 'eva');
@@ -81,7 +89,10 @@ test('Bereichsverwaltung legt Art, Merkmal und Ort an; Ort steht beim Auslagern 
 	}
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
-	await page.getByRole('heading', { level: 3, name: /^Arten/ }).getByRole('link').click();
+	await page
+		.getByRole('heading', { level: 3, name: /^Arten/ })
+		.getByRole('link')
+		.click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Arten' })).toBeVisible();
 	await page.getByRole('link', { name: '+ Art anlegen' }).click();
 	const flaeche = page.locator('.bearbeiten-flaeche');

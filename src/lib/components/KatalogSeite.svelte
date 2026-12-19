@@ -63,8 +63,7 @@
 						<input id="k-name" name="name" required maxlength="40" value={gewaehlt.label} />
 					</div>
 					<label class="ankreuzen">
-						<input type="checkbox" name="aktiv" value="1" checked={gewaehlt.active} /> Zur Auswahl
-						anbieten
+						<input type="checkbox" name="aktiv" value="1" checked={gewaehlt.active} /> Zur Auswahl anbieten
 					</label>
 					<p class="hilfe">
 						Nicht angebotene stehen bei neuen Eingaben nicht mehr zur Wahl; wo sie schon eingetragen

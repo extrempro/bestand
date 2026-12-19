@@ -1667,7 +1667,7 @@ details.abschnitt[open] {
 
 /*
  * Liste mit Bearbeiten-Fläche (seit 0.55.0, Einstellungen): „Ändern“ bzw. „+ anlegen“
- * öffnen die Fläche über die Adresse (?id=, ?neu); ab 1100 px rechts neben der Liste,
+ * öffnen die Fläche über die Adresse (?id=, ?neu); ab 52rem Breite des Inhalts (Container) rechts neben der Liste,
  * darunter über der Liste. Ohne JavaScript gleich.
  */
 .liste-flaeche {
@@ -1675,7 +1675,7 @@ details.abschnitt[open] {
 	gap: var(--abstand-4);
 	align-items: start;
 }
-@media (min-width: 1100px) {
+@container (min-width: 52rem) {
 	.liste-flaeche:has(> .bearbeiten-flaeche) {
 		grid-template-columns: minmax(0, 1fr) 24rem;
 	}
@@ -1707,6 +1707,22 @@ details.abschnitt[open] {
 }
 .bearbeiten-flaeche .formular {
 	max-width: none;
+}
+.bearbeiten-flaeche > *,
+.bearbeiten-flaeche .formular > * {
+	min-width: 0;
+}
+.bearbeiten-flaeche
+	:where(input:not([type='checkbox'], [type='radio'], [type='color']), select, textarea) {
+	max-width: 100%;
+	box-sizing: border-box;
+}
+.liste-flaeche .tabelle table {
+	min-width: 0;
+}
+/* Überschrift bekommt beim Öffnen den Fokus (Ansage), ohne Rahmen */
+.bearbeiten-flaeche h2[tabindex='-1']:focus {
+	outline: none;
 }
 .tabelle tr[aria-current] {
 	background: var(--akzent-hell);

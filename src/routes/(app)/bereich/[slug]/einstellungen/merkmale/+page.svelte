@@ -102,8 +102,7 @@
 						Erfassen
 					</label>
 					<label class="ankreuzen">
-						<input type="checkbox" name="aktiv" value="1" checked={gewaehlt.active} /> Beim Erfassen
-						anbieten
+						<input type="checkbox" name="aktiv" value="1" checked={gewaehlt.active} /> Beim Erfassen anbieten
 					</label>
 					<div class="knoepfe">
 						<button class="knopf haupt" type="submit">Speichern</button>
@@ -133,7 +132,9 @@
 						</Info>
 					</div>
 					<select id="m-typ" name="typ" bind:value={neuerTyp}>
-						{#each ATTRIBUTE_TYPES as t (t)}<option value={t}>{ATTRIBUTE_TYPE_LABELS[t]}</option>{/each}
+						{#each ATTRIBUTE_TYPES as t (t)}<option value={t}>
+								{ATTRIBUTE_TYPE_LABELS[t]}
+							</option>{/each}
 					</select>
 				</div>
 				{#if mitWerten(neuerTyp)}

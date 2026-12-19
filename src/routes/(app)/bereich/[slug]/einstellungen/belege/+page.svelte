@@ -9,7 +9,9 @@
 	const B = $derived(data.begriffe);
 </script>
 
-<svelte:head><title>Absender und Werkstatt · Einstellungen · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head>
+	<title>Absender und Werkstatt · Einstellungen · {data.area.name} · Bestand</title>
+</svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›

@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Textfeld from './Textfeld.svelte';
 	import { choicesToText, type Choice } from '#lib/bereich.ts';
 	import { hexOderNull } from '#lib/farbe.ts';
 
@@ -64,7 +65,7 @@
 {#if !js}
 	<div class="feld">
 		<label for={id}>Werte, einer je Zeile</label>
-		<textarea {id} {name} rows="6" aria-describedby={`${id}-hilfe`}>{choicesToText(start)}</textarea>
+		<Textfeld {id} {name} rows={6} aria-describedby={`${id}-hilfe`} wert={choicesToText(start)} />
 		<p class="hilfe" id={`${id}-hilfe`}>
 			{farbe ? 'Optional mit Farbcode, z. B. „Dunkelrot #8b0000“.' : 'z. B. „Holz“, „Metall“.'}
 		</p>
@@ -94,29 +95,35 @@
 						id={`${id}-${z.key}-hoch`}
 						disabled={i === 0}
 						aria-label={`Wert ${i + 1} nach oben`}
-						onclick={() => schieben(i, -1)}>↑</button
+						onclick={() => schieben(i, -1)}
 					>
+						↑
+					</button>
 					<button
 						type="button"
 						class="klein"
 						id={`${id}-${z.key}-runter`}
 						disabled={i === zeilen.length - 1}
 						aria-label={`Wert ${i + 1} nach unten`}
-						onclick={() => schieben(i, 1)}>↓</button
+						onclick={() => schieben(i, 1)}
 					>
+						↓
+					</button>
 					<button
 						type="button"
 						class="klein"
 						aria-label={`Wert ${i + 1} entfernen`}
-						onclick={() => entfernen(i)}>✕</button
+						onclick={() => entfernen(i)}
 					>
+						✕
+					</button>
 				</li>
 			{/each}
 		</ol>
 		<button type="button" class="knopf" id={`${id}-neu`} onclick={neu}>+ Wert hinzufügen</button>
 		<p class="hilfe">
-			Werte, die schon an Einträgen stehen, besser umbenennen statt entfernen: entfernte stehen
-			beim Ändern nicht mehr zur Wahl.
+			Werte, die schon an Einträgen stehen, besser umbenennen statt entfernen: entfernte stehen beim
+			Ändern nicht mehr zur Wahl.
 		</p>
 		<p class="unsichtbar" aria-live="polite">{live}</p>
 	</fieldset>
@@ -124,6 +131,7 @@
 
 <style>
 	.werte-editor {
+		min-width: 0;
 		border: 0;
 		margin: 0;
 		padding: 0;

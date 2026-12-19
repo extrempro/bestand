@@ -77,8 +77,7 @@
 					</p>
 				</div>
 				<label class="ankreuzen">
-					<input type="checkbox" name="aktiv" value="1" checked={gewaehlt.active} /> Beim Erfassen
-					anbieten
+					<input type="checkbox" name="aktiv" value="1" checked={gewaehlt.active} /> Beim Erfassen anbieten
 				</label>
 				<div class="knoepfe">
 					<button class="knopf haupt" type="submit">Speichern</button>

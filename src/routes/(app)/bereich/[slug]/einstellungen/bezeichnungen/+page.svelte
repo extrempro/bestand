@@ -12,7 +12,9 @@
 	let kennfarbe = $state(form && 'kennfarbe' in form ? String(form.kennfarbe) : data.area.farbe);
 </script>
 
-<svelte:head><title>Begriffe und Kennfarbe · Einstellungen · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head>
+	<title>Begriffe und Kennfarbe · Einstellungen · {data.area.name} · Bestand</title>
+</svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›
@@ -26,8 +28,7 @@
 	<div class="karte-kopf"><h2 id="begriffe-titel">Begriffe</h2></div>
 	<p class="hilfe">
 		So heißen diese Dinge überall in diesem Bereich: in Menüs, Überschriften, Knöpfen, Meldungen,
-		Exporten und Belegen. Der Artikel sorgt für passende Endungen („kein Teil“, „keinen
-		Behälter“).
+		Exporten und Belegen. Der Artikel sorgt für passende Endungen („kein Teil“, „keinen Behälter“).
 	</p>
 	<form method="post" action="?/begriffe" use:enhance class="formular breit">
 		{#each BEREICHS_BEGRIFFE as k (k)}
