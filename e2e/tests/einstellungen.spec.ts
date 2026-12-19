@@ -155,22 +155,25 @@ test('Bereichsverwaltung legt Art, Merkmal und Ort an; Ort steht beim Auslagern 
 
 test('Merkmal: Werte einzeln mit Vorschau wie beim Erfassen', async ({ page }, info) => {
 	test.skip(info.project.name !== 'pc' && info.project.name !== 'handy', 'verändert Daten');
-	const n = `${info.project.name}${info.retry}`;
+	const n = `${info.project.name}${info.retry}-${Date.now() % 100_000}`;
 	await anmelden(page, 'eva');
 	await page.goto(`${A}/einstellungen/merkmale?neu`);
 	await expect(page.locator('html')).toHaveAttribute('data-bereit');
 	await page.getByLabel('Name').fill(`Merkmal ${n}`);
 	const werte = page.getByRole('group', { name: 'Werte' });
-	for (const w of ['eins', 'zwei']) {
+	for (const [i, w] of ['eins', 'zwei'].entries()) {
 		await werte.getByRole('button', { name: '+ Wert hinzufügen' }).click();
-		await page.keyboard.type(w);
+		const feld = werte.getByLabel(`Wert ${i + 1}`, { exact: true });
+		await expect(feld).toBeFocused();
+		await feld.fill(w);
 	}
 	// Vorschau als Chips
 	const vorschau = page.getByRole('group', { name: 'So sieht es beim Erfassen aus' });
 	await expect(vorschau.getByText('zwei')).toBeVisible();
 	// doppelter Wert: Hinweis am Feld, Seite bleibt bedienbar
 	await werte.getByRole('button', { name: '+ Wert hinzufügen' }).click();
-	await page.keyboard.type('Eins');
+	await expect(werte.getByLabel('Wert 3', { exact: true })).toBeFocused();
+	await werte.getByLabel('Wert 3', { exact: true }).fill('Eins');
 	await expect(werte.getByText('Gibt es schon.')).toBeVisible();
 	await werte.getByRole('button', { name: 'Wert 3 entfernen' }).click();
 	await expect(werte.getByText('Gibt es schon.')).toHaveCount(0);
