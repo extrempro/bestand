@@ -4,7 +4,9 @@
  *
  * Row Level Security: Die Richtlinien stehen in den Migrationen (drizzle/),
  * weil drizzle-kit sie nicht vollständig abbildet. Neue Tabellen mit
- * area_id bekommen immer eine Richtlinie über bestand_may_read / bestand_may.
+ * area_id bekommen immer eine Richtlinie: lesen über
+ * `area_id = ANY ((SELECT bestand_read_areas())::uuid[])` (einmal je Abfrage, seit 0.49.0),
+ * schreiben über bestand_may.
  */
 import { sql } from 'drizzle-orm';
 import {

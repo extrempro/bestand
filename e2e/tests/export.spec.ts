@@ -75,3 +75,17 @@ test('Knopf in der Teile-Liste lädt die gefilterte CSV', async ({ page }, info)
 	expect(text.split('\r\n').filter(Boolean)).toHaveLength(2);
 	expect(text).toContain('TL-0001;');
 });
+
+test('Export übernimmt den Zustandsfilter „Reparatur nötig“', async ({ page }, info) => {
+	test.skip(info.project.name !== 'pc', 'Download nur einmal prüfen');
+	await anmelden(page, 'ina');
+	await page.goto(`${A}/teile?zustand=reparatur&status=all`);
+	const zahl = Number((await page.locator('.anzahl').textContent())?.match(/\d+/)?.[0]);
+	await page.getByTitle('Weitere Aktionen').click();
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByRole('button', { name: 'Als CSV exportieren' }).click()
+	]);
+	const text = Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8');
+	expect(text.split('\r\n').filter(Boolean)).toHaveLength(zahl + 1);
+});

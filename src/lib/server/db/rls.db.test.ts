@@ -183,6 +183,33 @@ describe.skipIf(!url)('Row Level Security', () => {
 			sql`select count(*)::int as n from pg_policies where qual = 'bestand_may_read(area_id)'`
 		);
 		expect(n).toBe(0);
+		const [{ m }] = await db.execute<{ m: number }>(
+			sql`select count(*)::int as m from pg_policies where qual like '%bestand_read_areas()%' and cmd = 'SELECT' and roles = '{bestand_app}'`
+		);
+		expect(m).toBe(22);
+		// Schreiben mit RETURNING unter der neuen Leseregel: eigener Bereich ja, fremder nein
+		const [neu] = await mod.scoped(P.beide, (tx) =>
+			tx.execute<{ label: string }>(
+				sql`insert into catalog_entry (area_id, catalog, label) values (${A.b}, 'place', 'Ort B2') returning label`
+			)
+		);
+		expect(neu.label).toBe('Ort B2');
+		// RLS lehnt die neue Zeile ab (row-level security)
+		const fehler = await mod
+			.scoped(P.leserA, (tx) =>
+				tx.execute(
+					sql`insert into catalog_entry (area_id, catalog, label) values (${A.b}, 'place', 'Ort X') returning label`
+				)
+			)
+			.then(
+				() => null,
+				(e: Error & { cause?: Error }) => `${e.message} ${e.cause?.message ?? ''}`
+			);
+		expect(fehler).toMatch(/row-level security/);
+		const geaendert = await mod.scoped(P.leserA, (tx) =>
+			tx.execute(sql`update catalog_entry set label = 'neu' where area_id = ${A.b} returning id`)
+		);
+		expect(geaendert).toHaveLength(0);
 	});
 
 	it('App-Rolle darf im Schema nichts anlegen', async () => {

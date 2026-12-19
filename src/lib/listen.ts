@@ -44,7 +44,12 @@ export function autoAbsenden(form: HTMLFormElement) {
 	};
 	document.addEventListener('input', beimTippen);
 	document.addEventListener('change', beiAenderung);
+	// Klick auf einen Link (Chip, Filter entfernen) während der Tipp-Pause: der Link gewinnt
+	const beimKlick = (e: MouseEvent) => {
+		if (e.target instanceof Element && e.target.closest('a[href]')) clearTimeout(timer);
+	};
 	form.addEventListener('submit', beimAbsenden);
+	document.addEventListener('click', beimKlick, true);
 	form.dataset.bereit = '';
 	return {
 		destroy() {
@@ -52,6 +57,7 @@ export function autoAbsenden(form: HTMLFormElement) {
 			document.removeEventListener('input', beimTippen);
 			document.removeEventListener('change', beiAenderung);
 			form.removeEventListener('submit', beimAbsenden);
+			document.removeEventListener('click', beimKlick, true);
 		}
 	};
 }

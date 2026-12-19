@@ -31,6 +31,14 @@
 	/** „Weitere anzeigen“ als GET-Formular mit den aktuellen Filtern */
 	const mehr = $derived([...sp.entries()].filter(([k]) => k !== 'n').slice(0, 20));
 	let filterOffen = $state(false);
+	// Suchfeld mit eigenem Stand: der Wert vom Server (gekürzt) überschreibt nie, was gerade getippt wird
+	let suchfeld: HTMLInputElement | undefined = $state();
+	// svelte-ignore state_referenced_locally
+	let suchwert = $state(data.filter.q);
+	$effect(() => {
+		const q = f.q;
+		if (suchfeld && document.activeElement !== suchfeld) suchwert = q;
+	});
 	/** Spalte „Größe“ nur, wenn ein Eintrag eine hat */
 	const mitGroesse = $derived(data.rows.some((r) => r.size));
 	// nur bekannte Werte als Chip (unbekannte ignoriert der Server ohnehin)
@@ -47,13 +55,16 @@
 		{ k: 'retired', text: 'Ausgesondert', zahl: data.zahlen.retired },
 		{ k: 'all', text: 'Alle', zahl: data.zahlen.alle }
 	]);
-	const statusChips = $derived([
-		...STATUS.map((s) => ({
+	const statusChips = $derived(
+		STATUS.map((s) => ({
 			text: s.text,
 			zahl: s.zahl,
 			href: adresse({ status: s.k || null }),
 			aktiv: (f.status || '') === s.k
-		})),
+		}))
+	);
+	// eigener Umschalter (eigene Gruppe, damit nur ein Status „aktuell“ ist)
+	const zustandChips = $derived([
 		{
 			text: 'Reparatur nötig',
 			zahl: data.zahlen.reparatur,
@@ -109,11 +120,7 @@
 <div class="seitenkopf">
 	<div class="seitenkopf-text">
 		<h1>{B.teil.mehr}</h1>
-		<p class="kennzahlen">
-			{anzahl(data.zahlen.aktiv, B.teil)} aktiv{data.zahlen.reparatur
-				? ` · ${data.zahlen.reparatur} ${data.zahlen.reparatur === 1 ? 'braucht' : 'brauchen'} eine Reparatur`
-				: ''}
-		</p>
+		<p class="kennzahlen">Alle {B.teil.mehr} in {data.area.name} – suchen, filtern, öffnen.</p>
 	</div>
 	<div class="seitenkopf-aktionen">
 		<a class="knopf" href={resolve('/(app)/bereich/[slug]/mengen', { slug })}>Mengenartikel</a>
@@ -137,7 +144,8 @@
 			class="suche"
 			type="search"
 			name="q"
-			value={f.q}
+			bind:this={suchfeld}
+			bind:value={suchwert}
 			maxlength="60"
 			autocomplete="off"
 			spellcheck="false"
@@ -214,7 +222,10 @@
 		<button class="knopf ohne-js" type="submit">Anzeigen</button>
 	</form>
 
-	<Chips label="Status" eintraege={statusChips} wischen />
+	<div class="chipzeile">
+		<Chips label="Status" eintraege={statusChips} wischen />
+		<Chips label="Zustand" eintraege={zustandChips} />
+	</div>
 	<GesetzteFilter eintraege={gesetzt} {zuruecksetzen} />
 
 	<div class="werkzeugzeile">
@@ -394,6 +405,15 @@
 {/if}
 
 <style>
+	.chipzeile {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-4);
+	}
+	.chipzeile > :global(.chips.wischen) {
+		max-width: 100%;
+	}
 	.mit-bild {
 		display: flex;
 		align-items: center;

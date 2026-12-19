@@ -988,6 +988,9 @@ details.abschnitt[open] {
 .tabelle a.kenn {
 	position: relative;
 	z-index: 1;
+	/* größeres Ziel neben dem gestreckten Zeilenlink (mindestens 24 px, WCAG 2.5.8) */
+	min-height: 28px;
+	padding-block: 3px;
 }
 /* Chips: Filter mit Zahl, als Links */
 .chips {
@@ -1122,7 +1125,7 @@ details.abschnitt[open] {
 	color: var(--auf-akzent);
 }
 .listenfilter .selten {
-	display: none;
+	display: flex;
 	flex: 1 1 100%;
 	flex-wrap: wrap;
 	align-items: flex-end;
@@ -1133,8 +1136,15 @@ details.abschnitt[open] {
 	border-radius: var(--rund-karte);
 	box-shadow: var(--schatten-karte);
 }
-.listenfilter .selten.offen {
+/* mit JavaScript hinter „Filter“; ohne bleibt alles sichtbar */
+.listenfilter[data-bereit] .selten {
+	display: none;
+}
+.listenfilter[data-bereit] .selten.offen {
 	display: flex;
+}
+.listenfilter:not([data-bereit]) .filterknopf {
+	display: none;
 }
 .listenfilter .selten label {
 	display: flex;
@@ -1151,11 +1161,12 @@ details.abschnitt[open] {
 		flex-basis: 0;
 		flex-grow: 1;
 	}
-	/* am Handy alle Filter im Blatt */
-	.listenfilter .felder {
+	/* am Handy alle Filter im Blatt (ohne JavaScript untereinander sichtbar) */
+	.listenfilter[data-bereit] .felder {
 		display: none;
 	}
-	.listenfilter .felder.offen {
+	.listenfilter .felder,
+	.listenfilter[data-bereit] .felder.offen {
 		display: flex;
 		flex: 1 1 100%;
 		flex-direction: column;
@@ -1166,12 +1177,12 @@ details.abschnitt[open] {
 		border-radius: var(--rund-karte);
 		box-shadow: var(--schatten-karte);
 	}
-	.listenfilter .felder.offen .haeufig {
+	.listenfilter .felder .haeufig {
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-2);
 	}
-	.listenfilter .felder.offen .selten {
+	.listenfilter .felder .selten {
 		display: flex;
 		flex-direction: column;
 		align-items: stretch;
@@ -1247,16 +1258,6 @@ details.abschnitt[open] {
 	display: grid;
 	gap: var(--abstand-3);
 	margin-bottom: var(--abstand-3);
-}
-/* Kopf der Liste bleibt am Handy beim Scrollen oben (Suche und Filter) */
-@media (max-width: 699.98px) {
-	.listen-kopf .listenfilter {
-		position: sticky;
-		top: 0;
-		z-index: 3;
-		background: var(--bg);
-		padding-block: var(--abstand-2);
-	}
 }
 
 /* Filterleiste: eine Zeile; am Handy Suche und „Filter“, der Rest im Blatt */

@@ -88,7 +88,10 @@ test('Liste: Status-Chips, Reparatur, Sortierung, gesetzte Filter entfernen', as
 		'aria-current',
 		'true'
 	);
-	await status.getByRole('link', { name: /Reparatur nötig/ }).click();
+	await page
+		.getByRole('navigation', { name: 'Zustand' })
+		.getByRole('link', { name: /Reparatur nötig/ })
+		.click();
 	await expect(page).toHaveURL(/zustand=reparatur/);
 	await expect(page.locator('[data-eintrag]:visible').first()).toContainText(
 		/muss repariert werden|defekt/
@@ -101,6 +104,21 @@ test('Liste: Status-Chips, Reparatur, Sortierung, gesetzte Filter entfernen', as
 	await page.goto(`${A}/teile?groesse=38`);
 	await page.getByRole('link', { name: /Größe 38 ± 1.*Filter entfernen/ }).click();
 	await expect(page).toHaveURL(new RegExp(`${A}/teile$`));
+	// Tippen mit Pause: der Wert vom Server überschreibt das Feld nicht (Leerzeichen bleibt)
+	await page.goto(`${A}/teile`);
+	const suche = page.getByLabel('Suchen nach Kennung, Bezeichnung oder Träger');
+	await suche.pressSequentially('wg ', { delay: 30 });
+	await expect(page).toHaveURL(/q=wg/);
+	await page.waitForTimeout(400);
+	await suche.pressSequentially('1', { delay: 30 });
+	await expect(suche).toHaveValue('wg 1');
+	await expect(page).toHaveURL(/q=wg\+1/);
+	// „⋯“: Escape schließt, Fokus zurück
+	await page.getByTitle('Weitere Aktionen').click();
+	await expect(page.getByRole('button', { name: 'Als CSV exportieren' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: 'Als CSV exportieren' })).toBeHidden();
+	await expect(page.getByTitle('Weitere Aktionen')).toBeFocused();
 	// unbekannte Werte erscheinen nicht als Chip
 	await page.goto(`${A}/teile?art=unbekannt`);
 	await expect(page.getByRole('list', { name: 'Gesetzte Filter' })).toHaveCount(0);
