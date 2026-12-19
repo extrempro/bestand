@@ -38,6 +38,22 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.54.0',
+		datum: '2026-12-19',
+		kurz: 'Die Detailseite ist übersichtlicher.',
+		abschnitte: [
+			{
+				bereich: 'Detailseite',
+				eintraege: [
+					'Fotos stehen links: eines groß, die anderen darunter zum Wechseln.',
+					'Daneben die Karten „Wo“, „Eigenschaften“ und „Weitere Angaben“. „Ändern“ springt direkt zum passenden Feld.',
+					'Ein Klick auf ein Schlagwort zeigt alle mit demselben Schlagwort; der Ort führt zum Fach.',
+					'„Etikett“ steht jetzt oben bei den Aktionen.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.53.0',
 		datum: '2026-12-19',
 		kurz: 'Schlagworte lassen sich ordnen und vorschlagen.',

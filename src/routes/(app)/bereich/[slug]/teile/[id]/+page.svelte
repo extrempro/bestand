@@ -243,9 +243,11 @@
 							{/if}
 						</figure>
 					{:else}
-						<p class="ohne-foto leise">Noch kein Foto.</p>
+						<a class="ohne-foto" href="#foto-hinzufuegen" onclick={fotoHinzufuegen}>
+							<span aria-hidden="true">＋</span> Foto aufnehmen oder wählen
+						</a>
 					{/if}
-					{#if t.photos.length > 1 || (data.may.bearbeiten && t.photos.length < 8)}
+					{#if t.photos.length > 1 || (data.may.bearbeiten && t.photos.length && t.photos.length < 8)}
 						<ul class="vorschauen">
 							{#if t.photos.length > 1}
 								{#each t.photos as p, i (p.id)}
@@ -288,7 +290,7 @@
 				</section>
 			{/if}
 
-			<div class="karten">
+			<div class="teil-karten">
 				<section class="karte" aria-labelledby="wo-titel">
 					<div class="karte-kopf">
 						<h2 id="wo-titel">Wo</h2>
@@ -534,8 +536,8 @@
 		display: grid;
 		gap: var(--abstand-6);
 	}
-	@container (min-width: 44rem) {
-		.oben:has(> .galerie) {
+	@container (min-width: 38rem) {
+		.oben:has(> .galerie figure) {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
 			align-items: start;
 		}
@@ -562,6 +564,13 @@
 		box-shadow: var(--schatten-karte);
 		background: var(--flaeche);
 	}
+	/* schmal: flacher, damit Ort und Eigenschaften schneller sichtbar sind */
+	@media (max-width: 599px) {
+		.gross img,
+		.platzhalter {
+			aspect-ratio: 4 / 3;
+		}
+	}
 	.gross a {
 		display: block;
 		width: 100%;
@@ -575,11 +584,17 @@
 		padding: var(--abstand-2);
 	}
 	.ohne-foto {
-		margin: 0;
-		padding: var(--abstand-6) var(--abstand-4);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--abstand-2);
+		min-height: var(--ziel);
+		padding: var(--abstand-3) var(--abstand-4);
 		border: 1px dashed var(--rand-feld);
 		border-radius: var(--rund-karte);
-		text-align: center;
+		color: var(--akzent);
+		font-weight: 600;
+		text-decoration: none;
 	}
 	.vorschauen {
 		list-style: none;
@@ -616,7 +631,7 @@
 	.vorschau-knopf.neu {
 		border-style: dashed;
 	}
-	.karten {
+	.teil-karten {
 		display: grid;
 		gap: var(--abstand-4);
 		align-content: start;
