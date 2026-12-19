@@ -19,8 +19,9 @@ test('Lager-Übersicht: Lagerorte als Karten, außerhalb nach Ort, bereit mit Ei
 	const aussen = page.getByRole('region', { name: /Außerhalb des Lagers/ });
 	await expect(aussen.getByRole('link', { name: /Alle \d+ als Liste/ })).toBeVisible();
 	await aussen.getByRole('link', { name: /Ort nicht angegeben/ }).click();
-	await expect(page.getByText('Außerhalb an:')).toBeVisible();
-	await expect(page.getByText('Ort nicht angegeben', { exact: true })).toBeVisible();
+	await expect(
+		page.getByRole('link', { name: /Außerhalb an: Ort nicht angegeben.*Filter entfernen/ })
+	).toBeVisible();
 	// bereit zum Einlagern: Knopf führt zum Einlagern auf der Seite des Trägers
 	await page.goto(`${A}/lager`);
 	const bereit = page.getByRole('region', { name: /Bereit zum Einlagern/ });
@@ -152,7 +153,7 @@ test('Nicht zulässig: Träger in ein Feld für lose Teile', async ({ page }, in
 	await anmelden(page, 'tom');
 	await page.goto(`${A}/traeger`);
 	await page.getByLabel('Kennung').fill('WG-0007');
-	await page.getByRole('button', { name: 'Anzeigen' }).click();
+	await expect(page).toHaveURL(/q=WG-0007/);
 	await page.getByRole('link', { name: /WG-0007/ }).click();
 	await page.getByRole('textbox', { name: 'Fach' }).fill('feld 2');
 	await page.getByRole('button', { name: 'Einlagern', exact: true }).click();

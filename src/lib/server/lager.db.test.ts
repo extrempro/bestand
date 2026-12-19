@@ -672,6 +672,13 @@ describe.skipIf(!url)('Lagermodell', () => {
 		expect(f).toMatchObject({ where: 'ready', typeId: typId, q: 'WG', gueltig: true });
 		expect(L.carrierFilterFromParams(new URLSearchParams('ort=X&wo=lager')).where).toBe('outside');
 		expect(L.carrierFilterFromParams(new URLSearchParams('ohneort=1')).ort).toBeNull();
+		// Steuerzeichen werden entfernt (sonst lehnt die Datenbank den Wert ab)
+		const nul = L.carrierFilterFromParams(new URLSearchParams('ort=%00'));
+		expect(nul.ort).toBeUndefined();
+		expect(await L.listCarriers(P.leserA, A, nul)).toBeInstanceOf(Array);
+		const bidi = L.carrierFilterFromParams(new URLSearchParams('ort=Ort%E2%80%AE%00%C3%9C'));
+		expect(bidi.ort).toBe('Ort Ü');
+		expect(await L.listCarriers(P.leserA, A, bidi)).toBeInstanceOf(Array);
 		expect(L.carrierFilterFromParams(new URLSearchParams('typ=kein-uuid')).typeId).toBeUndefined();
 		expect(L.carrierFilterFromParams(new URLSearchParams("q='%3B--")).gueltig).toBe(false);
 	});

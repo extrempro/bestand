@@ -42,6 +42,19 @@ test.describe('Export: Rechte und Inhalt', () => {
 		expect((await get(request, 'ina', '/bereich/bereich-b/export/teile')).status()).toBe(404);
 		expect((await get(request, 'ada', `${A}/export/teile`)).status()).toBe(404);
 		expect((await get(request, 'tom', `${A}/export/traeger?q=%27%3B--`)).status()).toBe(400);
+		// „außerhalb“ und „bereit“ getrennt; Steuerzeichen im Ort kein Serverfehler
+		const kennungen = (csv: string) =>
+			csv
+				.split('\n')
+				.slice(1)
+				.map((z) => z.split(';')[0])
+				.filter(Boolean);
+		const bereit = kennungen(
+			await (await get(request, 'tom', `${A}/export/traeger?wo=bereit`)).text()
+		);
+		const aussen = kennungen(t);
+		expect(bereit.filter((k) => aussen.includes(k))).toEqual([]);
+		expect((await get(request, 'tom', `${A}/export/traeger?ort=%00`)).status()).toBe(200);
 	});
 
 	test('Ohne Anmeldung zur Anmeldung; von fremder Seite 403; HEAD 405', async ({ request }) => {

@@ -1123,7 +1123,8 @@ export function carrierFilterFromParams(sp: URLSearchParams): CarrierFilter & { 
 	const q = (sp.get('q') ?? '').trim().slice(0, 40);
 	const wo = sp.get('wo');
 	const ohneOrt = sp.get('ohneort') === '1';
-	const ort = ohneOrt ? null : (sp.get('ort') ?? '').trim().slice(0, 80) || undefined;
+	// wie gespeicherte Orte bereinigt (Steuer-, Format- und Richtungszeichen)
+	const ort = ohneOrt ? null : cleanLabel((sp.get('ort') ?? '').slice(0, 200), 80) || undefined;
 	const typ = sp.get('typ') ?? '';
 	return {
 		q: q || undefined,

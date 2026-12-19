@@ -30,8 +30,8 @@
 <h2>Meine Listen <span class="zahl">{data.mine.length}</span></h2>
 {#if data.mine.length === 0}
 	<p class="leer karte">
-		Noch keine Liste. Lege unten unter „Neue Liste“ eine an oder tippe bei {ein(B.teil, 'dat')} auf „Merken“
-		– dann entsteht die Liste von selbst.
+		Noch keine Liste. Lege unten eine neue an oder tippe bei {ein(B.teil, 'dat')} auf „Merken“ – dann
+		entsteht die Liste von selbst.
 	</p>
 {:else}
 	<ul class="karten">

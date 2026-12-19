@@ -26,7 +26,13 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	]);
 	return {
 		q: filter.q ?? '',
-		wo: url.searchParams.get('wo') ?? '',
+		// abgeleiteter, gültiger Wert (nicht der rohe Parameter)
+		wo:
+			filter.ort !== undefined
+				? ''
+				: ({ store: 'lager', outside: 'aussen', ready: 'bereit', all: '' } as const)[
+						filter.where ?? 'all'
+					],
 		where: filter.where ?? 'all',
 		typeId: filter.typeId ?? '',
 		ort: filter.ort ?? '',

@@ -50,6 +50,7 @@ async function dbFehler(p: Promise<unknown>): Promise<string> {
 describe.skipIf(!url)('Transporte', () => {
 	let T: typeof import('./transporte.ts');
 	let N: typeof import('./benachrichtigungen.ts');
+	let L: typeof import('./lager.ts');
 	let dbm: typeof import('./db/index.ts');
 	const notes = async (personId: string) =>
 		(await dbm.db.execute(
@@ -61,6 +62,7 @@ describe.skipIf(!url)('Transporte', () => {
 		await setupTestDatabase('transporte');
 		T = await import('./transporte.ts');
 		N = await import('./benachrichtigungen.ts');
+		L = await import('./lager.ts');
 		dbm = await import('./db/index.ts');
 		const { db } = dbm;
 		await db.execute(
@@ -126,6 +128,11 @@ describe.skipIf(!url)('Transporte', () => {
 		]);
 		expect(await notes(P.req)).toEqual([]);
 		expect(await notes(P.les)).toEqual([]);
+		// Träger-Liste nennt den offenen Transport (kleinste Nummer), fremder Bereich sieht nichts
+		const wg = async (person: string) =>
+			(await L.listCarriers(person, A.id, { q: 'WG-0001' })).find((c) => c.code === 'WG-0001');
+		expect((await wg(P.les))!.transport).toBe(1);
+		expect(await wg(P.fremd)).toBeUndefined();
 		expect(await T.createTransport(who(P.req), A, input({ codes: ['WG-0001'] }))).toMatchObject({
 			ok: true,
 			number: 2
@@ -264,6 +271,11 @@ describe.skipIf(!url)('Transporte', () => {
 		).toMatch(/abgeschlossen/);
 		const t = (await T.getTransport(P.req, A.id, id, true))!;
 		expect(t.events.map((e) => e.kind)).toEqual(['requested', 'propose', 'accepted', 'done']);
+		// abgeschlossene (1) und zurückgezogene (2) Transporte zählen nicht mehr
+		const wg = (await L.listCarriers(P.les, A.id, { q: 'WG-0001' })).find(
+			(c) => c.code === 'WG-0001'
+		);
+		expect([1, 2]).not.toContain(wg!.transport);
 	});
 
 	it('Liste: Status, nur meine, Woche, Namen nur mit Recht', async () => {

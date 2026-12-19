@@ -31,6 +31,7 @@ test('Träger: Zustand als Chips mit Zahl, Typ-Karte filtert, Suche sofort', asy
 	// ungültige Eingabe: Meldung, keine Liste
 	await page.goto(`${A}/traeger?q=%27%3B--`);
 	await expect(page.getByRole('alert')).toContainText('nur Buchstaben');
+	expect((await page.goto(`${A}/traeger?ort=%00`))!.status()).toBe(200);
 	// Export im Menü „⋯“ trägt die Filter mit
 	await page.goto(`${A}/traeger?wo=aussen`);
 	await page.getByTitle('Weitere Aktionen').click();
