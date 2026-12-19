@@ -707,6 +707,19 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Kopf und Bereichswechsel (0.51.0, 19.12.2026)
+
+Berührt: `src/routes/(app)/+layout.server.ts` (je sichtbarem Bereich die eigenen Rollen), dazu `src/lib/bereichswechsel.ts` und der Kopf in `src/routes/(app)/+layout.svelte`. Unabhängiger Prüfer mit Diff und laufender Instanz (nur lesende Anfragen).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| K1 | Aktueller Bereich über Präfix erkannt: bei Kurznamen wie `bereich-a` und `bereich-a-2` falsche Anzeige (Name, Rolle, Handbuch-Link); keine Rechtewirkung, der Server prüft jede Seite | Info | behoben: genauer Vergleich (`/bereich/<slug>` oder `/bereich/<slug>/…`) |
+| K2 | Kurzname nur in der App geprüft, in der Datenbank ohne CHECK; Ausgabe in Adressen unkodiert | Info | Ausgabe in `wechselZiel` kodiert; CHECK in der Datenbank offen (eigene Migration) |
+
+**Ohne Fund geprüft:** Rollen nur der eigenen Person aus `principal.roles`, Bereiche über RLS (System-Admin ohne Rolle: keine); `wechselZiel` beidseitig verankert, Listen nur `[a-z]+` über `Object.hasOwn` (`__proto__`, `constructor`, Kodierungen, `//`, `..` fallen auf die Startseite), Ergebnis beginnt immer mit `/bereich/<slug>`, kein Abfrageteil – keine offene Weiterleitung; Zugriff über erzeugte Links prüft der Server weiter (fremd 404, Rolle 403, live geprüft); Handbuch nimmt `?bereich=` nur aus den eigenen Bereichen; Namen und Initialen als Text, kein `{@html}`; Kennfarbe nur als geprüfter Hex-Wert in `style:` (Speichern, Datenbank-CHECK, Anzeige erneut), Schrift auf der Kachel mit 4,5 : 1.
+
+**Nicht geprüft:** präparierte Namen live (nur lesend), CSP-Header dieses Builds, Notfallzugang.
+
 ## Nachprüfung Listen-Muster für weitere Listen (0.50.0, 19.12.2026)
 
 Berührt: `src/routes/(app)/bereich/*` (Seiten `traeger`, `mengen`, `aenderungen`, `merklisten`, `lager`, Export `export/[liste]`), `src/routes/(app)/projekte/*`, `src/lib/server/lager.ts` (`carrierFilterFromParams`, `carrierWhere`, `countCarriers`, Teile-Zahl und Transport je Träger), `src/lib/server/export/listen.ts`, `src/lib/server/aenderungen.ts` (Statusfilter, „nur meine“, `countRepairs`), `src/lib/server/terminplan/projekte.ts` (`countProjects`, Unterabfrage korrigiert), `src/lib/server/mengen.ts`. Aktionen unverändert. Unabhängiger Prüfer mit Diff und laufender Instanz (nur lesende Anfragen).

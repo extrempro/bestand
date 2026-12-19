@@ -32,7 +32,8 @@ const LISTEN: Record<string, Bedingung> = {
 
 /** Adresse im Ziel-Bereich für den aktuellen Pfad (ohne Abfrageteil). */
 export function wechselZiel(pfad: string, ziel: WechselBereich): string {
-	const start = `/bereich/${ziel.slug}`;
+	// Kurzname kommt vom Server (geprüft); zur Sicherheit kodiert
+	const start = `/bereich/${encodeURIComponent(ziel.slug)}`;
 	const m = /^\/bereich\/[a-z0-9-]+\/([a-z]+)\/?$/.exec(pfad);
 	if (!m || !Object.hasOwn(LISTEN, m[1])) return start;
 	return LISTEN[m[1]](featuresOf(ziel.profiles), new Set(ziel.rollen)) ? `${start}/${m[1]}` : start;

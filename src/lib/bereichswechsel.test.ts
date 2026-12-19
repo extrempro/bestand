@@ -35,6 +35,9 @@ describe('Bereichswechsel', () => {
 		])
 			expect(wechselZiel(p, mitTraeger)).toBe('/bereich/bereich-b');
 	});
+	it('Kurzname wird kodiert', () => {
+		expect(wechselZiel('/bereich/x/teile', { ...ohne, slug: 'a/b' })).toBe('/bereich/a%2Fb/teile');
+	});
 	it('Initialen für Person und Bereich', () => {
 		expect(initialen('Bereich A')).toBe('BA');
 		expect(initialen('  ägypten')).toBe('Ä');

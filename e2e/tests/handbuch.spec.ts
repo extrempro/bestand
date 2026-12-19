@@ -8,7 +8,7 @@ test('Handbuch zeigt die Kapitel der eigenen Rollen; Suche und alle Kapitel', as
 	await anmelden(page, 'ina');
 	await page.goto('/bereich/bereich-a/teile');
 	await page.locator('summary', { hasText: 'Konto' }).click();
-	await page.getByRole('link', { name: 'Handbuch' }).click();
+	await page.locator('.konto').getByRole('link', { name: 'Handbuch' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Handbuch' })).toBeVisible();
 	await expect(page).toHaveURL(/bereich=bereich-a/);
 	await expect(kapitel(page, 'Teile finden und filtern')).toBeVisible();

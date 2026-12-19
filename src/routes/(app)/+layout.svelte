@@ -17,7 +17,11 @@
 	let { data, children } = $props();
 
 	const aktuell = $derived(
-		data.areas.find((a) => page.url.pathname.startsWith(`/bereich/${a.slug}`)) ?? null
+		data.areas.find(
+			(a) =>
+				page.url.pathname === `/bereich/${a.slug}` ||
+				page.url.pathname.startsWith(`/bereich/${a.slug}/`)
+		) ?? null
 	);
 
 	type Eintrag = {
