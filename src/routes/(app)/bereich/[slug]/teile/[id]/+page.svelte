@@ -239,6 +239,10 @@
 					>
 						<TeilFelder
 							ebene={3}
+							anlegen={{
+								url: resolve('/(app)/bereich/[slug]/schlagworte', { slug }),
+								art: data.may.einrichten ? 'anlegen' : 'vorschlagen'
+							}}
 							mitTraegern={data.features.carriers}
 							attrs={data.ctx.attrs}
 							tags={data.ctx.tags}

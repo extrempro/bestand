@@ -11,7 +11,8 @@
 		bestaetigen,
 		action,
 		felder = {},
-		children
+		children,
+		formular
 	}: {
 		knopf: string;
 		titel: string;
@@ -19,6 +20,8 @@
 		action: string;
 		felder?: Record<string, string>;
 		children?: Snippet;
+		/** Eingaben im Formular der Rückfrage (z. B. ein Ziel wählen) */
+		formular?: Snippet;
 	} = $props();
 
 	let dialog: HTMLDialogElement | undefined = $state();
@@ -34,6 +37,7 @@
 		{#each Object.entries(felder) as [name, value] (name)}
 			<input type="hidden" {name} {value} />
 		{/each}
+		{@render formular?.()}
 		<div class="knoepfe">
 			<button class="knopf" type="button" onclick={() => dialog?.close()}>Abbrechen</button>
 			<button class="knopf haupt" type="submit">{bestaetigen}</button>

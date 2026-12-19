@@ -186,7 +186,7 @@ describe.skipIf(!url)('Row Level Security', () => {
 		const [{ m }] = await db.execute<{ m: number }>(
 			sql`select count(*)::int as m from pg_policies where qual like '%bestand_read_areas()%' and cmd = 'SELECT' and roles = '{bestand_app}'`
 		);
-		expect(m).toBe(22);
+		expect(m).toBe(23); // 0.53.0: tag_group
 		// Schreiben mit RETURNING unter der neuen Leseregel: eigener Bereich ja, fremder nein
 		const [neu] = await mod.scoped(P.beide, (tx) =>
 			tx.execute<{ label: string }>(

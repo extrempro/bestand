@@ -26,6 +26,10 @@
 	let neuerTyp = $state('select');
 	// svelte-ignore state_referenced_locally
 	let kennfarbe = $state(form && 'kennfarbe' in form ? String(form.kennfarbe) : data.area.farbe);
+	const tagZahl = $derived(data.entries.filter((e) => e.catalog === 'tag').length);
+	const warten = $derived(
+		data.entries.filter((e) => e.catalog === 'tag' && e.proposed && e.active).length
+	);
 </script>
 
 <svelte:head><title>Einstellungen · {data.area.name} · Bestand</title></svelte:head>
@@ -272,7 +276,17 @@
 			</form>
 		</details>
 
-		{@render katalog('tag', 'zum Filtern, mehrere möglich')}
+		<!-- Schlagworte mit Gruppen und Vorschlägen auf eigener Seite (seit 0.53.0) -->
+		<a
+			class="abschnitt-link"
+			href={resolve('/(app)/bereich/[slug]/einstellungen/schlagworte', { slug })}
+		>
+			Schlagworte ({tagZahl})<span class="abschnitt-kurz">
+				{warten
+					? `${warten} ${warten === 1 ? 'Vorschlag wartet' : 'Vorschläge warten'}`
+					: 'mit Gruppen, zum Filtern'}
+			</span>
+		</a>
 		{@render katalog('check', 'ein Zustand')}
 	</div>
 </section>
@@ -468,5 +482,35 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
+	}
+	.abschnitt-link {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: var(--abstand-2);
+		min-height: 56px;
+		padding: var(--abstand-4) var(--abstand-6) var(--abstand-4) 0;
+		border-top: 1px solid var(--linie);
+		color: var(--text);
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.abschnitt-link:hover {
+		color: var(--akzent);
+	}
+	.abschnitt-link::after {
+		content: '';
+		position: absolute;
+		right: 2px;
+		top: 50%;
+		width: 8px;
+		height: 8px;
+		border-right: 2px solid var(--text-leise);
+		border-bottom: 2px solid var(--text-leise);
+		transform: translateY(-50%) rotate(-45deg);
+	}
+	.abschnitt-link + details.abschnitt > summary {
+		border-top: 1px solid var(--linie);
 	}
 </style>

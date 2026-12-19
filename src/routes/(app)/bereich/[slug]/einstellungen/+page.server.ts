@@ -49,7 +49,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			id: e.id,
 			catalog: e.catalog,
 			label: e.label,
-			active: e.active
+			active: e.active,
+			proposed: e.proposed
 		}))
 	};
 };

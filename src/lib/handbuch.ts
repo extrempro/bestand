@@ -120,7 +120,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			schritte: [
 				'Tippe Kennung oder Bezeichnung ins Suchfeld; die Liste passt sich beim Tippen an.',
 				'Die Knöpfe darunter wählen den Status („Aktiv“, „Im Bestand“, „Außer Haus“, „Ausgesondert“, „Alle“) und auf Wunsch „Reparatur nötig“; die Zahl zeigt, wie viele es jeweils sind.',
-				'Art und Schlagwort wählst du direkt, Größe und Merkmal unter „Filter“. Gesetzte Filter stehen als Knöpfe über der Liste; ✕ entfernt einen, „Alle Filter zurücksetzen“ alle.',
+				'Art und Schlagwort wählst du direkt (sind Schlagworte in Gruppen, je Gruppe eine Auswahl), Größe und Merkmal unter „Filter“. Gesetzte Filter stehen als Knöpfe über der Liste; ✕ entfernt einen, „Alle Filter zurücksetzen“ alle.',
 				'„Sortieren“ ordnet nach Kennung, Bezeichnung oder zuletzt geändert. Lange Listen laden mit „Weitere … anzeigen“ nach.',
 				'„Als CSV exportieren“ lädt die gefilterte Liste als Datei für Tabellen.'
 			],
@@ -153,6 +153,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			],
 			gutZuWissen: [
 				'**Fotografiere nur den Gegenstand,** keine Personen. Bestand entfernt Ortsangaben und andere Metadaten aus Fotos.',
+				'**Fehlt ein Schlagwort?** Wähle „… vorschlagen“: es gilt sofort, die Bereichsverwaltung ordnet es später ein.',
 				'**Arten, Merkmale und Schlagworte** legt die Bereichsverwaltung unter „Einstellungen“ an.'
 			],
 			siehe: ['teil-detail', 'einstellungen']
@@ -462,6 +463,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			gutZuWissen: [
 				'**Änderungen gelten sofort für alle im Bereich.**',
 				'**Die Kennfarbe** erscheint als Balken neben dem Bereich im Kopf, in der Bereichsauswahl und als Streifen unter dem Kopf. Ist sie zu hell, schlägt Bestand eine dunklere vor.',
+				'**Schlagworte** haben eine eigene Seite: Gruppen (je Gruppe ein Filter in der Liste), Vorschläge aus dem Erfassen zum Übernehmen und „Zusammenführen“ für doppelte.',
 				'**Nicht mehr benötigte Einträge** blendest du mit „Zur Auswahl anbieten“ aus; gelöscht wird nichts, damit alte Einträge lesbar bleiben.'
 			]
 		},

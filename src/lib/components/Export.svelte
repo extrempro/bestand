@@ -5,13 +5,18 @@
 		params
 	}: {
 		action: string;
-		params: Record<string, string | undefined>;
+		/** Liste: derselbe Parameter mehrfach (z. B. mehrere Schlagworte) */
+		params: Record<string, string | string[] | undefined>;
 	} = $props();
-	const felder = $derived(Object.entries(params).filter(([, v]) => v) as [string, string][]);
+	const felder = $derived(
+		Object.entries(params).flatMap(([k, v]) =>
+			(Array.isArray(v) ? v : [v]).filter((x): x is string => !!x).map((x) => [k, x] as const)
+		)
+	);
 </script>
 
 <form method="get" {action} class="export">
-	{#each felder as [k, v] (k)}<input type="hidden" name={k} value={v} />{/each}
+	{#each felder as [k, v] (`${k}=${v}`)}<input type="hidden" name={k} value={v} />{/each}
 	<button class="knopf" type="submit">Als CSV exportieren</button>
 	<span class="hilfe">für Excel, mit den gewählten Filtern</span>
 </form>

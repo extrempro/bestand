@@ -7,17 +7,34 @@
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { anzahl, STANDARD } from '#lib/begriffe.ts';
-	import { haeufige, MAX_SCHLAGWORTE, passende, type Schlagwort } from '#lib/schlagworte.ts';
+	import {
+		gleiches,
+		haeufige,
+		MAX_SCHLAGWORTE,
+		passende,
+		type Schlagwort
+	} from '#lib/schlagworte.ts';
 
 	let {
-		alle,
+		alle: vomServer,
 		gewaehlt = [],
-		fehler = ''
+		fehler = '',
+		anlegen
 	}: {
 		alle: Schlagwort[];
 		gewaehlt?: string[];
 		fehler?: string;
+		/** neue Schlagworte: Bereichsverwaltung legt an, „Bearbeiten“ schlägt vor (seit 0.53.0) */
+		anlegen?: { url: string; art: 'anlegen' | 'vorschlagen' };
 	} = $props();
+	/** hier neu angelegte oder vorgeschlagene kommen dazu */
+	let neue = $state<Schlagwort[]>([]);
+	const alle = $derived([
+		...vomServer,
+		...neue.filter((n) => !vomServer.some((s) => s.id === n.id))
+	]);
+	let speichert = $state(false);
+	let anlegenFehler = $state('');
 
 	let bereit = $state(false);
 	// eslint-disable-next-line svelte/prefer-writable-derived -- Startwert aus den Props, danach eigene Auswahl
@@ -36,6 +53,43 @@
 	const nachId = $derived(new Map(alle.map((s) => [s.id, s])));
 	const set = $derived(new Set(ids));
 	const treffer = $derived(passende(alle, eingabe, set));
+	/** „… vorschlagen“ nur, wenn es kein gleiches gibt */
+	const neuMoeglich = $derived(
+		!!anlegen &&
+			eingabe.trim().length > 0 &&
+			eingabe.trim().length <= 40 &&
+			!gleiches(alle, eingabe)
+	);
+	const neuIndex = $derived(treffer.length);
+	async function neuAnlegen() {
+		if (!anlegen || speichert || voll) return;
+		const label = eingabe.trim();
+		speichert = true;
+		anlegenFehler = '';
+		try {
+			const body = new FormData();
+			body.set('schlagwort', label);
+			const res = await fetch(anlegen.url, { method: 'POST', body });
+			const r = (await res.json().catch(() => ({}))) as {
+				id?: string;
+				label?: string;
+				vorgeschlagen?: boolean;
+				fehler?: string;
+			};
+			if (!res.ok || !r.id || !r.label) {
+				anlegenFehler = r.fehler ?? 'Das Schlagwort konnte nicht gespeichert werden.';
+				return;
+			}
+			const s: Schlagwort = { id: r.id, label: r.label, uses: 0, vorgeschlagen: r.vorgeschlagen };
+			if (!alle.some((x) => x.id === s.id)) neue = [...neue, s];
+			nehmen(s);
+			if (r.vorgeschlagen) ansage = `„${s.label}“ vorgeschlagen und hinzugefügt.`;
+		} catch {
+			anlegenFehler = 'Keine Verbindung. Bitte noch einmal.';
+		} finally {
+			speichert = false;
+		}
+	}
 	const oft = $derived(haeufige(alle, set));
 	const voll = $derived(ids.length >= MAX_SCHLAGWORTE);
 	const B = $derived(page.data.begriffe ?? STANDARD);
@@ -59,19 +113,24 @@
 		feld?.focus();
 	}
 	function taste(e: KeyboardEvent) {
+		const n = treffer.length + (neuMoeglich ? 1 : 0);
 		if (e.key === 'ArrowDown') {
 			e.preventDefault();
 			offen = true;
-			aktiv = treffer.length ? (aktiv + 1) % treffer.length : -1;
+			aktiv = n ? (aktiv + 1) % n : -1;
 		} else if (e.key === 'ArrowUp') {
 			e.preventDefault();
-			aktiv = treffer.length ? (aktiv - 1 + treffer.length) % treffer.length : -1;
+			aktiv = n ? (aktiv - 1 + n) % n : -1;
 		} else if (e.key === 'Enter') {
 			// nie das Formular absenden, solange hier getippt wird
 			if (eingabe.trim()) {
 				e.preventDefault();
-				const s = treffer[aktiv] ?? treffer[0];
-				if (s) nehmen(s);
+				if (neuMoeglich && aktiv === neuIndex) void neuAnlegen();
+				else {
+					const s = treffer[aktiv] ?? treffer[0];
+					if (s) nehmen(s);
+					else if (neuMoeglich) void neuAnlegen();
+				}
 			}
 		} else if (e.key === 'Escape') {
 			if (offen) {
@@ -140,6 +199,7 @@
 				oninput={() => {
 					offen = true;
 					aktiv = -1;
+					anlegenFehler = '';
 				}}
 				onkeydown={taste}
 				onblur={() => setTimeout(() => (offen = false), 150)}
@@ -163,14 +223,38 @@
 						nehmen(s);
 					}}
 				>
-					<span>{s.label}</span>
+					<span>
+						{s.label}{#if s.gruppe}<span class="leise">
+								· {s.gruppe}
+							</span>{/if}{#if s.vorgeschlagen}<span class="leise"> · vorgeschlagen</span>{/if}
+					</span>
 					<span class="leise">{s.uses ? anzahl(s.uses, B.teil) : 'noch nicht verwendet'}</span>
 				</li>
-			{:else}
-				<li class="keins" role="option" aria-selected="false" aria-disabled="true">
-					Kein Schlagwort „{eingabe.trim()}“. Neue legt die Bereichsverwaltung an.
-				</li>
 			{/each}
+			{#if neuMoeglich}
+				<li
+					id={optId(neuIndex)}
+					role="option"
+					aria-selected={aktiv === neuIndex}
+					class={['neu', { aktiv: aktiv === neuIndex }]}
+					onpointerdown={(e) => {
+						e.preventDefault();
+						void neuAnlegen();
+					}}
+				>
+					<span>
+						+ „{eingabe.trim()}“ {anlegen?.art === 'anlegen' ? 'anlegen' : 'vorschlagen'}
+					</span>
+					{#if anlegen?.art === 'vorschlagen'}<span class="leise">
+							gilt sofort, die Bereichsverwaltung prüft
+						</span>{/if}
+				</li>
+			{:else if !treffer.length}
+				<li class="keins" role="option" aria-selected="false" aria-disabled="true">
+					{#if gleiches(alle, eingabe)}„{gleiches(alle, eingabe)?.label}“ ist schon gewählt.
+					{:else}Kein Schlagwort „{eingabe.trim()}“. Neue legt die Bereichsverwaltung an.{/if}
+				</li>
+			{/if}
 		</ul>
 		{#if oft.length && !voll}
 			<div class="haeufig">
@@ -186,6 +270,9 @@
 					{/each}
 				</ul>
 			</div>
+		{/if}
+		{#if anlegenFehler}
+			<p class="hilfe fehlertext" role="alert">{anlegenFehler}</p>
 		{/if}
 		{#if fehler}
 			<p class="hilfe fehlertext" id="schlagwort-fehler">{fehler}</p>
@@ -300,6 +387,11 @@
 	.vorschlaege li.aktiv,
 	.vorschlaege li:not(.keins):hover {
 		background: var(--akzent-hell);
+	}
+	.vorschlaege .neu {
+		border-top: 1px solid var(--linie);
+		color: var(--akzent);
+		font-weight: 500;
 	}
 	.vorschlaege .keins {
 		cursor: default;

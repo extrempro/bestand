@@ -157,6 +157,10 @@
 						fehler={form?.fehler ?? {}}
 						{zuletzt}
 						onort={() => lesen()}
+						anlegen={{
+							url: resolve('/(app)/bereich/[slug]/schlagworte', { slug }),
+							art: data.may.einrichten ? 'anlegen' : 'vorschlagen'
+						}}
 					>
 						{#snippet vorne()}
 							<div class="feld">

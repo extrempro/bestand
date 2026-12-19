@@ -4,6 +4,18 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.53.0] – 2026-12-19
+
+### Neu
+
+- Schlagwort-Gruppen; in der Liste je Gruppe ein Filter, mehrere Schlagworte zugleich.
+- Fehlende Schlagworte beim Erfassen und Ändern vorschlagen (Bearbeiten) bzw. anlegen (Bereichsverwaltung).
+- Eigene Einstellungsseite für Schlagworte: Vorschläge übernehmen, Gruppen pflegen, Zahl der Verwendungen, Zusammenführen.
+
+### Geändert
+
+- Datenbank: Tabelle `tag_group`, Spalten `group_id`, `proposed`, `proposed_by` an `catalog_entry`, GIN-Index auf `item.tag_ids`; Einfüge-Regel für Vorschläge.
+
 ## [0.52.0] – 2026-12-19
 
 ### Neu
