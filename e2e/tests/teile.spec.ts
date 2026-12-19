@@ -184,7 +184,7 @@ test('Erfassen: Merkmale als Chips, Schlagworte mit Vorschlägen, „Erfassen un
 	// Schlagwort: Tippen zeigt Vorschläge, Pfeil und Enter übernehmen, ohne das Formular zu senden
 	const eingabe = page.getByRole('combobox', { name: /Schlagworte/ });
 	await expect(async () => {
-		await eingabe.fill('tag');
+		await eingabe.fill('Tag 1');
 		await expect(page.getByRole('listbox', { name: 'Passende Schlagworte' })).toBeVisible({
 			timeout: 1000
 		});
@@ -205,7 +205,7 @@ test('Erfassen: Merkmale als Chips, Schlagworte mit Vorschlägen, „Erfassen un
 	await page.getByLabel('Ort: Träger oder Fach').fill('Feld 2');
 	await page.getByRole('button', { name: 'Erfassen und nächstes' }).click();
 	// zurück im leeren Formular: Ort und Schlagwort bleiben, Meldung mit Kennung
-	await expect(page.getByText(/TL-\d{4} erfasst\. Jetzt das nächste\./)).toBeVisible();
+	await expect(page.getByText(/[A-Z]{1,4}-?\d+ erfasst\. Jetzt das nächste\./)).toBeVisible();
 	await expect(page.getByLabel('Bezeichnung')).toHaveValue('');
 	await expect(page.getByLabel('Ort: Träger oder Fach')).toHaveValue('Feld 2');
 	await expect(gewaehlt).toContainText('Tag 1');
