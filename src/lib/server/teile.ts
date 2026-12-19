@@ -86,10 +86,21 @@ export async function formContext(personId: string, areaId: string) {
 			.from(catalogEntries)
 			.where(and(eq(catalogEntries.areaId, areaId), eq(catalogEntries.active, true)))
 			.orderBy(asc(catalogEntries.sort), asc(catalogEntries.label));
+		// Verwendung je Schlagwort (ohne ausgesonderte) für Vorschläge und „Häufig“
+		const uses = new Map(
+			(
+				await tx.execute<{ id: string; n: number }>(
+					sql`select t.id, count(*)::int as n from item i, unnest(i.tag_ids) as t(id)
+						where i.area_id = ${areaId} and i.status <> 'retired' group by t.id`
+				)
+			).map((r) => [r.id, r.n])
+		);
 		return {
 			types,
 			attrs,
-			tags: entries.filter((e) => e.catalog === 'tag'),
+			tags: entries
+				.filter((e) => e.catalog === 'tag')
+				.map((e) => ({ id: e.id, label: e.label, uses: uses.get(e.id) ?? 0 })),
 			checks: entries.filter((e) => e.catalog === 'check')
 		};
 	});

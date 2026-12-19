@@ -4,6 +4,17 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.52.0] – 2026-12-19
+
+### Neu
+
+- Teil erfassen und ändern in Abschnitten: „Etikett und Foto“, „Was ist es?“, „Wo steht es?“, selten Geändertes unter „Mehr“.
+- Schlagworte als Eingabe mit Vorschlägen beim Tippen (mit Zahl der Verwendungen), gewählte als Chips, „Häufig“ mit einem Klick.
+- Merkmale mit wenigen Werten als Chips, Farben als Farbfelder.
+- „Scannen“ mit der Kamera für Etikett und Ort; „Zuletzt“ benutzte Orte auf diesem Gerät.
+- „Erfassen und nächstes“ für Serien: Art, Ort und Schlagworte bleiben stehen.
+- Vorschau beim Erfassen am PC.
+
 ## [0.51.0] – 2026-12-19
 
 ### Neu

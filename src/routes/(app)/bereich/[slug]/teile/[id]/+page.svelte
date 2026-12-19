@@ -235,9 +235,10 @@
 						use:enhance={() =>
 							async ({ update }) =>
 								update({ reset: false })}
-						class="formular"
+						class="formular abschnitte"
 					>
 						<TeilFelder
+							ebene={3}
 							mitTraegern={data.features.carriers}
 							attrs={data.ctx.attrs}
 							tags={data.ctx.tags}
