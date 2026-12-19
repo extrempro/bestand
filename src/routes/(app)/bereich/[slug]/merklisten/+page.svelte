@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ein } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 
@@ -6,6 +7,8 @@
 	const slug = $derived(data.area.slug);
 	const B = $derived(data.begriffe);
 	const err = $derived((form?.errors ?? {}) as Record<string, string>);
+	const datum = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short' });
+	const eintraege = (n: number) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
 </script>
 
 <svelte:head><title>Merklisten · {data.area.name} · Bestand</title></svelte:head>
@@ -14,15 +17,22 @@
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›
 	<span>Merklisten</span>
 </nav>
-<h1>Merklisten</h1>
-<p class="untertitel">
-	{B.teil.mehr}, {B.traeger.mehr} und Mengenartikel auf ihrer Seite mit „Merken“ sammeln. Eigene Listen
-	sieht nur du, bis du sie teilst; geteilte Listen sehen alle mit einer Rolle im Bereich.
-</p>
+<div class="seitenkopf">
+	<div class="seitenkopf-text">
+		<h1>Merklisten</h1>
+		<p class="kennzahlen">
+			{B.teil.mehr}, {B.traeger.mehr} und Mengenartikel auf ihrer Seite mit „Merken“ sammeln. Eigene Listen
+			siehst nur du, bis du sie teilst; geteilte Listen sehen alle mit einer Rolle im Bereich.
+		</p>
+	</div>
+</div>
 
-<h2>Meine Listen</h2>
+<h2>Meine Listen <span class="zahl">{data.mine.length}</span></h2>
 {#if data.mine.length === 0}
-	<p>Noch keine Liste.</p>
+	<p class="leer karte">
+		Noch keine Liste. Lege unten eine neue an oder tippe bei {ein(B.teil, 'dat')} auf „Merken“ – dann
+		entsteht die Liste von selbst.
+	</p>
 {:else}
 	<ul class="karten">
 		{#each data.mine as l (l.id)}
@@ -30,7 +40,9 @@
 				<a href={resolve('/(app)/bereich/[slug]/merklisten/[id]', { slug, id: l.id })}>
 					<span class="text">
 						<strong>{l.name}</strong>
-						<span class="unterzeile">{l.entries} {l.entries === 1 ? 'Eintrag' : 'Einträge'}</span>
+						<span class="unterzeile">
+							{eintraege(l.entries)} · geändert {datum.format(new Date(l.updatedAt))}
+						</span>
 					</span>
 					{#if l.shared}<span class="pille info">geteilt</span>{/if}
 				</a>
@@ -59,9 +71,11 @@
 	</form>
 </details>
 
-<h2>Mit dem Bereich geteilt</h2>
+<h2>Mit dem Bereich geteilt <span class="zahl">{data.shared.length}</span></h2>
 {#if data.shared.length === 0}
-	<p>Keine geteilten Listen anderer.</p>
+	<p class="leer karte">
+		Keine geteilten Listen anderer. Eigene Listen teilst du auf ihrer Seite mit dem Bereich.
+	</p>
 {:else}
 	<ul class="karten">
 		{#each data.shared as l (l.id)}
@@ -70,8 +84,9 @@
 					<span class="text">
 						<strong>{l.name}</strong>
 						<span class="unterzeile">
-							von {l.owner} · {l.entries}
-							{l.entries === 1 ? 'Eintrag' : 'Einträge'}
+							von {l.owner} · {eintraege(l.entries)} · geändert {datum.format(
+								new Date(l.updatedAt)
+							)}
 						</span>
 					</span>
 				</a>
@@ -81,12 +96,14 @@
 {/if}
 
 <style>
-	.pfad {
-		margin-bottom: var(--abstand-3);
-		color: var(--text-leise);
-	}
 	h2 {
 		margin-top: var(--abstand-6);
+	}
+	.zahl {
+		font-size: 0.875rem;
+		font-weight: 500;
+		color: var(--text-leise);
+		margin-left: var(--abstand-1);
 	}
 	details.abschnitt {
 		margin-top: var(--abstand-3);

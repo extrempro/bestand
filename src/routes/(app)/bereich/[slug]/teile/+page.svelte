@@ -405,22 +405,6 @@
 {/if}
 
 <style>
-	.chipzeile {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--abstand-2) var(--abstand-4);
-	}
-	/* Flex-Element darf schmaler als sein Inhalt werden, sonst wird die Seite zu breit */
-	.chipzeile > :global(.chips) {
-		min-width: 0;
-		max-width: 100%;
-	}
-	@media (max-width: 699.98px) {
-		.chipzeile > :global(.chips.wischen) {
-			flex: 1 1 100%;
-		}
-	}
 	.mit-bild {
 		display: flex;
 		align-items: center;

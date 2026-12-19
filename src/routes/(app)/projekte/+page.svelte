@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { der } from '#lib/begriffe.ts';
+	import Chips from '#lib/components/Chips.svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { autoAbsenden, mitParametern } from '#lib/listen.ts';
 
 	let { data, form } = $props();
 	const B = $derived(data.begriffe);
@@ -12,57 +15,102 @@
 		month: '2-digit',
 		year: 'numeric'
 	});
+	const basis = resolve('/(app)/projekte');
+	const adresse = (neu: Record<string, string | null>) =>
+		mitParametern(basis, page.url.searchParams, neu);
+	const chips = $derived([
+		{
+			text: 'Laufende',
+			zahl: data.zahlen.laufend,
+			href: adresse({ beendet: null }),
+			aktiv: !data.ended
+		},
+		{
+			text: 'Mit beendeten',
+			zahl: data.zahlen.alle,
+			href: adresse({ beendet: '1' }),
+			aktiv: data.ended
+		}
+	]);
 </script>
 
 <svelte:head><title>{B.projekt.mehr} · Bestand</title></svelte:head>
 
-<h1>{B.projekt.mehr}</h1>
-<p class="untertitel">
-	{B.projekt.mehr} kommen aus dem Terminplan. Was dort noch nicht steht, legt die Bereichsverwaltung von
-	Hand an und führt es später mit {der(B.projekt, 'dat')} aus dem Terminplan zusammen.
-</p>
-
-<form method="get" class="suche" role="search">
-	<div class="feld">
-		<label for="q">Titel</label>
-		<input id="q" name="q" value={data.q} maxlength="60" autocomplete="off" />
+<div class="seitenkopf">
+	<div class="seitenkopf-text">
+		<h1>{B.projekt.mehr}</h1>
+		<p class="kennzahlen">
+			{B.projekt.mehr} kommen aus dem Terminplan. Was dort noch nicht steht, legt die Bereichsverwaltung
+			von Hand an und führt es später mit {der(B.projekt, 'dat')} aus dem Terminplan zusammen.
+		</p>
 	</div>
-	<label class="ankreuzen">
-		<input type="checkbox" name="beendet" value="1" checked={data.ended} /> auch beendete
-	</label>
-	<button class="knopf" type="submit">Suchen</button>
-</form>
+</div>
+
+<div class="listen-kopf">
+	<form id="liste-filter" method="get" class="listenfilter" role="search" use:autoAbsenden>
+		<label class="unsichtbar" for="q">Titel</label>
+		<input
+			id="q"
+			class="suche"
+			type="search"
+			name="q"
+			value={data.q}
+			maxlength="60"
+			autocomplete="off"
+			data-sofort
+			placeholder="Titel oder Untertitel …"
+		/>
+		{#if data.ended}<input type="hidden" name="beendet" value="1" />{/if}
+		<button class="knopf ohne-js" type="submit">Suchen</button>
+	</form>
+	<Chips label="Zeitraum" eintraege={chips} />
+	<div class="werkzeugzeile">
+		<span class="anzahl" role="status">
+			{data.projects.length}
+			{B.projekt.mehr}{data.projects.length >= 300 ? ' (höchstens 300, bitte eingrenzen)' : ''}
+		</span>
+	</div>
+</div>
 
 {#if data.projects.length === 0}
-	<p>Keine {B.projekt.mehr}{data.q ? ` zu „${data.q}“` : ''}.</p>
+	<div class="leer karte">
+		{#if data.q}
+			<p>Keine {B.projekt.mehr} zu „{data.q}“{data.ended ? '' : ' (ohne beendete)'}.</p>
+			<a class="knopf" href={basis}>Suche zurücksetzen</a>
+		{:else}
+			<p>
+				Noch keine {B.projekt.mehr}. Sie kommen mit dem nächsten Abgleich aus dem Terminplan{data.mayCreate
+					? ' oder du legst unten eins von Hand an'
+					: ''}.
+			</p>
+		{/if}
+	</div>
 {:else}
 	<ul class="zeilen">
 		{#each data.projects as p (p.id)}
-			<li>
+			<li data-eintrag>
 				<a class="zeile" href={resolve('/(app)/projekte/[id]', { id: p.id })}>
-					<strong>{p.title}</strong>
-					<span class="leise">
-						{[
-							p.subtitle,
-							p.category,
-							p.source === 'manual' ? 'von Hand' : null,
-							p.ended ? 'beendet' : null,
-							p.next ? `nächster Termin ${datum.format(new Date(p.next))}` : null
-						]
-							.filter(Boolean)
-							.join(' · ')}
+					<span class="text">
+						<strong>{p.title}</strong>
+						<span class="leise">
+							{[p.subtitle, p.category].filter(Boolean).join(' · ')}
+						</span>
+					</span>
+					<span class="rechts">
+						{#if p.ended}<span class="pille">beendet</span>{/if}
+						{#if p.source === 'manual'}<span class="pille lila">von Hand</span>{/if}
+						<span class="leise">
+							{p.next ? `nächster Termin ${datum.format(new Date(p.next))}` : 'kein Termin geplant'}
+						</span>
 					</span>
 				</a>
 			</li>
 		{/each}
 	</ul>
-	{#if data.projects.length >= 300}<p class="hilfe">
-			Es werden höchstens 300 {B.projekt.mehr} gezeigt; bitte die Suche eingrenzen.
-		</p>{/if}
 {/if}
 
 {#if data.mayCreate}
-	<details class="abschnitt" open={!!form?.errors}>
+	<details class="abschnitt" id="anlegen" open={!!form?.errors}>
 		<summary>{B.projekt.ein} von Hand anlegen</summary>
 		<form method="post" action="?/anlegen" use:enhance class="formular">
 			<div class="feld">
@@ -94,26 +142,22 @@
 {/if}
 
 <style>
-	.suche {
+	.zeile {
+		justify-content: space-between;
+	}
+	.text {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.rechts {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: end;
-		gap: var(--abstand-2) var(--abstand-3);
-		margin-bottom: var(--abstand-4);
-	}
-	.suche .feld {
-		flex: 1 1 14rem;
-		margin: 0;
-	}
-	.ankreuzen {
-		display: flex;
 		align-items: center;
 		gap: var(--abstand-2);
-		min-height: var(--ziel);
 	}
-	.ankreuzen input {
-		width: 1.25rem;
-		height: 1.25rem;
+	details.abschnitt {
+		margin-top: var(--abstand-4);
 	}
 	.fehlertext {
 		color: var(--fehler);

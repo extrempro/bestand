@@ -75,9 +75,20 @@ export async function createStockItem(
 	return { ok: true, id: res };
 }
 
+/** Suche der Mengenartikel: Kennung am Anfang oder Bezeichnung enthält */
+function stockSearch(q: string) {
+	if (!q) return undefined;
+	const key = searchKey(q);
+	const like = `%${cleanLabel(q, 60).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+	return key
+		? sql`(${stockItems.searchKey} like ${`${key}%`} or ${stockItems.title} ilike ${like})`
+		: sql`${stockItems.title} ilike ${like}`;
+}
+// Spalten der äußeren Abfrage ausdrücklich mit Tabellenname: drizzle schreibt sie ohne Join
+// unqualifiziert, in einer Unterabfrage mit eigener Spalte „id“ träfe das die falsche Tabelle.
+const stockTotal = sql`coalesce((select sum(l.qty) from stock_level l where l.stock_item_id = stock_item.id), 0)`;
+
 export async function listStock(personId: string, areaId: string, q: string, under = false) {
-	const key = q ? searchKey(q) : '';
-	const like = q ? `%${cleanLabel(q, 60).replace(/[\\%_]/g, (c) => `\\${c}`)}%` : '';
 	return scoped(personId, (tx) =>
 		tx
 			.select({
@@ -86,30 +97,40 @@ export async function listStock(personId: string, areaId: string, q: string, und
 				title: stockItems.title,
 				unit: stockItems.unit,
 				min: stockItems.minQty,
-				total:
-					sql<string>`coalesce((select sum(l.qty) from stock_level l where l.stock_item_id = ${stockItems.id}), 0)::bigint`.mapWith(
-						Number
-					)
+				total: sql<string>`${stockTotal}::bigint`.mapWith(Number),
+				// Fächer mit Bestand: Anzahl und das erste (für „Fach …“ bei genau einem)
+				faecher: sql<number>`(select count(*)::int from stock_level l where l.stock_item_id = stock_item.id and l.qty > 0)`,
+				fach: sql<
+					string | null
+				>`(select min(o.label) from stock_level l join location o on o.id = l.slot_id where l.stock_item_id = stock_item.id and l.qty > 0)`
 			})
 			.from(stockItems)
 			.where(
 				and(
 					eq(stockItems.areaId, areaId),
 					eq(stockItems.active, true),
-					q
-						? key
-							? sql`(${stockItems.searchKey} like ${`${key}%`} or ${stockItems.title} ilike ${like})`
-							: sql`${stockItems.title} ilike ${like}`
-						: undefined,
+					stockSearch(q),
 					// nur unter Mindestbestand
-					under
-						? sql`coalesce((select sum(l.qty) from stock_level l where l.stock_item_id = ${stockItems.id}), 0) < ${stockItems.minQty}`
-						: undefined
+					under ? sql`${stockTotal} < ${stockItems.minQty}` : undefined
 				)
 			)
 			.orderBy(asc(stockItems.code))
 			.limit(500)
 	);
+}
+
+/** Zahlen für die Chips „Alle“ und „Unter Mindestbestand“ (mit Suche) */
+export async function countStock(personId: string, areaId: string, q: string) {
+	return scoped(personId, async (tx) => {
+		const [r] = await tx
+			.select({
+				alle: sql<number>`count(*)::int`,
+				unter: sql<number>`count(*) filter (where ${stockTotal} < ${stockItems.minQty})::int`
+			})
+			.from(stockItems)
+			.where(and(eq(stockItems.areaId, areaId), eq(stockItems.active, true), stockSearch(q)));
+		return r;
+	});
 }
 
 export async function getStock(personId: string, areaId: string, id: string) {

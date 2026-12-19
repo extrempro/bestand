@@ -363,10 +363,35 @@ export async function countOpenRepairs(personId: string, areaId: string): Promis
 }
 
 /** Liste je Bereich (offene zuerst) oder je Teil. */
+/** Filter der Liste: unerledigt = offen und in Arbeit (Standard), dazu je Status und alle */
+export const REPAIR_LIST_STATUS = ['unerledigt', 'offen', 'in_arbeit', 'erledigt', 'alle'] as const;
+export type RepairListStatus = (typeof REPAIR_LIST_STATUS)[number];
+
+export function repairStatusFromParam(v: string | null): RepairListStatus {
+	return (REPAIR_LIST_STATUS as readonly string[]).includes(v ?? '')
+		? (v as RepairListStatus)
+		: 'unerledigt';
+}
+
+function repairStatusWhere(status: RepairListStatus | undefined) {
+	switch (status) {
+		case 'unerledigt':
+			return inArray(repairOrders.status, ['offen', 'in_arbeit']);
+		case 'offen':
+			return eq(repairOrders.status, 'offen');
+		case 'in_arbeit':
+			return eq(repairOrders.status, 'in_arbeit');
+		case 'erledigt':
+			return eq(repairOrders.status, 'erledigt');
+		default:
+			return undefined;
+	}
+}
+
 export async function listRepairs(
 	personId: string,
 	areaId: string,
-	filter: { status?: 'offen' | 'alle'; itemId?: string } = {}
+	filter: { status?: RepairListStatus; itemId?: string; mine?: boolean } = {}
 ) {
 	if (filter.itemId !== undefined && !isUuid(filter.itemId)) return [];
 	return scoped(personId, (tx) =>
@@ -377,6 +402,9 @@ export async function listRepairs(
 				status: repairOrders.status,
 				urgency: repairOrders.urgency,
 				createdAt: repairOrders.createdAt,
+				// Anfang der Beschreibung als Titel der Zeile
+				summary: sql<string>`left(split_part(${repairOrders.description}, E'\n', 1), 80)`,
+				mine: sql<boolean>`${repairOrders.createdBy} is not distinct from ${personId}::uuid`,
 				itemId: items.id,
 				itemCode: items.code,
 				itemTitle: items.title,
@@ -388,9 +416,8 @@ export async function listRepairs(
 				and(
 					eq(repairOrders.areaId, areaId),
 					filter.itemId ? eq(repairOrders.itemId, filter.itemId) : undefined,
-					filter.status === 'offen'
-						? inArray(repairOrders.status, ['offen', 'in_arbeit'])
-						: undefined
+					repairStatusWhere(filter.status),
+					filter.mine ? eq(repairOrders.createdBy, personId) : undefined
 				)
 			)
 			.orderBy(
@@ -400,6 +427,27 @@ export async function listRepairs(
 			)
 			.limit(300)
 	);
+}
+
+/** Zahlen je Status für die Chips (mit „nur meine“) */
+export async function countRepairs(personId: string, areaId: string, mine = false) {
+	return scoped(personId, async (tx) => {
+		const [r] = await tx
+			.select({
+				offen: sql<number>`count(*) filter (where ${repairOrders.status} = 'offen')::int`,
+				in_arbeit: sql<number>`count(*) filter (where ${repairOrders.status} = 'in_arbeit')::int`,
+				erledigt: sql<number>`count(*) filter (where ${repairOrders.status} = 'erledigt')::int`,
+				alle: sql<number>`count(*)::int`
+			})
+			.from(repairOrders)
+			.where(
+				and(
+					eq(repairOrders.areaId, areaId),
+					mine ? eq(repairOrders.createdBy, personId) : undefined
+				)
+			);
+		return { ...r, unerledigt: r.offen + r.in_arbeit };
+	});
 }
 
 export async function getRepair(personId: string, areaId: string, id: string) {

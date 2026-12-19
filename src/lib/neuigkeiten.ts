@@ -38,6 +38,32 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.50.0',
+		datum: '2026-12-19',
+		kurz: 'Alle Listen funktionieren jetzt gleich.',
+		abschnitte: [
+			{
+				bereich: 'Listen',
+				eintraege: [
+					'Wie im Bestand wirkt die Suche jetzt in allen Listen schon beim Tippen.',
+					'Filter wählst du mit einem Klick; die Zahl zeigt, wie viele es sind. Der Export steht unter „⋯“.',
+					'Mengenartikel zeigen den Bestand als Balken mit dem Mindestbestand als Strich.',
+					'Werkstatt-Aufträge: Status mit einem Klick wählen, „nur meine“ zeigt, was du angelegt hast.'
+				]
+			},
+			{
+				bereich: 'Lager',
+				eintraege: [
+					'Ein Klick auf eine Typ-Karte filtert die Liste; „Außerhalb“ und „Bereit zum Einlagern“ sind getrennte Filter mit Zahl.'
+				]
+			},
+			{
+				bereich: 'Behoben',
+				eintraege: ['Die Liste aus dem Terminplan zeigt wieder den nächsten Termin.']
+			}
+		]
+	},
+	{
 		version: '0.49.0',
 		datum: '2026-12-19',
 		kurz: 'Den Bestand schneller durchsuchen.',

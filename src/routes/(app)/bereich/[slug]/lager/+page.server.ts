@@ -39,9 +39,10 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 			}
 		}
 	}
-	const [{ summaries, total }, aussen, uebersicht, typen] = await Promise.all([
+	const [{ summaries, total }, aussen, bereitListe, uebersicht, typen] = await Promise.all([
 		listStorage(personId, area.id),
 		mitTraegern ? listCarriers(personId, area.id, { where: 'outside' }) : [],
+		mitTraegern ? listCarriers(personId, area.id, { where: 'ready' }) : [],
 		storageOverview(personId, area.id),
 		mitTraegern ? carrierStats(personId, area.id) : []
 	]);
@@ -50,14 +51,16 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const anteil = nutzbar > 0 ? total.free / nutzbar : 0;
 	// außerhalb nach Ort gruppiert (größte Gruppe zuerst), ohne die bereitgemeldeten
 	const orte = new Map<string, number>();
-	for (const c of aussen)
-		if (!c.ready) orte.set(c.outsideNote ?? '', (orte.get(c.outsideNote ?? '') ?? 0) + 1);
+	for (const c of aussen) orte.set(c.outsideNote ?? '', (orte.get(c.outsideNote ?? '') ?? 0) + 1);
 	const aussenNachOrt = [...orte]
 		.map(([ort, anzahl]) => ({ ort, anzahl }))
 		.sort((a, b) => b.anzahl - a.anzahl || a.ort.localeCompare(b.ort, 'de'));
-	const bereit = aussen
-		.filter((c) => c.ready)
-		.map((c) => ({ id: c.id, code: c.code, type: c.type, ort: c.outsideNote }));
+	const bereit = bereitListe.map((c) => ({
+		id: c.id,
+		code: c.code,
+		type: c.type,
+		ort: c.outsideNote
+	}));
 	return {
 		q,
 		treffer,
@@ -66,7 +69,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		total,
 		bereit,
 		aussenNachOrt,
-		aussenAnzahl: aussen.length - bereit.length,
+		aussenAnzahl: aussen.length,
 		inhalt: uebersicht.inhalt,
 		imLager: uebersicht.imLager,
 		unterwegs: mitTraegern ? uebersicht.unterwegs : 0,

@@ -4,6 +4,24 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.50.0] – 2026-12-19
+
+### Neu
+
+- Träger-Liste nach dem Listen-Muster: Typen als Karten mit Balken (Klick filtert), Zustand als Chips mit Zahl (Im Lager, Außerhalb, Bereit zum Einlagern), Suche beim Tippen, Typ als Auswahl, Fach als Link, Zahl der Teile und offener Transport je Träger; Export und Etiketten unter „⋯“.
+- Mengenartikel: Suche beim Tippen, „Unter Mindestbestand“ als Chip mit Zahl, Bestand als Balken mit Strich beim Mindestbestand, Ort je Artikel; Export unter „⋯“.
+- Änderungsscheine: Status als Chips mit Zahl (Nicht erledigt, Offen, In Arbeit, Erledigt, Alle) und „nur meine“; Anfang der Beschreibung und Teil als Link in der Zeile.
+- Projekte: Suche beim Tippen, „Laufende“ und „Mit beendeten“ als Chips mit Zahl.
+- Merklisten: Zahl je Gruppe, letzte Änderung je Liste, Leer-Zustände mit dem nächsten Schritt.
+
+### Geändert
+
+- Träger „außerhalb“ zählt (in Liste und Export) die zum Einlagern bereitgemeldeten nicht mehr mit; dafür gibt es „Bereit zum Einlagern“ (`wo=bereit`).
+
+### Behoben
+
+- Projekte: Der nächste Termin fehlte in der Liste immer.
+
 ## [0.49.0] – 2026-12-19
 
 ### Neu

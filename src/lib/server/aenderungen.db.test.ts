@@ -430,4 +430,37 @@ describe.skipIf(!url)('Änderungsscheine', () => {
 		);
 		expect(offen.created_by).toBe(P.bearb);
 	});
+
+	it('Liste: Filter je Status, nur meine, Zahlen passen zu den Listen; fremder Bereich sieht nichts', async () => {
+		const z = await R.countRepairs(P.les, A.id);
+		expect(z.alle).toBeGreaterThan(0);
+		expect(z.unerledigt).toBe(z.offen + z.in_arbeit);
+		expect(z.alle).toBe(z.offen + z.in_arbeit + z.erledigt);
+		for (const status of R.REPAIR_LIST_STATUS) {
+			const l = await R.listRepairs(P.les, A.id, { status });
+			expect(l).toHaveLength(z[status]);
+		}
+		expect(
+			(await R.listRepairs(P.les, A.id, { status: 'in_arbeit' })).every(
+				(r) => r.status === 'in_arbeit'
+			)
+		).toBe(true);
+		// nur meine: „Nur lesen“ hat keine angelegt, „Bearbeiten“ alle
+		expect(await R.listRepairs(P.les, A.id, { status: 'alle', mine: true })).toEqual([]);
+		expect((await R.countRepairs(P.les, A.id, true)).alle).toBe(0);
+		const meine = await R.listRepairs(P.bearb, A.id, { status: 'alle', mine: true });
+		expect(meine.length).toBeGreaterThan(0);
+		expect((await R.countRepairs(P.bearb, A.id, true)).alle).toBe(meine.length);
+		expect(meine.every((r) => r.mine)).toBe(true);
+		expect(meine[0].summary.length).toBeLessThanOrEqual(80);
+		expect(await R.countRepairs(P.fremd, A.id)).toEqual({
+			offen: 0,
+			in_arbeit: 0,
+			erledigt: 0,
+			alle: 0,
+			unerledigt: 0
+		});
+		expect(R.repairStatusFromParam('x')).toBe('unerledigt');
+		expect(R.repairStatusFromParam('erledigt')).toBe('erledigt');
+	});
 });

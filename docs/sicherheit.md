@@ -707,6 +707,29 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Listen-Muster für weitere Listen (0.50.0, 19.12.2026)
+
+Berührt: `src/routes/(app)/bereich/*` (Seiten `traeger`, `mengen`, `aenderungen`, `merklisten`, `lager`, Export `export/[liste]`), `src/routes/(app)/projekte/*`, `src/lib/server/lager.ts` (`carrierFilterFromParams`, `carrierWhere`, `countCarriers`, Teile-Zahl und Transport je Träger), `src/lib/server/export/listen.ts`, `src/lib/server/aenderungen.ts` (Statusfilter, „nur meine“, `countRepairs`), `src/lib/server/terminplan/projekte.ts` (`countProjects`, Unterabfrage korrigiert), `src/lib/server/mengen.ts`. Aktionen unverändert. Unabhängiger Prüfer mit Diff und laufender Instanz (nur lesende Anfragen).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| S1 | Freitext-Filter `ort` (Träger-Liste und Export) nicht wie gespeicherte Orte bereinigt | niedrig | behoben: `cleanLabel` (80 Zeichen); DB-Test und E2E |
+| S2 | Über einen Link ließ sich beliebiger Text (auch Richtungszeichen) in den Chip „Außerhalb an: …“ und ins Protokoll des Exports schreiben (kodiert, kein XSS) | Info | behoben mit S1 |
+| S3 | `wo` ungeprüft an die Seite zurückgegeben (nur kosmetisch, der Server wertet ihn neu aus) | Info | behoben: abgeleiteter, gültiger Wert |
+| S4 | Fehlende Tests | niedrig | ergänzt: Transport-Nummer je Träger (nur offene, fremder Bereich), Ort mit Steuerzeichen, Export „außerhalb“ und „bereit“ getrennt; Zahlen je Zustand, Status und „nur meine“, Projekte |
+
+**Ohne Fund geprüft:**
+- **Bereichstrennung:** alle neuen Zähl- und Listenfunktionen in `scoped()` (RLS) und zusätzlich mit `area_id`; die Unterabfragen auf `item`, `transport`, `transport_line`, `stock_level`, `location`, `schedule_event` unterliegen ebenfalls RLS. Fremde Bereiche zählen 0 (DB-Tests), live fremder Bereich bzw. ohne Rolle 404.
+- **Eingaben:** `q` der Träger getrimmt, 40 Zeichen, Zeichenliste (`validLookup`), Export 400; `q` der Mengenartikel und Projekte mit maskierten LIKE-Zeichen; `typ` nur UUID; `status` über feste Liste mit Standard; `unter`, `beendet`, `meine`, `ohneort` nur `=== '1'`. Alle Werte als Parameter, ausdrückliche Tabellennamen nur als feste Texte im Code.
+- **Weiterleitungen:** erzeugte Links aus `resolve()` und `URLSearchParams`, nur der Abfrageteil ist steuerbar.
+- **Ausgabe:** kein `{@html}`; Anfang der Beschreibung eines Änderungsscheins als Text (80 Zeichen).
+- **Personendaten:** „nur meine“ und die Zahlen nur zur eigenen Person, je Zeile nur „von dir“; keine Namen anderer neu. Merklisten zeigen zusätzlich die letzte Änderung (Sichtbarkeit wie bisher).
+- **Export:** gleiche Rechte und gleiche Filterfunktion wie die Liste; Herkunftsprüfung, Begrenzung und Protokoll (nur gesetzte Filter) unverändert.
+
+**Behoben ohne Sicherheitsbezug:** In der Projektliste verglich eine Unterabfrage mit der falschen Spalte (nächster Termin immer leer); die übrigen Unterabfragen wurden auf dasselbe Muster geprüft (docs/entscheidungen.md).
+
+**Nicht geprüft:** Last und Laufzeit der Unterabfragen bei vielen Zeilen (Listen auf 500 bzw. 300 begrenzt, Zahlen ohne Grenze), Safari, Screenreader; RLS-Richtlinien von `location`, `stock_level` und `project` nur auf Vorhandensein (unverändert seit früheren Nachprüfungen).
+
 ## Nachprüfung Listen-Muster und Lese-Richtlinien (0.49.0, 19.12.2026)
 
 Berührt: Migration `drizzle/0029_rls_lesen_einmal.sql` (neue Funktion `bestand_read_areas()`, 22 Lese-Richtlinien umgestellt), `src/lib/server/db/schema.ts` (Kommentar), `src/routes/(app)/bereich/*/teile` (Liste, Load), `src/lib/server/teile.ts` (Zahlen, Sortierung, Zustandsfilter, auch im Export). Unabhängiger Prüfer nur mit dem Diff, reine Code-Prüfung; Leistung selbst gemessen (20 000 Teile: Liste 1,1 s → 0,15 s).

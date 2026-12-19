@@ -15,6 +15,7 @@ import {
 	slotLabel,
 	SLOT_KINDS,
 	type NumberScheme,
+	validLookup,
 	type SlotKind
 } from '../lager.ts';
 import { der, gross, kein } from '../begriffe.ts';
@@ -1107,11 +1108,62 @@ export async function createCarrierSeries(
 	return { ok: true, count: res.count };
 }
 
-export async function listCarriers(
-	personId: string,
-	areaId: string,
-	opts: { q?: string; where?: 'all' | 'store' | 'outside'; ort?: string | null }
-) {
+/** Filter der Träger-Liste (Seite und Export, Spec Kap. 6.2) */
+export interface CarrierFilter {
+	q?: string;
+	/** store = im Lager, outside = außerhalb (nicht bereitgemeldet), ready = bereit zum Einlagern */
+	where?: 'all' | 'store' | 'outside' | 'ready';
+	/** Ort außerhalb (Name aus dem Katalog oder freie Angabe); null = ohne Ort */
+	ort?: string | null;
+	typeId?: string;
+}
+
+/** Filter aus der Adresse (wo, q, typ, ort, ohneort) */
+export function carrierFilterFromParams(sp: URLSearchParams): CarrierFilter & { gueltig: boolean } {
+	const q = (sp.get('q') ?? '').trim().slice(0, 40);
+	const wo = sp.get('wo');
+	const ohneOrt = sp.get('ohneort') === '1';
+	// wie gespeicherte Orte bereinigt (Steuer-, Format- und Richtungszeichen)
+	const ort = ohneOrt ? null : cleanLabel((sp.get('ort') ?? '').slice(0, 200), 80) || undefined;
+	const typ = sp.get('typ') ?? '';
+	return {
+		q: q || undefined,
+		where:
+			ort !== undefined
+				? 'outside'
+				: wo === 'lager'
+					? 'store'
+					: wo === 'aussen'
+						? 'outside'
+						: wo === 'bereit'
+							? 'ready'
+							: 'all',
+		ort,
+		typeId: isUuid(typ) ? typ : undefined,
+		gueltig: !q || validLookup(q)
+	};
+}
+
+/** Bedingung für die Träger eines Bereichs; setzt den Join auf catalog_entry (Ort) voraus. */
+export function carrierWhere(areaId: string, f: CarrierFilter) {
+	return and(
+		eq(carriers.areaId, areaId),
+		eq(carriers.active, true),
+		f.q ? sql`${carriers.searchKey} like ${`${searchKey(f.q)}%`}` : undefined,
+		f.typeId ? eq(carriers.carrierTypeId, f.typeId) : undefined,
+		f.where === 'store' ? sql`${carriers.slotId} is not null` : undefined,
+		// außerhalb ohne die bereitgemeldeten (die stehen als eigener Zustand)
+		f.where === 'outside' ? and(isNull(carriers.slotId), eq(carriers.ready, false)) : undefined,
+		f.where === 'ready' ? and(isNull(carriers.slotId), eq(carriers.ready, true)) : undefined,
+		f.ort === null
+			? sql`nullif(coalesce(${catalogEntries.label}, ${carriers.outsideNote}), '') is null`
+			: f.ort
+				? sql`coalesce(${catalogEntries.label}, ${carriers.outsideNote}) = ${f.ort}`
+				: undefined
+	);
+}
+
+export async function listCarriers(personId: string, areaId: string, f: CarrierFilter) {
 	return scoped(personId, (tx) =>
 		tx
 			.select({
@@ -1121,32 +1173,38 @@ export async function listCarriers(
 				slotId: carriers.slotId,
 				slot: locations.label,
 				outsideNote: sql<string | null>`coalesce(${catalogEntries.label}, ${carriers.outsideNote})`,
-				ready: carriers.ready
+				ready: carriers.ready,
+				teile: sql<number>`(select count(*)::int from item i where i.carrier_id = carrier.id and i.status <> 'retired')`,
+				// offener Transport, in dem der Träger steht (Nummer)
+				transport: sql<
+					number | null
+				>`(select min(t.number) from transport_line l join transport t on t.id = l.transport_id where l.carrier_id = carrier.id and t.status in ('requested', 'confirmed', 'tentative', 'proposed'))`
 			})
 			.from(carriers)
 			.innerJoin(carrierTypes, eq(carrierTypes.id, carriers.carrierTypeId))
 			.leftJoin(locations, eq(locations.id, carriers.slotId))
 			.leftJoin(catalogEntries, eq(catalogEntries.id, carriers.outsidePlaceId))
-			.where(
-				and(
-					eq(carriers.areaId, areaId),
-					eq(carriers.active, true),
-					opts.q ? sql`${carriers.searchKey} like ${`${searchKey(opts.q)}%`}` : undefined,
-					opts.where === 'store' ? sql`${carriers.slotId} is not null` : undefined,
-					opts.where === 'outside' ? isNull(carriers.slotId) : undefined,
-					// Ort außerhalb (Name aus dem Katalog oder freie Angabe); null = ohne Ort.
-					// Wie in der Lager-Übersicht ohne die bereitgemeldeten (die stehen dort eigens).
-					opts.ort === undefined ? undefined : eq(carriers.ready, false),
-					opts.ort === null
-						? sql`nullif(coalesce(${catalogEntries.label}, ${carriers.outsideNote}), '') is null`
-						: opts.ort
-							? sql`coalesce(${catalogEntries.label}, ${carriers.outsideNote}) = ${opts.ort}`
-							: undefined
-				)
-			)
+			.where(carrierWhere(areaId, f))
 			.orderBy(asc(carriers.code))
 			.limit(500)
 	);
+}
+
+/** Zahlen je Zustand für die Chips (mit Suche und Typ, ohne Zustand und Ort) */
+export async function countCarriers(personId: string, areaId: string, f: CarrierFilter) {
+	return scoped(personId, async (tx) => {
+		const [r] = await tx
+			.select({
+				alle: sql<number>`count(*)::int`,
+				lager: sql<number>`count(*) filter (where ${carriers.slotId} is not null)::int`,
+				aussen: sql<number>`count(*) filter (where ${carriers.slotId} is null and not ${carriers.ready})::int`,
+				bereit: sql<number>`count(*) filter (where ${carriers.slotId} is null and ${carriers.ready})::int`
+			})
+			.from(carriers)
+			.leftJoin(catalogEntries, eq(catalogEntries.id, carriers.outsidePlaceId))
+			.where(carrierWhere(areaId, { q: f.q, typeId: f.typeId }));
+		return r;
+	});
 }
 
 export async function getCarrier(personId: string, areaId: string, id: string) {

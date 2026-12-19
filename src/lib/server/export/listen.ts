@@ -3,7 +3,7 @@
  * Liste, alles über scoped() (RLS je Bereich). Höchstens MAX_EXPORT_ROWS Zeilen;
  * darüber wird abgelehnt statt still gekürzt.
  */
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Cell } from '../../csv.ts';
 import { cleanLabel, searchKey } from '../../lager.ts';
@@ -28,6 +28,7 @@ import {
 	stockLevels
 } from '../db/schema.ts';
 import { filterWhere, type ItemFilter } from '../teile.ts';
+import { carrierWhere, type CarrierFilter } from '../lager.ts';
 
 export const MAX_EXPORT_ROWS = 50_000;
 export const EXPORT_LISTS = ['teile', 'mengen', 'traeger'] as const;
@@ -242,10 +243,9 @@ export async function exportStock(
 export async function exportCarriers(
 	personId: string,
 	areaId: string,
-	opts: { q?: string; where?: 'all' | 'store' | 'outside' }
+	opts: CarrierFilter
 ): Promise<Table> {
 	const B = await begriffeFuerBereich(areaId);
-	const key = opts.q ? searchKey(opts.q) : '';
 	return scoped(personId, async (tx) => {
 		const rows = await tx
 			.select({
@@ -263,15 +263,7 @@ export async function exportCarriers(
 			.innerJoin(carrierTypes, eq(carrierTypes.id, carriers.carrierTypeId))
 			.leftJoin(locations, eq(locations.id, carriers.slotId))
 			.leftJoin(catalogEntries, eq(catalogEntries.id, carriers.outsidePlaceId))
-			.where(
-				and(
-					eq(carriers.areaId, areaId),
-					eq(carriers.active, true),
-					key ? sql`${carriers.searchKey} like ${`${key}%`}` : undefined,
-					opts.where === 'store' ? sql`${carriers.slotId} is not null` : undefined,
-					opts.where === 'outside' ? isNull(carriers.slotId) : undefined
-				)
-			)
+			.where(carrierWhere(areaId, opts))
 			.orderBy(asc(carriers.code))
 			.limit(MAX_EXPORT_ROWS + 1);
 		if (rows.length > MAX_EXPORT_ROWS) throw new TooManyRows();

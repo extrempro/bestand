@@ -2,7 +2,11 @@ import { fail, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import { hasAnyRole, requireAnyRole } from '#lib/server/auth/access.ts';
 import { formText } from '#lib/server/bereich.ts';
-import { createManualProject, listProjects } from '#lib/server/terminplan/projekte.ts';
+import {
+	countProjects,
+	createManualProject,
+	listProjects
+} from '#lib/server/terminplan/projekte.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
@@ -11,12 +15,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const p = requireAnyRole(locals);
 	const q = (url.searchParams.get('q') ?? '').slice(0, 60).trim();
 	const ended = url.searchParams.get('beendet') === '1';
-	return {
-		q,
-		ended,
-		mayCreate: hasAnyRole(p, 'verwaltung'),
-		projects: await listProjects(p.personId, { q: q || undefined, ended })
-	};
+	const [projects, zahlen] = await Promise.all([
+		listProjects(p.personId, { q: q || undefined, ended }),
+		countProjects(p.personId, q || undefined)
+	]);
+	return { q, ended, mayCreate: hasAnyRole(p, 'verwaltung'), projects, zahlen };
 };
 
 export const actions: Actions = {
