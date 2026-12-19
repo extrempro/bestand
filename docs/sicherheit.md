@@ -707,6 +707,27 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Schlagwort-Gruppen und Vorschläge (0.53.0, 19.12.2026)
+
+Berührt: `src/routes/(app)/bereich/*` (neue Seite `einstellungen/schlagworte` mit sieben Aktionen, neuer Endpunkt `POST schlagworte`, Filter `tag` mehrfach in Liste und Export), `src/lib/server/einstellungen.ts`, `src/lib/server/db/*` und `drizzle/*` (Tabelle `tag_group` mit RLS, Spalten `group_id`, `proposed`, `proposed_by`, neue Einfüge-Regel für `catalog_entry`), neu `src/lib/server/schlagworte.ts`. Unabhängiger Prüfer mit Diff und laufender Instanz (auch schreibende Angriffe).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| S1 | „Bearbeiten“ konnte mit Vorschlägen (20 je Stunde) den Katalog auf Dauer füllen: die Grenze von 500 zählte auch ausgeblendete und zusammengeführte Schlagworte, die nie gelöscht werden | niedrig | behoben: nur angebotene zählen; höchstens 50 offene Vorschläge je Bereich; DB-Test |
+| S2 | Grenze von 30 Gruppen (und 500 Schlagworten) mit parallelen Anfragen überschreitbar (Zählen und Einfügen ohne Sperre) | niedrig | behoben: `pg_advisory_xact_lock` je Bereich; DB-Test mit 40 parallelen Anfragen |
+| S3 | Zusammenführen schreibt keinen Eintrag in den Verlauf der Teile, das Audit-Log nur die Zahl | Info | Audit-Log enthält jetzt die Ids der Teile (bis 500); Verlauf je Teil bewusst nicht (Massenänderung der Bereichsverwaltung) |
+| S4 | `gruppe_schieben` ohne Audit-Eintrag | Info | behoben: `settings.tag_group_moved` |
+| S5 | Grenze der Vorschläge antwortet mit 400 statt 429 und liegt im Speicher des Prozesses | Info | akzeptiert: wie die übrigen Grenzen der App (ein Prozess); Meldung in der Oberfläche |
+| S6 | „Bearbeiten“ erfährt über den Endpunkt, ob es ein ausgeblendetes Schlagwort mit einem Namen gibt | Info | akzeptiert: nur eigener Bereich, Namen sind für alle im Bereich sichtbar gewesen, begrenzt auf 20 je Stunde |
+| S7 | Zu lange Namen werden gekürzt statt abgelehnt | Info | akzeptiert: wie bei allen Katalogen (`cleanLabel`) |
+| S8 | `proposed_by` ist im Bereich lesbar (nur die Id, die App gibt sie nicht aus) | Info | akzeptiert |
+| S9 | `sort` bei Vorschlägen in der Datenbank frei wählbar (über HTTP nicht erreichbar) | Info | akzeptiert |
+| S10 | Rechte-Tabelle ohne die neuen Routen | Info | behoben (Spec Kap. 3) |
+
+**Ohne Fund geprüft:** Rollen auf Seite, Aktionen und Endpunkt (Lesen, Transport, Werkstatt 403; fremder Bereich 404); Ids aus dem anderen Bereich in jeder Aktion (Gruppe, Schlagwort, Ziel des Zusammenführens) – abgewiesen, Datenbank unverändert; RLS als `bestand_app`: Vorschlag nur als eigener, ohne Gruppe, nur Schlagwort, aktiv; keine Gruppen für „Bearbeiten“, `group_id` nicht änderbar; zusammengesetzter Fremdschlüssel verhindert Gruppen aus anderem Bereich; CSRF (fremder Origin, `sec-fetch-site: cross-site`, ohne Origin) 403; XSS über Gruppen- und Schlagwortnamen in Optionen, Chips, Überschriften, `aria-label`, Rückfrage und Live-Region – überall Text; Steuer-, Bidi- und Nullbreite-Zeichen entfernt; Injection im `tag`-Filter (nur UUID, höchstens 5, parametrisiert, fremde Ids ohne Treffer); Formeln im Export entschärft; Audit für alle Aktionen; keine Personennamen in Vorschlägen.
+
+**Nicht geprüft:** Klickpfade im echten Browser durch den Prüfer (dafür E2E auf allen Geräteprofilen), Benachrichtigungen und Notfall-Export mit Gruppen.
+
 ## Nachprüfung Teil erfassen (0.52.0, 19.12.2026)
 
 Berührt: `src/routes/(app)/bereich/*` (`teile/neu`: Vorbelegung aus der Adresse `art`, `ort`, `tag`, `erfasst`, Weiterleitung nach „Erfassen und nächstes“), `src/lib/server/teile.ts` (Verwendung je Schlagwort im Formularkontext, Roh-SQL), `src/lib/server/teile-form.ts`, neue Bausteine `SchlagwortWahl`, `ChipWahl`, `ScanKnopf`. Unabhängiger Prüfer mit Diff und laufender Instanz (nur lesende Anfragen).

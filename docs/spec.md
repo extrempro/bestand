@@ -113,6 +113,8 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `…/aenderungen/neu` (Seite und `?/anlegen`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/aenderungen/[id]?/status` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Werkstatt | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/einstellungen?/werkstatt` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
+| `…/einstellungen/schlagworte` (Seite und Aktionen `gruppe_neu`, `gruppe_aendern`, `gruppe_schieben`, `gruppe_loeschen`, `schlagwort_neu`, `schlagwort_aendern`, `zusammenfuehren`) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
+| `POST …/schlagworte` (Schlagwort vorschlagen bzw. anlegen) | 401 | Bearbeiten (Vorschlag), Bereichsverwaltung (anlegen) | nur mit Rolle, nur eigene Herkunft | 403 (fremder Bereich 404) |
 | `…/einstellungen?/absender`, `…/einstellungen?/begriffe`, `…/einstellungen?/kennfarbe` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/stapler`, `…/stapler/[auftrag]` (Seite und `?/traeger`, `?/holen`, `?/bringen`) | → Anmeldung | Transport | nur mit Rolle | 403 (fremder Bereich bzw. fremder Auftrag 404) |
 | `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`, `?/push_an`, `?/push_status`, `?/push_aus`, `?/push_alle_aus`, `?/push_test`) | → Anmeldung | jede angemeldete Person, nur eigene Hinweise und Geräte | ja | fremde ID 404; fremdes Gerät ohne Wirkung; unbekannter Push-Dienst 400; 10 Anmeldungen bzw. Testhinweise in 15 Minuten |

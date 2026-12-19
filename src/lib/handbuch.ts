@@ -153,7 +153,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			],
 			gutZuWissen: [
 				'**Fotografiere nur den Gegenstand,** keine Personen. Bestand entfernt Ortsangaben und andere Metadaten aus Fotos.',
-				'**Fehlt ein Schlagwort**, wähle „… vorschlagen“: es gilt sofort, die Bereichsverwaltung ordnet es später ein.',
+				'**Fehlt ein Schlagwort?** Wähle „… vorschlagen“: es gilt sofort, die Bereichsverwaltung ordnet es später ein.',
 				'**Arten, Merkmale und Schlagworte** legt die Bereichsverwaltung unter „Einstellungen“ an.'
 			],
 			siehe: ['teil-detail', 'einstellungen']
