@@ -7,6 +7,7 @@
 	import Merken from '#lib/components/Merken.svelte';
 	import { meldung } from '#lib/meldungen.svelte.ts';
 	import { onMount, tick } from 'svelte';
+	import { hexOderNull } from '#lib/farbe.ts';
 	import Etiketten from '#lib/components/Etiketten.svelte';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
 	import TeilFelder from '#lib/components/TeilFelder.svelte';
@@ -51,7 +52,10 @@
 								? 'ja'
 								: 'nein'
 							: `${v}${a.type === 'measure' ? ' cm' : ''}`,
-					hex: a.type === 'color' ? a.choices.find((c) => c.label === v)?.hex : undefined
+					hex:
+						a.type === 'color'
+							? (hexOderNull(a.choices.find((c) => c.label === v)?.hex) ?? undefined)
+							: undefined
 				};
 			})
 	);

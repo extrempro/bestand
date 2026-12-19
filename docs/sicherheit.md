@@ -707,6 +707,19 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Detailseite Teil (0.54.0, 19.12.2026)
+
+Berührt: `src/routes/(app)/bereich/*` (nur `teile/[id]/+page.svelte`: neue Gliederung, Links zu Träger, Fach und `?tag=`, Sprünge zu Formularfeldern, Fotogalerie). Ladefunktion und Aktionen unverändert. Unabhängiger Prüfer mit Diff und laufender Instanz, präparierte Inhalte vorübergehend in der Testdatenbank.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| D1 | Das große Foto lädt die Größe „gross“ statt „klein“ (mehr Daten am Handy) | Info | akzeptiert: „klein“ ist eine 160-px-Vorschau; Auslieferung weiter nur nach Anmeldung und Rechteprüfung |
+| D2 | Farbwert eines Merkmals ohne erneute Prüfung als Stil gesetzt (nur von der Bereichsverwaltung schreibbar, alt) | Info | behoben: `hexOderNull` auch bei der Anzeige |
+
+**Ohne Fund geprüft:** XSS über Notiz, Titel, Schlagwort-, Gruppen-, Merkmals-, Fach- und Trägernamen (Server-HTML und nach Hydration, keine HTML-Darstellung); Links nur über `resolve()` mit dem Kurznamen der Route, Ids anderer Bereiche durch Fremdschlüssel ausgeschlossen, `?tag=` fremd oder ungültig ohne Treffer und ohne Weiterleitung; Rollen: Lesen und Transport ohne „Ändern“, Etikett und Foto-Aktionen, fremder Bereich 404; „Foto entfernen“ trägt die Id des gezeigten Fotos; keine neuen Personendaten.
+
+**Nicht geprüft:** echte Bilddateien und Aktionen per POST durch den Prüfer (Aktionen unverändert, E2E vorhanden).
+
 ## Nachprüfung Schlagwort-Gruppen und Vorschläge (0.53.0, 19.12.2026)
 
 Berührt: `src/routes/(app)/bereich/*` (neue Seite `einstellungen/schlagworte` mit sieben Aktionen, neuer Endpunkt `POST schlagworte`, Filter `tag` mehrfach in Liste und Export), `src/lib/server/einstellungen.ts`, `src/lib/server/db/*` und `drizzle/*` (Tabelle `tag_group` mit RLS, Spalten `group_id`, `proposed`, `proposed_by`, neue Einfüge-Regel für `catalog_entry`), neu `src/lib/server/schlagworte.ts`. Unabhängiger Prüfer mit Diff und laufender Instanz (auch schreibende Angriffe).
