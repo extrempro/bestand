@@ -38,6 +38,21 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.51.0',
+		datum: '2026-12-19',
+		kurz: 'Der Kopf ist neu.',
+		abschnitte: [
+			{
+				bereich: 'Kopf',
+				eintraege: [
+					'Oben steht dein Bereich mit seiner Farbe und deiner Rolle.',
+					'Hast du Rollen in mehreren Bereichen, wechselst du dort – die geöffnete Liste bleibt dabei offen.',
+					'Das „?“ oben öffnet das Handbuch.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.50.0',
 		datum: '2026-12-19',
 		kurz: 'Alle Listen funktionieren jetzt gleich.',

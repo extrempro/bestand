@@ -116,8 +116,30 @@ test('Navigation: unter 1024 px unten, darüber als Seitenleiste', async ({ page
 test('Bereichswahl wechselt den Bereich', async ({ page }) => {
 	await anmelden(page, 'max');
 	await page.goto('/bereich/bereich-a');
-	await page.getByText('Bereich: Bereich A').click();
-	await page.getByRole('link', { name: 'Bereich B' }).click();
+	const knopf = page.locator('summary').filter({ hasText: 'Bereich wechseln, aktuell:' });
+	await expect(knopf).toContainText('Bereich A');
+	await expect(knopf).toContainText('Bearbeiten');
+	await knopf.click();
+	const liste = page.getByRole('list', { name: 'Bereich wechseln' });
+	await expect(liste.getByRole('link', { name: /Bereich A/ })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	await expect(liste.getByRole('link', { name: /Bereich B.*Bereichsverwaltung/ })).toBeVisible();
+	await keineA11yFehler(page);
+	// Escape schließt, Fokus zurück auf den Schalter
+	await page.keyboard.press('Escape');
+	await expect(liste).toBeHidden();
+	await expect(knopf).toBeFocused();
+	// Wechsel behält die Liste
+	await page.goto('/bereich/bereich-a/merklisten');
+	await knopf.click();
+	await liste.getByRole('link', { name: /Bereich B/ }).click();
+	await expect(page).toHaveURL(/\/bereich\/bereich-b\/merklisten$/);
+	await nichtZuBreit(page);
+	await page.goto('/bereich/bereich-a');
+	await knopf.click();
+	await liste.getByRole('link', { name: /Bereich B/ }).click();
 	await expect(page).toHaveURL(/\/bereich\/bereich-b\/teile$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Teile' })).toBeVisible();
 	await page.locator('summary').filter({ hasText: 'Konto' }).click();

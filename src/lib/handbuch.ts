@@ -68,7 +68,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			fuer: ['alle'],
 			einleitung: `Bestand verwaltet, was ein Bereich hat, wo es steht und wohin es gebracht wird. Jeder Bereich hat eigene ${T.mehr}, ein eigenes Lager und eigene Rollen.`,
 			schritte: [
-				'Wähle oben links den Bereich. Hast du nur einen, öffnet Bestand ihn direkt (außer für System-Admins).',
+				'Oben links stehen dein Bereich und deine Rolle. Hast du Rollen in mehreren Bereichen, wechselst du dort; die geöffnete Liste bleibt dabei offen, wenn es sie im anderen Bereich gibt. Hast du nur einen Bereich, öffnet Bestand ihn direkt (außer für System-Admins).',
 				'Links (am Handy unten und unter „Mehr“) stehen die Seiten des Bereichs. Was du nicht darfst, siehst du nicht.',
 				'Über jeder Seite zeigt der Pfad, wo du bist; ein Klick darauf führt zurück.',
 				'Oben rechts findest du die Glocke mit Benachrichtigungen und das Menü mit Handbuch, Neuigkeiten, „Rückmeldung geben“, der Darstellung und „Abmelden“.'
@@ -461,7 +461,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			],
 			gutZuWissen: [
 				'**Änderungen gelten sofort für alle im Bereich.**',
-				'**Die Kennfarbe** erscheint als Punkt in der Bereichsauswahl und als Streifen unter dem Kopf. Ist sie zu hell, schlägt Bestand eine dunklere vor.',
+				'**Die Kennfarbe** erscheint als Balken neben dem Bereich im Kopf, in der Bereichsauswahl und als Streifen unter dem Kopf. Ist sie zu hell, schlägt Bestand eine dunklere vor.',
 				'**Nicht mehr benötigte Einträge** blendest du mit „Zur Auswahl anbieten“ aus; gelöscht wird nichts, damit alte Einträge lesbar bleiben.'
 			]
 		},

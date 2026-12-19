@@ -2,6 +2,7 @@ import { begriffe } from '#lib/begriffe.ts';
 import { requirePrincipal } from '#lib/server/auth/access.ts';
 import { loadProjektBegriff } from '#lib/server/begriffe.ts';
 import { visibleAreas } from '#lib/server/areas.ts';
+import { AREA_ROLES } from '#lib/roles.ts';
 import { unreadCount } from '#lib/server/benachrichtigungen.ts';
 import { aktuellesLogo } from '#lib/server/marke.ts';
 import type { LayoutServerLoad } from './$types';
@@ -18,7 +19,11 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 			!!locals.person && !locals.person.guided && locals.session?.authMethod !== 'local',
 		systemAdmin: principal.systemAdmin,
 		notfall: locals.session?.authMethod === 'local',
-		areas: await visibleAreas(principal.personId),
+		// je Bereich die eigenen Rollen (für den Bereichsschalter im Kopf)
+		areas: (await visibleAreas(principal.personId)).map((a) => ({
+			...a,
+			rollen: AREA_ROLES.filter((r) => principal.roles.get(a.id)?.has(r))
+		})),
 		ungelesen: await unreadCount(principal.personId),
 		// eigenes Logo im Kopf (sonst die Bildmarke)
 		logo: await aktuellesLogo(),

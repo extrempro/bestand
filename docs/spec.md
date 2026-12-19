@@ -143,7 +143,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 
 ## 5. Navigation und Seitenaufbau
 
-- **Muss** Bereichswahl oben; Menü, Leiste unten und Daten wechseln mit dem Bereich.
+- **Muss** Bereichswahl oben; Menü, Leiste unten und Daten wechseln mit dem Bereich. Seit 0.51.0 nur bei zwei oder mehr Bereichen als Schalter (mit Rollen je Bereich, Wechsel behält die geöffnete Liste), bei einem Bereich nur als Anzeige (docs/design.md, Rahmen).
 - **Muss** unter 1024 px Leiste unten (vier Einträge + „Mehr“, „Scannen“ hervorgehoben), ab 1024 px Seitenleiste.
 - **Muss** Am Handy: Filter als Blatt von unten, Listen als Zeilen statt Tabelle, Fenster als Blatt von unten, Änderungsschein und Foto als Vollbild.
 - **Muss** Scanmodus je Gerät: „Kamera“ oder „Handscanner“, auf dem Gerät gemerkt (Kap. 6.3).
@@ -204,7 +204,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 
 - **Umgesetzt:** Bildmarke „Fächer“ (vier Fächer, eins frei) in der Akzentfarbe im Kopf, als Favicon und App-Symbol (Startbildschirm, maskierbar).
 - **Umgesetzt:** Akzentfarbe des Betreibers in der Verwaltung („Darstellung“, nur System-Admins): Farbfeld und Hex-Wert, gemessene Kontraste gegen Karte und Seite, bei weniger als 4,5 : 1 ein Vorschlag (abgedunkelt) zum Übernehmen; gespeichert werden nur Farben mit genug Kontrast. Die dunkle Variante, die Fläche für Pillen und deren Schrift leitet die App ab (jeweils 4,5 : 1). Der Server schreibt die Werte als kleines Stylesheet in die ausgelieferte HTML-Seite (nur geprüfte Hex-Werte; braucht `'unsafe-inline'` in `style-src`); ohne Angabe oder wenn die Datenbank nicht antwortet, gilt das neutrale Blau. Je Prozess eine Minute zwischengespeichert: bei mehreren Instanzen wirkt eine Änderung spätestens nach einer Minute. Protokolliert.
-- **Umgesetzt:** Kennfarbe je Bereich (Einstellungen › Bezeichnungen › „Kennfarbe“, Bereichsverwaltung): Punkt in der Bereichsauswahl, Streifen unter dem Kopf; nur Kennzeichen, der Name steht immer daneben. Mindestens 3 : 1, sonst Vorschlag; dunkle Variante abgeleitet. Gespeichert in `area_document.color` (Prüfung in der Datenbank), protokolliert.
+- **Umgesetzt:** Kennfarbe je Bereich (Einstellungen › Bezeichnungen › „Kennfarbe“, Bereichsverwaltung): Balken neben dem Bereich im Kopf und Kachel in der Bereichsauswahl (seit 0.51.0, vorher Punkt), Streifen unter dem Kopf; nur Kennzeichen, der Name steht immer daneben. Mindestens 3 : 1, sonst Vorschlag; dunkle Variante abgeleitet. Gespeichert in `area_document.color` (Prüfung in der Datenbank), protokolliert.
 - **Umgesetzt (0.47.0):** eigenes Logo des Betreibers in der Verwaltung („Darstellung“, nur System-Admins): JPEG, PNG oder WebP bis 2 MB, Typ am Inhalt geprüft, kein SVG. Der Worker kodiert neu (WebP mit Transparenz, höchstens 640 × 160, mindestens 16 Pixel je Seite), entfernt alle Metadaten und legt nach SHA-256 ab (`marke/` im Dateiordner); bis dahin zeigt die Seite „Neues Logo wird aufbereitet“, und das bisherige Logo gilt weiter (auch wenn die Aufbereitung scheitert). Im Kopf steht das Logo statt der Bildmarke, der Name „Bestand“ bleibt daneben; im dunklen Modus auf heller Kachel. Ausgeliefert nur nach Anmeldung unter `/marke/[sha]`, nur das aktuelle Logo. „Logo entfernen“ mit Rückfrage; alte Dateien räumt der Worker auf. Hochladen und Entfernen protokolliert. Favicon und App-Symbole bleiben die Bildmarke.
 - **Offen:** Logo auf Etiketten und im Notfall-Export.
 
