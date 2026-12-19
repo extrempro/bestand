@@ -6,6 +6,7 @@
  * Server auf jeder Seite.
  */
 import { featuresOf } from './bereich.ts';
+import { EINST_SEITEN } from './einstellungen.ts';
 import { rolesAllow, type AreaRole } from './roles.ts';
 
 export interface WechselBereich {
@@ -34,9 +35,17 @@ const LISTEN: Record<string, Bedingung> = {
 export function wechselZiel(pfad: string, ziel: WechselBereich): string {
 	// Kurzname kommt vom Server (geprüft); zur Sicherheit kodiert
 	const start = `/bereich/${encodeURIComponent(ziel.slug)}`;
-	const m = /^\/bereich\/[a-z0-9-]+\/([a-z]+)\/?$/.exec(pfad);
+	const m = /^\/bereich\/[a-z0-9-]+\/([a-z]+)(?:\/([a-z]+))?\/?$/.exec(pfad);
 	if (!m || !Object.hasOwn(LISTEN, m[1])) return start;
-	return LISTEN[m[1]](featuresOf(ziel.profiles), new Set(ziel.rollen)) ? `${start}/${m[1]}` : start;
+	// Unterseiten nur bei den Einstellungen (feste Liste, seit 0.55.0)
+	const unter =
+		m[2] && m[1] === 'einstellungen' && (EINST_SEITEN as readonly string[]).includes(m[2])
+			? `/${m[2]}`
+			: '';
+	if (m[2] && !unter) return start;
+	return LISTEN[m[1]](featuresOf(ziel.profiles), new Set(ziel.rollen))
+		? `${start}/${m[1]}${unter}`
+		: start;
 }
 
 /** Initialen (höchstens zwei): für die Person und als Kürzel eines Bereichs */

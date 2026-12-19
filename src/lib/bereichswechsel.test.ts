@@ -47,4 +47,14 @@ describe('Bereichswechsel', () => {
 		expect(initialen('Ina von Beispiel')).toBe('IB');
 		expect(initialen('')).toBe('?');
 	});
+	it('Unterseiten der Einstellungen bleiben, andere Unterseiten nicht (0.55.0)', () => {
+		const verwaltung = { slug: 'bereich-b', profiles: [], rollen: ['verwaltung'] as const };
+		expect(wechselZiel('/bereich/bereich-a/einstellungen/arten', verwaltung)).toBe(
+			'/bereich/bereich-b/einstellungen/arten'
+		);
+		expect(wechselZiel('/bereich/bereich-a/einstellungen/gibtsnicht', verwaltung)).toBe(
+			'/bereich/bereich-b'
+		);
+		expect(wechselZiel('/bereich/bereich-a/teile/neu', verwaltung)).toBe('/bereich/bereich-b');
+	});
 });

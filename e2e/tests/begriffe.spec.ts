@@ -12,8 +12,7 @@ async function begriffSetzen(page: Page, name: string, genus: string, ein: strin
 test.describe('Begriffe', () => {
 	test('Bereichsverwaltung benennt Teile, Träger und Änderungsscheine um', async ({ page }) => {
 		await anmelden(page, 'max');
-		await page.goto(`${B}/einstellungen`);
-		await page.locator('summary').filter({ hasText: 'Begriffe' }).click();
+		await page.goto(`${B}/einstellungen/bezeichnungen`);
 		await keineA11yFehler(page);
 		await nichtZuBreit(page);
 		await begriffSetzen(page, 'teil', 'n', 'Stück', 'Stücke');
@@ -31,8 +30,7 @@ test.describe('Begriffe', () => {
 		await keineA11yFehler(page);
 
 		// zurück auf die Standardbegriffe für die übrigen Tests
-		await page.goto(`${B}/einstellungen`);
-		await page.locator('summary').filter({ hasText: 'Begriffe' }).click();
+		await page.goto(`${B}/einstellungen/bezeichnungen`);
 		await begriffSetzen(page, 'teil', 'n', 'Teil', 'Teile');
 		await begriffSetzen(page, 'traeger', 'm', 'Träger', 'Träger');
 		await begriffSetzen(page, 'aenderung', 'm', 'Änderungsschein', 'Änderungsscheine');
@@ -42,8 +40,7 @@ test.describe('Begriffe', () => {
 
 	test('ungültiger Begriff wird mit Meldung abgewiesen', async ({ page }) => {
 		await anmelden(page, 'max');
-		await page.goto(`${B}/einstellungen`);
-		await page.locator('summary').filter({ hasText: 'Begriffe' }).click();
+		await page.goto(`${B}/einstellungen/bezeichnungen`);
 		await page.locator('#teil-ein').fill('x');
 		await page.locator('#teil-ein').evaluate((el) => el.removeAttribute('minlength'));
 		await page.getByRole('button', { name: 'Begriffe speichern' }).click();
@@ -89,7 +86,7 @@ test.describe('Begriffe', () => {
 			maxRedirects: 0
 		});
 		expect(p.status()).toBe(403);
-		const b = await request.post(`${BASE.origin}/bereich/bereich-a/einstellungen?/begriffe`, {
+		const b = await request.post(`${BASE.origin}/bereich/bereich-a/einstellungen/bezeichnungen?/begriffe`, {
 			headers: als('ina'),
 			form: { 'teil-ein': 'Ding', 'teil-mehr': 'Dinge', 'teil-genus': 'n' },
 			maxRedirects: 0

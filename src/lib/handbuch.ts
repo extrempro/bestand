@@ -454,17 +454,19 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			gruppe: 'Bereich einrichten',
 			fuer: ['verwaltung'],
 			einleitung:
-				'Unter „Einstellungen“ legst du fest, was man beim Erfassen auswählen kann, wohin Dinge gebracht werden, wie Belege aussehen und wie die Dinge im Bereich heißen.',
+				'Unter „Einstellungen“ legst du fest, was man beim Erfassen auswählen kann, wohin Dinge gebracht werden, wie Belege aussehen und wie die Dinge im Bereich heißen. Die Übersicht zeigt oben, was noch nicht eingerichtet ist, darunter je Thema eine Kachel.',
 			schritte: [
-				'„Erfassen“: Arten mit Kennung und Größe, Merkmale mit Typ und Werten.',
-				'„Wohin es geht“: Orte und weitere Auswahllisten.',
+				'„Erfassen“: Arten mit Kennung und Größe, Merkmale mit Werten, Schlagworte, Prüfstatus.',
+				'„Wohin es geht“: Orte außerhalb.',
 				'„Belege und Mails“: Absender der Belege und Postfach der Werkstatt.',
-				`„Bezeichnungen“: wie ${T.mehr}, ${Tr.mehr} und ${A.mehr} in diesem Bereich heißen, dazu die Kennfarbe des Bereichs.`
+				`„Bezeichnungen“: wie ${T.mehr}, ${Tr.mehr} und ${A.mehr} in diesem Bereich heißen, dazu die Kennfarbe des Bereichs.`,
+				'In den Listen öffnet ein Klick auf eine Zeile „Ändern“ – am PC rechts daneben; „+ … anlegen“ oben rechts nutzt dieselbe Fläche.'
 			],
 			gutZuWissen: [
 				'**Änderungen gelten sofort für alle im Bereich.**',
 				'**Die Kennfarbe** erscheint als Balken neben dem Bereich im Kopf, in der Bereichsauswahl und als Streifen unter dem Kopf. Ist sie zu hell, schlägt Bestand eine dunklere vor.',
 				'**Schlagworte** haben eine eigene Seite: Gruppen (je Gruppe ein Filter in der Liste), Vorschläge aus dem Erfassen zum Übernehmen und „Zusammenführen“ für doppelte.',
+				'**Werte eines Merkmals** ordnest du mit ↑ und ↓; darunter siehst du, wie sie beim Erfassen erscheinen.',
 				'**Nicht mehr benötigte Einträge** blendest du mit „Zur Auswahl anbieten“ aus; gelöscht wird nichts, damit alte Einträge lesbar bleiben.'
 			]
 		},

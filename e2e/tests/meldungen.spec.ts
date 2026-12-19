@@ -5,9 +5,8 @@ const meldung = (page: Page) => page.locator('.meldung-schwebend');
 
 /** Begriffe unverändert speichern: Erfolgsmeldung ohne Datenänderung */
 async function speichern(page: Page) {
-	await page.goto('/bereich/bereich-b/einstellungen');
+	await page.goto('/bereich/bereich-b/einstellungen/bezeichnungen');
 	await expect(page.locator('html')).toHaveAttribute('data-bereit');
-	await page.locator('summary').filter({ hasText: 'Begriffe' }).click();
 	await page.getByRole('button', { name: 'Begriffe speichern' }).click();
 	await expect(meldung(page)).toContainText('Gespeichert.');
 }

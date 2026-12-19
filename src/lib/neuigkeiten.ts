@@ -38,6 +38,22 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.55.0',
+		datum: '2026-12-19',
+		kurz: 'Die Einstellungen des Bereichs sind neu geordnet.',
+		abschnitte: [
+			{
+				bereich: 'Für die Bereichsverwaltung',
+				eintraege: [
+					'Die Übersicht zeigt, was noch nicht eingerichtet ist, und je Thema eine Kachel.',
+					'Jedes Thema hat eine eigene Seite; am PC wechselst du links im Menü.',
+					'Ein Klick auf eine Zeile öffnet „Ändern“ direkt daneben.',
+					'Werte eines Merkmals ordnest du mit Pfeilen und siehst gleich, wie sie beim Erfassen aussehen.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.54.0',
 		datum: '2026-12-19',
 		kurz: 'Die Detailseite ist übersichtlicher.',

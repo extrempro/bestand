@@ -66,6 +66,41 @@ export async function loadSettings(personId: string, areaId: string) {
 	});
 }
 
+/**
+ * Verwendung für die Einstellungen (seit 0.55.0): Teile je Art, je Merkmal (Wert gesetzt),
+ * je Schlagwort und Prüfstatus, Träger je Ort außerhalb; dazu die Schlagwort-Gruppen.
+ * Ausgesonderte Teile zählen nicht. Nur Zahlen, über scoped() (RLS).
+ */
+export async function loadUsage(personId: string, areaId: string) {
+	return scoped(personId, async (tx) => {
+		const zahlen = async (q: ReturnType<typeof sql>) =>
+			new Map(
+				(await tx.execute<{ id: string; n: number }>(q)).map((r) => [r.id, Number(r.n)] as const)
+			);
+		const types = await zahlen(
+			sql`select item_type_id as id, count(*)::int as n from item where area_id = ${areaId} and status <> 'retired' group by item_type_id`
+		);
+		const attrs = await zahlen(
+			sql`select k as id, count(*)::int as n from item, jsonb_object_keys(item.attributes) as k where area_id = ${areaId} and status <> 'retired' group by k`
+		);
+		const tags = await zahlen(
+			sql`select t as id, count(*)::int as n from item, unnest(item.tag_ids) as t where area_id = ${areaId} and status <> 'retired' group by t`
+		);
+		const checks = await zahlen(
+			sql`select check_id as id, count(*)::int as n from item where area_id = ${areaId} and status <> 'retired' and check_id is not null group by check_id`
+		);
+		const places = await zahlen(
+			sql`select outside_place_id as id, count(*)::int as n from carrier where area_id = ${areaId} and outside_place_id is not null group by outside_place_id`
+		);
+		const groups = (
+			await tx.execute<{ id: string; name: string }>(
+				sql`select id, name from tag_group where area_id = ${areaId} order by sort, name`
+			)
+		).map((g) => ({ id: g.id, name: g.name }));
+		return { types, attrs, entries: new Map([...tags, ...checks, ...places]), groups };
+	});
+}
+
 /** Aktive Orte außerhalb (Auswahl beim Auslagern). */
 export async function listPlaces(personId: string, areaId: string) {
 	return scoped(personId, (tx) =>
