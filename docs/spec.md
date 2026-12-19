@@ -158,6 +158,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Liste bzw. Galerie mit Suche (Kennung, Bezeichnung, Träger, Merkmale) und Filtern nach Projekt, Zusammenstellung, Schlagwort, Status, Art und bereichseigenen Merkmalen. Farbmerkmale als Farbfelder.
 - **Muss** Größenfilter richtet sich nach der Größenart der gewählten Art (Konfektion ± 1 Größe, Kopfumfang ± 1 cm).
 - **Muss** 20 Einträge, dann „Weitere N anzeigen“ (Galerie: 24).
+- **Umgesetzt (0.54.0): Detailseite Teil** nach dem Muster der Detailseiten (design.md Regel 17): Kopf mit Kennung, Titel, Status, Art und „zuletzt geändert“; Aktionen oben (Merken, Transport anfragen, Etikett). Links die Fotos (eines groß, Vorschauen zum Wechseln, „＋“ zum Hinzufügen), daneben – ab 44rem Breite der Hauptspalte – die Karten „Wo“ (Ort mit Links zu Träger und Fach), „Eigenschaften“ (Art, Größe, Merkmale, Schlagworte als Links `?tag=` mit Gruppe, Zustand, Prüfstatus) und „Weitere Angaben“ (Wert, Ursprungsland, Gewicht, Notiz), je mit „Ändern“ zum passenden Feld; rechts Änderungsscheine und Verlauf.
 - **Muss** Detailseite: Angaben, Fotos und Dokumente, Kennung, Lagerort mit Pfad, Projekte, Zusammenstellung, Reservierungen, Verlauf, aktuelle Lieferung („Unterwegs bei … bis …“).
 - **Muss** Schnellerfassung: Foto, Art, Größe, wenige Pflichtmerkmale, Kennung (Vorschlag oder vorhandenes Etikett scannen), Lagerort.
 - **Muss** Excel-Export jeder Liste; Excel-Import mit Vorlage, Prüfvorschau und Übernahme.

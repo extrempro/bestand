@@ -4,6 +4,13 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.54.0] – 2026-12-19
+
+### Geändert
+
+- Detailseite eines Teils neu gegliedert: Fotos links (eines groß, Vorschauen zum Wechseln, „＋“), daneben die Karten „Wo“, „Eigenschaften“ und „Weitere Angaben“ mit „Ändern“ zum passenden Feld; „Etikett“ oben bei den Aktionen.
+- Ort mit Links zu Träger und Fach, Schlagworte als Links in die gefilterte Liste (mit Gruppe), Notiz mit Zeilenumbrüchen, „zuletzt geändert“ im Kopf.
+
 ## [0.53.0] – 2026-12-19
 
 ### Neu

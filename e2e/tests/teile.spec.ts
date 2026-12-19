@@ -151,7 +151,7 @@ test('Bearbeiten erfasst ein Teil mit Foto und lagert es um', async ({ page }, i
 	await expect(page.getByRole('heading', { level: 1, name: new RegExp(titel) })).toBeVisible();
 	await expect(page.getByText('Teil erfasst.')).toBeVisible();
 	await expect(page.getByText('auf Träger WG-0002')).toBeVisible();
-	await expect(page.locator('.fotos li')).toHaveCount(1);
+	await expect(page.getByRole('region', { name: 'Fotos' }).locator('figure')).toHaveCount(1);
 
 	await page.getByText('Teil ändern').click();
 	await page.getByLabel('Ort: Träger oder Fach').fill('Feld 2');
@@ -224,6 +224,31 @@ test('Erfassen: Merkmale als Chips, Schlagworte mit Vorschlägen, „Erfassen un
 	await expect(gewaehlt.getByRole('listitem')).toHaveCount(1);
 	await expect(gewaehlt).not.toContainText('Tag 1');
 	await nichtZuBreit(page);
+});
+
+test('Detail: Karten mit „Ändern“ zum Feld, Ort und Schlagworte als Links', async ({ page }) => {
+	await anmelden(page, 'max');
+	await page.goto(`${A}/teile/${TEIL}`);
+	await expect(page.getByRole('heading', { level: 2, name: 'Wo' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 2, name: 'Eigenschaften' })).toBeVisible();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	// Ort: Träger und Fach sind Links
+	await expect(page.getByRole('link', { name: 'WG-0001' })).toHaveAttribute('href', /\/traeger\//);
+	// „Ändern“ an der Karte öffnet das Formular beim passenden Feld
+	await page.getByRole('link', { name: 'Ändern Ort' }).click();
+	await expect(page.getByLabel('Ort: Träger oder Fach')).toBeFocused();
+	await page.getByRole('link', { name: 'Ändern weitere Angaben' }).click();
+	await expect(page.locator('#f-wert')).toBeFocused();
+	// „Etikett“ oben öffnet den Druck
+	await page.getByRole('link', { name: 'Etikett', exact: true }).click();
+	await expect(page.locator('#etikett details')).toHaveAttribute('open', '');
+	// Lesen: keine „Ändern“-Links
+	await anmelden(page, 'ina');
+	await page.goto(`${A}/teile/${TEIL}`);
+	await expect(page.getByRole('link', { name: /^Ändern/ })).toHaveCount(0);
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await keineA11yFehler(page);
 });
 
 test('Transport bucht Mengenartikel; Abgang über den Bestand wird abgelehnt', async ({
