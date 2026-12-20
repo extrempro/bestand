@@ -1,6 +1,6 @@
 {
 	"name": "bestand",
-	"version": "0.55.1",
+	"version": "0.55.2",
 	"private": true,
 	"type": "module",
 	"imports": {
@@ -8,7 +8,7 @@
 	},
 	"license": "MIT",
 	"engines": {
-		"node": ">=26"
+		"node": ">=26.15.1"
 	},
 	"scripts": {
 		"dev": "vite dev",
