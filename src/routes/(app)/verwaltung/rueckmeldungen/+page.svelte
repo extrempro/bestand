@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
+	import { bereinigeTechnik, technikZeilen } from '#lib/technik.ts';
 
 	let { data } = $props();
 	const offen = $derived(data.liste.filter((r) => !r.doneAt).length);
@@ -11,6 +12,30 @@
 			timeStyle: 'short',
 			timeZone: 'Europe/Berlin'
 		});
+	const zeilen = (t: unknown) => {
+		const b = bereinigeTechnik(t);
+		return b ? technikZeilen(b) : [];
+	};
+	let kopiert = $state<string | null>(null);
+	/** Für ein Ticket: ohne Namen der Person */
+	async function kopieren(r: (typeof data.liste)[number]) {
+		const text = [
+			`Rückmeldung (${r.kind === 'fehler' ? 'Fehler' : 'Idee'}), ${zeit(r.createdAt)}`,
+			`Version: ${r.appVersion}`,
+			r.page ? `Seite: ${r.page}` : '',
+			...zeilen(r.technik).map(([k, v]) => `${k}: ${v}`),
+			'',
+			r.text
+		]
+			.filter((x, i, a) => x !== '' || a[i - 1] !== '')
+			.join('\n');
+		try {
+			await navigator.clipboard.writeText(text);
+			kopiert = r.id;
+		} catch {
+			kopiert = null;
+		}
+	}
 </script>
 
 <svelte:head><title>Rückmeldungen · Verwaltung · Bestand</title></svelte:head>
@@ -45,7 +70,45 @@
 					{r.name ?? 'Person gelöscht'} · {zeit(r.createdAt)} · Version {r.appVersion}
 					{#if r.page}· Seite <a href={r.page}>{r.page}</a>{/if}
 				</p>
+				{#if r.bild?.id || zeilen(r.technik).length}
+					<div class="anhang">
+						{#if r.bild?.status === 'ready' && r.bild.id}
+							<a
+								class="bild"
+								href={resolve('/(app)/verwaltung/rueckmeldungen/bild/[id]', { id: r.bild.id })}
+								target="_blank"
+								rel="noopener"
+							>
+								<img
+									src={resolve('/(app)/verwaltung/rueckmeldungen/bild/[id]', { id: r.bild.id })}
+									alt="Bild zur Rückmeldung (öffnet groß in neuem Tab)"
+									width={r.bild.width}
+									height={r.bild.height}
+									loading="lazy"
+								/>
+							</a>
+						{:else if r.bild?.status === 'pending'}
+							<span class="pille">Bild wird aufbereitet …</span>
+						{:else if r.bild?.status === 'failed'}
+							<span class="pille warn">Bild nicht lesbar</span>
+						{/if}
+						{#if zeilen(r.technik).length}
+							<details class="technik">
+								<summary>Technische Angaben</summary>
+								<dl>
+									{#each zeilen(r.technik) as [k, v], i (i)}
+										<dt>{k}</dt>
+										<dd>{v}</dd>
+									{/each}
+								</dl>
+							</details>
+						{/if}
+					</div>
+				{/if}
 				<div class="knopfreihe">
+					<button class="knopf" type="button" onclick={() => kopieren(r)}>
+						{kopiert === r.id ? 'Kopiert' : 'Angaben kopieren'}
+					</button>
 					<form method="post" action={r.doneAt ? '?/offen' : '?/erledigt'} use:enhance>
 						<input type="hidden" name="id" value={r.id} />
 						<button class="knopf" type="submit">
@@ -97,6 +160,44 @@
 	.angaben {
 		overflow-wrap: anywhere;
 		margin: 0 0 var(--abstand-3);
+	}
+	.anhang {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-4);
+		align-items: flex-start;
+		margin: 0 0 var(--abstand-3);
+	}
+	.bild img {
+		display: block;
+		width: 16rem;
+		max-width: 100%;
+		height: auto;
+		border: 1px solid var(--rand-karte);
+		border-radius: var(--rund-knopf);
+	}
+	.technik {
+		flex: 1 1 18rem;
+		min-width: 0;
+	}
+	.technik summary {
+		cursor: pointer;
+		min-height: var(--ziel);
+		display: flex;
+		align-items: center;
+		font-weight: 600;
+	}
+	.technik dl {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: var(--abstand-1) var(--abstand-3);
+		margin: 0;
+		font-family: var(--mono, ui-monospace, monospace);
+		font-size: var(--text-s);
+	}
+	.technik dd {
+		margin: 0;
+		overflow-wrap: anywhere;
 	}
 	.erledigt .text {
 		color: var(--text-leise);

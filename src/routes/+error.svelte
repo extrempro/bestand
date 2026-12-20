@@ -2,6 +2,9 @@
 	import { resolve } from '$app/paths';
 	import { browser } from '$app/env';
 	import { page } from '$app/state';
+	import { fehlernummerMerken } from '#lib/diagnose.ts';
+
+	$effect(() => fehlernummerMerken(page.error?.id));
 
 	// Seitenwechsel ohne Verbindung: Hinweis und Neuladen derselben Seite
 	const offline = $derived(
@@ -25,6 +28,12 @@
 			{page.status === 404 ? 'Nicht gefunden' : page.status === 403 ? 'Kein Zugriff' : 'Fehler'}
 		</h1>
 		<p>{page.error?.message ?? 'Etwas ist schiefgegangen.'}</p>
+		{#if page.error?.id}
+			<p>
+				Fehlernummer: <strong class="kennung">{page.error.id}</strong>. Über „Rückmeldung geben“
+				wird sie mitgeschickt; die IT findet damit den Fehler.
+			</p>
+		{/if}
 		<p><a class="knopf" href={resolve('/(app)')}>Zur Startseite</a></p>
 	{/if}
 </main>

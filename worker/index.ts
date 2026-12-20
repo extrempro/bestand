@@ -21,6 +21,7 @@ import { checkMinimum } from '../src/lib/server/mindestbestand.ts';
 import { sendPending } from '../src/lib/server/push.ts';
 import { processPending } from './bilder.ts';
 import { processLogo } from './marke.ts';
+import { processFeedbackImages } from './rueckmeldung.ts';
 import { renderPendingMarks } from './markierung.ts';
 
 const url = process.env.DATABASE_URL;
@@ -88,6 +89,7 @@ const bilderTimer = setInterval(() => {
 		// danach markierte Fassungen der Änderungsscheine (brauchen das fertige Original)
 		.then(() => renderPendingMarks())
 		.then(() => processLogo())
+		.then(() => processFeedbackImages())
 		.catch((e: unknown) => console.error('Bilder:', e instanceof Error ? e.name : ''))
 		.finally(() => (bilderLaufen = false));
 }, 2000);

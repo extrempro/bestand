@@ -1,7 +1,8 @@
 import { redirect } from '@sveltejs/kit';
 import { inSeite } from '#lib/darstellung.ts';
 import { akzentStyle } from '#lib/server/marke.ts';
-import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
+import { randomInt } from 'node:crypto';
 import { loadPrincipal } from '#lib/server/auth/access.ts';
 import { deleteSessionCookie, SESSION_COOKIE, validateSession } from '#lib/server/auth/session.ts';
 import { featureForRoute } from '#lib/server/funktionen.ts';
@@ -27,7 +28,8 @@ export const init: ServerInit = async () => {
 const securityHeaders: Record<string, string> = {
 	'X-Content-Type-Options': 'nosniff',
 	'Referrer-Policy': 'strict-origin-when-cross-origin',
-	'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
+	'Permissions-Policy':
+		'camera=(self), microphone=(), geolocation=(), payment=(), usb=(), display-capture=(self)',
 	'Cross-Origin-Opener-Policy': 'same-origin',
 	'Cross-Origin-Resource-Policy': 'same-origin',
 	'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
@@ -108,4 +110,24 @@ export const handle: Handle = async ({ event, resolve }) => {
 		response.headers.set('Cache-Control', 'private, no-store');
 	}
 	return response;
+};
+
+const NUMMER_ZEICHEN = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+/**
+ * Unerwartete Fehler (seit 0.57.0): Fehlernummer erzeugen, mit Pfad und Fehlerart ins Log,
+ * der Person nur die Nummer zeigen. Sie kann sie mit einer Rückmeldung schicken; die IT findet
+ * damit den Eintrag im Log. Keine Abfrage, keine Eingaben, kein Stack in der Antwort.
+ */
+export const handleError: HandleServerError = ({ error, event, status }) => {
+	if (status === 404) return { message: 'Nicht gefunden.' };
+	const id = `F-${Array.from({ length: 6 }, () => NUMMER_ZEICHEN[randomInt(NUMMER_ZEICHEN.length)]).join('')}`;
+	const e = error instanceof Error ? error : null;
+	console.error(
+		`Fehler ${id} ${event.request.method} ${event.url.pathname} (${status}):`,
+		e
+			? `${e.name}: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 6).join('\n')}`
+			: 'unbekannt'
+	);
+	return { message: 'Etwas ist schiefgegangen.', id };
 };

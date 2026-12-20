@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import Dateiwahl from '#lib/components/Dateiwahl.svelte';
 	import Textfeld from '#lib/components/Textfeld.svelte';
 
 	let { data, form } = $props();
@@ -23,7 +24,7 @@
 		{#if von}<a href={von}>Zurück zur Seite</a>{/if}
 	</p>
 {:else}
-	<form method="post" action="?/senden" use:enhance class="formular">
+	<form method="post" action="?/senden" enctype="multipart/form-data" use:enhance class="formular">
 		<input type="hidden" name="von" value={von ?? ''} />
 		<fieldset class="feld">
 			<legend>Worum geht es?</legend>
@@ -54,6 +55,16 @@
 			</p>
 			{#if e.text}<p class="hilfe fehlertext" id="text-fehler">{e.text}</p>{/if}
 		</div>
+		<Dateiwahl
+			id="bild"
+			name="bild"
+			label="Screenshot (optional)"
+			wort="Bild"
+			kamera={false}
+			maxBytes={10 * 1024 * 1024}
+			hilfe="PNG, JPEG oder WebP, höchstens 10 MB. Sind Namen oder Daten anderer zu sehen, vorher zuschneiden."
+			fehler={e.bild}
+		/>
 		<div>
 			<button class="knopf haupt" type="submit">Rückmeldung senden</button>
 		</div>
