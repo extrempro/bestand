@@ -707,6 +707,14 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Suche nach der Nummer von Trägern (0.59.1, 20.12.2026)
+
+Berührt: `src/lib/server/lager.ts` (`lookup`, `carrierWhere` über `carrierSuche`), dazu nur die Versionsnummer in `package.json`/`package-lock.json`. Bei reinen Ziffern vergleicht die Suche den Schlüssel mit einem Postgres-Muster `^\D*<Ziffern>` (Liste) bzw. `^\D*<Ziffern>$` (Lager). Unabhängiger Prüfer mit Code und laufender Instanz: kein Fund.
+
+**Ohne Fund geprüft:** keine Muster-Injection (Zweig nur bei ASCII-Ziffern, Eingabe vorher über `validLookup` und `searchKey` auf Buchstaben und Ziffern begrenzt), Muster als gebundener Parameter (keine SQL-Injection), Länge höchstens 40, Postgres-Muster ohne Rückverfolgungs-Explosion (200 000 Zeilen unter 1 s), Bereichstrennung über `area_id` und RLS, Export der Liste nutzt denselben Filter, Fehlermeldungen ohne Interna.
+
+**Nicht geprüft:** Treffer aus einem zweiten Bereich mit eigenen Trägern (Testdaten ohne), Bereiche ohne Profil „Träger“ (dort blendet die Lagersuche Träger ohnehin aus).
+
 ## Handbuch kompakt (0.59.0, 20.12.2026)
 
 Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Versionsnummer in `package.json` und `package-lock.json`, keine Abhängigkeit geändert. Die neue Kapitelseite `/handbuch/[id]` prüft die Anmeldung wie die Startseite (`requirePrincipal`), wählt den Bereich nur aus den eigenen (RLS) und liefert nur feste Texte; die Kennung wird gegen die Liste der Kapitel geprüft (sonst 404), frühere Kennungen leiten auf einen festen Pfad innerhalb der App weiter. Die Weiterleitung alter Sprungmarken im Browser nutzt nur bekannte Kennungen.
