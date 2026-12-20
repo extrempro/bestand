@@ -4,6 +4,16 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.58.0] – 2026-12-20
+
+### Neu
+
+- „Verwaltung › Darstellung“: Name der Anwendung und Kurzname unter dem App-Symbol. Gilt für Kopf, Anmeldeseite, Browser-Tab, Führung, Handbuch, Mail-Betreff, Push-Titel und Manifest (Audit `settings.app_name`).
+
+### Geändert
+
+- Manifest kommt vom Server statt aus `static/`; Offline-Seite ohne Namen.
+
 ## [0.57.0] – 2026-12-20
 
 ### Neu

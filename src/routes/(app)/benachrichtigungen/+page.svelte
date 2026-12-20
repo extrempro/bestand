@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { meldung } from '#lib/meldungen.svelte.ts';
 	import { deserialize, enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
@@ -126,7 +127,7 @@
 	const ungelesen = $derived(data.liste.filter((n) => !n.read).length);
 </script>
 
-<svelte:head><title>Benachrichtigungen · Bestand</title></svelte:head>
+<svelte:head><title>Benachrichtigungen · {appName()}</title></svelte:head>
 
 <div class="kopfzeile">
 	<div>

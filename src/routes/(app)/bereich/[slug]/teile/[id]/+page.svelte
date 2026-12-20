@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import Dateiwahl from '#lib/components/Dateiwahl.svelte';
 	import { der } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
@@ -171,7 +172,7 @@
 	});
 </script>
 
-<svelte:head><title>{it.code} · {B.teil.mehr} · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>{it.code} · {B.teil.mehr} · {data.area.name} · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›

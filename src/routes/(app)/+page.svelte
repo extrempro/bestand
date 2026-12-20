@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	let { data } = $props();
 </script>
 
-<svelte:head><title>Start · Bestand</title></svelte:head>
+<svelte:head><title>Start · {appName()}</title></svelte:head>
 
 <h1>Hallo {data.person.displayName}</h1>
 <p class="untertitel">Wähle einen Bereich. Dort findest du Bestand, Lager und alles Weitere.</p>

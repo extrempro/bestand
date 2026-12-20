@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import Textfeld from '#lib/components/Textfeld.svelte';
 	import { der } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
@@ -15,7 +16,7 @@
 	let arbeitet = $state(false);
 </script>
 
-<svelte:head><title>{B.aenderung.ein} · {t.code} · Bestand</title></svelte:head>
+<svelte:head><title>{B.aenderung.ein} · {t.code} · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: t.id })}>{t.code}</a> ›

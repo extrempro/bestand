@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { DATE_FORMATS, MAPPING_FIELDS } from '#lib/terminplan.ts';
@@ -17,7 +18,7 @@
 	const fehler = (k: string) => (form && 'errors' in form ? form.errors?.[k] : undefined);
 </script>
 
-<svelte:head><title>Terminplan · Verwaltung · Bestand</title></svelte:head>
+<svelte:head><title>Terminplan · Verwaltung · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Terminplan</span>

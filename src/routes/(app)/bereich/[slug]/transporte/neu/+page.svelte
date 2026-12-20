@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { flushSync, onMount } from 'svelte';
 	import { searchKey } from '#lib/lager.ts';
 	import Kamera from '#lib/components/Kamera.svelte';
@@ -217,7 +218,7 @@
 	]);
 </script>
 
-<svelte:head><title>Transport anfragen · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>Transport anfragen · {data.area.name} · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›

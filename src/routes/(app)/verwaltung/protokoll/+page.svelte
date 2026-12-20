@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	let { data } = $props();
 	const zeit = new Intl.DateTimeFormat('de-DE', {
@@ -8,7 +9,7 @@
 	});
 </script>
 
-<svelte:head><title>Protokoll · Verwaltung · Bestand</title></svelte:head>
+<svelte:head><title>Protokoll · Verwaltung · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Protokoll</span>

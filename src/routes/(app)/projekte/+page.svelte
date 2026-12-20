@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { der } from '#lib/begriffe.ts';
 	import Chips from '#lib/components/Chips.svelte';
 	import { enhance } from '$app/forms';
@@ -34,7 +35,7 @@
 	]);
 </script>
 
-<svelte:head><title>{B.projekt.mehr} · Bestand</title></svelte:head>
+<svelte:head><title>{B.projekt.mehr} · {appName()}</title></svelte:head>
 
 <div class="seitenkopf">
 	<div class="seitenkopf-text">

@@ -90,11 +90,12 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | Route | Ohne Anmeldung | Rolle im Bereich | System-Admin | Sonst |
 |---|---|---|---|---|
 | `/anmelden`, `/anmelden/entra`, `/anmelden/entra/callback`, `/anmelden/notfall`, `/anmelden/logo` (seit 0.56.0: nur das aktuelle, neu kodierte Logo, ohne Parameter) | ja | – | – | – |
+| `/manifest.webmanifest` (seit 0.58.0 vom Server: Name und Kurzname aus der Darstellung, sonst fest) | ja | – | – | – |
 | `/health` | ja (nur „ok“) | – | – | – |
 | `/abmelden` (POST) | – | jede angemeldete Person | ja | 401 |
 | `/` | → Anmeldung | eigene Bereiche | ja | – |
 | `/bereich/[slug]` | → Anmeldung | jede Rolle in diesem Bereich | nur mit Rolle | 404 |
-| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`), `/verwaltung/begriffe` (`?/projekt`), `/verwaltung/darstellung` (`?/akzent`, `?/logo`, `?/logo_entfernen`, `?/anmeldung`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
+| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`), `/verwaltung/begriffe` (`?/projekt`), `/verwaltung/darstellung` (`?/akzent`, `?/logo`, `?/logo_entfernen`, `?/anmeldung`, `?/name`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
 | `/bereich/[slug]/lager`, `…/lager/[id]`, `…/lager/fach/[id]`, `/bereich/[slug]/auslastung` (leitet aufs Lager weiter), `/bereich/[slug]/traeger`, `…/traeger/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/lager/einrichten` (Seite und Aktionen), `…/lager/[id]?/aendern`, `…/lager/fach/[id]?/bearbeiten`, `?/umbenennen`, `…/traeger?/typ`, `?/serie`, `/bereich/[slug]/einstellungen` (Übersicht) und Unterseiten `…/arten` (`art_neu`, `art_aendern`), `…/merkmale` (`merkmal_neu`, `merkmal_aendern`), `…/pruefstatus` und `…/orte` (`neu`, `aendern`) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/teile`, `…/teile/[id]`, `/bereich/[slug]/mengen`, `…/mengen/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
@@ -524,4 +525,11 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 - **Technische Angaben** (vorausgewählt, abwählbar, vor dem Senden unter „Was genau?“ sichtbar): Browser, System, Fenster- und Bildschirmgröße, Zoom, hell/dunkel, Sprache, Zeitzone, installiert, online, Stand der App-Aktualisierung, Handscanner-Modus, die letzte Fehlernummer und die letzten 10 Fehler im Browser (Zeit, Art, gekürzter Text; Anfragen nur Methode und Pfad ohne Parameter). Keine Eingaben, kein Seiteninhalt, keine Cookies. Der Server übernimmt nur diese Felder mit festen Längen.
 - **Fehlernummer:** Unerwartete Fehler auf dem Server erhalten eine Nummer `F-XXXXXX`, die auf der Fehlerseite steht, im Server-Log mit Pfad und Stapel landet und in den technischen Angaben mitgeht.
 - **Verwaltung:** Vorschaubild (öffnet groß), „Technische Angaben“ aufklappbar, „Angaben kopieren“ (ohne Namen) für ein Ticket.
+
+## Name der Anwendung (seit 0.58.0)
+
+- „Verwaltung › Darstellung“: **Name** (höchstens 30 Zeichen) und optional **Kurzname** unter dem App-Symbol (höchstens 12; ohne Angabe der Name, nach 12 Zeichen gekürzt). Leer = „Bestand“. Gespeichert in `app_setting` (`branding.name`), Audit `settings.app_name`.
+- Gilt für: Kopf (lange Namen mit Auslassung), Anmeldeseite, Browser-Tab („Seite · Name“), Führung, Handbuch-Überblick, Betreff von Mails, Titel von Push-Benachrichtigungen, Manifest (`name`, `short_name`).
+- Nicht: Menüpunkt „Bestand“ (Funktion, nicht der Name), PDF-Metadaten (Programmname), Offline-Seite (neutraler Text, damit der Service Worker keinen Namen speichern muss).
+- Installierte Apps übernehmen einen neuen Namen erst, wenn der Browser das Manifest neu prüft; das kann Tage dauern oder eine neue Installation brauchen.
 

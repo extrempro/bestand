@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
@@ -38,7 +39,7 @@
 	}
 </script>
 
-<svelte:head><title>Rückmeldungen · Verwaltung · Bestand</title></svelte:head>
+<svelte:head><title>Rückmeldungen · Verwaltung · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Rückmeldungen</span>

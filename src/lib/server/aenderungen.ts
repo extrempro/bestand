@@ -7,6 +7,7 @@
  * Hinweis in der App und das Postfach der Werkstatt eine Mail – beides nur mit
  * Link, ohne Inhalte.
  */
+import { appName } from './marke.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -286,7 +287,7 @@ async function announce(
 	if (!doc?.mail || !origin) return;
 	await queueMail([doc.mail], {
 		kind: 'repair.created',
-		subject: `Bestand: ${label}`,
+		subject: `${(await appName()).name}: ${label}`,
 		body: `Es gibt ${label}.\n\n${origin}${link}\n\nDiese Mail wurde automatisch versendet.`
 	});
 }

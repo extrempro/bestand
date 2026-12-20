@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { kennfarbeAus, kontrast } from '#lib/farbe.ts';
 	import Marke from '#lib/components/Marke.svelte';
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	import { page, updated } from '$app/state';
 	import Symbol, { type SymbolName } from '#lib/components/Symbol.svelte';
@@ -267,9 +268,9 @@
 <a class="sprung" href="#inhalt">Zum Inhalt springen</a>
 
 <header class="kopf">
-	<a class="name" href={resolve('/(app)')} aria-label="Bestand – Startseite">
+	<a class="name" href={resolve('/(app)')} aria-label={`${appName()} – Startseite`}>
 		{#if data.logo}
-			<!-- eigenes Logo des Betreibers; der Name „Bestand“ bleibt daneben -->
+			<!-- eigenes Logo des Betreibers; der Name der Anwendung bleibt daneben -->
 			<img
 				class="logo"
 				src={resolve('/(app)/marke/[sha]', { sha: data.logo.sha })}
@@ -279,7 +280,7 @@
 			/>
 		{:else}
 			<span class="marke"><Marke groesse={30} /></span>
-		{/if}<span class="appname"> Bestand </span>
+		{/if}<span class="appname">&nbsp;{appName()}&nbsp;</span>
 	</a>
 	{#if einziger}
 		<!-- nur ein Bereich: Anzeige statt Auswahl -->
@@ -350,7 +351,7 @@
 		<span role="status" class="neu-laden-hinweis">
 			<button class="knopf neu-laden" type="button" onclick={() => location.reload()}>
 				<span aria-hidden="true">↻</span> Neu laden<span class="unsichtbar">
-					: Eine neue Version von Bestand ist da.
+					: Eine neue Version von {appName()} ist da.
 				</span>
 			</button>
 		</span>
@@ -584,7 +585,10 @@
 		</ul>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	</nav>
-	<Fuehrung bind:this={fuehrung} stationen={stationen(page.data.begriffe ?? data.begriffe)} />
+	<Fuehrung
+		bind:this={fuehrung}
+		stationen={stationen(page.data.begriffe ?? data.begriffe, appName())}
+	/>
 	<main id="inhalt" tabindex="-1">
 		{@render children()}
 	</main>
@@ -623,6 +627,13 @@
 		color: var(--text);
 		text-decoration: none;
 		flex: none;
+	}
+	/* langer Name der Anwendung (bis 30 Zeichen): kürzen statt den Kopf zu sprengen */
+	.appname {
+		max-width: 16rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.marke {
 		display: inline-flex;

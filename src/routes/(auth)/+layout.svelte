@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Marke from '#lib/components/Marke.svelte';
+	import { appName } from '#lib/app-name.ts';
 
 	let { data, children } = $props();
 	// Regalraster als Schmuck: belegte und freie Fächer
@@ -27,7 +28,7 @@
 			{:else}
 				<span class="logo-kachel"><Marke groesse={32} /></span>
 			{/if}
-			<span class="name">Bestand</span>
+			<span class="name">{appName()}</span>
 		</div>
 		<div class="botschaft">
 			<p class="titel">{data.anmeldung.titel}</p>
@@ -105,6 +106,7 @@
 		height: auto;
 	}
 	.name {
+		overflow-wrap: anywhere;
 		font-size: 1.5rem;
 		font-weight: 700;
 		letter-spacing: -0.01em;

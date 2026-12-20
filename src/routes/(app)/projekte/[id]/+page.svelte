@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { der, dies, kein } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -19,7 +20,7 @@
 	const tag = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium' });
 </script>
 
-<svelte:head><title>{p.title} · {B.projekt.mehr} · Bestand</title></svelte:head>
+<svelte:head><title>{p.title} · {B.projekt.mehr} · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/projekte')}>{B.projekt.mehr}</a> › <span>{p.title}</span>

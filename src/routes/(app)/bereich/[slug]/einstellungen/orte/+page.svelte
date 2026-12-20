@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	import KatalogSeite from '#lib/components/KatalogSeite.svelte';
 	import { anzahl } from '#lib/begriffe.ts';
@@ -10,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>Orte außerhalb · Einstellungen · {data.area.name} · Bestand</title>
+	<title>Orte außerhalb · Einstellungen · {data.area.name} · {appName()}</title>
 </svelte:head>
 
 <nav aria-label="Pfad" class="pfad">

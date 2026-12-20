@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { ein, kein, neu as neuBegriff } from '#lib/begriffe.ts';
 	import { deserialize } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -171,7 +172,9 @@
 	}
 </script>
 
-<svelte:head><title>{TASKS[task].label} · Scannen · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head>
+	<title>{TASKS[task].label} · Scannen · {data.area.name} · {appName()}</title>
+</svelte:head>
 
 <div class="kopf">
 	<nav aria-label="Pfad" class="pfad">

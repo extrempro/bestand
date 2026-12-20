@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { anmelden, keineA11yFehler, nichtZuBreit, notfallZugang, totp } from './helpers';
+import {
+	anmelden,
+	BASE,
+	keineA11yFehler,
+	nichtZuBreit,
+	notfallZugang,
+	token,
+	totp
+} from './helpers';
 
 // Notfallzugang: jeder Code gilt nur einmal, darum nur in einem Geräteprofil
 test('Notfallzugang: falscher Code abgelehnt, richtige Angaben melden an, Abmelden', async ({
@@ -104,5 +112,58 @@ test.describe.serial('Anmeldeseite: Texte aus „Verwaltung › Darstellung“',
 	test('Nur System-Admins ändern die Texte', async ({ page }) => {
 		await anmelden(page, 'eva');
 		expect((await page.goto('/verwaltung/darstellung'))!.status()).toBe(403);
+	});
+});
+
+test.describe.serial('Name der Anwendung (0.58.0)', () => {
+	const setzen = async (page: import('@playwright/test').Page, name: string, kurz: string) => {
+		await page.goto('/verwaltung/darstellung');
+		const karte = page.getByRole('region', { name: 'Name der Anwendung' });
+		await karte.getByLabel('Name', { exact: true }).fill(name);
+		await karte.getByLabel(/Kurzname/).fill(kurz);
+		await karte.getByRole('button', { name: 'Speichern' }).click();
+		return karte;
+	};
+	test.afterAll(async ({ browser }) => {
+		const page = await browser.newPage();
+		await anmelden(page, 'ada');
+		await setzen(page, '', '');
+		await page.close();
+	});
+
+	test('System-Admin ändert den Namen; Kopf, Titel, Anmeldeseite und Manifest folgen', async ({
+		page,
+		browser,
+		request
+	}, info) => {
+		test.skip(info.project.name !== 'pc', 'verändert den Namen für alle');
+		await anmelden(page, 'ada');
+		const karte = await setzen(page, 'Testwerk Lager', 'Testwerk');
+		await expect(karte.getByRole('status')).toContainText('Gespeichert');
+		await keineA11yFehler(page);
+		await page.goto('/');
+		await expect(page).toHaveTitle(/· Testwerk Lager$/);
+		await expect(page.getByRole('link', { name: 'Testwerk Lager – Startseite' })).toBeVisible();
+		const gast = await browser.newPage();
+		await gast.goto('/anmelden');
+		await expect(gast).toHaveTitle('Anmelden · Testwerk Lager');
+		await expect(gast.getByText('Testwerk Lager', { exact: true })).toBeVisible();
+		await gast.close();
+		const m = await request.get('/manifest.webmanifest');
+		expect(m.headers()['content-type']).toContain('application/manifest+json');
+		expect(await m.json()).toMatchObject({ name: 'Testwerk Lager', short_name: 'Testwerk' });
+	});
+
+	test('Nur System-Admins ändern den Namen', async ({ request }) => {
+		const r = await request.post('/verwaltung/darstellung?/name', {
+			headers: {
+				cookie: `__Host-bestand-sitzung=${token('eva')}`,
+				origin: BASE.origin,
+				'content-type': 'application/x-www-form-urlencoded'
+			},
+			data: 'name=Fremd&kurz=',
+			maxRedirects: 0
+		});
+		expect(r.status()).toBe(403);
 	});
 });

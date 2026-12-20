@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { enhance } from '$app/forms';
 	import Dateiwahl from '#lib/components/Dateiwahl.svelte';
 	import Textfeld from '#lib/components/Textfeld.svelte';
@@ -10,7 +11,7 @@
 	const von = $derived((form && 'von' in form ? form.von : null) ?? w?.page ?? data.von);
 </script>
 
-<svelte:head><title>Rückmeldung geben · Bestand</title></svelte:head>
+<svelte:head><title>Rückmeldung geben · {appName()}</title></svelte:head>
 
 <h1>Rückmeldung geben</h1>
 <p class="untertitel">

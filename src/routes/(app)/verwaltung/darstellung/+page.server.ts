@@ -7,6 +7,9 @@ import {
 	LOGO_MAX_ANFRAGE,
 	ANMELDUNG_GRENZEN,
 	ANMELDUNG_VORGABE,
+	APPNAME_GRENZEN,
+	loadAppName,
+	saveAppName,
 	loadAkzent,
 	loadAnmeldung,
 	loadLogoStand,
@@ -26,6 +29,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		anmeldung: await loadAnmeldung(),
 		anmeldungVorgabe: ANMELDUNG_VORGABE,
 		grenzen: ANMELDUNG_GRENZEN,
+		name: await loadAppName(),
+		namenGrenzen: APPNAME_GRENZEN,
 		logo: logo ? { status: logo.status, geltend: geltendesLogo(logo) } : null
 	};
 };
@@ -69,6 +74,16 @@ export const actions: Actions = {
 		if (!r.ok) return fail(400, { anmeldungWerte: werte, anmeldungFehler: r.errors });
 		return {
 			anmeldungMeldung: 'Gespeichert. Die Anmeldeseite zeigt es spätestens nach einer Minute.'
+		};
+	},
+	name: async ({ request, locals, getClientAddress }) => {
+		const p = requireSystemAdmin(locals);
+		const form = await readForm(request);
+		const werte = { name: formText(form, 'name', 200), kurz: formText(form, 'kurz', 100) };
+		const r = await saveAppName({ personId: p.personId, ip: getClientAddress() }, werte);
+		if (!r.ok) return fail(400, { nameWerte: werte, nameFehler: r.errors });
+		return {
+			nameMeldung: 'Gespeichert. Überall sichtbar spätestens nach einer Minute.'
 		};
 	},
 	logo_entfernen: async ({ locals, getClientAddress }) => {

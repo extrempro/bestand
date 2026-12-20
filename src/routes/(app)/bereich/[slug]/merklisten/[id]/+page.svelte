@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { ein } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -27,7 +28,7 @@
 	}
 </script>
 
-<svelte:head><title>{l.name} · Merklisten · Bestand</title></svelte:head>
+<svelte:head><title>{l.name} · Merklisten · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad nicht-drucken">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›

@@ -16,11 +16,11 @@ export interface Station {
 	nurMitZiel?: boolean;
 }
 
-export function stationen(B: Begriffe): Station[] {
+export function stationen(B: Begriffe, name = 'Bestand'): Station[] {
 	return [
 		{
 			id: 'willkommen',
-			titel: 'Willkommen bei Bestand',
+			titel: `Willkommen bei ${name}`,
 			text: 'In ein paar Schritten zeige ich dir, wo du was findest. Mit „Beenden“ oder Esc hörst du jederzeit auf.'
 		},
 		{

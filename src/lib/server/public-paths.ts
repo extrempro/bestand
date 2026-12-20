@@ -9,6 +9,7 @@ export function isPublic(pathname: string): boolean {
 const STATIC_FILES = new Set([
 	'/favicon.svg',
 	'/robots.txt',
+	// vom Server (Name aus der Darstellung), seit 0.58.0
 	'/manifest.webmanifest',
 	'/offline.html',
 	'/offline.css',

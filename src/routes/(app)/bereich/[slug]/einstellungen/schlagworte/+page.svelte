@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { anzahl } from '#lib/begriffe.ts';
@@ -34,7 +35,7 @@
 	const feGruppe = $derived(fehler('gruppe_neu') as Record<string, string>);
 </script>
 
-<svelte:head><title>Schlagworte · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>Schlagworte · {data.area.name} · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›

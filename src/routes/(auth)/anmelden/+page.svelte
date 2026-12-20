@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	let { data } = $props();
 	// nach dem Klick: Hinweis, bis der Browser zu Microsoft wechselt
@@ -11,7 +12,7 @@
 	);
 </script>
 
-<svelte:head><title>Anmelden · Bestand</title></svelte:head>
+<svelte:head><title>Anmelden · {appName()}</title></svelte:head>
 
 <h1>Anmelden</h1>
 {#if data.meldung}
