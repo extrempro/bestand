@@ -707,6 +707,10 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Handbuch kompakt (0.59.0, 20.12.2026)
+
+Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Versionsnummer in `package.json` und `package-lock.json`, keine Abhängigkeit geändert. Die neue Kapitelseite `/handbuch/[id]` prüft die Anmeldung wie die Startseite (`requirePrincipal`), wählt den Bereich nur aus den eigenen (RLS) und liefert nur feste Texte; die Kennung wird gegen die Liste der Kapitel geprüft (sonst 404), frühere Kennungen leiten auf einen festen Pfad innerhalb der App weiter. Die Weiterleitung alter Sprungmarken im Browser nutzt nur bekannte Kennungen.
+
 ## Nachprüfung Name der Anwendung und Anmeldeseite (0.58.0, 20.12.2026)
 
 Berührt: `src/lib/server/marke.ts` (Name, Kurzname), neue Root-Ladefunktion `src/routes/+layout.server.ts`, neue öffentliche Route `src/routes/manifest.webmanifest` (ersetzt die feste Datei), `src/routes/(auth)/*` (Vorschau `?vorschau=1`, ohne Version, Notfall-Link bedingt), `src/routes/(app)/verwaltung/*` (Aktion `darstellung?/name`), Mail-Betreffe und Push-Titel. Unabhängiger Prüfer mit Code und laufender Instanz, ohne diese Datei.
