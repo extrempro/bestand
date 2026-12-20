@@ -127,9 +127,27 @@ describe.skipIf(!url)('Branding', () => {
 			'text',
 			'titel'
 		]);
+		for (const kontakt of [
+			'a<b>@x.de',
+			'x?cc=evil@example.com',
+			'x%0Abcc=y@example.com',
+			'i\u200bt@example.com',
+			'moc\u202e@example.com',
+			'\u0456t@example.com'
+		])
+			expect(
+				(await M.saveAnmeldung(who(P.verwaltungA), { titel: '', text: '', kontakt })).ok,
+				kontakt
+			).toBe(false);
 		expect(
-			(await M.saveAnmeldung(who(P.verwaltungA), { titel: '', text: '', kontakt: 'a<b>@x.de' })).ok
-		).toBe(false);
+			(
+				await M.saveAnmeldung(who(P.verwaltungA), {
+					titel: 'Willkommen',
+					text: '',
+					kontakt: 'it.team+zugang@example.com'
+				})
+			).ok
+		).toBe(true);
 		// manipulierter Wert in der Datenbank fällt auf die Vorgabe bzw. ohne Kontakt zurück
 		await dbm.db.execute(
 			sql`update app_setting set value = '{"titel": 5, "kontakt": "javascript:alert(1)"}'::jsonb where key = 'branding.login'`
@@ -146,6 +164,6 @@ describe.skipIf(!url)('Branding', () => {
 		const log = await dbm.db.execute<{ n: number }>(
 			sql`select count(*)::int as n from audit_log where action = 'settings.login_texts'`
 		);
-		expect(log[0].n).toBe(2);
+		expect(log[0].n).toBe(3);
 	});
 });
