@@ -13,7 +13,7 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
    - `ADDRESS_HEADER`, `XFF_DEPTH`: wie der Proxy die echte Client-Adresse weitergibt (für Protokoll und Fehlversuche).
 3. Zertifikat für Entra ablegen (siehe unten) unter dem Pfad aus `ENTRA_CERT_FILE`, Besitzer `1000:1000`, Rechte `0400`. Ohne Microsoft-Anmeldung eine leere Datei anlegen.
 4. `docker compose up -d`. Die App spielt beim Start die Migrationen ein und setzt das Passwort der App-Rolle; der Worker startet danach.
-5. Notfallzugang für die IT einrichten:
+5. Notfallzugang für die IT einrichten (die Adresse `https://<host>/anmelden/notfall` als Lesezeichen und im Passwortmanager ablegen: der Link auf der Anmeldeseite erscheint seit 0.58.0 nur, wenn Microsoft nicht eingerichtet ist oder die Anmeldung dort fehlschlug):
 
    ```
    docker compose exec app node scripts/notfall-admin.ts einrichten <kennung> <e-mail> [Anzeigename]

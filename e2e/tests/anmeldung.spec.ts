@@ -53,6 +53,12 @@ test('Anmeldeseite (0.56.0): Fläche mit Marke und Text, Karte, Notfallzugang; h
 	const flaeche = page.getByRole('complementary', { name: 'Über Bestand' });
 	await expect(flaeche.getByText('Bestand', { exact: true })).toBeVisible();
 	await expect(flaeche.locator('.titel')).not.toBeEmpty();
+	// keine Version auf der öffentlichen Seite (seit 0.58.0)
+	await expect(page.getByText(/Version \d/)).toHaveCount(0);
+	// Microsoft ist im Test nicht eingerichtet: dann steht der Notfallzugang da
+	await expect(
+		page.getByText('Die Anmeldung mit Microsoft ist noch nicht eingerichtet.')
+	).toBeVisible();
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
 	await page.emulateMedia({ colorScheme: 'dark' });

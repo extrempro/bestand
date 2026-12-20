@@ -63,12 +63,16 @@
 		<a href={`mailto:${data.anmeldung.kontakt}`}>{data.anmeldung.kontakt}</a>.
 	</p>
 {/if}
-<hr />
-<p class="leise klein">
-	Nur für die IT, wenn die Anmeldung mit Microsoft nicht geht:
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur das geprüfte Rücksprungziel -->
-	<a href={notfallUrl}>Notfallzugang</a>
-</p>
+<!-- Notfallzugang nur, wenn Microsoft gerade nicht geht (seit 0.58.0); sonst lenkt er ab.
+     Die IT hat die Adresse /anmelden/notfall als Lesezeichen, falls Microsoft gar nicht zurückkommt. -->
+{#if data.meldung || !data.entra}
+	<hr />
+	<p class="leise klein">
+		Nur für die IT, wenn die Anmeldung mit Microsoft nicht geht:
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur das geprüfte Rücksprungziel -->
+		<a href={notfallUrl}>Notfallzugang</a>
+	</p>
+{/if}
 
 <style>
 	.gross {

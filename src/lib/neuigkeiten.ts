@@ -43,6 +43,12 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
 		kurz: 'Der Name der Anwendung lässt sich ändern.',
 		abschnitte: [
 			{
+				bereich: 'Anmeldung',
+				eintraege: [
+					'Die Anmeldeseite ist aufgeräumt: Der Notfallzugang für die IT erscheint nur noch, wenn die Anmeldung mit Microsoft nicht geht.'
+				]
+			},
+			{
 				bereich: 'Für System-Admins',
 				eintraege: [
 					'Unter „Verwaltung › Darstellung“ legst du den Namen der Anwendung fest; er steht im Kopf, auf der Anmeldeseite, im Browser-Tab, in Mails und unter dem App-Symbol.'

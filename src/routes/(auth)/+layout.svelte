@@ -14,7 +14,7 @@
 </script>
 
 <div class="anmeldung">
-	<aside class="flaeche" aria-label="Über Bestand">
+	<aside class="flaeche" aria-label={`Über ${appName()}`}>
 		<div class="marke">
 			{#if data.logo}
 				<span class="logo-kachel">
@@ -41,7 +41,6 @@
 				{/each}
 			</div>
 		</div>
-		<p class="fuss">Version {data.version}</p>
 	</aside>
 	<main class="seite">
 		<div class="karte anmelde-karte">
@@ -148,17 +147,6 @@
 		}
 		.raster .belegt {
 			background: color-mix(in srgb, currentColor 16%, transparent);
-		}
-	}
-	.fuss {
-		display: none;
-		margin: 0;
-		font-size: var(--text-s);
-		opacity: 0.85;
-	}
-	@media (min-width: 900px) {
-		.fuss {
-			display: block;
 		}
 	}
 	.seite {
