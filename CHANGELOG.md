@@ -4,6 +4,16 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.56.0] – 2026-12-20
+
+### Geändert
+
+- Anmeldung neu: links eine Fläche in der Akzentfarbe mit Logo bzw. Bildmarke, Überschrift, Satz und Version, rechts die Karte mit großem Knopf „Mit Microsoft anmelden“ und Hinweis „Weiter zu Microsoft …“ nach dem Klick. Notfallzugang im selben Rahmen mit Hinweis auf das Protokoll. Am Handy steht die Fläche schmal oben.
+
+### Neu
+
+- „Verwaltung › Darstellung“: Abschnitt „Anmeldeseite“ mit Überschrift, Satz und Mailadresse für Fragen zum Zugang (öffentlich sichtbar, Audit-Log).
+
 ## [0.55.2] – 2026-12-20
 
 ### Behoben

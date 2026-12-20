@@ -89,12 +89,12 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 
 | Route | Ohne Anmeldung | Rolle im Bereich | System-Admin | Sonst |
 |---|---|---|---|---|
-| `/anmelden`, `/anmelden/entra`, `/anmelden/entra/callback`, `/anmelden/notfall` | ja | – | – | – |
+| `/anmelden`, `/anmelden/entra`, `/anmelden/entra/callback`, `/anmelden/notfall`, `/anmelden/logo` (seit 0.56.0: nur das aktuelle, neu kodierte Logo, ohne Parameter) | ja | – | – | – |
 | `/health` | ja (nur „ok“) | – | – | – |
 | `/abmelden` (POST) | – | jede angemeldete Person | ja | 401 |
 | `/` | → Anmeldung | eigene Bereiche | ja | – |
 | `/bereich/[slug]` | → Anmeldung | jede Rolle in diesem Bereich | nur mit Rolle | 404 |
-| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`), `/verwaltung/begriffe` (`?/projekt`), `/verwaltung/darstellung` (`?/akzent`, `?/logo`, `?/logo_entfernen`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
+| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`), `/verwaltung/begriffe` (`?/projekt`), `/verwaltung/darstellung` (`?/akzent`, `?/logo`, `?/logo_entfernen`, `?/anmeldung`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
 | `/bereich/[slug]/lager`, `…/lager/[id]`, `…/lager/fach/[id]`, `/bereich/[slug]/auslastung` (leitet aufs Lager weiter), `/bereich/[slug]/traeger`, `…/traeger/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/lager/einrichten` (Seite und Aktionen), `…/lager/[id]?/aendern`, `…/lager/fach/[id]?/bearbeiten`, `?/umbenennen`, `…/traeger?/typ`, `?/serie`, `/bereich/[slug]/einstellungen` (Übersicht) und Unterseiten `…/arten` (`art_neu`, `art_aendern`), `…/merkmale` (`merkmal_neu`, `merkmal_aendern`), `…/pruefstatus` und `…/orte` (`neu`, `aendern`) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/teile`, `…/teile/[id]`, `/bereich/[slug]/mengen`, `…/mengen/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |

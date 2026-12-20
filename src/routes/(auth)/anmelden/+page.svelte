@@ -1,6 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	let { data } = $props();
+	// nach dem Klick: Hinweis, bis der Browser zu Microsoft wechselt
+	let weiter = $state(false);
+	const entraUrl = $derived(
+		`${resolve('/(auth)/anmelden/entra')}?ziel=${encodeURIComponent(data.ziel)}`
+	);
+	const notfallUrl = $derived(
+		`${resolve('/(auth)/anmelden/notfall')}?ziel=${encodeURIComponent(data.ziel)}`
+	);
 </script>
 
 <svelte:head><title>Anmelden · Bestand</title></svelte:head>
@@ -10,31 +18,101 @@
 	<p class="meldung fehler" role="alert">{data.meldung}</p>
 {/if}
 {#if data.entra}
-	<p>Melde dich mit deinem Microsoft-Konto an.</p>
-	<p>
+	{#if weiter}
+		<div class="weiter" role="status">
+			<span class="kreisel" aria-hidden="true"></span>
+			<p><strong>Weiter zu Microsoft …</strong></p>
+		</div>
+	{:else}
+		<p class="leise">
+			Mit deinem Firmenkonto bei Microsoft. Danach geht es dort weiter, wo du hinwolltest.
+		</p>
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur das geprüfte Rücksprungziel -->
 		<a
-			class="knopf haupt breit"
-			href={`${resolve('/(auth)/anmelden/entra')}?ziel=${encodeURIComponent(data.ziel)}`}
+			class="knopf haupt gross"
+			href={entraUrl}
 			data-sveltekit-reload
+			onclick={() => (weiter = true)}
 		>
-			Mit Microsoft anmelden
+			<svg
+				width="20"
+				height="20"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><path d="M10 17l5-5-5-5" /><path
+					d="M15 12H3"
+				/>
+			</svg>
+			{data.meldung ? 'Noch einmal mit Microsoft anmelden' : 'Mit Microsoft anmelden'}
 		</a>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
-	</p>
+	{/if}
 {:else}
 	<p class="meldung fehler">Die Anmeldung mit Microsoft ist noch nicht eingerichtet.</p>
 {/if}
-<p class="hilfe">
+{#if data.anmeldung.kontakt}
+	<p class="leise klein">
+		Kein Konto oder kein Zugriff? Schreib an
+		<a href={`mailto:${data.anmeldung.kontakt}`}>{data.anmeldung.kontakt}</a>.
+	</p>
+{/if}
+<hr />
+<p class="leise klein">
 	Nur für die IT, wenn die Anmeldung mit Microsoft nicht geht:
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur das geprüfte Rücksprungziel -->
-	<a href={`${resolve('/(auth)/anmelden/notfall')}?ziel=${encodeURIComponent(data.ziel)}`}>
-		Notfallzugang
-	</a>
+	<a href={notfallUrl}>Notfallzugang</a>
 </p>
 
 <style>
-	.breit {
+	.gross {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--abstand-3);
 		width: 100%;
+		min-height: var(--ziel-scan);
+		font-size: var(--text-l);
+		box-sizing: border-box;
+	}
+	.klein {
+		font-size: var(--text-s);
+	}
+	hr {
+		border: 0;
+		border-top: 1px solid var(--linie);
+		margin: var(--abstand-6) 0 var(--abstand-4);
+	}
+	.weiter {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		min-height: var(--ziel-scan);
+	}
+	.weiter p {
+		margin: 0;
+	}
+	.kreisel {
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		border: 3px solid var(--linie);
+		border-top-color: var(--akzent);
+		animation: dreh 0.9s linear infinite;
+	}
+	@keyframes dreh {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.kreisel {
+			animation: none;
+		}
 	}
 </style>

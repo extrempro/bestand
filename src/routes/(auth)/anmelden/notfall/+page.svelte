@@ -8,10 +8,14 @@
 
 <svelte:head><title>Notfallzugang · Bestand</title></svelte:head>
 
+<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur das geprüfte Rücksprungziel -->
+<a class="zurueck" href={`${resolve('/(auth)/anmelden')}?ziel=${encodeURIComponent(data.ziel)}`}>
+	‹ Zurück zur Anmeldung mit Microsoft
+</a>
 <h1>Notfallzugang</h1>
 <p class="hilfe">
-	Nur für System-Admins, wenn die Anmeldung mit Microsoft nicht geht. Eingerichtet wird der Zugang
-	auf dem Server (siehe Betriebsdoku).
+	Nur für System-Admins, wenn die Anmeldung mit Microsoft nicht geht. Jede Anmeldung hier wird
+	protokolliert. Eingerichtet wird der Zugang auf dem Server (siehe Betriebsdoku).
 </p>
 
 <form
@@ -62,11 +66,19 @@
 		/>
 		<p class="hilfe" id="code-hilfe">6 Ziffern</p>
 	</div>
-	<button class="knopf haupt" type="submit" disabled={sendet}>
+	<button class="knopf haupt breit" type="submit" disabled={sendet}>
 		{sendet ? 'Wird geprüft …' : 'Anmelden'}
 	</button>
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur das geprüfte Rücksprungziel -->
-	<a class="knopf" href={`${resolve('/(auth)/anmelden')}?ziel=${encodeURIComponent(data.ziel)}`}>
-		Zurück
-	</a>
 </form>
+
+<style>
+	.zurueck {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--ziel);
+		font-weight: 600;
+	}
+	.breit {
+		width: 100%;
+	}
+</style>

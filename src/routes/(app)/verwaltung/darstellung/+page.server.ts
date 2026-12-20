@@ -5,10 +5,14 @@ import { readForm } from '#lib/server/form.ts';
 import {
 	geltendesLogo,
 	LOGO_MAX_ANFRAGE,
+	ANMELDUNG_GRENZEN,
+	ANMELDUNG_VORGABE,
 	loadAkzent,
+	loadAnmeldung,
 	loadLogoStand,
 	removeLogo,
 	saveAkzent,
+	saveAnmeldung,
 	saveLogo
 } from '#lib/server/marke.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -19,6 +23,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const logo = await loadLogoStand();
 	return {
 		akzent: (await loadAkzent()) ?? '',
+		anmeldung: await loadAnmeldung(),
+		anmeldungVorgabe: ANMELDUNG_VORGABE,
+		grenzen: ANMELDUNG_GRENZEN,
 		logo: logo ? { status: logo.status, geltend: geltendesLogo(logo) } : null
 	};
 };
@@ -49,6 +56,20 @@ export const actions: Actions = {
 		);
 		if (!r.ok) return fail(400, { logoFehler: r.message });
 		return { logoMeldung: 'Hochgeladen. Das Logo wird gerade aufbereitet.' };
+	},
+	anmeldung: async ({ request, locals, getClientAddress }) => {
+		const p = requireSystemAdmin(locals);
+		const form = await readForm(request);
+		const werte = {
+			titel: formText(form, 'titel', 400),
+			text: formText(form, 'text', 1600),
+			kontakt: formText(form, 'kontakt', 400)
+		};
+		const r = await saveAnmeldung({ personId: p.personId, ip: getClientAddress() }, werte);
+		if (!r.ok) return fail(400, { anmeldungWerte: werte, anmeldungFehler: r.errors });
+		return {
+			anmeldungMeldung: 'Gespeichert. Die Anmeldeseite zeigt es spätestens nach einer Minute.'
+		};
 	},
 	logo_entfernen: async ({ locals, getClientAddress }) => {
 		const p = requireSystemAdmin(locals);

@@ -38,6 +38,26 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.56.0',
+		datum: '2026-12-20',
+		kurz: 'Die Anmeldeseite ist neu.',
+		abschnitte: [
+			{
+				bereich: 'Anmeldung',
+				eintraege: [
+					'Die Anmeldeseite zeigt Logo und Farbe eures Betriebs und einen großen Knopf für die Anmeldung mit Microsoft.',
+					'Nach dem Klick siehst du, dass es weitergeht.'
+				]
+			},
+			{
+				bereich: 'Für System-Admins',
+				eintraege: [
+					'Unter „Verwaltung › Darstellung“ legst du Überschrift, Satz und eine Mailadresse für Fragen zum Zugang fest.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.55.0',
 		datum: '2026-12-19',
 		kurz: 'Die Einstellungen des Bereichs sind neu geordnet.',

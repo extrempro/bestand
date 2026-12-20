@@ -493,7 +493,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 				'„Bereiche“: anlegen, Profile wählen, aktiv schalten.',
 				'„Rollen“: einer Entra-Gruppe in einem Bereich eine Rolle geben. Neue Zuordnungen gelten ab der nächsten Anmeldung, entfernte sofort.',
 				`„Begriffe“: wie ${P.mehr} in allen Bereichen heißen.`,
-				'„Darstellung“: Akzentfarbe für Knöpfe und Links in der ganzen App. Reicht der Kontrast nicht, schlägt Bestand eine passende Farbe vor. Dazu ein eigenes Logo für den Kopf: am besten ein PNG mit transparentem Hintergrund, höchstens 2 MB. Nach dem Hochladen dauert es ein paar Sekunden, bis es erscheint.',
+				'„Darstellung“: Akzentfarbe für Knöpfe und Links in der ganzen App. Reicht der Kontrast nicht, schlägt Bestand eine passende Farbe vor. Dazu ein eigenes Logo für den Kopf: am besten ein PNG mit transparentem Hintergrund, höchstens 2 MB. Nach dem Hochladen dauert es ein paar Sekunden, bis es erscheint. Unter „Anmeldeseite“ legst du Überschrift, Satz und eine Mailadresse für Fragen zum Zugang fest; die Seite ist ohne Anmeldung sichtbar.',
 				'„Terminplan“: Abrufe und Feldzuordnung der Schnittstelle.'
 			],
 			gutZuWissen: [

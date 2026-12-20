@@ -98,4 +98,54 @@ describe.skipIf(!url)('Branding', () => {
 		);
 		expect(log.n).toBe(2);
 	});
+
+	it('Anmeldeseite (0.56.0): Texte speichern, Vorgabe, Grenzen, Mailadresse, Protokoll', async () => {
+		expect(await M.anmeldeTexte()).toEqual(M.ANMELDUNG_VORGABE);
+		expect(
+			await M.saveAnmeldung(who(P.verwaltungA), {
+				titel: ' Willkommen\u202e ',
+				text: 'Zeile eins\nZeile zwei',
+				kontakt: 'it@example.com'
+			})
+		).toEqual({ ok: true });
+		const a = await M.loadAnmeldung();
+		// Steuer- und Richtungszeichen entfernt, Umbruch zu Leerzeichen
+		expect(a).toEqual({
+			titel: 'Willkommen',
+			text: 'Zeile eins Zeile zwei',
+			kontakt: 'it@example.com'
+		});
+		expect(await M.anmeldeTexte()).toEqual(a);
+		const zuLang = await M.saveAnmeldung(who(P.verwaltungA), {
+			titel: 'x'.repeat(61),
+			text: 'y'.repeat(241),
+			kontakt: 'kein-mail'
+		});
+		expect(zuLang).toMatchObject({ ok: false });
+		expect(Object.keys((zuLang as { errors: object }).errors).sort()).toEqual([
+			'kontakt',
+			'text',
+			'titel'
+		]);
+		expect(
+			(await M.saveAnmeldung(who(P.verwaltungA), { titel: '', text: '', kontakt: 'a<b>@x.de' })).ok
+		).toBe(false);
+		// manipulierter Wert in der Datenbank fällt auf die Vorgabe bzw. ohne Kontakt zurück
+		await dbm.db.execute(
+			sql`update app_setting set value = '{"titel": 5, "kontakt": "javascript:alert(1)"}'::jsonb where key = 'branding.login'`
+		);
+		expect(await M.loadAnmeldung()).toEqual(M.ANMELDUNG_VORGABE);
+		// alles leer: Eintrag weg, Vorgabe gilt
+		expect(await M.saveAnmeldung(who(P.verwaltungA), { titel: '', text: '', kontakt: '' })).toEqual(
+			{ ok: true }
+		);
+		const [{ n }] = await dbm.db.execute<{ n: number }>(
+			sql`select count(*)::int as n from app_setting where key = 'branding.login'`
+		);
+		expect(n).toBe(0);
+		const log = await dbm.db.execute<{ n: number }>(
+			sql`select count(*)::int as n from audit_log where action = 'settings.login_texts'`
+		);
+		expect(log[0].n).toBe(2);
+	});
 });
