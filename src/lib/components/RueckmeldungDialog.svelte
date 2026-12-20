@@ -21,7 +21,7 @@
 	let dialog = $state<HTMLDialogElement>();
 	let dateiEingabe = $state<HTMLInputElement>();
 	let art = $state<'fehler' | 'idee'>('fehler');
-	let text = $state('');
+	let textEl = $state<HTMLTextAreaElement>();
 	let von = $state('');
 	let technik = $state<Technik | null>(null);
 	let technikMit = $state(true);
@@ -52,7 +52,7 @@
 	}
 
 	function zuruecksetzen() {
-		text = '';
+		if (textEl) textEl.value = '';
 		art = 'fehler';
 		quelle = null;
 		schwarz = Array(SPALTEN * ZEILEN).fill(false);
@@ -265,7 +265,7 @@
 					rows="4"
 					required
 					maxlength="2000"
-					bind:value={text}
+					bind:this={textEl}
 					aria-invalid={fehler.text ? 'true' : undefined}
 					aria-describedby={fehler.text ? 'rm-text-f' : 'rm-text-h'}></textarea>
 				<p class="hilfe" id="rm-text-h">
@@ -281,7 +281,7 @@
 				{#if quelle}
 					<div class="bild">
 						<div class="schwaerzen">
-							<canvas bind:this={vorschau} aria-label="Bild zur Rückmeldung" role="img"></canvas>
+							<canvas bind:this={vorschau} aria-label="Bild zur Rückmeldung"></canvas>
 							<div class="felder" role="group" aria-label="Felder zum Schwärzen">
 								{#each schwarz as an, i (i)}
 									<button

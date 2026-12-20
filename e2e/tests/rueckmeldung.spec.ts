@@ -14,11 +14,17 @@ test('Rückmeldung geben, Admin sieht sie, erledigt und löscht', async ({ brows
 	await expect(ina.getByRole('heading', { level: 1, name: 'Rückmeldung geben' })).toBeVisible();
 	await keineA11yFehler(ina);
 	// zu kurz: Fehler am Feld
-	await ina.getByLabel('Was ist passiert').fill('x');
-	await ina.getByLabel('Was ist passiert').evaluate((el) => el.removeAttribute('required'));
+	await ina.getByRole('main').getByLabel('Was ist passiert').fill('x');
+	await ina
+		.getByRole('main')
+		.getByLabel('Was ist passiert')
+		.evaluate((el) => el.removeAttribute('required'));
 	await ina.getByRole('button', { name: 'Rückmeldung senden' }).click();
-	await expect(ina.getByLabel('Was ist passiert')).toHaveAttribute('aria-invalid', 'true');
-	await ina.getByLabel('Was ist passiert').fill(text);
+	await expect(ina.getByRole('main').getByLabel('Was ist passiert')).toHaveAttribute(
+		'aria-invalid',
+		'true'
+	);
+	await ina.getByRole('main').getByLabel('Was ist passiert').fill(text);
 	await ina.getByRole('button', { name: 'Rückmeldung senden' }).click();
 	await expect(ina.getByText('Deine Rückmeldung ist angekommen.')).toBeVisible();
 	await expect(ina.getByRole('link', { name: 'Zurück zur Seite' })).toHaveAttribute(
@@ -133,7 +139,7 @@ test('Rückmeldung (0.57.0): Dialog aus dem Menü mit Bild, Schwärzen und techn
 		mimeType: 'image/png',
 		buffer: png(320, 200)
 	});
-	await expect(dialog.getByRole('img', { name: 'Bild zur Rückmeldung' })).toBeVisible();
+	await expect(dialog.getByLabel('Bild zur Rückmeldung')).toBeVisible();
 	const feld = dialog.getByRole('button', { name: 'Feld 1 in Zeile 1 schwärzen' });
 	await feld.click();
 	await expect(feld).toHaveAttribute('aria-pressed', 'true');
