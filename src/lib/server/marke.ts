@@ -24,6 +24,7 @@ import { AttemptLimiter } from './rate-limit.ts';
 import type { Who } from './lager.ts';
 import { filesDir } from './teile.ts';
 import { sniffImage } from '../teile.ts';
+import { cleanLabel } from '../lager.ts';
 
 const AKZENT_KEY = 'branding.accent';
 export const LOGO_KEY = 'branding.logo';
@@ -48,8 +49,46 @@ export type LogoStand =
 	| { status: 'pending' | 'failed'; id: string; vorher: Logo | null }
 	| ({ status: 'ready'; id: string } & Logo);
 
-type Marke = { farbe: string | null; logo: Logo | null; wartet: boolean };
+/**
+ * Texte der Anmeldeseite (seit 0.56.0): Überschrift und Satz links, Kontakt für Fragen zum
+ * Zugang. Ohne Eintrag gelten neutrale Vorgaben; die Seite ist ohne Anmeldung sichtbar,
+ * also nur Text, der ohnehin öffentlich sein darf.
+ */
+export type Anmeldung = { titel: string; text: string; kontakt: string | null };
+export const ANMELDUNG_KEY = 'branding.login';
+export const ANMELDUNG_VORGABE: Anmeldung = {
+	titel: 'Alles an seinem Platz.',
+	text: 'Finden, erfassen, bewegen: Hier siehst du, was wo steht, wohin es unterwegs ist und was als Nächstes ansteht.',
+	kontakt: null
+};
+export const ANMELDUNG_GRENZEN = { titel: 60, text: 240, kontakt: 254 } as const;
+// Nur ASCII im Lokalteil, keine mailto-Parameter (?cc=, &body=), keine Unicode-Tricks
+const MAIL =
+	/^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+
+/** Gespeicherten Wert lesen; Unbrauchbares fällt auf die Vorgabe zurück. */
+export function anmeldungAus(v: unknown): Anmeldung {
+	if (!v || typeof v !== 'object') return ANMELDUNG_VORGABE;
+	const o = v as Record<string, unknown>;
+	const titel = typeof o.titel === 'string' ? cleanLabel(o.titel, ANMELDUNG_GRENZEN.titel) : '';
+	const text = typeof o.text === 'string' ? cleanLabel(o.text, ANMELDUNG_GRENZEN.text) : '';
+	const kontakt =
+		typeof o.kontakt === 'string' &&
+		o.kontakt.length <= ANMELDUNG_GRENZEN.kontakt &&
+		MAIL.test(o.kontakt)
+			? o.kontakt
+			: null;
+	return {
+		titel: titel || ANMELDUNG_VORGABE.titel,
+		text: text || (titel ? '' : ANMELDUNG_VORGABE.text),
+		kontakt
+	};
+}
+
+type Marke = { farbe: string | null; logo: Logo | null; wartet: boolean; anmeldung: Anmeldung };
 let cache: { bis: number; marke: Marke } | null = null;
+/** Steigt bei jeder Änderung; ein Laden, das davor begann, schreibt nicht in den Zwischenspeicher */
+let generation = 0;
 let laufend: Promise<Marke> | null = null;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -102,13 +141,14 @@ async function loadMarke(): Promise<Marke> {
 	const rows = await db
 		.select({ key: appSettings.key, value: appSettings.value })
 		.from(appSettings)
-		.where(inArray(appSettings.key, [AKZENT_KEY, LOGO_KEY]));
+		.where(inArray(appSettings.key, [AKZENT_KEY, LOGO_KEY, ANMELDUNG_KEY]));
 	const wert = (k: string) => rows.find((r) => r.key === k)?.value;
 	const l = logoStandAus(wert(LOGO_KEY));
 	return {
 		farbe: hexOderNull((wert(AKZENT_KEY) as { farbe?: unknown } | undefined)?.farbe),
 		logo: geltendesLogo(l),
-		wartet: l?.status === 'pending'
+		wartet: l?.status === 'pending',
+		anmeldung: anmeldungAus(wert(ANMELDUNG_KEY))
 	};
 }
 
@@ -127,15 +167,17 @@ export async function loadLogoStand(): Promise<LogoStand | null> {
 /** Zwischengespeichert, eine Abfrage für gleichzeitige Anfragen; Fehler ergeben neutrales Blau ohne Logo. */
 async function markeGespeichert(): Promise<Marke> {
 	if (cache && Date.now() < cache.bis) return cache.marke;
+	const begonnen = generation;
 	laufend ??= loadMarke()
 		.then((marke) => {
+			if (begonnen !== generation) return marke;
 			// wartet ein Logo auf den Worker (anderer Prozess): nur kurz zwischenspeichern
 			cache = { bis: Date.now() + (marke.wartet ? WARTET_MS : CACHE_MS), marke };
 			return marke;
 		})
 		.catch((e) => {
 			console.error('Branding nicht lesbar, neutral:', (e as Error).message);
-			const marke = { farbe: null, logo: null, wartet: false };
+			const marke = { farbe: null, logo: null, wartet: false, anmeldung: ANMELDUNG_VORGABE };
 			cache = { bis: Date.now() + FEHLER_MS, marke };
 			return marke;
 		})
@@ -148,6 +190,63 @@ export async function akzentStyle(): Promise<string> {
 	const { farbe } = await markeGespeichert();
 	const a = farbe ? akzentAus(farbe) : null;
 	return a ? akzentCss(a) : '';
+}
+
+/** Texte der Anmeldeseite (zwischengespeichert); wirft nie. */
+export async function anmeldeTexte(): Promise<Anmeldung> {
+	return (await markeGespeichert()).anmeldung;
+}
+
+/** Für die Verwaltung: ohne Zwischenspeicher. */
+export async function loadAnmeldung(): Promise<Anmeldung> {
+	return (await loadMarke()).anmeldung;
+}
+
+export type AnmeldungErgebnis =
+	{ ok: true } | { ok: false; errors: Partial<Record<keyof Anmeldung, string>> };
+
+/** Texte der Anmeldeseite speichern (nur System-Admins, Prüfung in der Route); leer = Vorgabe. */
+export async function saveAnmeldung(
+	who: Who,
+	raw: { titel: string; text: string; kontakt: string }
+): Promise<AnmeldungErgebnis> {
+	const errors: Partial<Record<keyof Anmeldung, string>> = {};
+	const titel = cleanLabel(raw.titel, ANMELDUNG_GRENZEN.titel + 1);
+	const text = cleanLabel(raw.text, ANMELDUNG_GRENZEN.text + 1);
+	const kontakt = raw.kontakt.trim();
+	if ([...titel].length > ANMELDUNG_GRENZEN.titel)
+		errors.titel = `Höchstens ${ANMELDUNG_GRENZEN.titel} Zeichen.`;
+	if ([...text].length > ANMELDUNG_GRENZEN.text)
+		errors.text = `Höchstens ${ANMELDUNG_GRENZEN.text} Zeichen.`;
+	if (kontakt && (kontakt.length > ANMELDUNG_GRENZEN.kontakt || !MAIL.test(kontakt)))
+		errors.kontakt = 'Bitte eine Mailadresse, z. B. it@example.com.';
+	if (Object.keys(errors).length) return { ok: false, errors };
+	const leer = !titel && !text && !kontakt;
+	if (leer) {
+		await db.delete(appSettings).where(eq(appSettings.key, ANMELDUNG_KEY));
+	} else {
+		const value = { titel, text, kontakt: kontakt || null };
+		await db
+			.insert(appSettings)
+			.values({ key: ANMELDUNG_KEY, value, updatedBy: who.personId })
+			.onConflictDoUpdate({
+				target: appSettings.key,
+				set: { value, updatedAt: new Date(), updatedBy: who.personId }
+			});
+	}
+	cache = null;
+	generation++;
+	laufend = null;
+	await audit({
+		category: 'admin',
+		action: 'settings.login_texts',
+		actorId: who.personId,
+		entityType: 'setting',
+		entityId: ANMELDUNG_KEY,
+		details: { leer, kontakt: !!kontakt },
+		ip: who.ip
+	});
+	return { ok: true };
 }
 
 /** Fertiges Logo für den Kopf oder null; wirft nie. */
@@ -222,6 +321,8 @@ export async function saveLogo(
 		logoLaeuft = false;
 	}
 	cache = null;
+	generation++;
+	laufend = null;
 	await audit({
 		category: 'admin',
 		action: 'settings.logo',
@@ -238,6 +339,8 @@ export async function saveLogo(
 export async function removeLogo(who: Who): Promise<void> {
 	await db.delete(appSettings).where(eq(appSettings.key, LOGO_KEY));
 	cache = null;
+	generation++;
+	laufend = null;
 	await audit({
 		category: 'admin',
 		action: 'settings.logo_removed',
@@ -280,6 +383,8 @@ export async function saveAkzent(who: Who, raw: string): Promise<FarbErgebnis> {
 		await db.delete(appSettings).where(eq(appSettings.key, AKZENT_KEY));
 	}
 	cache = null;
+	generation++;
+	laufend = null;
 	await audit({
 		category: 'admin',
 		action: 'settings.accent_color',

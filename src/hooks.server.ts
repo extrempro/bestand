@@ -103,8 +103,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	for (const [name, value] of Object.entries(securityHeaders)) {
 		response.headers.set(name, value);
 	}
-	// Angemeldete Seiten nie in gemeinsamen Caches ablegen
-	if (event.locals.person && !isAsset(pathname)) {
+	// Angemeldete Seiten nie in gemeinsamen Caches ablegen; die Anmeldeseite auch nicht
+	// (Texte und Logo der Marke ändern sich, seit 0.56.0)
+	if ((event.locals.person || isPublic(pathname)) && !isAsset(pathname)) {
 		response.headers.set('Cache-Control', 'private, no-store');
 	}
 	return response;

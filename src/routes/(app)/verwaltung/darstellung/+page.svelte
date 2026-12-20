@@ -6,12 +6,21 @@
 	import FarbWahl from '#lib/components/FarbWahl.svelte';
 	import Marke from '#lib/components/Marke.svelte';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
+	import Textfeld from '#lib/components/Textfeld.svelte';
 	import { akzentAus, hexOderNull } from '#lib/farbe.ts';
 
 	let { data, form } = $props();
 	// svelte-ignore state_referenced_locally
 	let farbe = $state(form?.farbe ?? data.akzent);
 	const vorschau = $derived(akzentAus(hexOderNull(farbe) ?? '#2d5b9a'));
+	// gespeichert ist die Vorgabe, wenn Titel und Text ihr entsprechen: dann Felder leer zeigen
+	const gespeichert = $derived({
+		titel: data.anmeldung.titel === data.anmeldungVorgabe.titel ? '' : data.anmeldung.titel,
+		text: data.anmeldung.text === data.anmeldungVorgabe.text ? '' : data.anmeldung.text,
+		kontakt: data.anmeldung.kontakt ?? ''
+	});
+	const aw = $derived(form?.anmeldungWerte ?? gespeichert);
+	const af = $derived<Record<string, string | undefined>>(form?.anmeldungFehler ?? {});
 	/** 2 MB wie der Server (LOGO_MAX_BYTES) */
 	const LOGO_MAX = 2 * 1024 * 1024;
 
@@ -41,7 +50,7 @@
 </nav>
 <h1>Darstellung</h1>
 <p class="untertitel">
-	Akzentfarbe für Knöpfe, Links und Auswahl in der ganzen App. Ohne Angabe gilt das neutrale Blau.
+	Akzentfarbe, Logo und Anmeldeseite für die ganze App. Ohne Angabe gelten neutrale Vorgaben.
 </p>
 
 <section class="karte" aria-labelledby="akzent-titel">
@@ -148,6 +157,75 @@
 			<p>Im Kopf steht danach wieder die Bildmarke. Das Logo lässt sich jederzeit neu hochladen.</p>
 		</Rueckfrage>
 	{/if}
+</section>
+
+<section class="karte" aria-labelledby="anmeldung-titel">
+	<div class="karte-kopf"><h2 id="anmeldung-titel">Anmeldeseite</h2></div>
+	<p class="leise">
+		Überschrift und Satz auf der farbigen Fläche links, dazu eine Mailadresse für Fragen zum Zugang.
+		Die Seite ist ohne Anmeldung sichtbar: nur Text, der öffentlich sein darf. Leer lassen für die
+		Vorgabe.
+	</p>
+	{#if form?.anmeldungMeldung}<p class="meldung ok" role="status">{form.anmeldungMeldung}</p>{/if}
+	<form
+		method="post"
+		action="?/anmeldung"
+		use:enhance={() =>
+			async ({ update }) =>
+				update({ reset: false })}
+		class="formular"
+	>
+		<div class="feld">
+			<label for="an-titel">Überschrift</label>
+			<input
+				id="an-titel"
+				name="titel"
+				maxlength={data.grenzen.titel}
+				placeholder={data.anmeldungVorgabe.titel}
+				value={aw.titel}
+				aria-invalid={af.titel ? 'true' : undefined}
+				aria-describedby={af.titel ? 'an-titel-f' : undefined}
+			/>
+			{#if af.titel}<p class="fehlertext" id="an-titel-f">{af.titel}</p>{/if}
+		</div>
+		<div class="feld">
+			<label for="an-text">Satz darunter</label>
+			<Textfeld
+				id="an-text"
+				name="text"
+				rows={3}
+				maxlength={data.grenzen.text}
+				placeholder={data.anmeldungVorgabe.text}
+				wert={aw.text}
+				aria-invalid={af.text ? 'true' : undefined}
+				aria-describedby={af.text ? 'an-text-f' : undefined}
+			/>
+			{#if af.text}<p class="fehlertext" id="an-text-f">{af.text}</p>{/if}
+		</div>
+		<div class="feld">
+			<label for="an-kontakt">Mailadresse für Fragen zum Zugang (optional)</label>
+			<input
+				id="an-kontakt"
+				name="kontakt"
+				type="email"
+				maxlength={data.grenzen.kontakt}
+				placeholder="it@example.com"
+				value={aw.kontakt}
+				aria-invalid={af.kontakt ? 'true' : undefined}
+				aria-describedby={af.kontakt ? 'an-kontakt-f' : 'an-kontakt-h'}
+			/>
+			<p class="hilfe" id="an-kontakt-h">
+				Erscheint als „Kein Konto oder kein Zugriff? Schreib an …“.
+			</p>
+			{#if af.kontakt}<p class="fehlertext" id="an-kontakt-f">{af.kontakt}</p>{/if}
+		</div>
+		<div class="knopfreihe">
+			<button class="knopf haupt" type="submit">Speichern</button>
+			<a class="knopf" href={resolve('/(auth)/anmelden')} target="_blank" rel="noopener">
+				Anmeldeseite ansehen
+			</a>
+		</div>
+	</form>
 </section>
 
 <style>

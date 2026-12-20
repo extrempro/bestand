@@ -14,12 +14,18 @@ test('Akzentfarbe: zu hell wird abgelehnt, Vorschlag übernehmen, gilt in der Ap
 	await feld.fill('#e55f22');
 	await expect(page.locator('#farbe-pruefung')).toContainText('✕');
 	// der Server prüft auch: ohne Vorschlag abgelehnt
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page
+		.getByRole('region', { name: 'Akzentfarbe' })
+		.getByRole('button', { name: 'Speichern' })
+		.click();
 	await expect(page.getByRole('alert')).toContainText('Zu wenig Kontrast');
 	await page.getByRole('button', { name: 'Übernehmen' }).click();
 	await expect(page.locator('#farbe-pruefung')).toContainText('✓');
 	const vorschlag = await feld.inputValue();
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page
+		.getByRole('region', { name: 'Akzentfarbe' })
+		.getByRole('button', { name: 'Speichern' })
+		.click();
 	await expect(page.getByRole('status')).toContainText('Gespeichert');
 	// die ausgelieferte Seite trägt die Farbe (der Server liest sie höchstens eine Minute zwischengespeichert)
 	await expect(async () => {
