@@ -95,14 +95,28 @@ export const APPNAME_KEY = 'branding.name';
 export const APPNAME_VORGABE: AppName = { name: 'Bestand', kurz: 'Bestand' };
 export const APPNAME_GRENZEN = { name: 30, kurz: 12 } as const;
 
+/** Höchstens zwei kombinierende Zeichen je Grundzeichen (sonst ragt der Name über den Rand). */
+const nameText = (v: string, max: number) =>
+	cleanLabel(v.normalize('NFKC').replace(/(\p{M}{2})\p{M}+/gu, '$1'), max);
+
+/** Nach Zeichengruppen kürzen, nicht mitten in einem Buchstaben mit Akzent. */
+function kuerzen(t: string, max: number): string {
+	const g = [...new Intl.Segmenter('de', { granularity: 'grapheme' }).segment(t)].map(
+		(x) => x.segment
+	);
+	return g.length <= max ? t : g.slice(0, max).join('').trim();
+}
+
 /** Gespeicherten Wert streng lesen; ungültige Teile fallen auf die Vorgabe zurück. */
 export function appNameAus(v: unknown): AppName {
 	if (!v || typeof v !== 'object' || Array.isArray(v)) return APPNAME_VORGABE;
 	const o = v as Record<string, unknown>;
-	const name = typeof o.name === 'string' ? cleanLabel(o.name, APPNAME_GRENZEN.name) : '';
+	const name =
+		typeof o.name === 'string' ? kuerzen(nameText(o.name, 400), APPNAME_GRENZEN.name) : '';
 	if (!name) return APPNAME_VORGABE;
-	const kurzRoh = typeof o.kurz === 'string' ? cleanLabel(o.kurz, APPNAME_GRENZEN.kurz) : '';
-	const kurz = kurzRoh || [...name].slice(0, APPNAME_GRENZEN.kurz).join('').trim();
+	const kurzRoh =
+		typeof o.kurz === 'string' ? kuerzen(nameText(o.kurz, 400), APPNAME_GRENZEN.kurz) : '';
+	const kurz = kurzRoh || kuerzen(name, APPNAME_GRENZEN.kurz);
 	return { name, kurz };
 }
 
@@ -306,8 +320,8 @@ export async function saveAppName(
 	raw: { name: string; kurz: string }
 ): Promise<AppNameErgebnis> {
 	const errors: Partial<Record<keyof AppName, string>> = {};
-	const name = cleanLabel(raw.name, APPNAME_GRENZEN.name + 1);
-	const kurz = cleanLabel(raw.kurz, APPNAME_GRENZEN.kurz + 1);
+	const name = nameText(raw.name, 400);
+	const kurz = nameText(raw.kurz, 400);
 	if ([...name].length > APPNAME_GRENZEN.name)
 		errors.name = `Höchstens ${APPNAME_GRENZEN.name} Zeichen.`;
 	if ([...kurz].length > APPNAME_GRENZEN.kurz)
@@ -335,7 +349,8 @@ export async function saveAppName(
 		actorId: who.personId,
 		entityType: 'setting',
 		entityId: APPNAME_KEY,
-		details: { vorgabe: !name, kurz: !!kurz },
+		// der Name ist öffentlich sichtbar: nachvollziehbar, welcher wann galt (keine Personendaten)
+		details: { vorgabe: !name, name: name || null, kurz: kurz || null },
 		ip: who.ip
 	});
 	return { ok: true };

@@ -190,6 +190,13 @@ describe.skipIf(!url)('Branding', () => {
 		expect((await M.saveAppName(who(P.verwaltungA), { name: '', kurz: 'Nur kurz' })).ok).toBe(
 			false
 		);
+		// gestapelte Akzente werden auf zwei begrenzt, Kürzen nach Zeichengruppen
+		expect(M.appNameAus({ name: 'a' + '\u0301'.repeat(29) + 'b' }).name).toBe(
+			'\u00e1\u0301\u0301b'
+		);
+		expect(M.appNameAus({ name: 'Läger'.normalize('NFD').repeat(3) }).kurz).toBe(
+			'LägerLägerLä'.normalize('NFC')
+		);
 		// ohne Kurzname wird der Name nach 12 Zeichen gekürzt
 		expect(M.appNameAus({ name: 'Sehr langer Name', kurz: null })).toEqual({
 			name: 'Sehr langer Name',
@@ -206,5 +213,9 @@ describe.skipIf(!url)('Branding', () => {
 			sql`select count(*)::int as n from audit_log where action = 'settings.app_name'`
 		);
 		expect(log.n).toBe(3);
+		const [d] = await dbm.db.execute<{ details: unknown }>(
+			sql`select details from audit_log where action = 'settings.app_name' order by id desc limit 1 offset 1`
+		);
+		expect(d.details).toMatchObject({ name: 'Anwendung für alle Fächer', kurz: 'Fächer' });
 	});
 });

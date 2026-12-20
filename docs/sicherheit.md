@@ -707,6 +707,23 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Name der Anwendung und Anmeldeseite (0.58.0, 20.12.2026)
+
+Berührt: `src/lib/server/marke.ts` (Name, Kurzname), neue Root-Ladefunktion `src/routes/+layout.server.ts`, neue öffentliche Route `src/routes/manifest.webmanifest` (ersetzt die feste Datei), `src/routes/(auth)/*` (Vorschau `?vorschau=1`, ohne Version, Notfall-Link bedingt), `src/routes/(app)/verwaltung/*` (Aktion `darstellung?/name`), Mail-Betreffe und Push-Titel. Unabhängiger Prüfer mit Code und laufender Instanz, ohne diese Datei.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| N1 | Version weiter aus öffentlichen Build-Dateien ermittelbar (Neuigkeiten im Client-Code) | niedrig | akzeptiert: Die Version zu verbergen ist kein Ziel (öffentliches Repo, Zugang nur über den VPN-Proxy); auf der Anmeldeseite fehlt sie aus Gründen der Bedienung |
+| N2 | Audit-Eintrag zur Namensänderung ohne den Namen; ein täuschender Name wäre nicht nachvollziehbar | niedrig | behoben: Name und Kurzname in den Details (keine Personendaten); DB-Test |
+| N3 | Gestapelte kombinierende Zeichen ragen über den Rand; Kurzname konnte Zeichengruppen trennen | Info | behoben: höchstens zwei je Grundzeichen, Kürzen nach Zeichengruppen; DB-Test |
+| N4 | Notfall-Link nur ausgeblendet, nicht geschützt | Info | so gewollt: Ausblenden dient der Bedienung; Schutz durch Code, Mengenbremse, Protokoll |
+| N5 | In der Vorschau war der Notfall-Link aktiv | Info | behoben: in der Vorschau nur Text |
+| N6 | Zwischenspeicher je Prozess: Mails und Push nutzen den alten Namen bis zu 60 s | Info | akzeptiert, entspricht dem Hinweis beim Speichern |
+
+**Ohne Fund geprüft:** Rechte und CSRF der Aktion; Validierung (Länge, Zeilenumbrüche, Richtungs-, unsichtbare und Füllzeichen, NFKC); gespeichertes XSS über Name und Kurzname in Titeln, Kopf, Anmeldeseite, Handbuch, Führung und Formular; Mail-Betreff ohne Header-Injection; Push-Titel bereinigt; Manifest (Inhaltstyp, Header, nur Name und Kurzname, manipulierte DB-Werte, nicht im Service-Worker-Speicher); öffentliche Seitendaten der Root-Ladefunktion; Vorschau nur für System-Admins, keine offene Weiterleitung über `ziel`; TOTP-Aussteller bleibt „Bestand“.
+
+**Nicht geprüft:** Anmeldeseite mit eingerichtetem Entra (im Test nicht eingerichtet), echter Mail- und Push-Versand, Übernahme eines neuen Namens durch installierte Apps.
+
 ## Nachprüfung Rückmeldung mit Bild und technischen Angaben (0.57.0, 20.12.2026)
 
 Berührt: `src/hooks.server.ts` (`handleError` mit Fehlernummer, `Permissions-Policy display-capture=(self)`), `src/routes/(app)/rueckmeldung/*` (multipart, Bild, technische Angaben), neue Route `src/routes/(app)/verwaltung/rueckmeldungen/bild/[id]`, `src/lib/server/db/schema.ts` und `drizzle/0031_rueckmeldung_bild.sql` (Tabelle `feedback_image`, Spalte `feedback.technik`), Worker `worker/rueckmeldung.ts`. Unabhängiger Prüfer mit Code und laufender Instanz, ohne diese Datei.

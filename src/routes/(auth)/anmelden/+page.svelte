@@ -80,7 +80,7 @@
 	<p class="leise klein">
 		Nur für die IT, wenn die Anmeldung mit Microsoft nicht geht:
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur das geprüfte Rücksprungziel -->
-		<a href={notfallUrl}>Notfallzugang</a>
+		{#if data.vorschau}<span>Notfallzugang</span>{:else}<a href={notfallUrl}>Notfallzugang</a>{/if}
 	</p>
 {/if}
 
