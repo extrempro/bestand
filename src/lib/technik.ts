@@ -38,6 +38,8 @@ const TEXT: Record<string, number> = {
 };
 const BOOL = ['installiert', 'online', 'swAktiv', 'swWartet', 'handscanner'] as const;
 const NUMMER = /^F-[0-9A-Z]{6}$/;
+/** Etwas unter der Grenze der Datenbank (8192 Byte, Prüfung `feedback_technik`) */
+export const TECHNIK_MAX_BYTES = 8000;
 const ZEIT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/;
 
 /** Nur bekannte Schlüssel mit passendem Typ; alles andere fällt weg. Gibt null zurück, wenn nichts bleibt. */
@@ -70,6 +72,13 @@ export function bereinigeTechnik(raw: unknown): Technik | null {
 		}
 		if (f.length) t.fehler = f;
 	}
+	// Grenze der Datenbank zählt Bytes (Mehrbyte-Zeichen): älteste Fehler weglassen, bis es passt
+	const bytes = (x: Technik) => new TextEncoder().encode(JSON.stringify(x)).length;
+	while (t.fehler?.length && bytes(t) > TECHNIK_MAX_BYTES) {
+		t.fehler.shift();
+		if (!t.fehler.length) delete t.fehler;
+	}
+	if (bytes(t) > TECHNIK_MAX_BYTES) return null;
 	return Object.keys(t).length ? t : null;
 }
 

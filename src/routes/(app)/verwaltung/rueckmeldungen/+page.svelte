@@ -87,7 +87,7 @@
 									loading="lazy"
 								/>
 							</a>
-						{:else if r.bild?.status === 'pending'}
+						{:else if r.bild?.status === 'pending' || r.bild?.status === 'processing'}
 							<span class="pille">Bild wird aufbereitet …</span>
 						{:else if r.bild?.status === 'failed'}
 							<span class="pille warn">Bild nicht lesbar</span>

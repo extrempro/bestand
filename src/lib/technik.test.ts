@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bereinigeTechnik, MAX_FEHLER, technikZeilen } from './technik.ts';
+import { TECHNIK_MAX_BYTES, bereinigeTechnik, MAX_FEHLER, technikZeilen } from './technik.ts';
 
 describe('Technische Angaben', () => {
 	it('übernimmt nur bekannte Schlüssel mit passendem Typ', () => {
@@ -54,5 +54,20 @@ describe('Technische Angaben', () => {
 			['Fenster', '1440 × 900 · Zoom 100 % · hell'],
 			['Service Worker', 'aktiv, Update wartet']
 		]);
+	});
+	it('bleibt unter der Bytegrenze der Datenbank, auch mit Mehrbyte-Zeichen', () => {
+		const fehler = Array.from({ length: 10 }, (_, i) => ({
+			zeit: '2026-12-20T10:00:00Z',
+			art: 'js',
+			text: `${i}` + '漢'.repeat(299)
+		}));
+		const t = bereinigeTechnik({ browser: 'Edge 143', fehler })!;
+		expect(new TextEncoder().encode(JSON.stringify(t)).length).toBeLessThanOrEqual(
+			TECHNIK_MAX_BYTES
+		);
+		expect(t.browser).toBe('Edge 143');
+		// die neuesten bleiben
+		expect(t.fehler!.at(-1)!.text.startsWith('9')).toBe(true);
+		expect(t.fehler!.length).toBeLessThan(10);
 	});
 });

@@ -1387,7 +1387,7 @@
       "checkConstraints": {
         "feedback_image_status": {
           "name": "feedback_image_status",
-          "value": "\"feedback_image\".\"status\" in ('pending', 'ready', 'failed')"
+          "value": "\"feedback_image\".\"status\" in ('pending', 'processing', 'ready', 'failed')"
         },
         "feedback_image_ready": {
           "name": "feedback_image_ready",

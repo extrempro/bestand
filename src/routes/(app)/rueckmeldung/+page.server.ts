@@ -31,6 +31,13 @@ export const actions: Actions = {
 				errors: { bild: 'Bild zu groß (höchstens 10 MB).' },
 				fehler: 'Bild zu groß (höchstens 10 MB).'
 			});
+		// Mengenbremse vor dem Einlesen (zählt auch abgelehnte Versuche)
+		if (limiter.acquire(p.personId) > 0)
+			return fail(429, {
+				werte: { kind: '', text: '', page: null },
+				errors: {},
+				fehler: 'Zu viele Rückmeldungen in kurzer Zeit. Bitte später noch einmal.'
+			});
 		const f = await readForm(request);
 		const datei = f.get('bild');
 		const bild =
@@ -42,12 +49,6 @@ export const actions: Actions = {
 			page: cleanPage(formText(f, 'von', 210)),
 			technik: formText(f, 'technik', 16_000) || null
 		};
-		if (limiter.acquire(p.personId) > 0)
-			return fail(429, {
-				werte: input,
-				errors: {},
-				fehler: 'Zu viele Rückmeldungen in kurzer Zeit. Bitte später noch einmal.'
-			});
 		const r = await createFeedback({ ...input, bild }, p.personId, paket.version);
 		if (!r.ok) return fail(400, { werte: input, errors: r.errors });
 		// „?/senden“ ersetzt die Adresse samt Rücksprungziel: es kommt mit der Antwort zurück

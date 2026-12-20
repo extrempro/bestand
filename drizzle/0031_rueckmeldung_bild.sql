@@ -6,7 +6,7 @@ CREATE TABLE "feedback_image" (
 	"width" integer,
 	"height" integer,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "feedback_image_status" CHECK ("feedback_image"."status" in ('pending', 'ready', 'failed')),
+	CONSTRAINT "feedback_image_status" CHECK ("feedback_image"."status" in ('pending', 'processing', 'ready', 'failed')),
 	CONSTRAINT "feedback_image_ready" CHECK ("feedback_image"."status" <> 'ready' or ("feedback_image"."sha256" ~ '^[0-9a-f]{64}$' and "feedback_image"."width" between 1 and 4096 and "feedback_image"."height" between 1 and 4096))
 );
 --> statement-breakpoint

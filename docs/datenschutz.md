@@ -61,5 +61,6 @@ Stand: Version 0.37.0 · 17.12.2026 (zuletzt: Führung beim ersten Anmelden). Gr
 
 - Ein Bild kann Daten anderer zeigen. Deshalb nimmt die App nur auf, was die Person auslöst (nur der eigene Tab, der Browser fragt), zeigt das Bild vor dem Senden an und lässt Felder schwärzen; gesendet wird nur das geschwärzte Bild. Der Worker entfernt Metadaten (EXIF/GPS). Sehen dürfen es nur System-Admins.
 - Die Fehlerliste im Browser liegt nur im Arbeitsspeicher der Seite (kein Speichern im Browser) und geht nur mit, wenn die Person die technischen Angaben nicht abwählt.
-- Das Server-Log zur Fehlernummer enthält Pfad und Fehlerstapel, keine Eingaben.
+- Das Server-Log zur Fehlernummer enthält Pfad, erste Zeile der Fehlermeldung und Stapelzeilen; bei Datenbankfehlern nur Code und Constraint, keine Eingaben.
+- Fehlertexte aus dem Browser können fachliche Inhalte enthalten; deshalb sind die Angaben vor dem Senden sichtbar und abwählbar.
 
