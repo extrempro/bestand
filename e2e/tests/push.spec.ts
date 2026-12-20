@@ -109,14 +109,19 @@ test('Service Worker zeigt Push nur mit Links auf die eigene App', async ({
 		await zustellen({
 			web_push: 8030,
 			notification: {
-				title: 'x',
+				title: 'Testwerk',
 				body: 'Neuigkeiten zu Transport 3',
 				navigate: `${BASE.origin}/bereich/bereich-a/transporte`,
 				tag: '/t3'
 			}
 		});
 		await zustellen({
-			notification: { body: 'Fremd', navigate: 'https://evil.example.com/', tag: '/fremd' }
+			notification: {
+				title: 'a\u202eb',
+				body: 'Fremd',
+				navigate: 'https://evil.example.com/',
+				tag: '/fremd'
+			}
 		});
 		const l = await liste();
 		expect(l.some((x) => x[1] === 'Fremd') && l.some((x) => x[1].startsWith('Neuigkeiten'))).toBe(
@@ -126,6 +131,7 @@ test('Service Worker zeigt Push nur mit Links auf die eigene App', async ({
 	const eindeutig = [...new Map((await liste()).map((x) => [x[1], x])).values()];
 	expect(eindeutig).toEqual([
 		['Bestand', 'Fremd', `${BASE.origin}/benachrichtigungen`],
-		['Bestand', 'Neuigkeiten zu Transport 3', `${BASE.origin}/bereich/bereich-a/transporte`]
+		// Titel = Name der Anwendung vom Server (seit 0.58.0); mit Steuerzeichen die Vorgabe
+		['Testwerk', 'Neuigkeiten zu Transport 3', `${BASE.origin}/bereich/bereich-a/transporte`]
 	]);
 });
