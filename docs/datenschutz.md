@@ -25,7 +25,7 @@ Stand: Version 0.37.0 · 17.12.2026 (zuletzt: Führung beim ersten Anmelden). Gr
 | Ausgehende Mails (Empfängeradresse, Betreff und Text ohne fachliche Inhalte: „Neuigkeiten zu …“ mit Link) | Hinweis per Mail (Mindestbestand) | niemand in der App; Protokoll nur mit Domain | gesendet bzw. gescheitert 30 Tage, dann gelöscht (Worker, täglich) |
 | Zeitpunkt, zu dem die Führung beim ersten Anmelden beendet oder abgebrochen wurde (seit 0.37.0) | Führung nur einmal zeigen | niemand in der App (nur der Server) | mit dem Konto |
 | Darstellung der Oberfläche (automatisch, hell, dunkel; seit 0.35.0) | Bedienung | nur die Person selbst (und der Server beim Ausliefern der Seiten) | mit dem Konto |
-| Rückmeldungen (Name der Person, Art Fehler/Idee, freier Text, Seite, App-Version, Zeit, erledigt ja/nein; seit 0.33.0) | Fehler beheben, Ideen sammeln, Rückfragen | System-Admins | erledigte 90 Tage nach „erledigt“, dann gelöscht (Worker, täglich); offene bis zur Bearbeitung; Löschen von Hand jederzeit (Protokoll). Der Name bleibt sichtbar, auch wenn die Person deaktiviert ist; nur beim Löschen der Person bleibt die Rückmeldung ohne Namen |
+| Rückmeldungen (Name der Person, Art Fehler/Idee, freier Text, Seite, App-Version, Zeit, erledigt ja/nein; seit 0.33.0; seit 0.57.0 optional ein Bild, das die Person selbst aufnimmt oder wählt und vorher schwärzen kann, und abwählbare technische Angaben zu Browser und Gerät ohne Eingaben oder Seiteninhalt) | Fehler beheben, Ideen sammeln, Rückfragen | System-Admins | erledigte 90 Tage nach „erledigt“, dann gelöscht (Worker, täglich), Bild und Angaben mit der Rückmeldung (Bilddatei spätestens beim nächsten täglichen Aufräumen); offene bis zur Bearbeitung; Löschen von Hand jederzeit (Protokoll). Der Name bleibt sichtbar, auch wenn die Person deaktiviert ist; nur beim Löschen der Person bleibt die Rückmeldung ohne Namen |
 | Wer welche Liste mit welchen Filtern exportiert hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
 
 ## Maßnahmen
@@ -56,3 +56,10 @@ Stand: Version 0.37.0 · 17.12.2026 (zuletzt: Führung beim ersten Anmelden). Gr
 - Abstimmung mit der Mitbestimmung (Buchungsverlauf, Unterschrift, ggf. Anmeldung an geteilten Geräten).
 - Löschkonzept für die fachlichen Daten (Buchungsverlauf, Unterschriften, Adressbuch) mit den jeweiligen Etappen umsetzen; Sitzungen und Protokoll räumt der Worker seit Etappe 1a auf.
 - Personen, die Entra entfernt oder sperrt, bleiben bis zum Abgleich (spätere Etappe) als Datensatz stehen; anmelden können sie sich nicht mehr.
+
+### Bild und technische Angaben bei Rückmeldungen (seit 0.57.0)
+
+- Ein Bild kann Daten anderer zeigen. Deshalb nimmt die App nur auf, was die Person auslöst (nur der eigene Tab, der Browser fragt), zeigt das Bild vor dem Senden an und lässt Felder schwärzen; gesendet wird nur das geschwärzte Bild. Der Worker entfernt Metadaten (EXIF/GPS). Sehen dürfen es nur System-Admins.
+- Die Fehlerliste im Browser liegt nur im Arbeitsspeicher der Seite (kein Speichern im Browser) und geht nur mit, wenn die Person die technischen Angaben nicht abwählt.
+- Das Server-Log zur Fehlernummer enthält Pfad und Fehlerstapel, keine Eingaben.
+

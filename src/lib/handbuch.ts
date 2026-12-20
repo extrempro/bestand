@@ -511,6 +511,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			schritte: [
 				'Öffne „Verwaltung › Protokoll“; „Ältere Einträge“ blättert zurück.',
 				'Öffne „Verwaltung › Rückmeldungen“: offene stehen oben, mit Name, Zeit, Version und Seite.',
+				'Klicke auf das Bild, um es groß zu sehen; „Technische Angaben“ klappt Browser, Gerät und letzte Fehler auf, „Angaben kopieren“ übernimmt sie ohne Namen.',
 				'„Als erledigt markieren“ bzw. „Wieder öffnen“ ändert den Stand; „Löschen“ löscht nach Rückfrage.'
 			],
 			gutZuWissen: [
@@ -569,14 +570,18 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 			gruppe: 'Konto und Hilfe',
 			fuer: ['alle'],
 			einleitung:
-				'Über „Rückmeldung geben“ im Menü oben rechts schickst du der IT einen Fehler oder eine Idee. Unter „Neuigkeiten“ steht, was sich geändert hat.',
+				'Über „Rückmeldung geben“ im Menü oben rechts schickst du der IT einen Fehler oder eine Idee, ohne die Seite zu verlassen. Unter „Neuigkeiten“ steht, was sich geändert hat.',
 			schritte: [
-				'Wähle „Etwas funktioniert nicht“ oder „Ich habe eine Idee“.',
+				'Wähle „Etwas klappt nicht“ oder „Ich habe eine Idee“.',
 				'Beschreibe, was du tun wolltest, was passiert ist und was du erwartet hast.',
-				'„Rückmeldung senden“ schickt sie ab; „Zurück zur Seite“ führt zurück.'
+				'Füge bei Bedarf einen Screenshot hinzu: am PC „Diesen Tab aufnehmen“, sonst „Bild einfügen oder wählen“.',
+				'Tippe die Felder an, die schwarz werden sollen, wenn man Namen oder Daten anderer sieht.',
+				'„Senden“ schickt die Rückmeldung ab.'
 			],
 			gutZuWissen: [
 				'**Die IT sieht deinen Namen,** die Seite, von der du kommst, und die Version.',
+				'**Technische Angaben** wie Browser und Fenstergröße gehen mit, wenn du sie nicht abwählst; unter „Was genau?“ siehst du sie vorher.',
+				'**Steht auf einer Fehlerseite eine Fehlernummer,** schick gleich eine Rückmeldung; die Nummer geht mit.',
 				'**„neu“ am Menü** zeigt, dass es Neuigkeiten gibt, die du auf diesem Gerät noch nicht gelesen hast.'
 			]
 		}

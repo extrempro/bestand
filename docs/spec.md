@@ -118,8 +118,9 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `…/einstellungen/belege?/absender`, `…/einstellungen/bezeichnungen?/begriffe`, `…/einstellungen/bezeichnungen?/kennfarbe` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/stapler`, `…/stapler/[auftrag]` (Seite und `?/traeger`, `?/holen`, `?/bringen`) | → Anmeldung | Transport | nur mit Rolle | 403 (fremder Bereich bzw. fremder Auftrag 404) |
 | `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`, `?/push_an`, `?/push_status`, `?/push_aus`, `?/push_alle_aus`, `?/push_test`) | → Anmeldung | jede angemeldete Person, nur eigene Hinweise und Geräte | ja | fremde ID 404; fremdes Gerät ohne Wirkung; unbekannter Push-Dienst 400; 10 Anmeldungen bzw. Testhinweise in 15 Minuten |
-| `/rueckmeldung` (Seite, `?/senden`) | → Anmeldung | jede angemeldete Person | ja | 10 Rückmeldungen je Stunde; Rücksprungziel nur eigener Pfad |
+| `/rueckmeldung` (Seite, `?/senden`) | → Anmeldung | jede angemeldete Person | ja | 10 Rückmeldungen je Stunde; Rücksprungziel nur eigener Pfad; seit 0.57.0 optional ein Bild (PNG/JPEG/WebP, höchstens 10 MB, am Inhalt geprüft) und technische Angaben (feste Felder, höchstens 8 KB) |
 | `/verwaltung/rueckmeldungen` (Seite, `?/erledigt`, `?/offen`, `?/loeschen`) | → Anmeldung | System-Admins | ja | 403 (unbekannte Rückmeldung 404) |
+| `/verwaltung/rueckmeldungen/bild/[id]` (GET, seit 0.57.0) | → Anmeldung | System-Admins | – | 403; unbekannt oder noch nicht aufbereitet 404; nur das neu kodierte WebP |
 | `/fuehrung` (POST) | → 401 | jede angemeldete Person, nur die eigene Führung | ja | – |
 | `/darstellung` (POST) | → 401 | jede angemeldete Person, nur die eigene Darstellung | ja | unbekannter Wert 400; Rücksprung nur eigener Pfad |
 | `/handbuch` (Seite, `?bereich=`) | → Anmeldung | jede angemeldete Person; Kapitel nach eigenen Rollen, Bereich nur aus den eigenen | ja | unbekannter Bereich: erster eigener Bereich |
@@ -515,3 +516,12 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | 7 | Vorbereitungsliste gebraucht? Heutige Dokumentation maßgefertigter Teile | Pflege |
 | 8 | Etikettendrucker und Etikettenmaterial (Traverse, Textil, Formträger) | alle |
 | 9 | Lesezugriff zwischen Bereichen | alle |
+
+## Rückmeldung mit Bild und technischen Angaben (seit 0.57.0)
+
+- „Rückmeldung geben“ im Menü öffnet einen Dialog über der aktuellen Seite; die Seite `/rueckmeldung` bleibt für Links und ohne JavaScript (dort Bild per Dateiwahl, ohne technische Angaben).
+- **Bild:** am PC in Browsern mit Bildschirmaufnahme „Diesen Tab aufnehmen“ (nur der aktuelle Tab, kein Fenster, kein Bildschirm; der Browser fragt nach), überall „Bild einfügen oder wählen“ (Strg+V oder Datei). Vor dem Senden lassen sich Felder eines Rasters (8 × 6) schwärzen, per Antippen, ohne Ziehen. Gesendet wird nur das geschwärzte Bild. Der Worker kodiert es neu (WebP, höchstens 2560 px, ohne Metadaten); bis dahin zeigt die Verwaltung „Bild wird aufbereitet“.
+- **Technische Angaben** (vorausgewählt, abwählbar, vor dem Senden unter „Was genau?“ sichtbar): Browser, System, Fenster- und Bildschirmgröße, Zoom, hell/dunkel, Sprache, Zeitzone, installiert, online, Stand der App-Aktualisierung, Handscanner-Modus, die letzte Fehlernummer und die letzten 10 Fehler im Browser (Zeit, Art, gekürzter Text; Anfragen nur Methode und Pfad ohne Parameter). Keine Eingaben, kein Seiteninhalt, keine Cookies. Der Server übernimmt nur diese Felder mit festen Längen.
+- **Fehlernummer:** Unerwartete Fehler auf dem Server erhalten eine Nummer `F-XXXXXX`, die auf der Fehlerseite steht, im Server-Log mit Pfad und Stapel landet und in den technischen Angaben mitgeht.
+- **Verwaltung:** Vorschaubild (öffnet groß), „Technische Angaben“ aufklappbar, „Angaben kopieren“ (ohne Namen) für ein Ticket.
+
