@@ -62,8 +62,9 @@ export const ANMELDUNG_VORGABE: Anmeldung = {
 	kontakt: null
 };
 export const ANMELDUNG_GRENZEN = { titel: 60, text: 240, kontakt: 254 } as const;
+// Nur ASCII im Lokalteil, keine mailto-Parameter (?cc=, &body=), keine Unicode-Tricks
 const MAIL =
-	/^[^\s@<>()",;:\\[\]]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+	/^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
 
 /** Gespeicherten Wert lesen; Unbrauchbares fällt auf die Vorgabe zurück. */
 export function anmeldungAus(v: unknown): Anmeldung {
@@ -86,6 +87,8 @@ export function anmeldungAus(v: unknown): Anmeldung {
 
 type Marke = { farbe: string | null; logo: Logo | null; wartet: boolean; anmeldung: Anmeldung };
 let cache: { bis: number; marke: Marke } | null = null;
+/** Steigt bei jeder Änderung; ein Laden, das davor begann, schreibt nicht in den Zwischenspeicher */
+let generation = 0;
 let laufend: Promise<Marke> | null = null;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -164,8 +167,10 @@ export async function loadLogoStand(): Promise<LogoStand | null> {
 /** Zwischengespeichert, eine Abfrage für gleichzeitige Anfragen; Fehler ergeben neutrales Blau ohne Logo. */
 async function markeGespeichert(): Promise<Marke> {
 	if (cache && Date.now() < cache.bis) return cache.marke;
+	const begonnen = generation;
 	laufend ??= loadMarke()
 		.then((marke) => {
+			if (begonnen !== generation) return marke;
 			// wartet ein Logo auf den Worker (anderer Prozess): nur kurz zwischenspeichern
 			cache = { bis: Date.now() + (marke.wartet ? WARTET_MS : CACHE_MS), marke };
 			return marke;
@@ -230,6 +235,8 @@ export async function saveAnmeldung(
 			});
 	}
 	cache = null;
+	generation++;
+	laufend = null;
 	await audit({
 		category: 'admin',
 		action: 'settings.login_texts',
@@ -314,6 +321,8 @@ export async function saveLogo(
 		logoLaeuft = false;
 	}
 	cache = null;
+	generation++;
+	laufend = null;
 	await audit({
 		category: 'admin',
 		action: 'settings.logo',
@@ -330,6 +339,8 @@ export async function saveLogo(
 export async function removeLogo(who: Who): Promise<void> {
 	await db.delete(appSettings).where(eq(appSettings.key, LOGO_KEY));
 	cache = null;
+	generation++;
+	laufend = null;
 	await audit({
 		category: 'admin',
 		action: 'settings.logo_removed',
@@ -372,6 +383,8 @@ export async function saveAkzent(who: Who, raw: string): Promise<FarbErgebnis> {
 		await db.delete(appSettings).where(eq(appSettings.key, AKZENT_KEY));
 	}
 	cache = null;
+	generation++;
+	laufend = null;
 	await audit({
 		category: 'admin',
 		action: 'settings.accent_color',

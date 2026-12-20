@@ -707,6 +707,23 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Anmeldeseite mit Branding (0.56.0, 20.12.2026)
+
+Berührt: `src/routes/(auth)/*` (neue Layout-Ladefunktion: Texte, Logo-Maße, Version ohne Anmeldung; neue öffentliche Route `GET /anmelden/logo`), `src/routes/(app)/verwaltung/*` (Aktion `darstellung?/anmeldung`), `src/lib/server/marke.ts`, `src/hooks.server.ts` (Cache-Control). Unabhängiger Prüfer mit Diff und laufender Instanz.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| L1 | Kontakt-Mail erlaubte mailto-Parameter (`?cc=`, `&body=`, `%0A`): ein System-Admin hätte Mails umleiten oder vorbelegen können | niedrig | behoben: Lokalteil nur `[A-Za-z0-9._+-]`; DB-Test |
+| L2 | Kontakt-Mail erlaubte unsichtbare, Richtungs- und Ähnlichzeichen im Lokalteil | niedrig | behoben mit L1 |
+| L3 | Version auf der öffentlichen Seite | Info | akzeptiert: nur über den VPN-Proxy erreichbar; Version steht ohnehin im öffentlichen Repo |
+| L4 | Keine Mengenbremse auf `darstellung?/anmeldung` und `/anmelden/logo` | Info | akzeptiert: nur System-Admins bzw. ein kleines, zwischengespeichertes Bild |
+| L5 | Zwischenspeicher der Marke konnte nach dem Speichern einen gleichzeitig geladenen alten Stand für 60 s behalten | Info | behoben: Zähler je Änderung, älteres Laden schreibt nicht mehr |
+| L6 | Öffentliche Anmeldeseite ohne `Cache-Control` | Info | behoben: `private, no-store` auch für öffentliche Seiten; E2E |
+
+**Ohne Fund geprüft:** Rechte der Aktion (ohne Anmeldung 401, andere Rollen 403), CSRF (fremder, `null` oder fehlender Origin, `text/plain`, multipart; JSON 415); XSS über Überschrift, Satz und Kontakt (Server-HTML und Daten der Seite maskiert, `cleanLabel` entfernt Richtungszeichen); `javascript:` und Zeilenumbrüche im Kontakt abgelehnt; manipulierte Werte in der Datenbank (falsche Typen, Array, sehr lang) fallen auf Vorgabe bzw. Grenzen zurück; Logo-Route ohne Parameter, Pfad nur aus SHA-256, nur das neu kodierte Logo, Header `nosniff`, `sandbox`, `same-origin`; öffentliche Daten der Seite ohne Personen- oder Sitzungsbezug; `ziel` ohne offene Weiterleitung.
+
+**Nicht geprüft:** Mail-Programme mit präparierten Links (durch L1 ausgeschlossen), Entra-Ablauf (in der Testumgebung nicht eingerichtet).
+
 ## Nachprüfung Node 26.15.1 (0.55.2, 20.12.2026)
 
 Berührt: `Dockerfile`, `package.json`, `package-lock.json` (dazu `.github/workflows/ci.yml` und `release.yml` auf Auftrag). Anlass: öffentliche Lücke in Node.js bis 26.15.0. Basis-Image jetzt mit Version und Digest des Multi-Arch-Index festgelegt (`node:26.15.1-alpine@sha256:5f34ae84…`), `engines.node` `>=26.15.1`, CI und Release mit 26.15.1. Unabhängiger Prüfer über den Diff: nichts mit Schwere hoch oder mittel; Hinweis: `node-version` in den Workflows hebt Dependabot nicht mit an, bei künftigen Node-Patches von Hand nachziehen. CI (Build mit dem Digest, Rauchtest, Trivy, E2E) grün.

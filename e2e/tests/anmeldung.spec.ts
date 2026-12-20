@@ -39,7 +39,8 @@ test('Anmeldung mit Microsoft ohne Einrichtung: verständliche Meldung', async (
 test('Anmeldeseite (0.56.0): Fläche mit Marke und Text, Karte, Notfallzugang; hell und dunkel', async ({
 	page
 }) => {
-	await page.goto('/anmelden');
+	const antwort = await page.goto('/anmelden');
+	expect(antwort!.headers()['cache-control']).toContain('no-store');
 	await expect(page.getByRole('heading', { level: 1, name: 'Anmelden' })).toBeVisible();
 	const flaeche = page.getByRole('complementary', { name: 'Über Bestand' });
 	await expect(flaeche.getByText('Bestand', { exact: true })).toBeVisible();
