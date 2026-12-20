@@ -707,6 +707,10 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Node 26.15.1 (0.55.2, 20.12.2026)
+
+Berührt: `Dockerfile`, `package.json`, `package-lock.json` (dazu `.github/workflows/ci.yml` und `release.yml` auf Auftrag). Anlass: öffentliche Lücke in Node.js bis 26.15.0. Basis-Image jetzt mit Version und Digest des Multi-Arch-Index festgelegt (`node:26.15.1-alpine@sha256:5f34ae84…`), `engines.node` `>=26.15.1`, CI und Release mit 26.15.1. Unabhängiger Prüfer über den Diff: nichts mit Schwere hoch oder mittel; Hinweis: `node-version` in den Workflows hebt Dependabot nicht mit an, bei künftigen Node-Patches von Hand nachziehen. CI (Build mit dem Digest, Rauchtest, Trivy, E2E) grün.
+
 ## Nachprüfung Bereichseinstellungen neu (0.55.0, 19.12.2026)
 
 Berührt: `src/routes/(app)/bereich/*` (Einstellungen als Übersicht mit Layout-Ladefunktion und sechs neuen Unterseiten mit eigenen Aktionen), `src/lib/server/einstellungen.ts` (neu `loadUsage`, Katalog-Filter in `updateCatalogEntry`), neu `src/lib/server/einstellungen-aktionen.ts`, `src/lib/bereichswechsel.ts`. Unabhängiger Prüfer mit Diff und laufender Instanz (auch schreibende Angriffe).

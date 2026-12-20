@@ -6,7 +6,7 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## [0.55.2] – 2026-12-20
 
-### Sicherheit
+### Behoben
 
 - Basis-Image auf `node:26.15.1-alpine` festgelegt (Version und Digest), `engines.node` `>=26.15.1`, CI und Release mit Node 26.15.1.
 
