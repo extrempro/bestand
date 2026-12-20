@@ -2,7 +2,15 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { STANDARD, type Begriffe } from './begriffe.ts';
-import { GRUPPEN, kapitel, sichtbar, type Kapitel } from './handbuch.ts';
+import {
+	ALTE_KAPITEL,
+	GRUPPEN,
+	kapitel,
+	sichtbar,
+	WICHTIG,
+	wichtig,
+	type Kapitel
+} from './handbuch.ts';
 import { AREA_ROLES } from './roles.ts';
 
 /** Andere Begriffe (andere Geschlechter), damit feste Wörter auffallen */
@@ -53,7 +61,20 @@ describe('Handbuch', () => {
 				}
 				for (const s of k.gutZuWissen ?? []) expect(s, k.id).toMatch(/^\*\*[^*]+\*\*( \S.*)?$/);
 				for (const id of k.siehe ?? []) expect(ids, `${k.id} → ${id}`).toContain(id);
+				// kurz halten (seit 0.59.0): neue Funktionen ergänzen, statt anzuhängen
+				expect(k.schritte?.length ?? 0, k.id).toBeLessThanOrEqual(6);
+				expect(k.gutZuWissen?.length ?? 0, k.id).toBeLessThanOrEqual(4);
+				expect(k.begriffe?.length ?? 0, k.id).toBeLessThanOrEqual(5);
+				for (const t of texte(k)) expect(t.length, `${k.id}: ${t}`).toBeLessThanOrEqual(220);
 			}
+			expect(liste.length).toBeLessThanOrEqual(20);
+			const zeichen = liste.flatMap(texte).join(' ').length;
+			expect(zeichen, 'Handbuch insgesamt').toBeLessThanOrEqual(16000);
+			for (const [alt, neu] of Object.entries(ALTE_KAPITEL)) {
+				expect(ids, alt).not.toContain(alt);
+				expect(ids, alt).toContain(neu);
+			}
+			for (const l of Object.values(WICHTIG)) for (const id of l) expect(ids).toContain(id);
 		});
 	}
 
@@ -85,6 +106,26 @@ describe('Handbuch', () => {
 				(k) => k.id === 'teil-erfassen' && sichtbar(k, new Set(['lesen']), false, alleFunktionen)
 			)
 		).toBe(false);
+	});
+
+	it('„Für dich wichtig“: nur sichtbare, höchstens fünf, Admins zuerst', () => {
+		const liste = kapitel(STANDARD);
+		const alle = { carriers: true, transports: true, customs: true };
+		const lesen = wichtig(liste, new Set(['lesen']), false, alle);
+		expect(lesen.map((k) => k.id)).toEqual([
+			'teile-finden',
+			'teil-detail',
+			'lager',
+			'merklisten',
+			'ueberblick'
+		]);
+		expect(wichtig(liste, new Set(), true, null)[0].id).toBe('verwaltung');
+		const transport = wichtig(liste, new Set(['transport']), false, {
+			carriers: false,
+			transports: true,
+			customs: false
+		});
+		expect(transport.map((k) => k.id)).not.toContain('einlagern');
 	});
 
 	it('Info-Symbole verweisen auf vorhandene Kapitel', () => {

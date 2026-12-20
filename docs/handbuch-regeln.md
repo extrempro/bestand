@@ -12,7 +12,10 @@ Das Handbuch (`src/lib/handbuch.ts`, Seite `/handbuch`) wächst mit jeder Funkti
 - [ ] „Gut zu wissen“ beginnt mit einem fetten Anfang (`**…**`). **(Test)**
 - [ ] Keine festen Wörter für Dinge, die ein Bereich umbenennen kann: immer `B.teil`, `B.traeger`, `B.aenderung`, `B.projekt` und die Helfer aus `begriffe.ts`. Keine Pronomen, die vom Geschlecht des Begriffs abhängen. **(Test mit anderen Begriffen)**
 - [ ] Keine Fachbegriffe des Betreibers (CLAUDE.md, Projektregel).
-- [ ] Im Browser angesehen: PC (Inhalt links) und 390 px (Inhalt zum Aufklappen), Suche findet das Kapitel.
+- [ ] Kurz: höchstens 6 Schritte, 4 „Gut zu wissen“, 5 Begriffe, 220 Zeichen je Text; insgesamt höchstens 20 Kapitel und 16 000 Zeichen. **(Test)**
+- [ ] Neue Funktion: bestehenden Satz ersetzen oder kürzen, statt Punkte anzuhängen. Lieber „Siehe auch“ als Wiederholung.
+- [ ] Kapitel umbenannt oder zusammengelegt: alte Kennung in `ALTE_KAPITEL` eintragen, damit Links weiter gehen. **(Test)**
+- [ ] Im Browser angesehen: Startseite und Kapitelseite am PC und bei 390 px, Suche findet das Kapitel.
 
 ## Aufbau eines Kapitels
 
@@ -31,4 +34,4 @@ Was ein Kapitel nicht braucht, entfällt; die Reihenfolge bleibt.
 
 ## Info-Symbole
 
-Ein „i“ mit `kapitel="…"` zeigt „Mehr im Handbuch“. Der Link öffnet einen neuen Tab, damit Eingaben auf der Seite stehen bleiben.
+Ein „i“ mit `kapitel="…"` zeigt „Mehr im Handbuch“ und führt auf die Seite des Kapitels (`/handbuch/<kennung>`). Der Link öffnet einen neuen Tab, damit Eingaben auf der Seite stehen bleiben.

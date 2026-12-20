@@ -361,7 +361,7 @@
 		<a
 			class="knopf symbolknopf hilfe"
 			href={`${resolve('/(app)/handbuch')}${aktuell ? `?bereich=${aktuell.slug}` : ''}`}
-			aria-current={page.url.pathname === '/handbuch' ? 'page' : undefined}
+			aria-current={page.url.pathname.startsWith('/handbuch') ? 'page' : undefined}
 			title="Handbuch"
 		>
 			<span aria-hidden="true">?</span><span class="unsichtbar">Handbuch</span>
@@ -403,7 +403,7 @@
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu der aktuelle Bereich -->
 						<a
 							href={`${resolve('/(app)/handbuch')}${aktuell ? `?bereich=${aktuell.slug}` : ''}`}
-							aria-current={page.url.pathname === '/handbuch' ? 'page' : undefined}
+							aria-current={page.url.pathname.startsWith('/handbuch') ? 'page' : undefined}
 							onclick={() => (kontoOffen = false)}
 						>
 							Handbuch
