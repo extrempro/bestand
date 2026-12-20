@@ -121,12 +121,14 @@ const NUMMER_ZEICHEN = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
  * der Person nur die Nummer zeigen. Sie kann sie mit einer Rückmeldung schicken; die IT findet
  * damit den Eintrag im Log. Keine Abfrage, keine Eingaben, kein Stack in der Antwort.
  */
-export const handleError: HandleServerError = ({ error, event, status }) => {
-	if (status === 404) return { message: 'Nicht gefunden.' };
+export const handleError: HandleServerError = (caught) => {
+	// Eigene Fehler (error(…)), Fehler von SvelteKit (z. B. 404) und Prüffehler bleiben, wie sie sind
+	if (caught.kind !== 'unknown') return;
+	const { error, event } = caught;
 	const id = `F-${Array.from({ length: 6 }, () => NUMMER_ZEICHEN[randomInt(NUMMER_ZEICHEN.length)]).join('')}`;
 	const e = error instanceof Error ? error : null;
 	console.error(
-		`Fehler ${id} ${event.request.method} ${event.url.pathname} (${status}):`,
+		`Fehler ${id} ${event.request.method} ${event.url.pathname}:`,
 		e
 			? `${e.name}: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 6).join('\n')}`
 			: 'unbekannt'
