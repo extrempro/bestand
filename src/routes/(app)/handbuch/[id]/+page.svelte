@@ -65,7 +65,7 @@
 			{#each k.gutZuWissen as s, i (i)}
 				{@const [fett, rest] = teile(s)}
 				<li>
-					{#if fett}<strong>{fett}</strong>{' '}{/if}{rest}
+					{#if fett}<strong>{fett}</strong>&nbsp;{/if}{rest}
 				</li>
 			{/each}
 		</ul>
