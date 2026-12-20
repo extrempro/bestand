@@ -266,6 +266,24 @@ describe.skipIf(!url)('Lagermodell', () => {
 		).toBe(false);
 	});
 
+	it('Träger nur über die Nummer finden (0.59.1)', async () => {
+		const codes = (hits: { label: string }[]) => hits.map((h) => h.label).sort();
+		expect(codes(await L.lookup(P.leserA, A, '10'))).toEqual(['WG-0010']);
+		expect(codes(await L.lookup(P.leserA, A, '0003'))).toEqual(['WG-0003', 'WH-0003']);
+		expect(codes(await L.lookup(P.leserA, A, '1'))).toEqual(['WG-0001', 'WH-0001', 'WS-01']);
+		expect(await L.lookup(P.leserA, A, '999')).toEqual([]);
+		// ganze Kennung weiter genau
+		expect(codes(await L.lookup(P.leserA, A, 'wg 1'))).toEqual(['WG-0001']);
+		// Liste: Anfang der Nummer hinter der Vorsilbe
+		const liste = async (q: string) =>
+			(await L.listCarriers(P.leserA, A, { q })).map((c) => c.code).sort();
+		expect(await liste('1')).toEqual(['WG-0001', 'WG-0010', 'WH-0001', 'WS-01']);
+		expect(await liste('001')).toEqual(['WG-0001', 'WG-0010', 'WH-0001', 'WS-01']);
+		expect(await liste('WG-001')).toEqual(['WG-0001', 'WG-0010']);
+		// fremder Bereich: nichts
+		expect(await L.lookup(P.verwaltungB, A, '1')).toEqual([]);
+	});
+
 	it('Einlagern: Fassung, Rückfrage bei Überbelegung, halbe Träger', async () => {
 		const f = await slotId('07 B 03');
 		expect(

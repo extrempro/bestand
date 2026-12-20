@@ -88,6 +88,17 @@ test.describe('Lager: Rechte und Bereichstrennung', () => {
 		).toBe(404);
 	});
 
+	test('Träger nur über die Nummer finden (0.59.1)', async ({ page }) => {
+		await anmelden(page, 'ina');
+		// eindeutige Nummer: öffnet direkt
+		await page.goto(`${A}/lager?q=0007`);
+		await expect(page).toHaveURL(new RegExp(`${A}/traeger/`));
+		await expect(page.getByRole('heading', { level: 1, name: /WG-0007/ })).toBeVisible();
+		// in der Liste: Anfang der Nummer
+		await page.goto(`${A}/traeger?q=7`);
+		await expect(page.getByRole('link', { name: /WG-0007/ }).first()).toBeVisible();
+	});
+
 	test('Fach aus einem anderen Bereich ist nicht sichtbar', async ({ page }) => {
 		await anmelden(page, 'eva');
 		expect(

@@ -38,6 +38,19 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.59.1',
+		datum: '2026-12-20',
+		kurz: 'Suche im Lager auch nur mit der Nummer.',
+		abschnitte: [
+			{
+				bereich: 'Lager',
+				eintraege: [
+					'Die Suche im Lager findet Einträge jetzt auch, wenn du nur die Nummer eingibst, mit oder ohne führende Nullen.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.59.0',
 		datum: '2026-12-20',
 		kurz: 'Das Handbuch ist kürzer und übersichtlicher.',
