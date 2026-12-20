@@ -21,7 +21,7 @@
 	const handbuch = $derived.by(() => {
 		if (!kapitel) return null;
 		const slug = page.params.slug;
-		return `${resolve('/(app)/handbuch')}${slug ? `?bereich=${encodeURIComponent(slug)}` : ''}#${kapitel}`;
+		return `${resolve('/(app)/handbuch/[id]', { id: kapitel })}${slug ? `?bereich=${encodeURIComponent(slug)}` : ''}`;
 	});
 	let offen = $state(false);
 	let verschiebung = $state(0);

@@ -56,6 +56,7 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	{ wer: 'ina', pfad: '/neuigkeiten', titel: 'Neuigkeiten' },
 	{ wer: 'ina', pfad: '/handbuch', titel: 'Handbuch' },
 	{ wer: 'eva', pfad: '/handbuch?bereich=bereich-a', titel: 'Handbuch' },
+	{ wer: 'ina', pfad: '/handbuch/konto', titel: 'Benachrichtigungen, Darstellung und Rückmeldung' },
 	{ wer: 'ina', pfad: '/rueckmeldung?von=/neuigkeiten', titel: 'Rückmeldung geben' },
 	{ wer: 'ada', pfad: '/verwaltung/rueckmeldungen', titel: 'Rückmeldungen' },
 	{ wer: 'tom', pfad: '/bereich/bereich-a/stapler', titel: 'Stapler-Aufträge' },

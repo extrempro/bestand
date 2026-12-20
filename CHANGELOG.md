@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.59.0] – 2026-12-20
+
+### Geändert
+
+- Handbuch kompakt: Startseite mit Suche, „Für dich wichtig“ und Kapiteltiteln; jedes Kapitel auf eigener Seite `/handbuch/<kennung>` mit Blättern. 18 statt 23 Kapitel, rund 40 % weniger Text; Grenzen im Test. Info-Symbole führen direkt zum Kapitel, frühere Kennungen und Sprungmarken leiten weiter.
+
 ## [0.58.0] – 2026-12-20
 
 ### Neu

@@ -38,6 +38,21 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.59.0',
+		datum: '2026-12-20',
+		kurz: 'Das Handbuch ist kürzer und übersichtlicher.',
+		abschnitte: [
+			{
+				bereich: 'Handbuch',
+				eintraege: [
+					'Die Startseite zeigt oben, was für deine Rolle wichtig ist, darunter alle Kapitel als Liste.',
+					'Jedes Kapitel öffnet sich auf einer eigenen Seite; unten blätterst du zum nächsten.',
+					'Die Texte sind kürzer, kleine Kapitel sind zusammengelegt.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.58.0',
 		datum: '2026-12-20',
 		kurz: 'Der Name der Anwendung lässt sich ändern.',

@@ -125,6 +125,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/fuehrung` (POST) | → 401 | jede angemeldete Person, nur die eigene Führung | ja | – |
 | `/darstellung` (POST) | → 401 | jede angemeldete Person, nur die eigene Darstellung | ja | unbekannter Wert 400; Rücksprung nur eigener Pfad |
 | `/handbuch` (Seite, `?bereich=`) | → Anmeldung | jede angemeldete Person; Kapitel nach eigenen Rollen, Bereich nur aus den eigenen | ja | unbekannter Bereich: erster eigener Bereich |
+| `/handbuch/[id]` (Kapitel, `?bereich=`, seit 0.59.0) | → Anmeldung | jede angemeldete Person; Kapitel anderer Rollen lesbar mit Hinweis | ja | unbekanntes Kapitel 404; frühere Kennungen → 308 aufs heutige Kapitel |
 | `/neuigkeiten` (Seite) | → Anmeldung | jede angemeldete Person | ja | – (keine Daten aus der Datenbank) |
 | `/dateien/[id]/[groesse]` (Fotos) | → Anmeldung | jede Rolle im Bereich des Teils | nur mit Rolle | 404 |
 | `/marke/[sha]` (eigenes Logo) | → Anmeldung | jede angemeldete Person, nur das aktuelle Logo | ja | 404 |
@@ -532,4 +533,11 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 - Gilt für: Kopf (lange Namen mit Auslassung), Anmeldeseite, Browser-Tab („Seite · Name“), Führung, Handbuch-Überblick, Betreff von Mails, Titel von Push-Benachrichtigungen, Manifest (`name`, `short_name`).
 - Nicht: Menüpunkt „Bestand“ (Funktion, nicht der Name), PDF-Metadaten (Programmname), Offline-Seite (neutraler Text, damit der Service Worker keinen Namen speichern muss).
 - Installierte Apps übernehmen einen neuen Namen erst, wenn der Browser das Manifest neu prüft; das kann Tage dauern oder eine neue Installation brauchen.
+
+## Handbuch kompakt (seit 0.59.0)
+
+- Startseite `/handbuch`: Suche, „Alle Kapitel zeigen“, „Für dich wichtig“ (bis zu fünf Kapitel nach Rollen, System-Admins zuerst) und je Gruppe die Kapiteltitel; bei einer Suche mit Einleitung.
+- Jedes Kapitel auf eigener Seite `/handbuch/<kennung>` mit Pfad, „Siehe auch“ und Blättern zum vorigen und nächsten Kapitel der eigenen Rollen. Info-Symbole führen direkt dorthin.
+- 18 statt 23 Kapitel, rund 40 % weniger Text. Zusammengelegt: „Das Handbuch benutzen“ → Überblick; Typen von Trägern → Lager einrichten; Belege → Merklisten; Benachrichtigungen, Darstellung und Rückmeldung → ein Kapitel. Frühere Kennungen und Sprungmarken (`/handbuch#…`) führen weiter.
+- Grenzen im Test: höchstens 6 Schritte, 4 „Gut zu wissen“, 5 Begriffe, 220 Zeichen je Text, 20 Kapitel und 16 000 Zeichen insgesamt.
 
