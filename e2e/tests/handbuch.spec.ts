@@ -44,6 +44,8 @@ test('Handbuch: Kapitel auf eigener Seite, blättern, Kapitel anderer Rollen, al
 	).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: "So geht's" })).toBeVisible();
 	await expect(page).toHaveTitle(/^Teile finden und filtern · Handbuch · /);
+	// fetter Anfang und Rest mit Leerzeichen dazwischen
+	await expect(page.getByText('Die Adresse enthält die Filter. Du kannst')).toBeVisible();
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
 	const weiter = page.getByRole('navigation', { name: 'Weitere Kapitel' });
