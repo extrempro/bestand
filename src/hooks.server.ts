@@ -1,4 +1,5 @@
 import { redirect } from '@sveltejs/kit';
+import { fehlerKurz } from '#lib/server/fehler-log.ts';
 import { inSeite } from '#lib/darstellung.ts';
 import { akzentStyle } from '#lib/server/marke.ts';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
@@ -126,12 +127,6 @@ export const handleError: HandleServerError = (caught) => {
 	if (caught.kind !== 'unknown') return;
 	const { error, event } = caught;
 	const id = `F-${Array.from({ length: 6 }, () => NUMMER_ZEICHEN[randomInt(NUMMER_ZEICHEN.length)]).join('')}`;
-	const e = error instanceof Error ? error : null;
-	console.error(
-		`Fehler ${id} ${event.request.method} ${event.url.pathname}:`,
-		e
-			? `${e.name}: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 6).join('\n')}`
-			: 'unbekannt'
-	);
+	console.error(`Fehler ${id} ${event.request.method} ${event.url.pathname}: ${fehlerKurz(error)}`);
 	return { message: 'Etwas ist schiefgegangen.', id };
 };

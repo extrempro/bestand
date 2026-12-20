@@ -1093,7 +1093,10 @@ export const feedbackImages = pgTable(
 	},
 	(t) => [
 		uniqueIndex('feedback_image_feedback_uq').on(t.feedbackId),
-		check('feedback_image_status', sql`${t.status} in ('pending', 'ready', 'failed')`),
+		check(
+			'feedback_image_status',
+			sql`${t.status} in ('pending', 'processing', 'ready', 'failed')`
+		),
 		check(
 			'feedback_image_ready',
 			sql`${t.status} <> 'ready' or (${t.sha256} ~ '^[0-9a-f]{64}$' and ${t.width} between 1 and 4096 and ${t.height} between 1 and 4096)`
