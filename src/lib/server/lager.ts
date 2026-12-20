@@ -1144,12 +1144,24 @@ export function carrierFilterFromParams(sp: URLSearchParams): CarrierFilter & { 
 	};
 }
 
+/**
+ * Suche in der Liste: Anfang der Kennung; nur Ziffern (seit 0.59.1) suchen den Anfang der
+ * Nummer hinter der Vorsilbe („41“ findet „KW-0412“). Der Schlüssel enthält nur Buchstaben und
+ * Ziffern (searchKey), im Muster also keine Sonderzeichen.
+ */
+function carrierSuche(key: string) {
+	if (!key) return undefined;
+	return /^\d+$/.test(key)
+		? sql`${carriers.searchKey} ~ ${`^\\D*${key}`}`
+		: sql`${carriers.searchKey} like ${`${key}%`}`;
+}
+
 /** Bedingung für die Träger eines Bereichs; setzt den Join auf catalog_entry (Ort) voraus. */
 export function carrierWhere(areaId: string, f: CarrierFilter) {
 	return and(
 		eq(carriers.areaId, areaId),
 		eq(carriers.active, true),
-		f.q ? sql`${carriers.searchKey} like ${`${searchKey(f.q)}%`}` : undefined,
+		f.q ? carrierSuche(searchKey(f.q)) : undefined,
 		f.typeId ? eq(carriers.carrierTypeId, f.typeId) : undefined,
 		f.where === 'store' ? sql`${carriers.slotId} is not null` : undefined,
 		// außerhalb ohne die bereitgemeldeten (die stehen als eigener Zustand)
@@ -1322,7 +1334,16 @@ export async function lookup(
 			.select({ id: carriers.id, code: carriers.code, type: carrierTypes.name })
 			.from(carriers)
 			.innerJoin(carrierTypes, eq(carrierTypes.id, carriers.carrierTypeId))
-			.where(and(eq(carriers.areaId, areaId), eq(carriers.searchKey, key)))
+			.where(
+				and(
+					eq(carriers.areaId, areaId),
+					// nur die Nummer („412“ oder „0412“) findet auch „KW-0412“ (seit 0.59.1)
+					/^\d+$/.test(key)
+						? sql`${carriers.searchKey} ~ ${`^\\D*${key}$`}`
+						: eq(carriers.searchKey, key)
+				)
+			)
+			.orderBy(carriers.searchKey)
 			.limit(20);
 		return [
 			...slots.map((s) => ({

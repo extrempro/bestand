@@ -541,3 +541,9 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 - 18 statt 23 Kapitel, rund 40 % weniger Text. Zusammengelegt: „Das Handbuch benutzen“ → Überblick; Typen von Trägern → Lager einrichten; Belege → Merklisten; Benachrichtigungen, Darstellung und Rückmeldung → ein Kapitel. Frühere Kennungen und Sprungmarken (`/handbuch#…`) führen weiter.
 - Grenzen im Test: höchstens 6 Schritte, 4 „Gut zu wissen“, 5 Begriffe, 220 Zeichen je Text, 20 Kapitel und 16 000 Zeichen insgesamt.
 
+## Suche nach der Nummer von Trägern (seit 0.59.1)
+
+- Lager („Fach, … finden“): Besteht die Eingabe nur aus Ziffern, findet sie Träger, deren Kennung aus einer Vorsilbe ohne Ziffern und genau dieser Nummer besteht (führende Nullen egal). Ein Treffer öffnet direkt, mehrere stehen als Liste.
+- Liste der Träger: nur Ziffern suchen den Anfang der Nummer hinter der Vorsilbe; sonst wie bisher der Anfang der Kennung.
+- Grenze: Kennungen mit Ziffern in der Vorsilbe (z. B. „A2-0412“) findet die Nummer allein nicht; dafür die ganze Kennung eingeben.
+

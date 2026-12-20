@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.59.1] – 2026-12-20
+
+### Behoben
+
+- Träger lassen sich im Lager und in ihrer Liste auch nur über die Nummer finden („412“ oder „0412“ findet „KW-0412“); in der Liste genügt der Anfang der Nummer.
+
 ## [0.59.0] – 2026-12-20
 
 ### Geändert

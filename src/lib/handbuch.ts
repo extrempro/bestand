@@ -195,7 +195,7 @@ export function kapitel(
 				: 'Unter „Lager“ siehst du, wie viele Plätze frei sind. Ein Lagerort öffnet seine Fächer.',
 			schritte: [
 				f.carriers
-					? `„Fach, ${Tr.ein} finden“ sucht nach Fach oder Kennung; der Handscanner schreibt direkt hinein.`
+					? `„Fach, ${Tr.ein} finden“ sucht nach Fach oder Kennung, auch nur nach der Nummer; der Handscanner schreibt direkt hinein.`
 					: 'Das Suchfeld findet ein Fach über seine Bezeichnung.',
 				'Ein Lagerblock zeigt jedes Fach als Kästchen, je Reihe eine Zeile; die Farbe zeigt den Zustand, die Legende erklärt sie.',
 				'Ein Klick auf ein Fach zeigt, was darin steht; „Fach öffnen“ zeigt alles.',
