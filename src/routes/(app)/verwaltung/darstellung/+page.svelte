@@ -282,9 +282,16 @@
 		</div>
 		<div class="knopfreihe">
 			<button class="knopf haupt" type="submit">Speichern</button>
-			<a class="knopf" href={resolve('/(auth)/anmelden')} target="_blank" rel="noopener">
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), fester Parameter -->
+			<a
+				class="knopf"
+				href={`${resolve('/(auth)/anmelden')}?vorschau=1`}
+				target="_blank"
+				rel="noopener"
+			>
 				Anmeldeseite ansehen
 			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</div>
 	</form>
 </section>

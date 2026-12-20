@@ -89,7 +89,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 
 | Route | Ohne Anmeldung | Rolle im Bereich | System-Admin | Sonst |
 |---|---|---|---|---|
-| `/anmelden`, `/anmelden/entra`, `/anmelden/entra/callback`, `/anmelden/notfall`, `/anmelden/logo` (seit 0.56.0: nur das aktuelle, neu kodierte Logo, ohne Parameter) | ja | – | – | – |
+| `/anmelden`, `/anmelden/entra`, `/anmelden/entra/callback`, `/anmelden/notfall`, `/anmelden?vorschau=1` (seit 0.58.0: nur System-Admins sehen die Seite angemeldet, andere werden weitergeleitet), `/anmelden/logo` (seit 0.56.0: nur das aktuelle, neu kodierte Logo, ohne Parameter) | ja | – | – | – |
 | `/manifest.webmanifest` (seit 0.58.0 vom Server: Name und Kurzname aus der Darstellung, sonst fest) | ja | – | – | – |
 | `/health` | ja (nur „ok“) | – | – | – |
 | `/abmelden` (POST) | – | jede angemeldete Person | ja | 401 |

@@ -14,12 +14,22 @@
 
 <svelte:head><title>Anmelden · {appName()}</title></svelte:head>
 
+{#if data.vorschau}
+	<p class="meldung" role="status">
+		Vorschau: So sehen Personen ohne Anmeldung diese Seite. Die Knöpfe sind hier ohne Wirkung.
+	</p>
+{/if}
 <h1>Anmelden</h1>
 {#if data.meldung}
 	<p class="meldung fehler" role="alert">{data.meldung}</p>
 {/if}
 {#if data.entra}
-	{#if weiter}
+	{#if data.vorschau}
+		<p class="leise">
+			Mit deinem Firmenkonto bei Microsoft. Danach geht es dort weiter, wo du hinwolltest.
+		</p>
+		<span class="knopf haupt gross" aria-disabled="true">Mit Microsoft anmelden</span>
+	{:else if weiter}
 		<div class="weiter" role="status">
 			<span class="kreisel" aria-hidden="true"></span>
 			<p><strong>Weiter zu Microsoft …</strong></p>

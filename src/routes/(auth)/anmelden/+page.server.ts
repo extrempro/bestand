@@ -5,10 +5,14 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url, locals }) => {
 	const ziel = safeReturnTo(url.searchParams.get('ziel'));
-	if (locals.person) redirect(303, ziel);
+	// Vorschau für System-Admins aus „Verwaltung › Darstellung“ (seit 0.58.0): sonst führt die
+	// Seite Angemeldete weiter
+	const vorschau = url.searchParams.get('vorschau') === '1' && !!locals.person?.systemAdmin;
+	if (locals.person && !vorschau) redirect(303, ziel);
 	const fehler = url.searchParams.get('fehler');
 	return {
 		ziel,
+		vorschau,
 		entra: getEntraConfig() !== null,
 		meldung: fehler ? (DENIED_MESSAGES[fehler] ?? DENIED_MESSAGES.failed) : null
 	};

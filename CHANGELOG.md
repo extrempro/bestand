@@ -13,6 +13,7 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 ### Geändert
 
 - Manifest kommt vom Server statt aus `static/`; Offline-Seite ohne Namen.
+- „Anmeldeseite ansehen“ in der Darstellung öffnet eine Vorschau (vorher Weiterleitung, weil angemeldet).
 - Anmeldeseite: keine Version mehr; Link zum Notfallzugang nur, wenn Microsoft nicht eingerichtet ist oder die Anmeldung fehlschlug.
 
 ## [0.57.0] – 2026-12-20

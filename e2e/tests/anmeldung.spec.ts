@@ -103,6 +103,15 @@ test.describe.serial('Anmeldeseite: Texte aus „Verwaltung › Darstellung“',
 		await karte.getByRole('button', { name: 'Speichern' }).click();
 		await expect(karte.getByRole('status')).toContainText('Gespeichert');
 		await keineA11yFehler(page);
+		// Vorschau aus der Verwaltung (seit 0.58.0): öffnet trotz Anmeldung die Anmeldeseite
+		const [vorschau] = await Promise.all([
+			page.context().waitForEvent('page'),
+			karte.getByRole('link', { name: 'Anmeldeseite ansehen' }).click()
+		]);
+		await expect(vorschau.getByRole('status')).toContainText('Vorschau');
+		await expect(vorschau.getByText('Willkommen im Test')).toBeVisible();
+		await keineA11yFehler(vorschau);
+		await vorschau.close();
 		// ohne Anmeldung, neue Sitzung
 		const gast = await browser.newPage();
 		await gast.goto('/anmelden');
@@ -118,6 +127,9 @@ test.describe.serial('Anmeldeseite: Texte aus „Verwaltung › Darstellung“',
 	test('Nur System-Admins ändern die Texte', async ({ page }) => {
 		await anmelden(page, 'eva');
 		expect((await page.goto('/verwaltung/darstellung'))!.status()).toBe(403);
+		// Vorschau nur für System-Admins; andere werden wie bisher weitergeleitet
+		await page.goto('/anmelden?vorschau=1');
+		await expect(page).not.toHaveURL(/\/anmelden/);
 	});
 });
 
