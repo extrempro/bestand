@@ -1,11 +1,14 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { GRUPPEN, kapitel, sichtbar, type Kapitel } from '#lib/handbuch.ts';
 	import { ROLE_LABELS } from '#lib/roles.ts';
 
 	let { data } = $props();
-	const alleKapitel = $derived(kapitel(data.handbuchBegriffe, data.funktionen ?? undefined));
+	const alleKapitel = $derived(
+		kapitel(data.handbuchBegriffe, data.funktionen ?? undefined, appName())
+	);
 	const titelVon = $derived(new Map(alleKapitel.map((k) => [k.id, k.titel])));
 	let alle = $state(false);
 	let suche = $state('');
@@ -47,7 +50,7 @@
 	}
 </script>
 
-<svelte:head><title>Handbuch · Bestand</title></svelte:head>
+<svelte:head><title>Handbuch · {appName()}</title></svelte:head>
 
 <h1>Handbuch</h1>
 <p class="untertitel">

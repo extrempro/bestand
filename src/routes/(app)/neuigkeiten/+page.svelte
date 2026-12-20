@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { NEUIGKEITEN } from '#lib/neuigkeiten.ts';
 	import { GESEHEN_SCHLUESSEL, NEUESTE } from '#lib/neuigkeiten-stand.ts';
 
@@ -21,7 +22,7 @@
 	});
 </script>
 
-<svelte:head><title>Neuigkeiten · Bestand</title></svelte:head>
+<svelte:head><title>Neuigkeiten · {appName()}</title></svelte:head>
 
 <h1>Neuigkeiten</h1>
 <p class="untertitel">Was sich in Bestand geändert hat, das Neueste zuerst.</p>

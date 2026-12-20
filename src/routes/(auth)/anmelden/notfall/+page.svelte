@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 
@@ -6,7 +7,7 @@
 	let sendet = $state(false);
 </script>
 
-<svelte:head><title>Notfallzugang · Bestand</title></svelte:head>
+<svelte:head><title>Notfallzugang · {appName()}</title></svelte:head>
 
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur das geprüfte Rücksprungziel -->
 <a class="zurueck" href={`${resolve('/(auth)/anmelden')}?ziel=${encodeURIComponent(data.ziel)}`}>

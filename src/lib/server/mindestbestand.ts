@@ -5,6 +5,7 @@
  * Unterschreiten, höchstens einmal in 24 Stunden. Inhalt nur „Neuigkeiten zu
  * MA-0001“ mit Link (keine fachlichen Inhalte). Läuft im Worker.
  */
+import { appName } from './marke.ts';
 import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import { notify, peopleWithRole } from './benachrichtigungen.ts';
 import { db } from './db/index.ts';
@@ -96,7 +97,7 @@ export async function checkMinimum(origin: string | undefined, now = new Date())
 			to.map((p) => p.email),
 			{
 				kind: 'stock.min',
-				subject: `Bestand: ${label}`,
+				subject: `${(await appName()).name}: ${label}`,
 				body: `Es gibt ${label}.\n\n${origin}${link}\n\nDiese Mail wurde automatisch versendet.`
 			}
 		);

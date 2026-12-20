@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	import { browser } from '$app/env';
 	import { page } from '$app/state';
@@ -12,7 +13,7 @@
 	);
 </script>
 
-<svelte:head><title>Fehler · Bestand</title></svelte:head>
+<svelte:head><title>Fehler · {appName()}</title></svelte:head>
 
 <main class="fehlerseite">
 	{#if offline}

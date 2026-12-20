@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	import { TASKS, type Task } from '#lib/scannen.ts';
 
@@ -13,7 +14,7 @@
 	);
 </script>
 
-<svelte:head><title>Scannen · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>Scannen · {data.area.name} · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> › <span>Scannen</span>

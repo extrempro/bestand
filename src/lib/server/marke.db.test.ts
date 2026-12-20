@@ -166,4 +166,56 @@ describe.skipIf(!url)('Branding', () => {
 		);
 		expect(log[0].n).toBe(3);
 	});
+
+	it('Name der Anwendung (0.58.0): speichern, Kurzname, Grenzen, Vorgabe, Protokoll', async () => {
+		expect(await M.appName()).toEqual(M.APPNAME_VORGABE);
+		expect(
+			await M.saveAppName(who(P.verwaltungA), { name: ' Werk\u202ebank\n', kurz: '' })
+		).toEqual({
+			ok: true
+		});
+		// Steuer- und Richtungszeichen entfernt; Kurzname = Name
+		expect(await M.appName()).toEqual({ name: 'Werk bank', kurz: 'Werk bank' });
+		expect(
+			await M.saveAppName(who(P.verwaltungA), { name: 'Anwendung für alle Fächer', kurz: 'Fächer' })
+		).toEqual({ ok: true });
+		expect(await M.appName()).toEqual({ name: 'Anwendung für alle Fächer', kurz: 'Fächer' });
+		expect(await M.loadAppName()).toMatchObject({ gesetzt: true, kurz: 'Fächer' });
+		const zuLang = await M.saveAppName(who(P.verwaltungA), {
+			name: 'x'.repeat(31),
+			kurz: 'y'.repeat(13)
+		});
+		expect(zuLang).toMatchObject({ ok: false });
+		expect(Object.keys((zuLang as { errors: object }).errors).sort()).toEqual(['kurz', 'name']);
+		expect((await M.saveAppName(who(P.verwaltungA), { name: '', kurz: 'Nur kurz' })).ok).toBe(
+			false
+		);
+		// gestapelte Akzente werden auf zwei begrenzt, Kürzen nach Zeichengruppen
+		expect(M.appNameAus({ name: 'a' + '\u0301'.repeat(29) + 'b' }).name).toBe(
+			'\u00e1\u0301\u0301b'
+		);
+		expect(M.appNameAus({ name: 'Läger'.normalize('NFD').repeat(3) }).kurz).toBe(
+			'LägerLägerLä'.normalize('NFC')
+		);
+		// ohne Kurzname wird der Name nach 12 Zeichen gekürzt
+		expect(M.appNameAus({ name: 'Sehr langer Name', kurz: null })).toEqual({
+			name: 'Sehr langer Name',
+			kurz: 'Sehr langer'
+		});
+		// manipulierte Werte in der Datenbank
+		for (const v of [null, [], { name: 5 }, { name: '' }, { name: '<b>' + 'A'.repeat(80) }])
+			expect(M.appNameAus(v).name.length).toBeLessThanOrEqual(30);
+		expect(M.appNameAus({ name: 7 })).toEqual(M.APPNAME_VORGABE);
+		// leer: Eintrag weg, Vorgabe gilt
+		expect(await M.saveAppName(who(P.verwaltungA), { name: '', kurz: '' })).toEqual({ ok: true });
+		expect(await M.appName()).toEqual(M.APPNAME_VORGABE);
+		const [log] = await dbm.db.execute<{ n: number }>(
+			sql`select count(*)::int as n from audit_log where action = 'settings.app_name'`
+		);
+		expect(log.n).toBe(3);
+		const [d] = await dbm.db.execute<{ details: unknown }>(
+			sql`select details from audit_log where action = 'settings.app_name' order by id desc limit 1 offset 1`
+		);
+		expect(d.details).toMatchObject({ name: 'Anwendung für alle Fächer', kurz: 'Fächer' });
+	});
 });

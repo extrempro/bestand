@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { anzahl, kein } from '#lib/begriffe.ts';
 	import Chips from '#lib/components/Chips.svelte';
 	import Etiketten from '#lib/components/Etiketten.svelte';
@@ -64,7 +65,7 @@
 	const anteil = (n: number, g: number) => (g ? `${Math.round((n / g) * 1000) / 10}%` : '0');
 </script>
 
-<svelte:head><title>{B.traeger.mehr} · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>{B.traeger.mehr} · {data.area.name} · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›

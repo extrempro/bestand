@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -20,6 +21,13 @@
 		kontakt: data.anmeldung.kontakt ?? ''
 	});
 	const aw = $derived(form?.anmeldungWerte ?? gespeichert);
+	const nw = $derived(
+		form?.nameWerte ??
+			(data.name.gesetzt
+				? { name: data.name.name, kurz: data.name.kurz === data.name.name ? '' : data.name.kurz }
+				: { name: '', kurz: '' })
+	);
+	const nf = $derived<Record<string, string | undefined>>(form?.nameFehler ?? {});
 	const af = $derived<Record<string, string | undefined>>(form?.anmeldungFehler ?? {});
 	/** 2 MB wie der Server (LOGO_MAX_BYTES) */
 	const LOGO_MAX = 2 * 1024 * 1024;
@@ -43,15 +51,67 @@
 	});
 </script>
 
-<svelte:head><title>Darstellung · Verwaltung · Bestand</title></svelte:head>
+<svelte:head><title>Darstellung · Verwaltung · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Darstellung</span>
 </nav>
 <h1>Darstellung</h1>
 <p class="untertitel">
-	Akzentfarbe, Logo und Anmeldeseite für die ganze App. Ohne Angabe gelten neutrale Vorgaben.
+	Name, Akzentfarbe, Logo und Anmeldeseite für die ganze App. Ohne Angabe gelten neutrale Vorgaben.
 </p>
+
+<section class="karte" aria-labelledby="name-titel">
+	<div class="karte-kopf"><h2 id="name-titel">Name der Anwendung</h2></div>
+	<p class="leise">
+		Steht im Kopf, auf der Anmeldeseite, im Browser-Tab, im Betreff von Mails, über
+		Benachrichtigungen und unter dem App-Symbol. Leer lassen für „Bestand“.
+	</p>
+	{#if form?.nameMeldung}<p class="meldung ok" role="status">{form.nameMeldung}</p>{/if}
+	<form
+		method="post"
+		action="?/name"
+		use:enhance={() =>
+			async ({ update }) =>
+				update({ reset: false })}
+		class="formular"
+	>
+		<div class="feld">
+			<label for="na-name">Name</label>
+			<input
+				id="na-name"
+				name="name"
+				maxlength={data.namenGrenzen.name}
+				placeholder="Bestand"
+				value={nw.name}
+				aria-invalid={nf.name ? 'true' : undefined}
+				aria-describedby={nf.name ? 'na-name-f' : 'na-name-h'}
+			/>
+			<p class="hilfe" id="na-name-h">Höchstens {data.namenGrenzen.name} Zeichen.</p>
+			{#if nf.name}<p class="fehlertext" id="na-name-f">{nf.name}</p>{/if}
+		</div>
+		<div class="feld">
+			<label for="na-kurz">Kurzname unter dem App-Symbol (optional)</label>
+			<input
+				id="na-kurz"
+				name="kurz"
+				maxlength={data.namenGrenzen.kurz}
+				placeholder={[...(nw.name || 'Bestand')].slice(0, data.namenGrenzen.kurz).join('')}
+				value={nw.kurz}
+				aria-invalid={nf.kurz ? 'true' : undefined}
+				aria-describedby={nf.kurz ? 'na-kurz-f' : 'na-kurz-h'}
+			/>
+			<p class="hilfe" id="na-kurz-h">
+				Höchstens {data.namenGrenzen.kurz} Zeichen. Schon installierte Apps übernehmen einen neuen Namen
+				oft erst nach einem Update, manchmal erst nach neuer Installation.
+			</p>
+			{#if nf.kurz}<p class="fehlertext" id="na-kurz-f">{nf.kurz}</p>{/if}
+		</div>
+		<div class="knopfreihe">
+			<button class="knopf haupt" type="submit">Speichern</button>
+		</div>
+	</form>
+</section>
 
 <section class="karte" aria-labelledby="akzent-titel">
 	<div class="karte-kopf"><h2 id="akzent-titel">Akzentfarbe</h2></div>
@@ -91,7 +151,8 @@
 <section class="karte" aria-labelledby="logo-titel">
 	<div class="karte-kopf"><h2 id="logo-titel">Logo</h2></div>
 	<p class="leise">
-		Erscheint im Kopf links neben „Bestand“, statt der Bildmarke. Ohne Logo bleibt die Bildmarke.
+		Erscheint im Kopf links neben „{appName()}“, statt der Bildmarke. Ohne Logo bleibt die
+		Bildmarke.
 	</p>
 	<div class="logostand" aria-live="polite">
 		{#if data.logo?.geltend}
@@ -221,9 +282,16 @@
 		</div>
 		<div class="knopfreihe">
 			<button class="knopf haupt" type="submit">Speichern</button>
-			<a class="knopf" href={resolve('/(auth)/anmelden')} target="_blank" rel="noopener">
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), fester Parameter -->
+			<a
+				class="knopf"
+				href={`${resolve('/(auth)/anmelden')}?vorschau=1`}
+				target="_blank"
+				rel="noopener"
+			>
 				Anmeldeseite ansehen
 			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</div>
 	</form>
 </section>

@@ -85,7 +85,48 @@ export function anmeldungAus(v: unknown): Anmeldung {
 	};
 }
 
-type Marke = { farbe: string | null; logo: Logo | null; wartet: boolean; anmeldung: Anmeldung };
+/**
+ * Name der Anwendung (seit 0.58.0): im Kopf, auf der Anmeldeseite, im Browser-Tab, in Mails,
+ * Benachrichtigungen und im Manifest. `kurz` für den Startbildschirm; ohne Eintrag gilt der Name.
+ * Vorgabe „Bestand“; der Name des Betreibers steht nur in der Datenbank.
+ */
+export type AppName = { name: string; kurz: string };
+export const APPNAME_KEY = 'branding.name';
+export const APPNAME_VORGABE: AppName = { name: 'Bestand', kurz: 'Bestand' };
+export const APPNAME_GRENZEN = { name: 30, kurz: 12 } as const;
+
+/** Höchstens zwei kombinierende Zeichen je Grundzeichen (sonst ragt der Name über den Rand). */
+const nameText = (v: string, max: number) =>
+	cleanLabel(v.normalize('NFKC').replace(/(\p{M}{2})\p{M}+/gu, '$1'), max);
+
+/** Nach Zeichengruppen kürzen, nicht mitten in einem Buchstaben mit Akzent. */
+function kuerzen(t: string, max: number): string {
+	const g = [...new Intl.Segmenter('de', { granularity: 'grapheme' }).segment(t)].map(
+		(x) => x.segment
+	);
+	return g.length <= max ? t : g.slice(0, max).join('').trim();
+}
+
+/** Gespeicherten Wert streng lesen; ungültige Teile fallen auf die Vorgabe zurück. */
+export function appNameAus(v: unknown): AppName {
+	if (!v || typeof v !== 'object' || Array.isArray(v)) return APPNAME_VORGABE;
+	const o = v as Record<string, unknown>;
+	const name =
+		typeof o.name === 'string' ? kuerzen(nameText(o.name, 400), APPNAME_GRENZEN.name) : '';
+	if (!name) return APPNAME_VORGABE;
+	const kurzRoh =
+		typeof o.kurz === 'string' ? kuerzen(nameText(o.kurz, 400), APPNAME_GRENZEN.kurz) : '';
+	const kurz = kurzRoh || kuerzen(name, APPNAME_GRENZEN.kurz);
+	return { name, kurz };
+}
+
+type Marke = {
+	farbe: string | null;
+	logo: Logo | null;
+	wartet: boolean;
+	anmeldung: Anmeldung;
+	appName: AppName;
+};
 let cache: { bis: number; marke: Marke } | null = null;
 /** Steigt bei jeder Änderung; ein Laden, das davor begann, schreibt nicht in den Zwischenspeicher */
 let generation = 0;
@@ -141,14 +182,15 @@ async function loadMarke(): Promise<Marke> {
 	const rows = await db
 		.select({ key: appSettings.key, value: appSettings.value })
 		.from(appSettings)
-		.where(inArray(appSettings.key, [AKZENT_KEY, LOGO_KEY, ANMELDUNG_KEY]));
+		.where(inArray(appSettings.key, [AKZENT_KEY, LOGO_KEY, ANMELDUNG_KEY, APPNAME_KEY]));
 	const wert = (k: string) => rows.find((r) => r.key === k)?.value;
 	const l = logoStandAus(wert(LOGO_KEY));
 	return {
 		farbe: hexOderNull((wert(AKZENT_KEY) as { farbe?: unknown } | undefined)?.farbe),
 		logo: geltendesLogo(l),
 		wartet: l?.status === 'pending',
-		anmeldung: anmeldungAus(wert(ANMELDUNG_KEY))
+		anmeldung: anmeldungAus(wert(ANMELDUNG_KEY)),
+		appName: appNameAus(wert(APPNAME_KEY))
 	};
 }
 
@@ -177,7 +219,13 @@ async function markeGespeichert(): Promise<Marke> {
 		})
 		.catch((e) => {
 			console.error('Branding nicht lesbar, neutral:', (e as Error).message);
-			const marke = { farbe: null, logo: null, wartet: false, anmeldung: ANMELDUNG_VORGABE };
+			const marke = {
+				farbe: null,
+				logo: null,
+				wartet: false,
+				anmeldung: ANMELDUNG_VORGABE,
+				appName: APPNAME_VORGABE
+			};
 			cache = { bis: Date.now() + FEHLER_MS, marke };
 			return marke;
 		})
@@ -244,6 +292,65 @@ export async function saveAnmeldung(
 		entityType: 'setting',
 		entityId: ANMELDUNG_KEY,
 		details: { leer, kontakt: !!kontakt },
+		ip: who.ip
+	});
+	return { ok: true };
+}
+
+/** Name der Anwendung (zwischengespeichert); wirft nie. */
+export async function appName(): Promise<AppName> {
+	return (await markeGespeichert()).appName;
+}
+
+/** Ungepuffert, für die Verwaltung. */
+export async function loadAppName(): Promise<AppName & { gesetzt: boolean }> {
+	const [r] = await db
+		.select({ value: appSettings.value })
+		.from(appSettings)
+		.where(eq(appSettings.key, APPNAME_KEY));
+	return { ...appNameAus(r?.value), gesetzt: !!r };
+}
+
+export type AppNameErgebnis =
+	{ ok: true } | { ok: false; errors: Partial<Record<keyof AppName, string>> };
+
+/** Name speichern (nur System-Admins, Prüfung in der Route); leerer Name = Vorgabe. */
+export async function saveAppName(
+	who: Who,
+	raw: { name: string; kurz: string }
+): Promise<AppNameErgebnis> {
+	const errors: Partial<Record<keyof AppName, string>> = {};
+	const name = nameText(raw.name, 400);
+	const kurz = nameText(raw.kurz, 400);
+	if ([...name].length > APPNAME_GRENZEN.name)
+		errors.name = `Höchstens ${APPNAME_GRENZEN.name} Zeichen.`;
+	if ([...kurz].length > APPNAME_GRENZEN.kurz)
+		errors.kurz = `Höchstens ${APPNAME_GRENZEN.kurz} Zeichen.`;
+	if (kurz && !name) errors.name = 'Bitte zuerst den Namen eintragen.';
+	if (Object.keys(errors).length) return { ok: false, errors };
+	if (!name) {
+		await db.delete(appSettings).where(eq(appSettings.key, APPNAME_KEY));
+	} else {
+		const value = { name, kurz: kurz || null };
+		await db
+			.insert(appSettings)
+			.values({ key: APPNAME_KEY, value, updatedBy: who.personId })
+			.onConflictDoUpdate({
+				target: appSettings.key,
+				set: { value, updatedAt: new Date(), updatedBy: who.personId }
+			});
+	}
+	cache = null;
+	generation++;
+	laufend = null;
+	await audit({
+		category: 'admin',
+		action: 'settings.app_name',
+		actorId: who.personId,
+		entityType: 'setting',
+		entityId: APPNAME_KEY,
+		// der Name ist öffentlich sichtbar: nachvollziehbar, welcher wann galt (keine Personendaten)
+		details: { vorgabe: !name, name: name || null, kurz: kurz || null },
 		ip: who.ip
 	});
 	return { ok: true };

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { anzahl, mehrDativ } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
@@ -230,7 +231,7 @@
 	};
 </script>
 
-<svelte:head><title>{st.parent.label} · Lager · Bestand</title></svelte:head>
+<svelte:head><title>{st.parent.label} · Lager · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›

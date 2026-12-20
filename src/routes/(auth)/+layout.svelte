@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Marke from '#lib/components/Marke.svelte';
+	import { appName } from '#lib/app-name.ts';
 
 	let { data, children } = $props();
 	// Regalraster als Schmuck: belegte und freie Fächer
@@ -13,7 +14,7 @@
 </script>
 
 <div class="anmeldung">
-	<aside class="flaeche" aria-label="Über Bestand">
+	<aside class="flaeche" aria-label={`Über ${appName()}`}>
 		<div class="marke">
 			{#if data.logo}
 				<span class="logo-kachel">
@@ -27,7 +28,7 @@
 			{:else}
 				<span class="logo-kachel"><Marke groesse={32} /></span>
 			{/if}
-			<span class="name">Bestand</span>
+			<span class="name">{appName()}</span>
 		</div>
 		<div class="botschaft">
 			<p class="titel">{data.anmeldung.titel}</p>
@@ -40,7 +41,6 @@
 				{/each}
 			</div>
 		</div>
-		<p class="fuss">Version {data.version}</p>
 	</aside>
 	<main class="seite">
 		<div class="karte anmelde-karte">
@@ -105,6 +105,7 @@
 		height: auto;
 	}
 	.name {
+		overflow-wrap: anywhere;
 		font-size: 1.5rem;
 		font-weight: 700;
 		letter-spacing: -0.01em;
@@ -146,17 +147,6 @@
 		}
 		.raster .belegt {
 			background: color-mix(in srgb, currentColor 16%, transparent);
-		}
-	}
-	.fuss {
-		display: none;
-		margin: 0;
-		font-size: var(--text-s);
-		opacity: 0.85;
-	}
-	@media (min-width: 900px) {
-		.fuss {
-			display: block;
 		}
 	}
 	.seite {

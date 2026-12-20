@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
@@ -9,7 +10,7 @@
 	const werte = $derived(form && 'groupId' in form ? form : undefined);
 </script>
 
-<svelte:head><title>Rollen · Verwaltung · Bestand</title></svelte:head>
+<svelte:head><title>Rollen · Verwaltung · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Rollen</span>

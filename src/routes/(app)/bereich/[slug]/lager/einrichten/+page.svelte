@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import Textfeld from '#lib/components/Textfeld.svelte';
 	import { ein } from '#lib/begriffe.ts';
 	import { enhance } from '$app/forms';
@@ -26,7 +27,7 @@
 	];
 </script>
 
-<svelte:head><title>Lager einrichten · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>Lager einrichten · {data.area.name} · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]/lager', { slug })}>Lager</a> ›

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Textfeld from '#lib/components/Textfeld.svelte';
@@ -10,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>Absender und Werkstatt · Einstellungen · {data.area.name} · Bestand</title>
+	<title>Absender und Werkstatt · Einstellungen · {data.area.name} · {appName()}</title>
 </svelte:head>
 
 <nav aria-label="Pfad" class="pfad">

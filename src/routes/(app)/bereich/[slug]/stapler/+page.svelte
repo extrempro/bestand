@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	import { transportLabel } from '#lib/transporte.ts';
 
@@ -23,7 +24,7 @@
 	]);
 </script>
 
-<svelte:head><title>Stapler · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>Stapler · {data.area.name} · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> › <span>Stapler</span>

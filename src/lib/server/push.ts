@@ -9,6 +9,7 @@
  * Alles über die Besitzer-Verbindung mit fester Person; die App-Rolle hat
  * keinen Zugriff auf die Anmeldungen.
  */
+import { appName } from './marke.ts';
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { generateVAPIDKeys, sendNotification, type RequestOptions } from 'web-push';
 import { audit } from './audit.ts';
@@ -216,11 +217,11 @@ export async function devices(personId: string, endpoint?: string) {
 }
 
 /** Inhalt im deklarativen Format (Declarative Web Push), sonst vom Service Worker angezeigt. */
-export function payload(label: string, link: string, origin: string): string {
+export function payload(label: string, link: string, origin: string, title = 'Bestand'): string {
 	return JSON.stringify({
 		web_push: 8030,
 		notification: {
-			title: 'Bestand',
+			title,
 			body: label,
 			navigate: new URL(link, origin).href,
 			lang: 'de',
@@ -303,6 +304,7 @@ export async function sendPending(
 		urgency: 'normal',
 		timeout: 10_000
 	};
+	const titel = (await appName()).name;
 	const gone = new Set<string>();
 	let sent = 0;
 	const remove = async (id: string) => {
@@ -311,7 +313,7 @@ export async function sendPending(
 	};
 	for (let k = 0; k < due.length; k++) {
 		const n = due[k];
-		const body = payload(n.label, n.link, origin);
+		const body = payload(n.label, n.link, origin, titel);
 		for (const s of subs.filter((x) => x.personId === n.personId && !gone.has(x.id))) {
 			if (!validSubscription(s)) {
 				await remove(s.id);

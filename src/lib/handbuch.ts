@@ -55,7 +55,11 @@ const ALLE_FUNKTIONEN: Record<Feature, boolean> = {
 };
 
 /** Kapitel in den Begriffen des Bereichs; Sätze zu Funktionen, die der Bereich nicht hat, entfallen. */
-export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTIONEN): Kapitel[] {
+export function kapitel(
+	B: Begriffe,
+	f: Record<Feature, boolean> = ALLE_FUNKTIONEN,
+	name = 'Bestand'
+): Kapitel[] {
 	const T = B.teil;
 	const Tr = B.traeger;
 	const A = B.aenderung;
@@ -63,10 +67,10 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 	return [
 		{
 			id: 'ueberblick',
-			titel: 'Bestand im Überblick',
+			titel: `${name} im Überblick`,
 			gruppe: 'Erste Schritte',
 			fuer: ['alle'],
-			einleitung: `Bestand verwaltet, was ein Bereich hat, wo es steht und wohin es gebracht wird. Jeder Bereich hat eigene ${T.mehr}, ein eigenes Lager und eigene Rollen.`,
+			einleitung: `${name} verwaltet, was ein Bereich hat, wo es steht und wohin es gebracht wird. Jeder Bereich hat eigene ${T.mehr}, ein eigenes Lager und eigene Rollen.`,
 			schritte: [
 				'Oben links stehen dein Bereich und deine Rolle. Hast du Rollen in mehreren Bereichen, wechselst du dort; die geöffnete Liste bleibt dabei offen, wenn es sie im anderen Bereich gibt. Hast du nur einen Bereich, öffnet Bestand ihn direkt (außer für System-Admins).',
 				'Links (am Handy unten und unter „Mehr“) stehen die Seiten des Bereichs. Was du nicht darfst, siehst du nicht.',
@@ -493,7 +497,7 @@ export function kapitel(B: Begriffe, f: Record<Feature, boolean> = ALLE_FUNKTION
 				'„Bereiche“: anlegen, Profile wählen, aktiv schalten.',
 				'„Rollen“: einer Entra-Gruppe in einem Bereich eine Rolle geben. Neue Zuordnungen gelten ab der nächsten Anmeldung, entfernte sofort.',
 				`„Begriffe“: wie ${P.mehr} in allen Bereichen heißen.`,
-				'„Darstellung“: Akzentfarbe für Knöpfe und Links in der ganzen App. Reicht der Kontrast nicht, schlägt Bestand eine passende Farbe vor. Dazu ein eigenes Logo für den Kopf: am besten ein PNG mit transparentem Hintergrund, höchstens 2 MB. Nach dem Hochladen dauert es ein paar Sekunden, bis es erscheint. Unter „Anmeldeseite“ legst du Überschrift, Satz und eine Mailadresse für Fragen zum Zugang fest; die Seite ist ohne Anmeldung sichtbar.',
+				'„Darstellung“: Akzentfarbe für Knöpfe und Links in der ganzen App. Reicht der Kontrast nicht, schlägt Bestand eine passende Farbe vor. Dazu ein eigenes Logo für den Kopf: am besten ein PNG mit transparentem Hintergrund, höchstens 2 MB. Nach dem Hochladen dauert es ein paar Sekunden, bis es erscheint. Unter „Anmeldeseite“ legst du Überschrift, Satz und eine Mailadresse für Fragen zum Zugang fest; die Seite ist ohne Anmeldung sichtbar. Unter „Name der Anwendung“ änderst du den Namen im Kopf, im Browser-Tab, in Mails und unter dem App-Symbol.',
 				'„Terminplan“: Abrufe und Feldzuordnung der Schnittstelle.'
 			],
 			gutZuWissen: [

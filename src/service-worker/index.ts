@@ -147,11 +147,16 @@ sw.addEventListener('push', (event) => {
 	// nach Zeichen kürzen (keine halben Emoji)
 	const body =
 		typeof n.body === 'string' ? Array.from(n.body).slice(0, 120).join('') : 'Es gibt Neuigkeiten.';
+	// Name der Anwendung vom Server, kurz und ohne Steuerzeichen; sonst die Vorgabe
+	const titel =
+		typeof n.title === 'string' && n.title.trim() && !/[\p{Cc}\p{Cf}]/u.test(n.title)
+			? Array.from(n.title.trim()).slice(0, 30).join('')
+			: 'Bestand';
 	const nav = sameOrigin(n.navigate);
 	// zu lange Links nicht kürzen (anderer Pfad), sondern auf die Übersicht
 	const url = nav && nav.length <= 2000 ? nav : `${sw.location.origin}/benachrichtigungen`;
 	event.waitUntil(
-		sw.registration.showNotification('Bestand', {
+		sw.registration.showNotification(titel, {
 			body,
 			lang: 'de',
 			tag: typeof n.tag === 'string' ? n.tag.slice(0, 200) : undefined,

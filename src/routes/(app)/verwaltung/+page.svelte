@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 </script>
 
-<svelte:head><title>Verwaltung · Bestand</title></svelte:head>
+<svelte:head><title>Verwaltung · {appName()}</title></svelte:head>
 
 <h1>Verwaltung</h1>
 <p class="untertitel">

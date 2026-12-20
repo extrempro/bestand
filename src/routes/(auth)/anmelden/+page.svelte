@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	let { data } = $props();
 	// nach dem Klick: Hinweis, bis der Browser zu Microsoft wechselt
@@ -11,14 +12,24 @@
 	);
 </script>
 
-<svelte:head><title>Anmelden · Bestand</title></svelte:head>
+<svelte:head><title>Anmelden · {appName()}</title></svelte:head>
 
+{#if data.vorschau}
+	<p class="meldung" role="status">
+		Vorschau: So sehen Personen ohne Anmeldung diese Seite. Die Knöpfe sind hier ohne Wirkung.
+	</p>
+{/if}
 <h1>Anmelden</h1>
 {#if data.meldung}
 	<p class="meldung fehler" role="alert">{data.meldung}</p>
 {/if}
 {#if data.entra}
-	{#if weiter}
+	{#if data.vorschau}
+		<p class="leise">
+			Mit deinem Firmenkonto bei Microsoft. Danach geht es dort weiter, wo du hinwolltest.
+		</p>
+		<span class="knopf haupt gross" aria-disabled="true">Mit Microsoft anmelden</span>
+	{:else if weiter}
 		<div class="weiter" role="status">
 			<span class="kreisel" aria-hidden="true"></span>
 			<p><strong>Weiter zu Microsoft …</strong></p>
@@ -62,12 +73,16 @@
 		<a href={`mailto:${data.anmeldung.kontakt}`}>{data.anmeldung.kontakt}</a>.
 	</p>
 {/if}
-<hr />
-<p class="leise klein">
-	Nur für die IT, wenn die Anmeldung mit Microsoft nicht geht:
-	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur das geprüfte Rücksprungziel -->
-	<a href={notfallUrl}>Notfallzugang</a>
-</p>
+<!-- Notfallzugang nur, wenn Microsoft gerade nicht geht (seit 0.58.0); sonst lenkt er ab.
+     Die IT hat die Adresse /anmelden/notfall als Lesezeichen, falls Microsoft gar nicht zurückkommt. -->
+{#if data.meldung || !data.entra}
+	<hr />
+	<p class="leise klein">
+		Nur für die IT, wenn die Anmeldung mit Microsoft nicht geht:
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur das geprüfte Rücksprungziel -->
+		{#if data.vorschau}<span>Notfallzugang</span>{:else}<a href={notfallUrl}>Notfallzugang</a>{/if}
+	</p>
+{/if}
 
 <style>
 	.gross {

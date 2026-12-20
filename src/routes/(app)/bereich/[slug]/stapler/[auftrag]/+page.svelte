@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { der, ein, gross } from '#lib/begriffe.ts';
 	import { deserialize } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -102,7 +103,7 @@
 	}
 </script>
 
-<svelte:head><title>{o.code} · Stapler · Bestand</title></svelte:head>
+<svelte:head><title>{o.code} · Stapler · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›

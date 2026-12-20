@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
@@ -114,7 +115,9 @@
 	);
 </script>
 
-<svelte:head><title>{transportLabel(t.number)} · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head>
+	<title>{transportLabel(t.number)} · {data.area.name} · {appName()}</title>
+</svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›

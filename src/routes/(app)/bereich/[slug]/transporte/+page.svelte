@@ -19,6 +19,7 @@
 </script>
 
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	import {
 		TRANSPORT_STATUS_LABELS,
@@ -170,7 +171,7 @@
 	const zahl = (k: (typeof FILTER)[number][0]) => data.zahlen[k];
 </script>
 
-<svelte:head><title>Transporte · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>Transporte · {data.area.name} · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›

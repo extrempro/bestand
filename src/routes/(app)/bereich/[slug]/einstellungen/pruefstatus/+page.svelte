@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	import KatalogSeite from '#lib/components/KatalogSeite.svelte';
 	import { anzahl } from '#lib/begriffe.ts';
@@ -9,7 +10,9 @@
 	const B = $derived(data.begriffe);
 </script>
 
-<svelte:head><title>Prüfstatus · Einstellungen · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head>
+	<title>Prüfstatus · Einstellungen · {data.area.name} · {appName()}</title>
+</svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›

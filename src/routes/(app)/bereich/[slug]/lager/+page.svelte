@@ -4,6 +4,7 @@
   ohne Balken, mit Inhalt), rechts „Bereit zum Einlagern“ und „Außerhalb“ nach Ort.
 -->
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	import { anzahl } from '#lib/begriffe.ts';
 	import { halves } from '#lib/lager.ts';
@@ -26,7 +27,7 @@
 		`${resolve('/(app)/bereich/[slug]/traeger', { slug })}${ort ? `?ort=${encodeURIComponent(ort)}` : '?ohneort=1'}`;
 </script>
 
-<svelte:head><title>Lager · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>Lager · {data.area.name} · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> › <span>Lager</span>

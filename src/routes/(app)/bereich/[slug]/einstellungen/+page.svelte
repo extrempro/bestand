@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
 	import { mehrDativ } from '#lib/begriffe.ts';
 	import { SIZE_KIND_LABELS } from '#lib/bereich.ts';
@@ -100,7 +101,7 @@
 	});
 </script>
 
-<svelte:head><title>Einstellungen · {data.area.name} · Bestand</title></svelte:head>
+<svelte:head><title>Einstellungen · {data.area.name} · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
 	<a href={resolve('/(app)/bereich/[slug]', { slug })}>{data.area.name}</a> ›

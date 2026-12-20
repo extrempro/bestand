@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { appName } from '#lib/app-name.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import BegriffFelder from '#lib/components/BegriffFelder.svelte';
@@ -13,7 +14,7 @@
 </script>
 
 <svelte:head>
-	<title>Begriffe und Kennfarbe · Einstellungen · {data.area.name} · Bestand</title>
+	<title>Begriffe und Kennfarbe · Einstellungen · {data.area.name} · {appName()}</title>
 </svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
