@@ -38,6 +38,27 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.57.0',
+		datum: '2026-12-20',
+		kurz: 'Rückmeldungen gehen jetzt mit Screenshot.',
+		abschnitte: [
+			{
+				bereich: 'Rückmeldung',
+				eintraege: [
+					'„Rückmeldung geben“ öffnet sich direkt über der Seite, du verlierst nichts.',
+					'Du kannst einen Screenshot mitschicken und vorher Stellen schwärzen.',
+					'Technische Angaben helfen der IT; du siehst sie vorher und kannst sie abwählen.'
+				]
+			},
+			{
+				bereich: 'Für System-Admins',
+				eintraege: [
+					'Rückmeldungen zeigen Bild und technische Angaben, die du für ein Ticket kopieren kannst.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.56.0',
 		datum: '2026-12-20',
 		kurz: 'Die Anmeldeseite ist neu.',

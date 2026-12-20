@@ -10,6 +10,7 @@ import { deleteOldMails } from '../src/lib/server/mail.ts';
 import { deleteStaleLists } from '../src/lib/server/merklisten.ts';
 import { deleteStaleSubscriptions } from '../src/lib/server/push.ts';
 import { deleteOldFeedback } from '../src/lib/server/rueckmeldung.ts';
+import { aufraeumenFeedbackImages } from './rueckmeldung.ts';
 import { db } from '../src/lib/server/db/index.ts';
 import { auditLog } from '../src/lib/server/db/schema.ts';
 import { removeOrphans } from './bilder.ts';
@@ -40,6 +41,7 @@ export async function aufraeumen(): Promise<{
 	mails: number;
 	lists: number;
 	feedback: number;
+	feedbackImages: number;
 	history: number;
 	logo: number;
 	stichtag: string | null;
@@ -62,6 +64,8 @@ export async function aufraeumen(): Promise<{
 	const mails = await schritt('mails', deleteOldMails, 0);
 	const lists = await schritt('lists', deleteStaleLists, 0);
 	const feedback = await schritt('feedback', deleteOldFeedback, 0);
+	// danach die Bilder gelöschter Rückmeldungen (von Hand oder nach der Frist)
+	const feedbackImages = await schritt('feedback_images', () => aufraeumenFeedbackImages(), 0);
 	// Personenbezug im Verlauf nach zwei vollen Geschäftsjahren entfernen
 	const r = await schritt('history', () => applyRetention(), null);
 	const history = r
@@ -83,6 +87,7 @@ export async function aufraeumen(): Promise<{
 		mails,
 		lists,
 		feedback,
+		feedbackImages,
 		history,
 		stichtag: r ? r.before.toISOString() : null
 	};

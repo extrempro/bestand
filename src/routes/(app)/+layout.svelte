@@ -13,6 +13,8 @@
 	import { DARSTELLUNGEN, DARSTELLUNG_LABELS, type Darstellung } from '#lib/darstellung.ts';
 	import { initialen, wechselZiel } from '#lib/bereichswechsel.ts';
 	import { ROLE_LABELS, type AreaRole } from '#lib/roles.ts';
+	import RueckmeldungDialog from '#lib/components/RueckmeldungDialog.svelte';
+	import { diagnoseEinrichten } from '#lib/diagnose.ts';
 
 	let { data, children } = $props();
 
@@ -235,6 +237,9 @@
 	onMount(() => {
 		if (data.fuehrungStarten && !istScanSeite(page.route.id)) fuehrung?.starten();
 	});
+	// Fehler im Browser merken (nur im Speicher, gesendet nur mit einer Rückmeldung)
+	diagnoseEinrichten();
+	let rueckmeldung = $state<RueckmeldungDialog>();
 
 	// „neu“ an den Neuigkeiten, solange die neueste auf diesem Gerät nicht angesehen wurde
 	let neuigkeitenNeu = $state(false);
@@ -431,7 +436,14 @@
 						<a
 							href={`${resolve('/(app)/rueckmeldung')}?von=${encodeURIComponent(page.url.pathname)}`}
 							aria-current={page.url.pathname === '/rueckmeldung' ? 'page' : undefined}
-							onclick={() => (kontoOffen = false)}
+							onclick={(e) => {
+								kontoOffen = false;
+								// mit JavaScript als Dialog über der Seite, sonst die Seite /rueckmeldung
+								if (rueckmeldung) {
+									e.preventDefault();
+									void rueckmeldung.oeffnen();
+								}
+							}}
 						>
 							Rückmeldung geben
 						</a>
@@ -577,6 +589,7 @@
 		{@render children()}
 	</main>
 	<VerlassenSchutz />
+	<RueckmeldungDialog bind:this={rueckmeldung} />
 </div>
 
 <style>

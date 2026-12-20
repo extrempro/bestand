@@ -1,7 +1,9 @@
 import { redirect } from '@sveltejs/kit';
+import { fehlerKurz } from '#lib/server/fehler-log.ts';
 import { inSeite } from '#lib/darstellung.ts';
 import { akzentStyle } from '#lib/server/marke.ts';
-import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
+import { randomInt } from 'node:crypto';
 import { loadPrincipal } from '#lib/server/auth/access.ts';
 import { deleteSessionCookie, SESSION_COOKIE, validateSession } from '#lib/server/auth/session.ts';
 import { featureForRoute } from '#lib/server/funktionen.ts';
@@ -22,12 +24,14 @@ export const init: ServerInit = async () => {
 /**
  * Sicherheits-Header für jede Antwort. Die Content Security Policy setzt
  * SvelteKit selbst (vite.config.ts). Kamera nur für die eigene Herkunft
- * (Scannen, Fotos ab Etappe 2).
+ * (Scannen, Fotos ab Etappe 2); Bildschirmaufnahme nur für die eigene Herkunft
+ * (Screenshot zur Rückmeldung, seit 0.57.0; der Browser fragt jedes Mal).
  */
 const securityHeaders: Record<string, string> = {
 	'X-Content-Type-Options': 'nosniff',
 	'Referrer-Policy': 'strict-origin-when-cross-origin',
-	'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
+	'Permissions-Policy':
+		'camera=(self), microphone=(), geolocation=(), payment=(), usb=(), display-capture=(self)',
 	'Cross-Origin-Opener-Policy': 'same-origin',
 	'Cross-Origin-Resource-Policy': 'same-origin',
 	'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
@@ -109,4 +113,20 @@ export const handle: Handle = async ({ event, resolve }) => {
 		response.headers.set('Cache-Control', 'private, no-store');
 	}
 	return response;
+};
+
+const NUMMER_ZEICHEN = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+/**
+ * Unerwartete Fehler (seit 0.57.0): Fehlernummer erzeugen, mit Pfad und Fehlerart ins Log,
+ * der Person nur die Nummer zeigen. Sie kann sie mit einer Rückmeldung schicken; die IT findet
+ * damit den Eintrag im Log. Keine Abfrage, keine Eingaben, kein Stack in der Antwort.
+ */
+export const handleError: HandleServerError = (caught) => {
+	// Eigene Fehler (error(…)), Fehler von SvelteKit (z. B. 404) und Prüffehler bleiben, wie sie sind
+	if (caught.kind !== 'unknown') return;
+	const { error, event } = caught;
+	const id = `F-${Array.from({ length: 6 }, () => NUMMER_ZEICHEN[randomInt(NUMMER_ZEICHEN.length)]).join('')}`;
+	console.error(`Fehler ${id} ${event.request.method} ${event.url.pathname}: ${fehlerKurz(error)}`);
+	return { message: 'Etwas ist schiefgegangen.', id };
 };

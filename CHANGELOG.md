@@ -4,6 +4,14 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.57.0] – 2026-12-20
+
+### Neu
+
+- Rückmeldung als Dialog über der Seite, mit Screenshot (am PC „Diesen Tab aufnehmen“, überall „Bild einfügen oder wählen“), Schwärzen über ein Raster ohne Ziehen und technischen Angaben (vorausgewählt, abwählbar, vorher sichtbar). Worker kodiert das Bild neu und entfernt Metadaten; Tabelle `feedback_image`, Spalte `feedback.technik`.
+- Fehlernummer `F-XXXXXX` für unerwartete Serverfehler auf der Fehlerseite und im Server-Log.
+- „Verwaltung › Rückmeldungen“: Vorschaubild, technische Angaben, „Angaben kopieren“.
+
 ## [0.56.0] – 2026-12-20
 
 ### Geändert

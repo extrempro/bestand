@@ -12,6 +12,8 @@ declare global {
 		}
 		interface Error {
 			message: string;
+			/** Fehlernummer für die IT (seit 0.57.0, nur bei unerwarteten Fehlern) */
+			id?: string;
 		}
 	}
 }

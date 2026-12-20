@@ -1052,6 +1052,8 @@ export const feedback = pgTable(
 		/** Seite, von der aus die Rückmeldung kam (nur Pfad) */
 		page: text('page'),
 		appVersion: text('app_version').notNull(),
+		/** Technische Angaben (seit 0.57.0, freiwillig): feste Schlüssel, Größe begrenzt */
+		technik: jsonb('technik'),
 		createdAt: createdAt(),
 		doneAt: timestamp('done_at', { withTimezone: true })
 	},
@@ -1063,7 +1065,42 @@ export const feedback = pgTable(
 			'feedback_page',
 			sql`${t.page} is null or (${t.page} ~ '^/[A-Za-z0-9/_.-]{0,200}$' and position('//' in ${t.page}) = 0 and position('/.' in ${t.page}) = 0)`
 		),
-		check('feedback_version', sql`char_length(${t.appVersion}) <= 40`)
+		check('feedback_version', sql`char_length(${t.appVersion}) <= 40`),
+		check(
+			'feedback_technik',
+			sql`${t.technik} is null or (jsonb_typeof(${t.technik}) = 'object' and octet_length(${t.technik}::text) <= 8192)`
+		)
+	]
+);
+
+/**
+ * Bild zu einer Rückmeldung (seit 0.57.0): höchstens eins je Rückmeldung. Der Worker kodiert
+ * das hochgeladene Bild neu (WebP, ohne Metadaten) und legt es nach SHA-256 ab; das Original
+ * wird gelöscht. Wie feedback nur über die Besitzer-Verbindung, nur System-Admins sehen es.
+ */
+export const feedbackImages = pgTable(
+	'feedback_image',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		feedbackId: uuid('feedback_id')
+			.notNull()
+			.references(() => feedback.id, { onDelete: 'cascade' }),
+		status: text('status').notNull().default('pending'),
+		sha256: text('sha256'),
+		width: integer('width'),
+		height: integer('height'),
+		createdAt: createdAt()
+	},
+	(t) => [
+		uniqueIndex('feedback_image_feedback_uq').on(t.feedbackId),
+		check(
+			'feedback_image_status',
+			sql`${t.status} in ('pending', 'processing', 'ready', 'failed')`
+		),
+		check(
+			'feedback_image_ready',
+			sql`${t.status} <> 'ready' or (${t.sha256} ~ '^[0-9a-f]{64}$' and ${t.width} between 1 and 4096 and ${t.height} between 1 and 4096)`
+		)
 	]
 );
 

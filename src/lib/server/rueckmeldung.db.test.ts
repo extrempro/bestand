@@ -173,4 +173,87 @@ describe.skipIf(!url)('Rückmeldungen', () => {
 		await dbm.db.execute(sql`delete from person where id = ${P.ina}`);
 		expect((await R.listFeedback()).every((f) => f.name === null)).toBe(true);
 	});
+
+	it('Bild und technische Angaben (0.57.0): Inhalt geprüft, Angaben bereinigt, Worker kodiert neu, Löschen räumt auf', async () => {
+		const { mkdtemp, readdir, writeFile } = await import('node:fs/promises');
+		const { tmpdir } = await import('node:os');
+		const { join } = await import('node:path');
+		process.env.FILES_DIR = await mkdtemp(join(tmpdir(), 'rm-'));
+		const sharp = (await import('sharp')).default;
+		const png = new Uint8Array(
+			await sharp({ create: { width: 64, height: 40, channels: 3, background: '#2d5b9a' } })
+				.png()
+				.withMetadata({ exif: { IFD0: { Artist: 'Ina Beispiel' } } })
+				.toBuffer()
+		);
+		// kein Bild: Text statt PNG
+		const falsch = await R.createFeedback(
+			{ kind: 'fehler', text: 'Mit Bild', page: null, bild: new TextEncoder().encode('<svg/>') },
+			P.ada,
+			'1'
+		);
+		expect(falsch).toMatchObject({ ok: false, errors: { bild: expect.any(String) } });
+		const zuGross = await R.createFeedback(
+			{ kind: 'fehler', text: 'Mit Bild', page: null, bild: new Uint8Array(R.BILD_MAX_BYTES + 1) },
+			P.ada,
+			'1'
+		);
+		expect(zuGross.ok).toBe(false);
+		const ok = await R.createFeedback(
+			{
+				kind: 'fehler',
+				text: 'Mit Bild und Angaben',
+				page: '/bereich/a',
+				bild: png,
+				technik: JSON.stringify({ browser: 'Edge 143', cookie: 'x', fehler: [{ zeit: 'kaputt' }] })
+			},
+			P.ada,
+			'1'
+		);
+		expect(ok).toEqual({ ok: true });
+		const [r] = await dbm.db.execute<{ id: string; technik: unknown }>(
+			sql`select id, technik from feedback where text = 'Mit Bild und Angaben'`
+		);
+		expect(r.technik).toEqual({ browser: 'Edge 143' });
+		// ungültiges JSON: ohne Angaben gespeichert
+		await R.createFeedback(
+			{ kind: 'idee', text: 'Kaputte Angaben', page: null, technik: '{x' },
+			P.ada,
+			'1'
+		);
+		const [k] = await dbm.db.execute<{ technik: unknown }>(
+			sql`select technik from feedback where text = 'Kaputte Angaben'`
+		);
+		expect(k.technik).toBeNull();
+		// Datenbank lehnt zu große Angaben ab
+		await expect(
+			dbm.db.execute(
+				sql`update feedback set technik = ${JSON.stringify({ x: 'y'.repeat(9000) })}::jsonb where id = ${r.id}`
+			)
+		).rejects.toThrow();
+		const liste = await R.listFeedback();
+		const mitBild = liste.find((x) => x.id === r.id)!;
+		expect(mitBild.bild?.status).toBe('pending');
+		expect(await R.bildFuerAuslieferung(mitBild.bild!.id!)).toBeNull();
+
+		const W = await import('../../../worker/rueckmeldung.ts');
+		expect(await W.processFeedbackImages()).toBe(1);
+		const fertig = await R.bildFuerAuslieferung(mitBild.bild!.id!);
+		expect(fertig?.sha).toMatch(/^[0-9a-f]{64}$/);
+		const meta = await sharp(
+			join(process.env.FILES_DIR!, 'rueckmeldung', `${fertig!.sha}.webp`)
+		).metadata();
+		expect(meta.format).toBe('webp');
+		expect(meta.exif).toBeUndefined();
+		expect(await readdir(R.bildEingang())).toEqual([]);
+		// Reste: fremde Datei im Eingang (alt) und Bild ohne Rückmeldung
+		await writeFile(R.bildEingang('00000000-0000-4000-8000-00000000abcd'), 'x');
+		await R.deleteFeedback(r.id, who(P.ada));
+		expect(await W.aufraeumenFeedbackImages(Date.now() + 2 * 3600_000)).toBe(2);
+		expect(
+			(await readdir(join(process.env.FILES_DIR!, 'rueckmeldung'))).filter((x) =>
+				x.endsWith('.webp')
+			)
+		).toEqual([]);
+	});
 });

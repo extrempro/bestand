@@ -707,6 +707,23 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Rückmeldung mit Bild und technischen Angaben (0.57.0, 20.12.2026)
+
+Berührt: `src/hooks.server.ts` (`handleError` mit Fehlernummer, `Permissions-Policy display-capture=(self)`), `src/routes/(app)/rueckmeldung/*` (multipart, Bild, technische Angaben), neue Route `src/routes/(app)/verwaltung/rueckmeldungen/bild/[id]`, `src/lib/server/db/schema.ts` und `drizzle/0031_rueckmeldung_bild.sql` (Tabelle `feedback_image`, Spalte `feedback.technik`), Worker `worker/rueckmeldung.ts`. Unabhängiger Prüfer mit Code und laufender Instanz, ohne diese Datei.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| R1 | Log der Fehlernummer übernahm mehrzeilige Meldungen: eingeschleuste Logzeilen möglich, bei Datenbankfehlern Abfrageparameter (Personen-ID, Text) im Log | mittel | behoben: `fehler-log.ts` schreibt eine Zeile ohne Steuerzeichen, nur erste Meldungszeile und echte Stapelzeilen; Datenbankfehler nur mit Code und Constraint; Unit-Test |
+| R2 | Technische Angaben mit Mehrbyte-Zeichen überschritten die Bytegrenze der Datenbank: 500, Rückmeldung verloren | niedrig | behoben: Bereinigung misst Bytes und lässt älteste Fehler weg; Unit-Test |
+| R3 | Aufräumen konnte ein gerade geschriebenes Bild löschen; zwei Worker konnten dasselbe Bild bearbeiten | niedrig | behoben: Schonfrist auch für fertige Bilder, Zeile wird mit bedingtem Update beansprucht (`processing`), hängende nach 10 Minuten erneut |
+| R4 | Mengenbremse erst nach dem Einlesen der Anfrage; ohne `content-length` nur die allgemeine Grenze (16 MB) | Info | Mengenbremse jetzt vor dem Einlesen; Rest akzeptiert (Grenze 16 MB, Bild ≤ 10 MB geprüft) |
+| R5 | Großes, stark komprimiertes PNG kostet im Worker viel Speicher | Info | akzeptiert: Pixelgrenze 50 Mio., nacheinander, Mengenbremse |
+| R6 | Browserfehler können fachlichen Text enthalten | Info | akzeptiert: Person sieht die Angaben vor dem Senden und kann sie abwählen; in `datenschutz.md` |
+
+**Ohne Fund geprüft:** Bildprüfung am Inhalt (SVG, HTML mit PNG-Signatur, Polyglott, Dekompressionsbombe, sehr schmale Bilder, EXIF/GPS entfernt); technische Angaben (unbekannte Schlüssel, `__proto__`, falsche Typen, tiefe Verschachtelung, Richtungszeichen); gespeichertes XSS in der Verwaltung und in „Angaben kopieren“; CSRF; Mengenbremse; Bildroute (nur System-Admins, Pfadtricks, Header, nur fertige Bilder); Fehlernummer ohne Interna in der Antwort; App-Rolle ohne Zugriff auf `feedback_image`; `display-capture` nur eigene Herkunft, Einbetten in fremde Seiten verboten.
+
+**Nicht geprüft:** echter Worker-Lauf durch den Prüfer (Neu-Kodierung mit gleichen Optionen nachgestellt; DB-Test führt den Worker aus), Bildschirmaufnahme im echten Browser (E2E nutzt die Dateiwahl).
+
 ## Nachprüfung Anmeldeseite mit Branding (0.56.0, 20.12.2026)
 
 Berührt: `src/routes/(auth)/*` (neue Layout-Ladefunktion: Texte, Logo-Maße, Version ohne Anmeldung; neue öffentliche Route `GET /anmelden/logo`), `src/routes/(app)/verwaltung/*` (Aktion `darstellung?/anmeldung`), `src/lib/server/marke.ts`, `src/hooks.server.ts` (Cache-Control). Unabhängiger Prüfer mit Diff und laufender Instanz.
