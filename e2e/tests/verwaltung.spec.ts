@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { anmelden, keineA11yFehler, nichtZuBreit } from './helpers';
 
-test('Bereich anlegen, Rolle zuordnen und mit Rückfrage entfernen', async ({ page }, info) => {
+test('Bereich anlegen und Profile wählen', async ({ page }, info) => {
 	const n = `${info.project.name}-${info.retry}`;
-	const gruppe = `00000000-0000-4000-8000-${String(1000 + info.project.name.length * 10 + info.retry).padStart(12, '0')}`;
 	await anmelden(page, 'ada');
 
 	await page.goto('/verwaltung/bereiche');
@@ -24,28 +23,31 @@ test('Bereich anlegen, Rolle zuordnen und mit Rückfrage entfernen', async ({ pa
 		'Textil'
 	);
 
-	await page.goto('/verwaltung/rollen');
-	await page.getByLabel('Bereich', { exact: true }).selectOption({ label: `Bereich ${n}` });
-	await page.getByLabel('Rolle').selectOption({ label: 'Transport' });
-	await page.getByLabel('Gruppe (Objekt-ID aus Entra)').fill(gruppe);
-	await page.getByRole('button', { name: 'Anlegen' }).click();
-	await expect(page.getByRole('status')).toContainText('Zuordnung angelegt.');
-	const zeile = page.getByRole('row', { name: new RegExp(gruppe) });
-	await expect(zeile).toBeVisible();
+	await page.goto('/verwaltung/protokoll');
+	await expect(page.getByRole('cell', { name: 'area.created' }).first()).toBeVisible();
+});
+
+test('Umstieg von Gruppen: Vorschau, Zuordnungen, Rückfragen (0.61.0)', async ({ page }) => {
+	await anmelden(page, 'ada');
+	await page.goto('/verwaltung');
+	await page.getByRole('link', { name: /Umstieg von Gruppen/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Umstieg von Gruppen' })).toBeVisible();
+	const vorschau = page.getByRole('region', { name: 'Was übernommen wird' });
+	await expect(vorschau.getByRole('row', { name: /Bereich A Nur lesen/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Zuordnungen' })).toBeVisible();
+	// keine neuen Zuordnungen mehr
+	await expect(page.getByLabel('Gruppe (Objekt-ID aus Entra)')).toHaveCount(0);
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
-
-	await zeile.getByRole('button', { name: 'Entfernen' }).click();
-	const dialog = page.getByRole('dialog', { name: 'Zuordnung entfernen?' });
-	await expect(dialog).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('button', { name: 'Rollen übernehmen …' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Rollen übernehmen?' });
+	await expect(dialog).toContainText('nicht rückgängig');
 	await keineA11yFehler(page);
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
-	await expect(zeile).toBeVisible();
-	await zeile.getByRole('button', { name: 'Entfernen' }).click();
-	await dialog.getByRole('button', { name: 'Entfernen' }).click();
-	await expect(page.getByRole('status')).toContainText('Die Rolle endet sofort.');
-	await expect(page.getByRole('row', { name: new RegExp(gruppe) })).toHaveCount(0);
-
-	await page.goto('/verwaltung/protokoll');
-	await expect(page.getByRole('cell', { name: 'role_mapping.deleted' }).first()).toBeVisible();
+	await expect(dialog).toBeHidden();
+	await page.getByRole('button', { name: 'Entfernen' }).first().click();
+	const weg = page.getByRole('dialog', { name: 'Zuordnung entfernen?' });
+	await expect(weg).toBeVisible();
+	await weg.getByRole('button', { name: 'Abbrechen' }).click();
 });

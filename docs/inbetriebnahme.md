@@ -21,7 +21,7 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 
    Passwort und TOTP-Schlüssel erscheinen einmal; sofort im Passwortmanager bzw. in der Authenticator-App speichern. Derselbe Befehl setzt den Zugang neu (alte Sitzungen enden). Sperren: `… notfall-admin.ts sperren <kennung>`.
 
-6. Anmelden (Notfallzugang oder Microsoft als Mitglied der Admin-Gruppe), unter **Verwaltung → Bereiche** die Bereiche anlegen, unter **Verwaltung → Rollen** die Entra-Gruppen zuordnen.
+6. Anmelden (Notfallzugang oder Microsoft als Mitglied der Admin-Gruppe), unter **Verwaltung → Bereiche** die Bereiche anlegen, unter **Verwaltung → Personen** die Personen hinzufügen und ihnen Rollen geben (seit 0.61.0; ältere Installationen übernehmen Rollen aus Gruppen einmalig unter **Verwaltung → Umstieg von Gruppen**).
 
 ## Entra ID
 
@@ -35,7 +35,7 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
 
    Ablaufdatum im Kalender vormerken; ein abgelaufenes Zertifikat lehnt die App ab.
 3. API-Berechtigungen (delegiert): `openid`, `profile`, `email`, `User.Read`, `GroupMember.Read.All` mit Administratorzustimmung. Seit 0.60.0 zusätzlich eine Anwendungsberechtigung: `User.ReadBasic.All` mit Administratorzustimmung, für die Suche beim Hinzufügen von Personen (liest nur Name, Mail und Foto aller Konten; die App fragt nur Name und Mail ab). Ohne diese Berechtigung findet die Suche nur Personen, die die App schon kennt.
-4. Gruppen: eine Admin-Gruppe (`ENTRA_ADMIN_GROUP_ID`) und je Bereich und Rolle eine Gruppe; deren Objekt-IDs in der Verwaltung zuordnen.
+4. Gruppen: eine Admin-Gruppe (`ENTRA_ADMIN_GROUP_ID`) für System-Admins. Gruppen je Bereich und Rolle braucht es seit 0.61.0 nicht mehr; nach dem Umstieg können sie in Entra gelöscht werden.
 5. `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_ADMIN_GROUP_ID`, `ENTRA_CLIENT_CERT_PATH` in `.env` setzen.
 
 ## Terminplan-Schnittstelle

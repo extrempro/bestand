@@ -89,7 +89,7 @@ export function kapitel(
 				}
 			],
 			gutZuWissen: [
-				'**Rollen kommen aus der Anmeldung.** Fehlt dir etwas, wende dich an die IT.',
+				'**Rollen vergibt die Bereichsverwaltung** deines Bereichs. Fehlt dir etwas, frag sie.',
 				'**Meldungen wie „Gespeichert.“** erscheinen unten; Fehler bleiben stehen, bis du sie schließt.',
 				`**${name} läuft auch als App:** im Browser „Zum Startbildschirm hinzufügen“ bzw. „Installieren“ wählen.`,
 				'**Im Handbuch** findest du über die Suche jedes Kapitel, auch die für andere Rollen.'
@@ -407,7 +407,8 @@ export function kapitel(
 			],
 			gutZuWissen: [
 				'**Jede Änderung an Rechten und an der Darstellung steht im Protokoll.**',
-				'**Der Notfallzugang** wird auf dem Server eingerichtet; der Link erscheint nur, wenn Microsoft nicht geht.'
+				'**Der Notfallzugang** wird auf dem Server eingerichtet; der Link erscheint nur, wenn Microsoft nicht geht.',
+				'**Umstieg von Gruppen:** „Rollen übernehmen“ macht Rollen aus Entra-Gruppen einmalig zu Rollen in der App. System-Admins bleiben in der Admin-Gruppe.'
 			]
 		},
 		{

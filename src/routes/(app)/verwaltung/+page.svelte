@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
+
+	let { data } = $props();
 </script>
 
 <svelte:head><title>Verwaltung · {appName()}</title></svelte:head>
@@ -22,12 +24,14 @@
 			<span class="hilfe">Wer in welchem Bereich welche Rolle hat; Rollen geben, sperren</span>
 		</a>
 	</li>
-	<li>
-		<a class="karte" href={resolve('/(app)/verwaltung/rollen')}>
-			<strong>Rollen aus Gruppen</strong>
-			<span class="hilfe">Welche Entra-Gruppe in welchem Bereich welche Rolle hat (läuft aus)</span>
-		</a>
-	</li>
+	{#if data.umstiegOffen}
+		<li>
+			<a class="karte" href={resolve('/(app)/verwaltung/rollen')}>
+				<strong>Umstieg von Gruppen</strong>
+				<span class="hilfe">Rollen aus Entra-Gruppen in die App übernehmen</span>
+			</a>
+		</li>
+	{/if}
 	<li>
 		<a class="karte" href={resolve('/(app)/verwaltung/terminplan')}>
 			<strong>Terminplan</strong>

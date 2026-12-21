@@ -1,27 +1,24 @@
 import { fail } from '@sveltejs/kit';
 import { requireSystemAdmin } from '#lib/server/auth/access.ts';
-import { createMapping, deleteMapping, listAreas, listMappings } from '#lib/server/verwaltung.ts';
-import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
+import { rollenUebernehmen, umstiegVorschau } from '#lib/server/umstieg.ts';
+import { deleteMapping, listMappings } from '#lib/server/verwaltung.ts';
+import type { Actions, PageServerLoad } from './$types';
 
+/** Umstieg von Gruppen (seit 0.61.0): Zuordnungen nur noch ansehen, entfernen, übernehmen. */
 export const load: PageServerLoad = async ({ locals }) => {
 	requireSystemAdmin(locals);
-	const [areas, mappings] = await Promise.all([listAreas(), listMappings()]);
-	return { areas, mappings };
+	const [mappings, vorschau] = await Promise.all([listMappings(), umstiegVorschau()]);
+	return { mappings, vorschau };
 };
 
 export const actions: Actions = {
-	anlegen: async ({ request, locals, getClientAddress }) => {
+	uebernehmen: async ({ locals, getClientAddress }) => {
 		const p = requireSystemAdmin(locals);
-		const form = await readForm(request);
-		const input = {
-			groupId: String(form.get('groupId') ?? '').slice(0, 100),
-			areaId: String(form.get('areaId') ?? '').slice(0, 100),
-			role: String(form.get('role') ?? '').slice(0, 30)
+		const r = await rollenUebernehmen({ personId: p.personId, ip: getClientAddress() });
+		return {
+			meldung: `Übernommen: ${r.rollen} Rollen sind jetzt in der App vergeben, ${r.zuordnungen} Zuordnungen entfernt.`
 		};
-		const result = await createMapping(input, { personId: p.personId, ip: getClientAddress() });
-		if (!result.ok) return fail(400, { ...input, errors: result.errors });
-		return { meldung: 'Zuordnung angelegt. Sie gilt ab der nächsten Anmeldung.' };
 	},
 	entfernen: async ({ request, locals, getClientAddress }) => {
 		const p = requireSystemAdmin(locals);
