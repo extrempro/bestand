@@ -518,6 +518,16 @@ main::after {
 	color: var(--pille-ok-text);
 }
 
+.meldung.warn {
+	background: var(--pille-warn);
+	color: var(--pille-warn-text);
+}
+
+.meldung.info {
+	background: var(--pille-info, var(--akzent-hell));
+	color: var(--pille-info-text, var(--akzent));
+}
+
 .unsichtbar {
 	position: absolute;
 	width: 1px;

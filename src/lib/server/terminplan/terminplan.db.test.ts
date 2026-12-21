@@ -276,6 +276,53 @@ describe.skipIf(!url)('Terminplan', () => {
 		});
 		expect(lang.ok).toBe(true);
 	});
+	it('Probeabruf (0.63.0): nur auf Anfrage, einmal, übernimmt nichts, meldet leere Felder', async () => {
+		antwort = {
+			items: [
+				{ id: 'p-9', title: 'Probe 1', dates: [termin('t-1', 3), termin('t-2', 1)] },
+				{ id: 'p-10', title: 'Probe 2', dates: [] }
+			]
+		};
+		const vorher = await dbm.db.execute<{ n: number }>(sql`select count(*)::int as n from project`);
+		expect(await T.runProbeIfRequested({ url: 'https://example.com', token: null, fetcher })).toBe(
+			false
+		);
+		await T.requestProbe(
+			{ ...mapping, projectSubtitle: 'subtitle', eventKind: 'kind' },
+			who(P.verwaltung)
+		);
+		expect(await T.runProbeIfRequested({ url: 'https://example.com', token: null, fetcher })).toBe(
+			true
+		);
+		// dieselbe Anfrage nicht zweimal
+		expect(await T.runProbeIfRequested({ url: 'https://example.com', token: null, fetcher })).toBe(
+			false
+		);
+		const { angefordert, ergebnis } = await T.getProbe();
+		expect(ergebnis?.angefordert).toBe(angefordert);
+		expect(ergebnis).toMatchObject({
+			ok: true,
+			projekte: 2,
+			termine: 2,
+			beispiel: { kennung: 'p-9', titel: 'Probe 1', termine: 2, ort: 'Ort A' },
+			leer: ['projectSubtitle', 'eventKind']
+		});
+		// erster Termin ist der früheste
+		expect(new Date(ergebnis!.beispiel!.ersterBeginn!).getTime()).toBeLessThan(
+			Date.now() + 2 * 86_400_000
+		);
+		const nachher = await dbm.db.execute<{ n: number }>(
+			sql`select count(*)::int as n from project`
+		);
+		expect(nachher[0].n).toBe(vorher[0].n);
+		// falsche Liste: Fehler mit Grund
+		await T.requestProbe({ ...mapping, projects: 'fehlt' }, who(P.verwaltung));
+		await T.runProbeIfRequested({ url: 'https://example.com', token: null, fetcher });
+		expect((await T.getProbe()).ergebnis).toMatchObject({
+			ok: false,
+			grund: expect.stringContaining('Liste')
+		});
+	});
 });
 
 describe('Terminplan: Abruf über HTTP', () => {

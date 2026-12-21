@@ -410,10 +410,11 @@ export function kapitel(
 			fuer: ['admin'],
 			einleitung: `Unter „Verwaltung“ richten System-Admins ${name} für alle ein. Inhalte eines Bereichs sehen sie nur mit einer eigenen Rolle dort.`,
 			schritte: [
-				'„Bereiche“: anlegen, Profile wählen, aktiv schalten.',
+				'Die Übersicht zeigt je Seite den Stand und oben unter „Zu tun“, was Aufmerksamkeit braucht.',
+				'„Bereiche“: anlegen, Profile wählen, aktiv schalten; die Tabelle zeigt, wer die Bereichsverwaltung hat.',
 				'„Personen“: wer wo welche Rolle hat; Person hinzufügen, Rolle geben oder entziehen, sperren, Sitzungen beenden.',
-				`„Begriffe“: wie ${P.mehr} überall heißen. „Terminplan“: Abrufe und Feldzuordnung.`,
-				'„Darstellung“: Name der Anwendung, Akzentfarbe, Logo und Texte der Anmeldeseite; „Anmeldeseite ansehen“ zeigt eine Vorschau.'
+				`„${P.mehr} und Terminplan“: wie ${P.mehr} überall heißen, Abrufe, Feldzuordnung mit Probeabruf.`,
+				'„Darstellung“: Reiter für Name, Farbe, Logo und Anmeldeseite; die Anmeldeseite zeigt beim Tippen eine Vorschau.'
 			],
 			gutZuWissen: [
 				'**Jede Änderung an Rechten und an der Darstellung steht im Protokoll.**',

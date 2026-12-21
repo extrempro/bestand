@@ -51,21 +51,27 @@ test.describe('Begriffe', () => {
 
 	test('System-Admin benennt Projekte für alle Bereiche um', async ({ page }) => {
 		await anmelden(page, 'ada');
+		// alte Adresse führt zu „Projekte und Terminplan“ (seit 0.63.0)
 		await page.goto('/verwaltung/begriffe');
+		await expect(page).toHaveURL(/\/verwaltung\/terminplan$/);
 		await keineA11yFehler(page);
 		await nichtZuBreit(page);
+		const begriff = page.getByRole('region', { name: 'Begriff' });
 		await begriffSetzen(page, 'projekt', 'f', 'Produktion', 'Produktionen');
-		await page.getByRole('button', { name: 'Speichern' }).click();
-		await expect(page.getByRole('status')).toContainText('Gespeichert');
+		await begriff.getByRole('button', { name: 'Speichern' }).click();
+		await expect(page.getByRole('status')).toContainText('Begriff gespeichert');
 		await anmelden(page, 'max');
 		await page.goto('/projekte');
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Produktionen');
 
 		await anmelden(page, 'ada');
-		await page.goto('/verwaltung/begriffe');
+		await page.goto('/verwaltung/terminplan');
 		await begriffSetzen(page, 'projekt', 'n', 'Projekt', 'Projekte');
-		await page.getByRole('button', { name: 'Speichern' }).click();
-		await expect(page.getByRole('status')).toContainText('Gespeichert');
+		await page
+			.getByRole('region', { name: 'Begriff' })
+			.getByRole('button', { name: 'Speichern' })
+			.click();
+		await expect(page.getByRole('status')).toContainText('Begriff gespeichert');
 	});
 
 	test('Projektbegriff: ohne System-Admin 403, Bereichsbegriffe: ohne Verwaltung 403', async ({
@@ -80,7 +86,7 @@ test.describe('Begriffe', () => {
 			maxRedirects: 0
 		});
 		expect(g.status()).toBe(403);
-		const p = await request.post(`${BASE.origin}/verwaltung/begriffe?/projekt`, {
+		const p = await request.post(`${BASE.origin}/verwaltung/terminplan?/projekt`, {
 			headers: als('max'),
 			form: { 'projekt-ein': 'Ding', 'projekt-mehr': 'Dinge', 'projekt-genus': 'n' },
 			maxRedirects: 0

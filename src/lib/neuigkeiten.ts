@@ -38,6 +38,21 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.63.0',
+		datum: '2026-12-21',
+		kurz: 'Verwaltung mit Übersicht und Seitenmenü.',
+		abschnitte: [
+			{
+				bereich: 'Für System-Admins',
+				eintraege: [
+					'Die Verwaltung zeigt je Seite den Stand und oben, was zu tun ist, zum Beispiel einen Bereich ohne Bereichsverwaltung.',
+					'Der Terminplan hat einen Probeabruf: Er zeigt vor dem Speichern, wie die Daten mit der Zuordnung aussähen.',
+					'Bereiche erscheinen als Tabelle, die Darstellung hat Reiter.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.62.0',
 		datum: '2026-12-21',
 		kurz: 'Gäste ohne Microsoft-Konto.',

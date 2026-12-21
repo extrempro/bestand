@@ -11,7 +11,7 @@
  */
 import { PgBoss } from 'pg-boss';
 import { closeDb } from '../src/lib/server/db/index.ts';
-import { runDue, runImport } from '../src/lib/server/terminplan/index.ts';
+import { runDue, runProbeIfRequested, runImport } from '../src/lib/server/terminplan/index.ts';
 import { existsSync } from 'node:fs';
 import { emergencyDoneToday, runEmergencyExport } from '../src/lib/server/export/notfall.ts';
 import { aufraeumen } from './aufgaben.ts';
@@ -51,11 +51,11 @@ if (terminplanUrl) {
 	await boss.createQueue('terminplan', { policy: 'singleton' });
 	await boss.schedule('terminplan', '* * * * *', null, { tz: 'Europe/Berlin' });
 	await boss.work('terminplan', async () => {
+		const cfg = { url: terminplanUrl, token: process.env.TERMINPLAN_TOKEN?.trim() || null };
+		// Probeabruf aus der Verwaltung zuerst (übernimmt nichts)
+		if (await runProbeIfRequested(cfg)) console.log('Terminplan: Probeabruf erledigt');
 		if (!(await runDue())) return;
-		const r = await runImport({
-			url: terminplanUrl,
-			token: process.env.TERMINPLAN_TOKEN?.trim() || null
-		});
+		const r = await runImport(cfg);
 		console.log('Terminplan:', r.ok ? 'übernommen' : `nicht übernommen (${r.reason})`);
 	});
 } else {

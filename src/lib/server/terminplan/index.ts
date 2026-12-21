@@ -4,7 +4,7 @@
  * die Abrufe sind keine Bereichsdaten; das Recht prüft die Route (System-Admin).
  * Ohne Bezug zu SvelteKit, damit der Worker ohne Build läuft.
  */
-import { and, desc, eq, isNotNull, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, notInArray, sql } from 'drizzle-orm';
 import {
 	mapResponse,
 	MappingError,
@@ -331,4 +331,138 @@ export async function applyImport(result: ImportResult): Promise<void> {
 			}
 		}
 	});
+}
+
+/*
+ * Probeabruf (seit 0.63.0): eine Zuordnung ausprobieren, ohne sie zu speichern oder zu
+ * übernehmen. Die Oberfläche legt die Anfrage ab, der Worker holt (dort liegen Adresse und
+ * Zugang) und legt ein kleines Ergebnis ab: Zahlen, das erste Projekt und welche Felder leer
+ * blieben. Keine Rohdaten der Antwort.
+ */
+const PROBE_REQ_KEY = 'terminplan.probe';
+const PROBE_RES_KEY = 'terminplan.probe_result';
+
+export interface ProbeErgebnis {
+	angefordert: string;
+	am: string;
+	ok: boolean;
+	grund: string | null;
+	projekte: number;
+	termine: number;
+	uebersprungen: { projekte: number; termine: number };
+	beispiel: {
+		kennung: string;
+		titel: string;
+		untertitel: string | null;
+		kategorie: string | null;
+		termine: number;
+		ersterBeginn: string | null;
+		ort: string | null;
+		art: string | null;
+	} | null;
+	/** Zugeordnete, aber freiwillige Felder, die in keinem Projekt oder Termin einen Wert hatten */
+	leer: (keyof Mapping)[];
+}
+
+export async function requestProbe(mapping: Mapping, actor: { personId: string; ip: string }) {
+	const value = { mapping, at: new Date().toISOString() };
+	await db
+		.insert(appSettings)
+		.values({ key: PROBE_REQ_KEY, value, updatedBy: actor.personId })
+		.onConflictDoUpdate({
+			target: appSettings.key,
+			set: { value, updatedAt: sql`now()`, updatedBy: actor.personId }
+		});
+	await audit({
+		category: 'admin',
+		action: 'schedule.probe_requested',
+		actorId: actor.personId,
+		ip: actor.ip
+	});
+}
+
+export async function getProbe(): Promise<{
+	angefordert: string | null;
+	ergebnis: ProbeErgebnis | null;
+}> {
+	const rows = await db
+		.select()
+		.from(appSettings)
+		.where(inArray(appSettings.key, [PROBE_REQ_KEY, PROBE_RES_KEY]));
+	const req = rows.find((r) => r.key === PROBE_REQ_KEY)?.value as { at: string } | undefined;
+	const res = rows.find((r) => r.key === PROBE_RES_KEY)?.value as ProbeErgebnis | undefined;
+	return { angefordert: req?.at ?? null, ergebnis: res ?? null };
+}
+
+/** Worker: offene Probe ausführen (vor dem regelmäßigen Abruf). */
+export async function runProbeIfRequested(cfg: RunConfig): Promise<boolean> {
+	const [req] = await db.select().from(appSettings).where(eq(appSettings.key, PROBE_REQ_KEY));
+	const anfrage = req?.value as { mapping: Mapping; at: string } | undefined;
+	if (!anfrage) return false;
+	const [res] = await db.select().from(appSettings).where(eq(appSettings.key, PROBE_RES_KEY));
+	if ((res?.value as ProbeErgebnis | undefined)?.angefordert === anfrage.at) return false;
+	const leer = (): ProbeErgebnis => ({
+		angefordert: anfrage.at,
+		am: new Date().toISOString(),
+		ok: false,
+		grund: null,
+		projekte: 0,
+		termine: 0,
+		uebersprungen: { projekte: 0, termine: 0 },
+		beispiel: null,
+		leer: []
+	});
+	let ergebnis = leer();
+	try {
+		const body = await (cfg.fetcher ?? fetchJson)(cfg.url, cfg.token, {
+			timeoutMs: 30_000,
+			maxBytes: MAX_BYTES
+		});
+		const r = mapResponse(body, anfrage.mapping);
+		const m = anfrage.mapping;
+		const alle = r.projects.flatMap((p) => p.events ?? []);
+		const fehlt: (keyof Mapping)[] = [];
+		if (m.projectSubtitle && !r.projects.some((p) => p.subtitle)) fehlt.push('projectSubtitle');
+		if (m.projectCategory && !r.projects.some((p) => p.category)) fehlt.push('projectCategory');
+		if (m.eventEnd && !alle.some((e) => e.end)) fehlt.push('eventEnd');
+		if (m.eventLocation && !alle.some((e) => e.location)) fehlt.push('eventLocation');
+		if (m.eventKind && !alle.some((e) => e.kind)) fehlt.push('eventKind');
+		const p = r.projects[0];
+		const erster = p?.events?.length
+			? p.events.reduce((a, e) => (e.start < a.start ? e : a), p.events[0])
+			: null;
+		ergebnis = {
+			...ergebnis,
+			ok: true,
+			projekte: r.projects.length,
+			termine: alle.length,
+			uebersprungen: { projekte: r.skipped.projects, termine: r.skipped.events },
+			beispiel: p
+				? {
+						kennung: p.key,
+						titel: p.title,
+						untertitel: p.subtitle,
+						kategorie: p.category,
+						termine: p.events?.length ?? 0,
+						ersterBeginn: erster ? erster.start.toISOString() : null,
+						ort: erster?.location ?? null,
+						art: erster?.kind ?? null
+					}
+				: null,
+			leer: fehlt
+		};
+	} catch (e) {
+		ergebnis.grund =
+			e instanceof FetchError || e instanceof MappingError ? e.message : 'Unerwarteter Fehler.';
+		if (!(e instanceof FetchError || e instanceof MappingError))
+			console.error('Terminplan: Probeabruf fehlgeschlagen', e instanceof Error ? e.name : '');
+	}
+	await db
+		.insert(appSettings)
+		.values({ key: PROBE_RES_KEY, value: ergebnis })
+		.onConflictDoUpdate({
+			target: appSettings.key,
+			set: { value: ergebnis, updatedAt: sql`now()` }
+		});
+	return true;
 }

@@ -1,143 +1,150 @@
 <script lang="ts">
 	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
-	import { enhance } from '$app/forms';
-	import { PROFILE_LABELS, PROFILES } from '#lib/bereich.ts';
+	import { PROFILE_LABELS } from '#lib/bereich.ts';
 
-	let { data, form } = $props();
+	let { data } = $props();
+	const profile = (ps: string[]) =>
+		ps.length
+			? ps.map((p) => PROFILE_LABELS[p as keyof typeof PROFILE_LABELS] ?? p).join(', ')
+			: 'ohne Profil';
 </script>
 
 <svelte:head><title>Bereiche · Verwaltung · {appName()}</title></svelte:head>
 
-<nav aria-label="Pfad" class="pfad">
-	<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Bereiche</span>
-</nav>
-<h1>Bereiche</h1>
-<p class="untertitel">
-	Bereiche trennen Bestände voneinander. Jeder hat eigene Rollen, Einstellungen und Begriffe.
-</p>
+<div class="seitenkopf">
+	<div>
+		<nav aria-label="Pfad" class="pfad">
+			<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Bereiche</span>
+		</nav>
+		<h1>Bereiche</h1>
+		<p class="untertitel">
+			Bereiche trennen Bestände voneinander. Jeder hat eigene Rollen, Einstellungen und Begriffe.
+		</p>
+	</div>
+	<div class="seitenkopf-aktionen">
+		<a class="knopf haupt" href={resolve('/(app)/verwaltung/bereiche/neu')}>+ Bereich anlegen</a>
+	</div>
+</div>
 
 {#if data.areas.length === 0}
 	<p>Es gibt noch keinen Bereich.</p>
 {:else}
-	<ul class="zeilen">
+	<ul class="bereiche">
+		<li class="kopfzeile" aria-hidden="true">
+			<span>Bereich</span><span>Profil</span><span>Personen</span><span>
+				Bereichsverwaltung
+			</span><span>Status</span>
+		</li>
 		{#each data.areas as a (a.id)}
-			<li>
-				<details class="eintrag" open={form?.aendernId === a.id}>
-					<summary>
-						<strong>{a.name}</strong>
-						<span class="leise">
-							{a.slug} · {a.profiles.length
-								? a.profiles
-										.map((p) => PROFILE_LABELS[p as keyof typeof PROFILE_LABELS] ?? p)
-										.join(', ')
-								: 'ohne Profil'}{a.active ? '' : ' · inaktiv'}
-						</span>
-					</summary>
-					<form method="post" action="?/aendern" use:enhance class="formular">
-						<input type="hidden" name="id" value={a.id} />
-						<div class="feld">
-							<label for={`b-name-${a.id}`}>Name</label>
-							<input id={`b-name-${a.id}`} name="name" required maxlength="60" value={a.name} />
-						</div>
-						<fieldset>
-							<legend>Profile</legend>
-							{#each PROFILES as p (p)}
-								<label class="ankreuzen">
-									<input type="checkbox" name="profil" value={p} checked={a.profiles.includes(p)} />
-									{PROFILE_LABELS[p]}
-								</label>
-							{/each}
-							<p class="hilfe">
-								„Träger“ schaltet Träger, Belegung nach Typ, Transporte, Stapler-Aufträge,
-								Zoll-Warenliste und die Scan-Aufgaben mit Trägern ein. Teile, Lager, Merklisten,
-								Lieferschein und Änderungsscheine hat jeder Bereich. Abschalten blendet nur aus, die
-								Daten bleiben.
-							</p>
-						</fieldset>
-						<label class="ankreuzen">
-							<input type="checkbox" name="aktiv" value="1" checked={a.active} /> aktiv
-						</label>
-						<p class="hilfe">
-							Inaktive Bereiche sieht niemand. Der Kurzname bleibt, damit Adressen und Etiketten
-							gültig bleiben.
-						</p>
-						<button class="knopf haupt" type="submit">Speichern</button>
-					</form>
-				</details>
+			<li class="zeile">
+				<span class="name">
+					<a href={resolve('/(app)/verwaltung/bereiche/[id]', { id: a.id })}>
+						<strong>{a.name}</strong><span class="unsichtbar">&nbsp;bearbeiten</span>
+					</a>
+					<span class="leise">{a.slug}</span>
+				</span>
+				<span><span class="nur-schmal leise">Profil: </span>{profile(a.profiles)}</span>
+				<span><span class="nur-schmal leise">Personen: </span>{a.personen}</span>
+				<span>
+					<span class="nur-schmal leise">Bereichsverwaltung: </span>
+					{#if a.verwaltung.length}{a.verwaltung.join(', ')}{:else}<span class="pille warn">
+							keine
+						</span>{/if}
+				</span>
+				<span>
+					{#if a.active}<span class="pille ok">aktiv</span>{:else}<span class="pille">
+							inaktiv
+						</span>{/if}
+				</span>
+				<span class="weiter" aria-hidden="true">›</span>
 			</li>
 		{/each}
 	</ul>
+	<p class="hilfe">
+		Ohne Bereichsverwaltung kann dort niemand Rollen geben oder Einstellungen ändern. Rollen gibst
+		du unter <a href={resolve('/(app)/verwaltung/personen')}>Personen</a>.
+	</p>
 {/if}
-
-<h2>Bereich anlegen</h2>
-<form method="post" action="?/anlegen" use:enhance class="formular">
-	<div class="feld">
-		<label for="name">Name</label>
-		<input
-			id="name"
-			name="name"
-			required
-			maxlength="60"
-			value={form?.name ?? ''}
-			aria-invalid={form?.errors?.name ? 'true' : undefined}
-			aria-describedby={form?.errors?.name ? 'name-fehler' : undefined}
-		/>
-		{#if form?.errors?.name}<p class="hilfe fehlertext" id="name-fehler">{form.errors.name}</p>{/if}
-	</div>
-	<div class="feld">
-		<label for="slug">Kurzname für Adressen</label>
-		<input
-			id="slug"
-			name="slug"
-			required
-			maxlength="40"
-			autocapitalize="none"
-			spellcheck="false"
-			value={form?.slug ?? ''}
-			aria-invalid={form?.errors?.slug ? 'true' : undefined}
-			aria-describedby="slug-hilfe"
-		/>
-		<p class="hilfe" id="slug-hilfe">
-			{form?.errors?.slug ?? 'Kleinbuchstaben, Ziffern und Bindestrich, z. B. „bereich-a“.'}
-		</p>
-	</div>
-	<button class="knopf haupt" type="submit">Anlegen</button>
-</form>
 
 <style>
 	.pfad {
-		margin-bottom: var(--abstand-3);
+		margin-bottom: var(--abstand-2);
 		color: var(--text-leise);
 	}
-	.formular {
-		max-width: 28rem;
-	}
-	.eintrag > summary {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-1) var(--abstand-3);
-		align-items: baseline;
-		min-height: var(--ziel);
-		padding: var(--abstand-2) var(--abstand-1);
-		cursor: pointer;
-	}
-	.ankreuzen {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		min-height: var(--ziel);
-	}
-	.ankreuzen input {
-		width: 1.25rem;
-		height: 1.25rem;
-	}
-	fieldset {
-		border: 0;
+	.bereiche {
+		list-style: none;
+		margin: var(--abstand-4) 0;
 		padding: 0;
-		margin: 0 0 var(--abstand-3);
+		background: var(--flaeche);
+		border: 1px solid var(--rand-karte);
+		border-radius: var(--rund-karte);
+		overflow: hidden;
 	}
-	.fehlertext {
-		color: var(--fehler);
+	.kopfzeile,
+	.zeile {
+		display: grid;
+		grid-template-columns: minmax(8rem, 1.2fr) 6.5rem 5.5rem minmax(10rem, 1.6fr) 5.5rem 1rem;
+		gap: var(--abstand-3);
+		align-items: center;
+		padding: var(--abstand-3) var(--abstand-4);
+	}
+	.kopfzeile {
+		background: var(--flaeche-2);
+		font-size: var(--text-s);
+		font-weight: 600;
+		color: var(--text-leise);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	.zeile {
+		position: relative;
+		border-top: 1px solid var(--linie);
+		min-height: var(--ziel);
+	}
+	.zeile:hover {
+		background: var(--flaeche-2);
+	}
+	/* ganze Zeile klickbar */
+	.name a::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	.name a:focus-visible::after {
+		outline: 3px solid var(--fokus, var(--akzent));
+		outline-offset: -3px;
+	}
+	.name {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.name a {
+		color: var(--text);
+		text-decoration: none;
+	}
+	.weiter {
+		color: var(--akzent);
+		font-weight: 600;
+		text-align: right;
+	}
+	.nur-schmal {
+		display: none;
+	}
+	@container (max-width: 760px) {
+		.kopfzeile {
+			display: none;
+		}
+		.zeile {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--abstand-1);
+		}
+		.nur-schmal {
+			display: inline;
+		}
+		.weiter {
+			display: none;
+		}
 	}
 </style>

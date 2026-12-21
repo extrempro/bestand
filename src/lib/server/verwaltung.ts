@@ -3,7 +3,7 @@
  * Entra-Gruppe → Rolle je Bereich. Läuft über den Besitzer der Datenbank;
  * das Recht prüft die Route (requireSystemAdmin) vor jedem Aufruf.
  */
-import { and, asc, desc, eq, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, lt, sql } from 'drizzle-orm';
 import { PROFILES, type Profile } from '../bereich.ts';
 import { cleanLabel } from '../lager.ts';
 import { isAreaRole, type AreaRole } from '../roles.ts';
@@ -25,6 +25,33 @@ export function listAreas() {
 		})
 		.from(areas)
 		.orderBy(asc(areas.name));
+}
+
+/**
+ * Bereiche mit Zahl der Personen (gültige Rollen) und den Namen der Bereichsverwaltung
+ * (aktive Personen, gültige Rolle); seit 0.63.0 für die Tabelle der Verwaltung.
+ */
+export async function bereicheMitStand() {
+	const rows = await db.execute<{
+		id: string;
+		personen: number;
+		verwaltung: string[] | null;
+	}>(sql`
+		select a.id,
+			(select count(distinct r.person_id) from person_area_role r join person p on p.id = r.person_id
+				where r.area_id = a.id and p.status = 'active'
+				and (r.valid_until is null or r.valid_until > now()))::int as personen,
+			(select array_agg(distinct p.display_name order by p.display_name) from person_area_role r
+				join person p on p.id = r.person_id
+				where r.area_id = a.id and r.role::text = 'verwaltung' and p.status = 'active'
+				and (r.valid_until is null or r.valid_until > now())) as verwaltung
+		from area a`);
+	const stand = new Map(rows.map((r) => [r.id, r]));
+	return (await listAreas()).map((a) => ({
+		...a,
+		personen: stand.get(a.id)?.personen ?? 0,
+		verwaltung: stand.get(a.id)?.verwaltung ?? []
+	}));
 }
 
 export type FieldErrors = Record<string, string>;
