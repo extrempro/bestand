@@ -87,5 +87,5 @@ test('System-Admin: Zuordnung prüfen und speichern, Abruf anfordern', async ({ 
 	await zuordnung.getByRole('button', { name: 'Probeabruf' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Probeabruf' }).first()).toBeVisible();
 	await page.getByRole('button', { name: 'Jetzt abrufen' }).click();
-	await expect(page.getByRole('status')).toContainText('Abruf angefordert');
+	await expect(page.getByText('Abruf angefordert. Er folgt')).toBeVisible();
 });

@@ -107,7 +107,10 @@
 				<code>data.items</code>. Erwartet wird eine Liste der {B.projekt.mehr}, je mit einer Liste
 				der Termine.
 			</p>
-			<details open={!data.mapping || hatFehler || probeOffen || !!form?.probe}>
+			<!-- nach einer Aktion an der Zuordnung offen lassen -->
+			<details
+				open={!data.mapping || hatFehler || probeOffen || (!!form && !('begriffFehler' in form))}
+			>
 				<summary>Felder der Antwort ({MAPPING_FIELDS.length + 1})</summary>
 				<form
 					method="post"
