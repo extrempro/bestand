@@ -383,12 +383,14 @@ export function kapitel(
 			schritte: [
 				'„Erfassen“: Arten mit Kennung, Merkmale mit Werten, Schlagworte und Prüfstatus.',
 				'„Wohin es geht“: Orte außerhalb. „Belege und Mails“: Absender und Postfach der Werkstatt.',
-				`„Bezeichnungen“: wie ${T.mehr}, ${Tr.mehr} und ${A.mehr} hier heißen, dazu die Kennfarbe.`
+				`„Bezeichnungen“: wie ${T.mehr}, ${Tr.mehr} und ${A.mehr} hier heißen, dazu die Kennfarbe.`,
+				'„Personen und Rollen“: Person suchen, Rolle geben, auf Wunsch mit „Gültig bis“; „Entziehen“ nach Rückfrage.'
 			],
 			gutZuWissen: [
 				'**Änderungen gelten sofort für alle im Bereich.**',
 				'**Schlagworte** haben eigene Gruppen; Vorschläge übernimmst du dort, doppelte führst du zusammen.',
-				'**Gelöscht wird nichts:** Nicht mehr Benötigtes blendest du mit „Zur Auswahl anbieten“ aus.'
+				'**Gelöscht wird nichts:** Nicht mehr Benötigtes blendest du mit „Zur Auswahl anbieten“ aus.',
+				'**Die letzte Bereichsverwaltung** lässt sich nicht entziehen, die eigene auch nicht.'
 			]
 		},
 		{
@@ -399,7 +401,7 @@ export function kapitel(
 			einleitung: `Unter „Verwaltung“ richten System-Admins ${name} für alle ein. Inhalte eines Bereichs sehen sie nur mit einer eigenen Rolle dort.`,
 			schritte: [
 				'„Bereiche“: anlegen, Profile wählen, aktiv schalten.',
-				'„Rollen“: einer Entra-Gruppe in einem Bereich eine Rolle geben; neue gelten ab der nächsten Anmeldung.',
+				'„Personen“: wer wo welche Rolle hat; Person hinzufügen, Rolle geben oder entziehen, sperren, Sitzungen beenden.',
 				`„Begriffe“: wie ${P.mehr} überall heißen. „Terminplan“: Abrufe und Feldzuordnung.`,
 				'„Darstellung“: Name der Anwendung, Akzentfarbe, Logo und Texte der Anmeldeseite; „Anmeldeseite ansehen“ zeigt eine Vorschau.'
 			],

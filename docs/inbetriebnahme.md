@@ -34,7 +34,7 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
    ```
 
    Ablaufdatum im Kalender vormerken; ein abgelaufenes Zertifikat lehnt die App ab.
-3. API-Berechtigungen (delegiert): `openid`, `profile`, `email`, `User.Read`, `GroupMember.Read.All` mit Administratorzustimmung. Keine Anwendungsberechtigungen.
+3. API-Berechtigungen (delegiert): `openid`, `profile`, `email`, `User.Read`, `GroupMember.Read.All` mit Administratorzustimmung. Seit 0.60.0 zusätzlich eine Anwendungsberechtigung: `User.ReadBasic.All` mit Administratorzustimmung, für die Suche beim Hinzufügen von Personen (liest nur Name, Mail und Foto aller Konten; die App fragt nur Name und Mail ab). Ohne diese Berechtigung findet die Suche nur Personen, die die App schon kennt.
 4. Gruppen: eine Admin-Gruppe (`ENTRA_ADMIN_GROUP_ID`) und je Bereich und Rolle eine Gruppe; deren Objekt-IDs in der Verwaltung zuordnen.
 5. `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_ADMIN_GROUP_ID`, `ENTRA_CLIENT_CERT_PATH` in `.env` setzen.
 

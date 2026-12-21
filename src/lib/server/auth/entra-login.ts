@@ -18,6 +18,8 @@ export interface EntraLoginInput {
 	/** Gruppe der System-Admins; ohne Wert gibt es keine Admins über Entra */
 	adminGroupId: string | null;
 	mappings: readonly GroupRoleMapping[];
+	/** Hat die Person schon eine in der App vergebene Rolle? (seit 0.60.0) */
+	appRoles?: boolean;
 }
 
 export type EntraLoginDenied = 'account_disabled' | 'no_email' | 'no_access';
@@ -50,7 +52,8 @@ export function resolveEntraLogin(input: EntraLoginInput): EntraLoginResult {
 		roles.push({ groupId, areaId: m.areaId, role: m.role });
 	}
 	// Zugang nur mit einer Rolle in einem Bereich oder als System-Admin
-	if (!systemAdmin && roles.length === 0) return { ok: false, reason: 'no_access' };
+	if (!systemAdmin && roles.length === 0 && !input.appRoles)
+		return { ok: false, reason: 'no_access' };
 	return { ok: true, email, systemAdmin, roles };
 }
 

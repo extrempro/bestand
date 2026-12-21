@@ -153,3 +153,8 @@ from person where email like 'neu-%@example.com';
 insert into session (id, person_id, auth_method, expires_at)
 select encode(sha256(convert_to(rpad('e2e-' || split_part(email, '@', 1), 43, '0'), 'UTF8')), 'hex'), id, 'entra', now() + interval '1 day'
 from person where email like 'neu-%@example.com';
+
+-- Personen ohne Rolle für „Rollen in der App“ (0.60.0): Pia bekommt Rollen, Pit wird gesperrt
+insert into person (id, entra_oid, email, display_name, auth_source, last_login_at, guided_at) values
+	('00000000-0000-4000-8000-0000000000cc', '00000000-0000-4000-8000-0000000000ec', 'pia@example.com', 'Pia Beispiel', 'entra', now(), now()),
+	('00000000-0000-4000-8000-0000000000cd', '00000000-0000-4000-8000-0000000000ed', 'pit@example.com', 'Pit Beispiel', 'entra', null, now());

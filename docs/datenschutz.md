@@ -64,3 +64,10 @@ Stand: Version 0.37.0 · 17.12.2026 (zuletzt: Führung beim ersten Anmelden). Gr
 - Das Server-Log zur Fehlernummer enthält Pfad, erste Zeile der Fehlermeldung und Stapelzeilen; bei Datenbankfehlern nur Code und Constraint, keine Eingaben.
 - Fehlertexte aus dem Browser können fachliche Inhalte enthalten; deshalb sind die Angaben vor dem Senden sichtbar und abwählbar.
 
+### Rollen in der App (seit 0.60.0)
+
+- Neu gespeichert: wer eine in der App vergebene Rolle vergeben hat und wann, dazu optional „gültig bis“. Wer Personen hinzufügt, legt eine Person mit Name, Mail und Entra-ID an, bevor sie sich zum ersten Mal anmeldet.
+- Die Suche im Verzeichnis zeigt der Bereichsverwaltung und den System-Admins Name und Mail von Konten in Entra (so viel wie das Adressbuch in Outlook). Suchbegriffe und Treffer werden nicht gespeichert und nicht protokolliert.
+- Die Seiten zeigen nur Rechte: keine letzte Anmeldung, keine Aktivität je Person, kein Export.
+- Protokoll der Rechteänderungen wie das übrige Protokoll (365 Tage).
+

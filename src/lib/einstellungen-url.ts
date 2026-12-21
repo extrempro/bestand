@@ -18,5 +18,7 @@ export function einstUrl(s: EinstSeite, slug: string): string {
 			return resolve('/(app)/bereich/[slug]/einstellungen/belege', { slug });
 		case 'bezeichnungen':
 			return resolve('/(app)/bereich/[slug]/einstellungen/bezeichnungen', { slug });
+		case 'personen':
+			return resolve('/(app)/bereich/[slug]/einstellungen/personen', { slug });
 	}
 }

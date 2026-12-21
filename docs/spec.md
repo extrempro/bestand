@@ -121,6 +121,8 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`, `?/push_an`, `?/push_status`, `?/push_aus`, `?/push_alle_aus`, `?/push_test`) | → Anmeldung | jede angemeldete Person, nur eigene Hinweise und Geräte | ja | fremde ID 404; fremdes Gerät ohne Wirkung; unbekannter Push-Dienst 400; 10 Anmeldungen bzw. Testhinweise in 15 Minuten |
 | `/rueckmeldung` (Seite, `?/senden`) | → Anmeldung | jede angemeldete Person | ja | 10 Rückmeldungen je Stunde; Rücksprungziel nur eigener Pfad; seit 0.57.0 optional ein Bild (PNG/JPEG/WebP, höchstens 10 MB, am Inhalt geprüft) und technische Angaben (feste Felder, höchstens 8 KB) |
 | `/verwaltung/rueckmeldungen` (Seite, `?/erledigt`, `?/offen`, `?/loeschen`) | → Anmeldung | System-Admins | ja | 403 (unbekannte Rückmeldung 404) |
+| `/verwaltung/personen` (Seite, `?q=&bereich=&rolle=&filter=&n=`), `/verwaltung/personen/hinzufuegen` (`?q=`, `?/geben`), `/verwaltung/personen/[id]` (`?/geben`, `?/entziehen`, `?/sperren`, `?/entsperren`, `?/sitzungen`), seit 0.60.0 | → Anmeldung | System-Admins | ja | 403; unbekannte Person 404; sich selbst sperren abgelehnt |
+| `…/einstellungen/personen` (Seite, `?/entziehen`), `…/einstellungen/personen/hinzufuegen` (`?q=`, `?/geben`), seit 0.60.0 | → Anmeldung | Bereichsverwaltung (nur der eigene Bereich, Bereich aus der Adresse) | nur mit Rolle | 403 (fremder Bereich 404); eigene und letzte Bereichsverwaltung nicht entziehbar |
 | `/verwaltung/rueckmeldungen/bild/[id]` (GET, seit 0.57.0) | → Anmeldung | System-Admins | – | 403; unbekannt oder noch nicht aufbereitet 404; nur das neu kodierte WebP |
 | `/fuehrung` (POST) | → 401 | jede angemeldete Person, nur die eigene Führung | ja | – |
 | `/darstellung` (POST) | → 401 | jede angemeldete Person, nur die eigene Darstellung | ja | unbekannter Wert 400; Rücksprung nur eigener Pfad |
@@ -140,7 +142,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 ## 4. Anmeldung und Konten
 
 - **Muss** Entra ID (OIDC), Gruppenmitgliedschaft über Graph; lokaler Notfallzugang für System-Admins.
-- **Muss** Entra: Authorization Code Flow mit PKCE, Anmeldung der App mit Zertifikat (kein Client-Secret), delegierte Rechte `User.Read` und `GroupMember.Read.All`, Gruppen über `transitiveMemberOf` (auch verschachtelt). System-Admins über eine Admin-Gruppe (`ENTRA_ADMIN_GROUP_ID`).
+- **Muss** Entra: Authorization Code Flow mit PKCE, Anmeldung der App mit Zertifikat (kein Client-Secret), delegierte Rechte `User.Read` und `GroupMember.Read.All`, Gruppen über `transitiveMemberOf` (auch verschachtelt). Seit 0.60.0 zusätzlich das Anwendungsrecht `User.ReadBasic.All` (Token der App per Zertifikat) nur für die Suche beim Hinzufügen von Personen. System-Admins über eine Admin-Gruppe (`ENTRA_ADMIN_GROUP_ID`).
 - **Muss** Notfallzugang: Link auf der Anmeldeseite nur, wenn Microsoft nicht eingerichtet ist oder die Anmeldung fehlschlug (seit 0.58.0); sonst über die Adresse `/anmelden/notfall`. Wird auf dem Server eingerichtet (`scripts/notfall-admin.ts`, zufälliges Passwort, TOTP), Anmeldung mit Kennung, Passwort und Code in einem Schritt; höchstens 5 Versuche je Kennung und Adressbereich und 20 Versuche je Adressbereich in 15 Minuten, gezählt vor der Prüfung. Sperren über dasselbe Skript.
 - **Muss** Sitzungen: Microsoft-Anmeldung 8 Stunden ohne Aktivität, höchstens 12 Stunden; Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden. Konto immer auswählen lassen (geteilte Geräte).
 - **[OFFEN]** Handscanner **persönlich oder geteilt**? Bei geteilten Geräten: gemeinsam genutzte Geräte über Intune (Shared Device Mode), jede Person meldet sich selbst an. Anmeldung per Ausweis-Scan nur nach Abstimmung mit der Mitbestimmung.
@@ -546,4 +548,15 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 - Lager („Fach, … finden“): Besteht die Eingabe nur aus Ziffern, findet sie Träger, deren Kennung aus einer Vorsilbe ohne Ziffern und genau dieser Nummer besteht (führende Nullen egal). Ein Treffer öffnet direkt, mehrere stehen als Liste.
 - Liste der Träger: nur Ziffern suchen den Anfang der Nummer hinter der Vorsilbe; sonst wie bisher der Anfang der Kennung.
 - Grenze: Kennungen mit Ziffern in der Vorsilbe (z. B. „A2-0412“) findet die Nummer allein nicht; dafür die ganze Kennung eingeben.
+
+## Rollen in der App (seit 0.60.0)
+
+- **Zwei Quellen:** Rollen aus Entra-Gruppen (wie bisher, bei jeder Anmeldung neu, laufen mit dem Umstieg aus) und in der App vergebene (`person_area_role.group_id = 'app'`, mit `granted_by`, `granted_at`, optional `valid_until`). Gültig ist beides zusammen; die Anmeldung behält in der App vergebene Rollen, Zugang auch ohne Gruppe.
+- **Vergeben:** System-Admins in jedem Bereich („Verwaltung › Personen“), die Bereichsverwaltung im eigenen Bereich („Einstellungen › Personen und Rollen“), jeweils alle Rollen einschließlich „Bereichsverwaltung“. System-Admin bleibt über die Admin-Gruppe in Entra.
+- **Hinzufügen:** Suche nach Name oder Mail ab 3 Zeichen (höchstens 10 Treffer, nur Name und Mail): bekannte Personen der App und das Verzeichnis in Entra (Anwendungsrecht `User.ReadBasic.All`). Eine neue Person wird mit Entra-ID angelegt („noch nicht angemeldet“) und bei ihrer ersten Anmeldung erkannt. Name und Mail kommen dabei noch einmal aus dem Verzeichnis, nicht aus dem Formular. Die Suche selbst wird nicht protokolliert; Bremse 30 Suchen je Minute und Person.
+- **Gültig bis:** optional, Ende des Tages in Berlin, höchstens 5 Jahre. Danach gilt die Rolle sofort nicht mehr (Anmeldung, Rechte, RLS-Funktionen); der Worker löscht sie täglich und protokolliert `role.expired`.
+- **Sicherungen:** die eigene Bereichsverwaltung und die letzte aktive eines Bereichs lassen sich nicht entziehen. Wer „Bereichsverwaltung“ bekommt, meldet die App allen System-Admins (Hinweis ohne Namen). Rollen aus Gruppen lassen sich in der App nicht entziehen.
+- **System-Admins zusätzlich:** Person sperren und entsperren (sperren beendet alle Sitzungen; nicht sich selbst), alle Sitzungen beenden.
+- **Protokoll:** `person.added`, `role.granted`, `role.revoked`, `role.expired`, `person.disabled`, `person.enabled`, `sessions.ended`; die Seite einer Person zeigt die letzten 20 davon als „Verlauf der Rechte“.
+- **Bewusst nicht:** letzte Anmeldung, Aktivität je Person, Export der Personenliste.
 

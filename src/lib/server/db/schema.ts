@@ -142,6 +142,8 @@ export const areaRoleMappings = pgTable(
  * Rollen einer Person je Bereich, bei jeder Anmeldung aus den Gruppen neu
  * berechnet. Grundlage der Richtlinien (bestand_area_roles). Mit der Gruppe,
  * aus der die Rolle stammt: Wird eine Zuordnung entfernt, endet die Rolle sofort.
+ * Seit 0.60.0 auch in der App vergebene Rollen (group_id = APP_GRANT); die bleiben bei
+ * der Anmeldung erhalten und enden mit valid_until.
  */
 export const personAreaRoles = pgTable(
 	'person_area_role',
@@ -153,13 +155,22 @@ export const personAreaRoles = pgTable(
 			.notNull()
 			.references(() => areas.id, { onDelete: 'cascade' }),
 		role: areaRoleEnum('role').notNull(),
-		groupId: text('group_id').notNull()
+		/** Entra-Gruppe, aus der die Rolle stammt, oder APP_GRANT für in der App vergebene (seit 0.60.0) */
+		groupId: text('group_id').notNull(),
+		/** Nur bei in der App vergebenen Rollen: wer, wann, bis wann (danach gilt sie nicht mehr) */
+		grantedBy: uuid('granted_by').references(() => persons.id, { onDelete: 'set null' }),
+		grantedAt: timestamp('granted_at', { withTimezone: true }),
+		validUntil: timestamp('valid_until', { withTimezone: true })
 	},
 	(t) => [
 		primaryKey({ columns: [t.personId, t.areaId, t.role, t.groupId] }),
-		index('person_area_role_area_idx').on(t.areaId)
+		index('person_area_role_area_idx').on(t.areaId),
+		check('person_area_role_app', sql`${t.groupId} <> 'app' or ${t.grantedAt} is not null`)
 	]
 );
+
+/** Quelle „in der App vergeben“ in person_area_role.group_id (Entra-Gruppen sind GUIDs) */
+export const APP_GRANT = 'app';
 
 /**
  * Protokoll sicherheitsrelevanter Ereignisse (Anmeldung, Rechte, Notfallzugang,

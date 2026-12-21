@@ -9,7 +9,8 @@ export const EINST_SEITEN = [
 	'pruefstatus',
 	'orte',
 	'belege',
-	'bezeichnungen'
+	'bezeichnungen',
+	'personen'
 ] as const;
 export type EinstSeite = (typeof EINST_SEITEN)[number];
 
@@ -17,7 +18,8 @@ export const EINST_GRUPPEN: { titel: string; seiten: EinstSeite[] }[] = [
 	{ titel: 'Erfassen', seiten: ['arten', 'merkmale', 'schlagworte', 'pruefstatus'] },
 	{ titel: 'Wohin es geht', seiten: ['orte'] },
 	{ titel: 'Belege und Mails', seiten: ['belege'] },
-	{ titel: 'Bezeichnungen', seiten: ['bezeichnungen'] }
+	{ titel: 'Bezeichnungen', seiten: ['bezeichnungen'] },
+	{ titel: 'Personen', seiten: ['personen'] }
 ];
 
 export const EINST_TITEL: Record<EinstSeite, string> = {
@@ -27,7 +29,8 @@ export const EINST_TITEL: Record<EinstSeite, string> = {
 	pruefstatus: 'Prüfstatus',
 	orte: 'Orte außerhalb',
 	belege: 'Absender und Werkstatt',
-	bezeichnungen: 'Begriffe und Kennfarbe'
+	bezeichnungen: 'Begriffe und Kennfarbe',
+	personen: 'Personen und Rollen'
 };
 
 export interface EinstStand {

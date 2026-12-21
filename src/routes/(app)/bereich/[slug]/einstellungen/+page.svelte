@@ -97,6 +97,11 @@
 		bezeichnungen: {
 			text: `${B.teil.ein} · ${B.traeger.ein} · ${B.aenderung.ein}${data.area.farbe ? ' · mit Kennfarbe' : ' · ohne Kennfarbe'}`,
 			knopf: 'Öffnen'
+		},
+		personen: {
+			zahl: e.personen,
+			text: 'Wer hier welche Rolle hat; Personen hinzufügen und Rollen geben.',
+			knopf: 'Öffnen'
 		}
 	});
 </script>

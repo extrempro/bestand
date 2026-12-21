@@ -125,6 +125,32 @@ describe.skipIf(!url)('Anmeldung über Entra: Person und Rollen', () => {
 		expect(log.map((l) => l.action)).toContain('role_mapping.deleted');
 	});
 
+	it('in der App vergebene Rolle (0.60.0): Zugang ohne Gruppe, bleibt bei der Anmeldung', async () => {
+		const [p] = await dbm.db
+			.select({ id: schema.persons.id })
+			.from(schema.persons)
+			.where(eq(schema.persons.entraOid, OID));
+		await dbm.db.insert(schema.personAreaRoles).values({
+			personId: p.id,
+			areaId,
+			role: 'lesen',
+			groupId: schema.APP_GRANT,
+			grantedAt: new Date()
+		});
+		graph(me, []);
+		expect(await finish.finishEntraLogin(OID, 'token')).toMatchObject({ ok: true, roleCount: 0 });
+		expect(await dbm.db.select().from(schema.personAreaRoles)).toEqual([
+			expect.objectContaining({ role: 'lesen', groupId: 'app' })
+		]);
+		// abgelaufen: kein Zugang mehr
+		await dbm.db
+			.update(schema.personAreaRoles)
+			.set({ validUntil: new Date(Date.now() - 60_000) })
+			.where(eq(schema.personAreaRoles.personId, p.id));
+		expect(await finish.finishEntraLogin(OID, 'token')).toEqual({ ok: false, reason: 'no_access' });
+		await dbm.db.delete(schema.personAreaRoles).where(eq(schema.personAreaRoles.personId, p.id));
+	});
+
 	it('andere Objekt-ID von Graph als im Token: abgelehnt', async () => {
 		graph({ ...me, id: 'cccccccc-0000-0000-0000-000000000000' }, [GROUP_ADMIN]);
 		expect(await finish.finishEntraLogin(OID, 'token')).toMatchObject({
