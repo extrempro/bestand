@@ -21,11 +21,15 @@ import { aufraeumenLogo } from './marke.ts';
 /** Protokolleinträge werden nach dieser Zeit gelöscht (docs/datenschutz.md). */
 export const AUDIT_RETENTION_DAYS = 365;
 
+/** Gescheiterte Schritte des laufenden Aufräumens (für die Betriebsansicht) */
+let fehlgeschlagen: string[] = [];
+
 /** Ein Schritt scheitert allein: die übrigen Löschfristen laufen weiter. */
 async function schritt<T>(name: string, fn: () => Promise<T>, leer: T): Promise<T> {
 	try {
 		return await fn();
 	} catch (err) {
+		fehlgeschlagen.push(name);
 		console.error(
 			`Aufräumen: Schritt „${name}“ fehlgeschlagen:`,
 			err instanceof Error ? err.name : ''
@@ -49,7 +53,9 @@ export async function aufraeumen(): Promise<{
 	history: number;
 	logo: number;
 	stichtag: string | null;
+	fehlgeschlagen: string[];
 }> {
+	fehlgeschlagen = [];
 	const sessions = await schritt('sessions', deleteExpiredSessions, 0);
 	// abgelaufene Rollen gelten schon nicht mehr (RLS, Anmeldung); hier nur löschen und protokollieren
 	const rollen = await schritt('rollen', abgelaufeneRollenEntfernen, 0);
@@ -106,6 +112,7 @@ export async function aufraeumen(): Promise<{
 		feedback,
 		feedbackImages,
 		history,
-		stichtag: r ? r.before.toISOString() : null
+		stichtag: r ? r.before.toISOString() : null,
+		fehlgeschlagen
 	};
 }

@@ -707,6 +707,25 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Betrieb und Überwachung (0.65.0, 21.12.2026)
+
+Berührt: `src/lib/server/betrieb.ts` (neu), `src/routes/health/betrieb/+server.ts` (neu, öffentlicher Pfad mit eigenem Zugang), `src/routes/(app)/verwaltung/betrieb/**`, `src/lib/server/verwaltung-stand.ts`, `worker/index.ts`, `worker/aufgaben.ts`, `docker-compose.yml` (`BETRIEB_TOKEN` nur im App-Container), `package.json`. Unabhängiger Prüfer gegen die laufende Instanz mit allen Rollen und manipulierten Werten in `app_setting`.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| B1 | Nach einem Neustart galten auch gescheiterte Aufgaben als „wartet“; eine Neustart-Schleife meldete dauerhaft „ok“ | mittel | behoben: gescheitert bleibt gescheitert, Starts der letzten 24 Stunden gezählt (ab 5 gestört); Tests |
+| B2 | Zeiten in der Zukunft oder in losem Format galten als frisch | niedrig | behoben: nur ISO-Format, höchstens 5 Minuten voraus; Test |
+| B3 | Fehlende Angabe „aktiv“ machte alle Aufgaben „nicht eingerichtet“ | niedrig | behoben: Aufräumen, Mails, Bilder gelten immer als eingerichtet; fehlender Notfall-Export unter „Zu tun“ |
+| B4 | Aussetzende Fehler erreichten die Toleranz nie | niedrig | behoben: Stundenfenster, ab der Hälfte von mindestens 4 Läufen gestört; Tests |
+| B5 | Zugang ohne Mengenbremse, Länge als einzige Bedingung | Info | Zugang muss zufällig sein (mindestens 10 verschiedene Zeichen, Anleitung `openssl rand -hex 32`); keine Bremse nötig bei 256 Bit |
+| B6 | Schema `bearer` klein abgelehnt, 401 ohne `WWW-Authenticate` | Info | behoben |
+| B7 | Herzschlag hing an der Mail-Schleife | Info | behoben: eigener Takt |
+| B8 | Ungültige Version leer statt „–“ angezeigt | Info | behoben |
+
+**Ohne Fund geprüft:** Seite und `__data.json` ohne Anmeldung 303, alle Rollen außer System-Admin 403 ohne Daten; Zugang über SHA-256 und Vergleich in konstanter Zeit, falsche Länge, Groß- und Kleinschreibung des Zugangs, `Basic`, doppelte Header, Sitzungscookie statt Zugang: 401; Antwort nur mit Zuständen (keine Version, Zeiten, Hinweise, Namen), DB-Fehler als allgemeines 503; HEAD, OPTIONS 405, POST durch CSRF-Schutz abgelehnt; `no-store` auf allen Antworten; Pfadtricks führen zur Anmeldung oder 404; gespeichertes XSS über Hinweis und Version bereinigt und kodiert; kaputte Werte (Typen, Prototyp-Schlüssel, riesige Werte) ohne 500.
+
+**Nicht geprüft:** echter Worker unter Last; Darstellung bei 390 und 360 px nur im eigenen Durchgang.
+
 ## Nachprüfung Protokoll in Klartext (0.64.0, 21.12.2026)
 
 Berührt: `src/lib/server/protokoll.ts` (neu, Abfrage mit Filtern), `src/lib/protokoll.ts` (neu, Arten und Texte), `src/routes/(app)/verwaltung/protokoll/**`, `package.json`. Unabhängiger Prüfer gegen die laufende Instanz mit allen Rollen.

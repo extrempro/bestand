@@ -48,7 +48,14 @@ describe.skipIf(!url)('Stand der Verwaltung', () => {
 		});
 		expect(s.terminplan.fehlerInFolge).toBe(3);
 		expect(s.rueckmeldungen.offen).toBe(1);
-		expect(s.zuTun.map((z) => z.ziel)).toEqual(['bereiche', 'terminplan', 'rueckmeldungen']);
+		// ohne Worker (Testdatenbank) meldet auch der Betrieb (seit 0.65.0)
+		expect(s.zuTun.map((z) => z.ziel)).toEqual([
+			'bereiche',
+			'terminplan',
+			'betrieb',
+			'rueckmeldungen'
+		]);
+		expect(s.betrieb).toEqual({ ok: false, probleme: ['Worker'], version: null });
 		// Übersicht ohne Personennamen
 		expect(JSON.stringify(s)).not.toContain('Ina Beispiel');
 	});

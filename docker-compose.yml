@@ -35,6 +35,8 @@ services:
       ENTRA_ADMIN_GROUP_ID: ${ENTRA_ADMIN_GROUP_ID:-}
       # Zertifikat mit privatem Schlüssel als Docker-Secret (nicht im Image, nicht in .env)
       ENTRA_CLIENT_CERT_PATH: ${ENTRA_CLIENT_CERT_PATH:-}
+      # Zugang für /health/betrieb (Überwachung, mindestens 32 Zeichen); leer: Endpunkt aus
+      BETRIEB_TOKEN: ${BETRIEB_TOKEN:-}
     # Speicher begrenzen (Uploads)
     mem_limit: 1g
     secrets:
