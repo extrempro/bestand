@@ -5,7 +5,7 @@
  * Etappe 2a: Fotos verarbeiten (Abfrage alle 2 Sekunden).
  * Etappe 3b: Push für neue Benachrichtigungen senden (Abfrage alle 5 Sekunden).
  * Etappe 2c: Notfall-Export täglich 02:47 Uhr (und beim Start, wenn er für heute fehlt).
- * Mails, Erinnerungen folgen in späteren Etappen.
+ * Seit 0.65.0 meldet jede Aufgabe ihren Lauf (betrieb.ts) für die Verwaltung und `/health/betrieb`.
  *
  *   node worker/index.ts
  */
@@ -23,6 +23,8 @@ import { processPending } from './bilder.ts';
 import { processLogo } from './marke.ts';
 import { processFeedbackImages } from './rueckmeldung.ts';
 import { renderPendingMarks } from './markierung.ts';
+import { laufMelden, workerGestartet, workerHerzschlag } from '../src/lib/server/betrieb.ts';
+import paket from '../package.json' with { type: 'json' };
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -43,8 +45,15 @@ await boss.createQueue('aufraeumen');
 // Täglich 03:17 Uhr deutscher Zeit
 await boss.schedule('aufraeumen', '17 3 * * *', null, { tz: 'Europe/Berlin' });
 await boss.work('aufraeumen', async () => {
-	const ergebnis = await aufraeumen();
-	console.log('Aufräumen:', JSON.stringify(ergebnis));
+	try {
+		const ergebnis = await aufraeumen();
+		console.log('Aufräumen:', JSON.stringify(ergebnis));
+		const f = ergebnis.fehlgeschlagen;
+		await laufMelden('aufraeumen', f.length === 0, f.length ? `schritte:${f.length}` : null);
+	} catch (e) {
+		await laufMelden('aufraeumen', false, e instanceof Error ? e.name : null);
+		throw e;
+	}
 });
 const terminplanUrl = process.env.TERMINPLAN_URL?.trim();
 if (terminplanUrl) {
@@ -52,11 +61,17 @@ if (terminplanUrl) {
 	await boss.schedule('terminplan', '* * * * *', null, { tz: 'Europe/Berlin' });
 	await boss.work('terminplan', async () => {
 		const cfg = { url: terminplanUrl, token: process.env.TERMINPLAN_TOKEN?.trim() || null };
-		// Probeabruf aus der Verwaltung zuerst (übernimmt nichts)
-		if (await runProbeIfRequested(cfg)) console.log('Terminplan: Probeabruf erledigt');
-		if (!(await runDue())) return;
-		const r = await runImport(cfg);
-		console.log('Terminplan:', r.ok ? 'übernommen' : `nicht übernommen (${r.reason})`);
+		try {
+			// Probeabruf aus der Verwaltung zuerst (übernimmt nichts)
+			if (await runProbeIfRequested(cfg)) console.log('Terminplan: Probeabruf erledigt');
+			if (!(await runDue())) return await laufMelden('terminplan', null);
+			const r = await runImport(cfg);
+			console.log('Terminplan:', r.ok ? 'übernommen' : `nicht übernommen (${r.reason})`);
+			await laufMelden('terminplan', r.ok, r.ok ? null : r.reason);
+		} catch (e) {
+			await laufMelden('terminplan', false, e instanceof Error ? e.name : null);
+			throw e;
+		}
 	});
 } else {
 	console.log('Terminplan: TERMINPLAN_URL nicht gesetzt, kein Abruf.');
@@ -64,13 +79,24 @@ if (terminplanUrl) {
 const notfallDir = process.env.NOTFALL_DIR?.trim();
 if (notfallDir) {
 	const notfall = async () => {
-		const r = await runEmergencyExport(notfallDir);
-		console.log('Notfall-Export:', JSON.stringify(r));
-		if (r.skipped.length || r.future.length)
-			console.error(
-				'Notfall-Export: übersprungene Bereiche oder Ordner in der Zukunft',
-				JSON.stringify(r)
+		try {
+			const r = await runEmergencyExport(notfallDir);
+			console.log('Notfall-Export:', JSON.stringify(r));
+			if (r.skipped.length || r.future.length)
+				console.error(
+					'Notfall-Export: übersprungene Bereiche oder Ordner in der Zukunft',
+					JSON.stringify(r)
+				);
+			const ok = !r.skipped.length && !r.future.length;
+			await laufMelden(
+				'notfall',
+				ok,
+				r.skipped.length ? 'bereiche_uebersprungen' : r.future.length ? 'ordner_in_zukunft' : null
 			);
+		} catch (e) {
+			await laufMelden('notfall', false, e instanceof Error ? e.name : null);
+			throw e;
+		}
 	};
 	await boss.createQueue('notfall', { policy: 'singleton' });
 	await boss.schedule('notfall', '47 2 * * *', null, { tz: 'Europe/Berlin' });
@@ -90,7 +116,11 @@ const bilderTimer = setInterval(() => {
 		.then(() => renderPendingMarks())
 		.then(() => processLogo())
 		.then(() => processFeedbackImages())
-		.catch((e: unknown) => console.error('Bilder:', e instanceof Error ? e.name : ''))
+		.then(() => laufMelden('bilder', true))
+		.catch((e: unknown) => {
+			console.error('Bilder:', e instanceof Error ? e.name : '');
+			return laufMelden('bilder', false, e instanceof Error ? e.name : null);
+		})
 		.finally(() => (bilderLaufen = false));
 }, 2000);
 
@@ -106,8 +136,12 @@ const pushTimer = origin
 			sendPending(origin)
 				.then((r) => {
 					if (r.sent || r.removed) console.log('Push:', JSON.stringify(r));
+					return laufMelden('push', true);
 				})
-				.catch((e: unknown) => console.error('Push:', e instanceof Error ? e.name : ''))
+				.catch((e: unknown) => {
+					console.error('Push:', e instanceof Error ? e.name : '');
+					return laufMelden('push', false, e instanceof Error ? e.name : null);
+				})
 				.finally(() => (pushLaufen = false));
 		}, 5000)
 	: undefined;
@@ -120,18 +154,36 @@ let mailLaufen = false;
 const mailTimer = setInterval(() => {
 	if (mailLaufen) return;
 	mailLaufen = true;
+	let fehler: string | null = null;
 	checkMinimum(origin)
 		.then((r) => {
 			if (r.notified) console.log('Mindestbestand:', JSON.stringify(r));
 		})
-		.catch((e: unknown) => console.error('Mindestbestand:', e instanceof Error ? e.name : ''))
+		.catch((e: unknown) => {
+			fehler = e instanceof Error ? e.name : 'Fehler';
+			console.error('Mindestbestand:', fehler);
+		})
 		.then(() => sendDue(mail))
 		.then((r) => {
 			if (r.sent || r.failed) console.log('Mail:', JSON.stringify(r));
 		})
-		.catch((e: unknown) => console.error('Mail:', e instanceof Error ? e.name : ''))
+		.catch((e: unknown) => {
+			fehler = e instanceof Error ? e.name : 'Fehler';
+			console.error('Mail:', fehler);
+		})
+		.then(() => laufMelden('mail', fehler === null, fehler))
+		.then(workerHerzschlag)
+		.catch((e: unknown) => console.error('Betrieb:', e instanceof Error ? e.name : ''))
 		.finally(() => (mailLaufen = false));
 }, 60_000);
+await workerGestartet(paket.version, {
+	aufraeumen: true,
+	notfall: !!notfallDir,
+	terminplan: !!terminplanUrl,
+	mail: true,
+	bilder: true,
+	push: !!origin
+});
 console.log('Worker bereit.');
 
 async function stop() {

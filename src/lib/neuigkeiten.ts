@@ -38,6 +38,20 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.65.0',
+		datum: '2026-12-21',
+		kurz: 'Betrieb auf einen Blick.',
+		abschnitte: [
+			{
+				bereich: 'Für System-Admins',
+				eintraege: [
+					'„Verwaltung › Betrieb“ zeigt, ob alle Aufgaben im Hintergrund laufen, wann zuletzt und mit welchem Ergebnis.',
+					'Läuft etwas nicht, steht es in der Übersicht unter „Zu tun“.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.64.0',
 		datum: '2026-12-21',
 		kurz: 'Protokoll in Klartext mit Filtern.',

@@ -68,6 +68,26 @@ test('Protokoll: Klartext, Filter nach Art, Details (0.64.0)', async ({ page }) 
 	await expect(page.getByText('Keine Einträge für diese Auswahl.')).toBeVisible();
 });
 
+test('Betrieb: Aufgaben, Version, Notfallzugang, Überwachung (0.65.0)', async ({
+	page,
+	request
+}) => {
+	await anmelden(page, 'ada');
+	await page.goto('/verwaltung/betrieb');
+	await expect(page.getByRole('heading', { level: 1, name: 'Betrieb' })).toBeVisible();
+	const aufgaben = page.getByRole('region', { name: 'Aufgaben des Workers' });
+	for (const t of ['Aufräumen', 'Notfall-Export', 'Terminplan', 'Bilder'])
+		await expect(aufgaben.getByText(t, { exact: true })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Notfallzugang' })).toContainText('ja');
+	await expect(page.getByRole('region', { name: 'Überwachung' })).toContainText(
+		'nicht eingerichtet'
+	);
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	// ohne BETRIEB_TOKEN gibt es den Endpunkt nicht
+	expect((await request.get('/health/betrieb')).status()).toBe(404);
+});
+
 test('Übersicht: Stand und Zu tun, Seitenmenü am PC (0.63.0)', async ({ page }) => {
 	await anmelden(page, 'ada');
 	await page.goto('/verwaltung');

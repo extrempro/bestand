@@ -89,6 +89,10 @@ Seit 0.15.0 sendet der Worker Mails (zuerst: Mindestbestand) aus einem Funktions
 
 `BESTAND_VERSION` in `.env` anheben, `docker compose pull && docker compose up -d`. Migrationen laufen beim Start.
 
+## Überwachung (seit 0.65.0)
+
+`BETRIEB_TOKEN` in `.env` setzen (mindestens 32 Zeichen, z. B. `openssl rand -base64 32`). In der Überwachung (z. B. Zabbix, Element „HTTP-Agent“) `https://bestand.example.com/health/betrieb` abfragen, Header `Authorization: Bearer <BETRIEB_TOKEN>`, Statuscodes `200,503` zulassen. Trigger: Status 503 oder `status` ≠ `ok`; die Antwort nennt je Aufgabe den Zustand (`ok`, `warnung`, `fehler`, `veraltet`, `wartet`, `aus`) und den Worker (`ok`, `veraltet`, `fehlt`). Alle 5 Minuten reicht. Ohne `BETRIEB_TOKEN` antwortet der Endpunkt 404. Den Stand zum Lesen gibt es unter „Verwaltung › Betrieb“.
+
 ## Sicherung
 
 **Fotos:** Das Volume `files` (Dateiablage) gehört mit in die Sicherung, zusammen mit `db-data` (die Datenbank verweist auf die Dateien). Das Volume liegt auf einem verschlüsselten Datenträger des Hosts (z. B. LUKS); die App verschlüsselt die Dateien nicht selbst.

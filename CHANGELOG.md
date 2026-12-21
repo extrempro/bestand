@@ -4,6 +4,17 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.65.0] – 2026-12-21
+
+### Neu
+
+- „Verwaltung › Betrieb“ (nur lesen): je Aufgabe des Workers (Aufräumen, Notfall-Export, Terminplan, Mails und Mindestbestand, Bilder, Push) Zustand, letzter Lauf und letzter Erfolg; Version von App und Worker; Notfallzugang (eingerichtet, zuletzt genutzt, letzter Fehlversuch); Störungen unter „Zu tun“.
+- `/health/betrieb` für die Überwachung (z. B. Zabbix): mit `BETRIEB_TOKEN` 200 oder 503 mit dem Zustand je Aufgabe, ohne Zeiten oder Inhalte. Neue Variable `BETRIEB_TOKEN` (`.env.example`, `docker-compose.yml`).
+
+### Geändert
+
+- Der Worker meldet Start, Herzschlag und jeden Lauf in `app_setting` (`betrieb.*`); das Aufräumen zählt gescheiterte Schritte.
+
 ## [0.64.0] – 2026-12-21
 
 ### Geändert

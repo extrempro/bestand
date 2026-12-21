@@ -435,7 +435,8 @@ export function kapitel(
 				'„Als erledigt markieren“, „Wieder öffnen“ oder „Löschen“ nach Rückfrage.'
 			],
 			gutZuWissen: [
-				'**Protokolleinträge werden nach 365 Tagen gelöscht,** erledigte Rückmeldungen nach 90 Tagen.'
+				'**Protokolleinträge werden nach 365 Tagen gelöscht,** erledigte Rückmeldungen nach 90 Tagen.',
+				'**„Verwaltung › Betrieb“** zeigt, ob der Worker und seine Aufgaben laufen; Störungen stehen in der Übersicht unter „Zu tun“.'
 			]
 		},
 		{

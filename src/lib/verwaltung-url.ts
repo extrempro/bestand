@@ -18,5 +18,7 @@ export function verwUrl(s: VerwSeite): string {
 			return resolve('/(app)/verwaltung/darstellung');
 		case 'rueckmeldungen':
 			return resolve('/(app)/verwaltung/rueckmeldungen');
+		case 'betrieb':
+			return resolve('/(app)/verwaltung/betrieb');
 	}
 }

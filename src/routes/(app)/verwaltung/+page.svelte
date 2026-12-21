@@ -69,13 +69,24 @@
 			hinweis: s.rueckmeldungen.offen
 				? { text: `${s.rueckmeldungen.offen} offen`, art: 'warn' }
 				: undefined
+		},
+		betrieb: {
+			text: s.betrieb.probleme.length
+				? `Gestört: ${liste(s.betrieb.probleme)}`
+				: `Alle Aufgaben laufen${s.betrieb.version ? ` · Worker ${s.betrieb.version}` : ''}.`,
+			hinweis: s.betrieb.probleme.length
+				? { text: 'Störung', art: 'fehler' }
+				: s.betrieb.ok
+					? { text: 'ok', art: 'ok' }
+					: undefined
 		}
 	});
 	const ZIEL: Record<string, VerwSeite> = {
 		personen: 'personen',
 		bereiche: 'bereiche',
 		terminplan: 'terminplan',
-		rueckmeldungen: 'rueckmeldungen'
+		rueckmeldungen: 'rueckmeldungen',
+		betrieb: 'betrieb'
 	};
 </script>
 

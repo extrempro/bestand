@@ -9,7 +9,8 @@ export const VERW_SEITEN = [
 	'bereiche',
 	'terminplan',
 	'darstellung',
-	'rueckmeldungen'
+	'rueckmeldungen',
+	'betrieb'
 ] as const;
 export type VerwSeite = (typeof VERW_SEITEN)[number];
 
@@ -20,7 +21,8 @@ const TITEL: Record<VerwSeite, string> = {
 	bereiche: 'Bereiche',
 	terminplan: 'Terminplan',
 	darstellung: 'Darstellung',
-	rueckmeldungen: 'Rückmeldungen'
+	rueckmeldungen: 'Rückmeldungen',
+	betrieb: 'Betrieb'
 };
 
 /** Titel einer Seite; der Terminplan trägt den Begriff für Projekte (z. B. „Projekte und Terminplan“). */
@@ -32,5 +34,5 @@ export function verwTitel(s: VerwSeite, projekteMehr: string): string {
 export const VERW_GRUPPEN: { titel: string; seiten: VerwSeite[] }[] = [
 	{ titel: 'Zugang', seiten: ['personen', 'protokoll', 'rollen'] },
 	{ titel: 'Inhalte', seiten: ['bereiche', 'terminplan'] },
-	{ titel: 'Aussehen und Betrieb', seiten: ['darstellung', 'rueckmeldungen'] }
+	{ titel: 'Aussehen und Betrieb', seiten: ['darstellung', 'rueckmeldungen', 'betrieb'] }
 ];

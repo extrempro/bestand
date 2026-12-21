@@ -14,6 +14,8 @@
 			return { zahl: s.rueckmeldungen.offen, text: 'offen' };
 		if (x === 'bereiche' && s.bereiche.ohneVerwaltung.length)
 			return { text: 'ohne Bereichsverwaltung' };
+		if (x === 'betrieb' && s.betrieb.probleme.length)
+			return { zahl: s.betrieb.probleme.length, text: 'Störungen' };
 		if (x === 'terminplan' && s.terminplan.fehlerInFolge >= 3)
 			return { text: 'Abrufe fehlgeschlagen' };
 		return null;

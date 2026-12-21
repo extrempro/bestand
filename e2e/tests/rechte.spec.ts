@@ -33,7 +33,8 @@ test.describe('Rechte und Bereichstrennung', () => {
 			'/verwaltung/bereiche',
 			'/verwaltung/rollen',
 			'/verwaltung/protokoll',
-			'/verwaltung/terminplan'
+			'/verwaltung/terminplan',
+			'/verwaltung/betrieb'
 		]) {
 			expect((await page.goto(pfad))!.status(), pfad).toBe(403);
 		}
