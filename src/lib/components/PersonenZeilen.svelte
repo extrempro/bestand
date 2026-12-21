@@ -8,7 +8,7 @@
 		id: string;
 		name: string;
 		mail: string;
-		anmeldung: 'entra' | 'local';
+		anmeldung: 'entra' | 'local' | 'gast';
 		status: 'active' | 'disabled';
 		systemAdmin: boolean;
 		vorgemerkt: boolean;
@@ -55,7 +55,9 @@
 					{/each}
 				</span>
 				<span class="status">
-					{#if p.anmeldung === 'local'}<span class="pille">Notfallzugang</span>{/if}
+					{#if p.anmeldung === 'local'}<span class="pille">
+							Notfallzugang
+						</span>{:else if p.anmeldung === 'gast'}<span class="pille">Gast</span>{/if}
 					{#if p.status === 'disabled'}<span class="pille fehler">gesperrt</span>{/if}
 					{#if p.vorgemerkt}<span class="pille warn">noch nicht angemeldet</span>{/if}
 				</span>

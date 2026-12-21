@@ -1,0 +1,264 @@
+/** Gäste (0.62.0) mit echter Datenbank: einladen, einrichten, anmelden, Ablauf, Rechte. */
+import { generateHOTP } from '@oslojs/otp';
+import { decodeBase32IgnorePadding } from '@oslojs/encoding';
+import { sql } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+const url = process.env.TEST_DATABASE_URL;
+if (!url && process.env.CI) throw new Error('TEST_DATABASE_URL fehlt');
+
+const P = {
+	ada: '00000000-0000-4000-8000-0000000003a1',
+	eva: '00000000-0000-4000-8000-0000000003a2',
+	max: '00000000-0000-4000-8000-0000000003a3'
+};
+const who = (personId: string) => ({ personId, ip: '192.0.2.1' });
+const tage = (n: number) =>
+	new Date(Date.now() + n * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+const code = (schluessel: string, versatz = 0) =>
+	generateHOTP(
+		decodeBase32IgnorePadding(schluessel.replace(/\s/g, '')),
+		BigInt(Math.floor(Date.now() / 30_000) + versatz),
+		6
+	);
+
+describe.skipIf(!url)('Gäste', () => {
+	let G: typeof import('./gaeste.ts');
+	let A: typeof import('./auth/access.ts');
+	let S: typeof import('./auth/session.ts');
+	let dbm: typeof import('./db/index.ts');
+	let areaA: string;
+	let areaB: string;
+	let link = '';
+	let schluessel = '';
+	let gast = '';
+
+	beforeAll(async () => {
+		process.env.ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
+		const { setupTestDatabase } = await import('./db/test-db.ts');
+		await setupTestDatabase('gaeste');
+		G = await import('./gaeste.ts');
+		A = await import('./auth/access.ts');
+		S = await import('./auth/session.ts');
+		dbm = await import('./db/index.ts');
+		await dbm.db
+			.execute(sql`insert into person (id, email, display_name, auth_source, system_admin) values
+			(${P.ada}, 'ada@example.com', 'Ada Admin', 'entra', true),
+			(${P.eva}, 'eva@example.com', 'Eva Beispiel', 'entra', false),
+			(${P.max}, 'max@example.com', 'Max Muster', 'entra', false)`);
+		const [a] = await dbm.db.execute<{ id: string }>(
+			sql`insert into area (name, slug) values ('Bereich A', 'bereich-a') returning id`
+		);
+		const [b] = await dbm.db.execute<{ id: string }>(
+			sql`insert into area (name, slug) values ('Bereich B', 'bereich-b') returning id`
+		);
+		areaA = a.id;
+		areaB = b.id;
+		await dbm.db
+			.execute(sql`insert into person_area_role (person_id, area_id, role, group_id, granted_at, valid_until)
+			values (${P.eva}, ${areaA}, 'verwaltung', 'app', now(), now() + interval '20 days')`);
+	});
+
+	afterAll(async () => {
+		await dbm?.closeDb();
+	});
+
+	it('Einladen: Prüfungen, höchstens 6 Monate und bis zum eigenen Ablauf, kein internes Konto', async () => {
+		const basis = { areaId: areaA, name: 'Gina Gast', neuEinrichten: false };
+		expect(
+			await G.gastEinladen(who(P.eva), { ...basis, mail: 'keine-mail', bis: tage(5) })
+		).toMatchObject({ ok: false, feld: 'mail' });
+		expect(
+			await G.gastEinladen(who(P.ada), { ...basis, mail: 'gina@example.org', bis: tage(200) })
+		).toMatchObject({ ok: false, feld: 'bis' });
+		expect(
+			await G.gastEinladen(who(P.ada), { ...basis, mail: 'gina@example.org', bis: '' })
+		).toMatchObject({ ok: false, feld: 'bis' });
+		// Eva ist nur noch 20 Tage Bereichsverwaltung
+		expect(
+			await G.gastEinladen(who(P.eva), { ...basis, mail: 'gina@example.org', bis: tage(40) })
+		).toMatchObject({ ok: false, feld: 'bis' });
+		expect(
+			await G.gastEinladen(who(P.eva), { ...basis, mail: 'MAX@example.com', bis: tage(5) })
+		).toMatchObject({ ok: false, feld: 'mail' });
+		const r = await G.gastEinladen(who(P.eva), {
+			...basis,
+			mail: 'Gina@Example.org',
+			bis: tage(10)
+		});
+		expect(r).toMatchObject({ ok: true, neu: true });
+		if (!r.ok || !r.link) throw new Error('kein Link');
+		link = r.link;
+		gast = r.personId;
+		const p = await A.loadPrincipal(gast, false);
+		expect([...(p.roles.get(areaA) ?? [])]).toEqual(['gast']);
+		// Gäste bekommen keine anderen Rollen, und Gast gibt es nicht über „Rolle geben“
+		const R = await import('./personen.ts');
+		expect(
+			await R.rolleGeben(who(P.ada), { areaId: areaA, role: 'lesen', personId: gast, bis: '' })
+		).toMatchObject({ ok: false });
+		expect(
+			await R.rolleGeben(who(P.ada), { areaId: areaA, role: 'gast', personId: P.max, bis: '' })
+		).toMatchObject({ ok: false });
+	});
+
+	it('Einrichten: Link einmal, Schlüssel bleibt beim Neuladen, Passwortregeln, Code nötig', async () => {
+		expect(await G.einrichtungLaden('x'.repeat(43))).toBeNull();
+		const e1 = await G.einrichtungLaden(link);
+		const e2 = await G.einrichtungLaden(link);
+		expect(e1?.mail).toBe('gina@example.org');
+		expect(e2?.schluessel).toBe(e1?.schluessel);
+		schluessel = e1!.schluessel;
+		const basis = { token: link, ip: '192.0.2.1' };
+		expect(
+			await G.einrichtungAbschliessen({
+				...basis,
+				passwort: 'kurz',
+				wiederholung: 'kurz',
+				code: code(schluessel)
+			})
+		).toMatchObject({ ok: false, feld: 'passwort' });
+		expect(
+			await G.einrichtungAbschliessen({
+				...basis,
+				passwort: 'gina-geheim-satz',
+				wiederholung: 'gina-geheim-satz',
+				code: code(schluessel)
+			})
+		).toMatchObject({ ok: false, feld: 'passwort' });
+		expect(
+			await G.einrichtungAbschliessen({
+				...basis,
+				passwort: 'ein langer satz zum merken',
+				wiederholung: 'ein langer satz zum merken',
+				code: '000000'
+			})
+		).toMatchObject({ ok: false, feld: 'code' });
+		const [a, b] = await Promise.all([
+			G.einrichtungAbschliessen({
+				...basis,
+				passwort: 'ein langer satz zum merken',
+				wiederholung: 'ein langer satz zum merken',
+				code: code(schluessel)
+			}),
+			G.einrichtungAbschliessen({
+				...basis,
+				passwort: 'ein anderer langer satz',
+				wiederholung: 'ein anderer langer satz',
+				code: code(schluessel)
+			})
+		]);
+		expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
+		expect(await G.einrichtungLaden(link)).toBeNull();
+	});
+
+	it('Anmelden: nur mit Passwort und frischem Code; Notfallzugang nimmt Gäste nicht', async () => {
+		const pw = 'ein langer satz zum merken';
+		const [c] = await dbm.db.execute<{ hash: string }>(
+			sql`select password_hash as hash from local_credential where person_id = ${gast}`
+		);
+		// welches der beiden gleichzeitigen Passwörter gilt, ist offen
+		const { verifyPassword } = await import('./auth/password.ts');
+		const passwort = (await verifyPassword(c.hash, pw)) ? pw : 'ein anderer langer satz';
+		expect(
+			await G.gastLogin({ mail: 'gina@example.org', passwort: 'falsch', code: code(schluessel, 1) })
+		).toMatchObject({ ok: false });
+		// derselbe Zeitschritt wie beim Einrichten gilt nicht noch einmal
+		expect(
+			await G.gastLogin({ mail: 'gina@example.org', passwort, code: code(schluessel) })
+		).toMatchObject({ ok: false });
+		expect(
+			await G.gastLogin({ mail: 'GINA@example.org ', passwort, code: code(schluessel, 1) })
+		).toMatchObject({ ok: true, personId: gast });
+		const L = await import('./auth/local.ts');
+		expect(
+			await L.localLogin({ loginName: 'gina@example.org', password: passwort, code: '123456' })
+		).toMatchObject({ ok: false });
+	});
+
+	it('Sitzung: endet mit dem Zugang; Gast-Sitzung nur für Gastkonten', async () => {
+		const s = await S.createSession(gast, 'gast', { ip: '192.0.2.1' });
+		expect(await S.validateSession(s.token)).not.toBeNull();
+		const falsch = await S.createSession(P.max, 'gast', { ip: '192.0.2.1' });
+		expect(await S.validateSession(falsch.token)).toBeNull();
+		await dbm.db.execute(
+			sql`update person set access_until = now() - interval '1 minute' where id = ${gast}`
+		);
+		expect(await S.validateSession(s.token)).toBeNull();
+		expect(
+			await G.gastLogin({ mail: 'gina@example.org', passwort: 'x'.repeat(12), code: '000000' })
+		).toMatchObject({ ok: false });
+		await dbm.db.execute(
+			sql`update person set access_until = now() + interval '5 days' where id = ${gast}`
+		);
+	});
+
+	it('Erneut einladen: anderer Bereich, längerer Zugang; neu einrichten macht Passwort ungültig', async () => {
+		const r = await G.gastEinladen(who(P.ada), {
+			areaId: areaB,
+			name: 'Anderer Name',
+			mail: 'gina@example.org',
+			bis: tage(60),
+			neuEinrichten: false
+		});
+		expect(r).toMatchObject({ ok: true, neu: false, link: null });
+		const [p] = await dbm.db.execute<{ name: string; bis: Date }>(
+			sql`select display_name as name, access_until as bis from person where id = ${gast}`
+		);
+		expect(p.name).toBe('Gina Gast');
+		expect(new Date(p.bis).getTime()).toBeGreaterThan(Date.now() + 50 * 86_400_000);
+		const neu = await G.gastEinladen(who(P.eva), {
+			areaId: areaA,
+			name: 'Gina Gast',
+			mail: 'gina@example.org',
+			bis: tage(10),
+			neuEinrichten: true
+		});
+		expect(neu).toMatchObject({ ok: true, link: expect.any(String) });
+		const [c] = await dbm.db.execute<{ n: number }>(
+			sql`select count(*)::int as n from local_credential where person_id = ${gast}`
+		);
+		expect(c.n).toBe(0);
+		const log = await dbm.db.execute<{ action: string }>(
+			sql`select action from audit_log where entity_id = ${gast} order by id`
+		);
+		expect(log.map((l) => l.action)).toEqual(
+			expect.arrayContaining(['person.added', 'guest.invited', 'guest.setup', 'guest.reset'])
+		);
+	});
+
+	it('Rechte: Gast liest, exportiert und merkt nicht, auch nicht über die Datenbank', async () => {
+		const { rolesAllow } = await import('../roles.ts');
+		const rollen = new Set(['gast'] as const);
+		expect(rolesAllow(rollen, 'lesen')).toBe(true);
+		expect(rolesAllow(rollen, 'exportieren')).toBe(false);
+		expect(rolesAllow(rollen, 'merken')).toBe(false);
+		expect(rolesAllow(rollen, 'bearbeiten')).toBe(false);
+		await expect(
+			dbm.scoped(gast, (tx) =>
+				tx.execute(
+					sql`insert into watchlist (area_id, owner_id, name) values (${areaA}, ${gast}, 'Liste')`
+				)
+			)
+		).rejects.toThrow();
+	});
+
+	it('Namen: in einer Gast-Anfrage blendet withNames alle Namen aus', async () => {
+		const { anfrage } = await import('./anfrage.ts');
+		const { withNames } = await import('./lager.ts');
+		const mit = await withNames([{ personId: P.max }]);
+		expect(mit[0].person).toBe('Max Muster');
+		const ohne = await anfrage.run({ ohneNamen: true }, () => withNames([{ personId: P.max }]));
+		expect(ohne[0].person).toBe('–');
+	});
+
+	it('Aufräumen: Sitzungen beendeter Gäste weg', async () => {
+		const s = await S.createSession(gast, 'gast', { ip: '192.0.2.1' });
+		await dbm.db.execute(
+			sql`update person set access_until = now() - interval '1 minute' where id = ${gast}`
+		);
+		const r = await G.gaesteAufraeumen();
+		expect(r.sitzungen).toBeGreaterThanOrEqual(1);
+		expect(await S.validateSession(s.token)).toBeNull();
+	});
+});

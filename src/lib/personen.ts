@@ -49,3 +49,10 @@ export function nachBereich(rollen: RolleAnzeige[]) {
 export function heute(): string {
 	return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 }
+
+/** Heute in `tage` Tagen als JJJJ-MM-TT (Berlin) */
+export function inTagen(tage: number): string {
+	return new Date(Date.now() + tage * 86_400_000).toLocaleDateString('sv-SE', {
+		timeZone: 'Europe/Berlin'
+	});
+}

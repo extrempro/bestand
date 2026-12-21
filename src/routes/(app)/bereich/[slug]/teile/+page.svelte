@@ -297,21 +297,23 @@
 				<option value="geaendert" selected={data.sort === 'geaendert'}>zuletzt geändert</option>
 			</select>
 		</label>
-		<MehrMenue>
-			<Export
-				action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'teile' })}
-				params={{
-					q: f.q,
-					art: f.typeId,
-					status: f.status,
-					tag: f.tagIds,
-					groesse: f.size,
-					merkmal: f.attr?.id,
-					wert: f.attr?.value,
-					zustand: f.repair ? 'reparatur' : undefined
-				}}
-			/>
-		</MehrMenue>
+		{#if data.may.exportieren}
+			<MehrMenue>
+				<Export
+					action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'teile' })}
+					params={{
+						q: f.q,
+						art: f.typeId,
+						status: f.status,
+						tag: f.tagIds,
+						groesse: f.size,
+						merkmal: f.attr?.id,
+						wert: f.attr?.value,
+						zustand: f.repair ? 'reparatur' : undefined
+					}}
+				/>
+			</MehrMenue>
+		{/if}
 	</div>
 </div>
 

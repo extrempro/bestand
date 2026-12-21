@@ -191,7 +191,7 @@
 		</p>
 	</div>
 	<div class="aktionen">
-		<Merken {slug} kind="teil" targetId={it.id} lists={data.merklisten} />
+		{#if data.may.merken}<Merken {slug} kind="teil" targetId={it.id} lists={data.merklisten} />{/if}
 		{#if data.may.bearbeiten && data.features.transports}
 			<form method="get" action={resolve('/(app)/bereich/[slug]/transporte/neu', { slug })}>
 				<input type="hidden" name="k" value={it.code} />

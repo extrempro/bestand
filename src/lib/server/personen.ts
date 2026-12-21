@@ -49,7 +49,7 @@ export interface PersonZeile {
 	id: string;
 	name: string;
 	mail: string;
-	anmeldung: 'entra' | 'local';
+	anmeldung: 'entra' | 'local' | 'gast';
 	status: 'active' | 'disabled';
 	systemAdmin: boolean;
 	/** noch nie angemeldet (hinzugefügt, aber nicht da gewesen) */
@@ -123,7 +123,7 @@ export async function listPersonen(opts: {
 			case 'ohne':
 				return imBereich ? sql`false` : and(keineRolle, eq(persons.systemAdmin, false));
 			case 'gaeste':
-				return and(eq(persons.authSource, 'local'), eq(persons.systemAdmin, false));
+				return eq(persons.authSource, 'gast');
 			case 'ablauf':
 				return rolle(
 					sql`and r.valid_until is not null and r.valid_until < now() + interval '30 days'`
@@ -372,6 +372,8 @@ export async function rolleGeben(
 	}
 ): Promise<Ergebnis> {
 	if (!isAreaRole(input.role)) return { ok: false, fehler: 'Bitte eine Rolle wählen.' };
+	if (input.role === 'gast')
+		return { ok: false, fehler: 'Gäste lädst du unter „Gast einladen“ ein.' };
 	const role = input.role;
 	const bis = ablaufAus(input.bis);
 	if (bis === 'ungueltig')
@@ -397,6 +399,8 @@ export async function rolleGeben(
 		.where(eq(persons.id, personId));
 	if (!p) return { ok: false, fehler: 'Diese Person gibt es nicht.' };
 	if (p.status !== 'active') return { ok: false, fehler: 'Die Person ist gesperrt.' };
+	if (p.anmeldung === 'gast')
+		return { ok: false, fehler: 'Gäste haben nur die Rolle „Gast“ (über „Gast einladen“).' };
 
 	if (!(await istSystemAdmin(who.personId))) {
 		// Die Bereichsverwaltung ändert keine eigenen Rollen (sonst hebt sie eine Befristung auf)
@@ -534,7 +538,7 @@ async function personAusVerzeichnis(neu: {
 	}
 }
 
-async function istSystemAdmin(personId: string): Promise<boolean> {
+export async function istSystemAdmin(personId: string): Promise<boolean> {
 	const [p] = await db
 		.select({ a: persons.systemAdmin })
 		.from(persons)
@@ -543,7 +547,7 @@ async function istSystemAdmin(personId: string): Promise<boolean> {
 }
 
 /** Ablauf der eigenen Bereichsverwaltung; null = unbefristet (mindestens eine Quelle ohne Ablauf) */
-async function eigeneVerwaltungBis(personId: string, areaId: string): Promise<Date | null> {
+export async function eigeneVerwaltungBis(personId: string, areaId: string): Promise<Date | null> {
 	const zeilen = await db
 		.select({ bis: personAreaRoles.validUntil })
 		.from(personAreaRoles)
@@ -559,7 +563,7 @@ async function eigeneVerwaltungBis(personId: string, areaId: string): Promise<Da
 	return new Date(Math.max(...zeilen.map((z) => z.bis!.getTime())));
 }
 
-const datumKurz = (d: Date) =>
+export const datumKurz = (d: Date) =>
 	d.toLocaleDateString('de-DE', {
 		timeZone: 'Europe/Berlin',
 		day: '2-digit',

@@ -98,11 +98,19 @@
 				},
 				p.startsWith(ae)
 			);
-			const ml = resolve('/(app)/bereich/[slug]/merklisten', { slug });
-			add(
-				{ id: 'merklisten', href: ml, label: 'Merklisten', symbol: 'merklisten', gruppe: weitere },
-				p.startsWith(ml)
-			);
+			if (may?.merken) {
+				const ml = resolve('/(app)/bereich/[slug]/merklisten', { slug });
+				add(
+					{
+						id: 'merklisten',
+						href: ml,
+						label: 'Merklisten',
+						symbol: 'merklisten',
+						gruppe: weitere
+					},
+					p.startsWith(ml)
+				);
+			}
 			if (f?.carriers) {
 				const tr = resolve('/(app)/bereich/[slug]/traeger', { slug });
 				add(

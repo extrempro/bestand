@@ -1,3 +1,4 @@
+import { mayInArea } from '#lib/server/auth/access.ts';
 import { error, fail } from '@sveltejs/kit';
 import { areaFor, formText } from '#lib/server/bereich.ts';
 import { myLists } from '#lib/server/merklisten.ts';
@@ -14,7 +15,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const [it, ctx, merklisten, aenderungen] = await Promise.all([
 		getItem(who.personId, area.id, params.id),
 		formContext(who.personId, area.id),
-		myLists(who.personId, area.id),
+		mayInArea(locals.principal, area.id, 'merken') ? myLists(who.personId, area.id) : [],
 		listRepairs(who.personId, area.id, { itemId: params.id })
 	]);
 	if (!it) error(404, 'Nicht gefunden.');

@@ -4,6 +4,7 @@
  * Die Datenbank trennt die Bereiche und prüft die Rolle (RLS). Die Route
  * prüft vorher die Tätigkeit (requireArea).
  */
+import { ohneNamen } from './anfrage.ts';
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
@@ -759,7 +760,10 @@ export async function itemsInSlot(personId: string, areaId: string, slotId: stri
 
 /** Namen der handelnden Personen (Besitzer-Verbindung: die App-Rolle liest keine Personen). */
 export async function withNames<T extends { personId: string | null }>(rows: T[]) {
-	const ids = [...new Set(rows.map((r) => r.personId).filter((x): x is string => !!x))];
+	// Gäste sehen keine Namen (seit 0.62.0)
+	const ids = ohneNamen()
+		? []
+		: [...new Set(rows.map((r) => r.personId).filter((x): x is string => !!x))];
 	const names = ids.length
 		? await db
 				.select({ id: persons.id, name: persons.displayName })

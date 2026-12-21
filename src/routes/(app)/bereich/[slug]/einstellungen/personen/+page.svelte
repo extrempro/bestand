@@ -23,6 +23,9 @@
 		</p>
 	</div>
 	<div class="seitenkopf-aktionen">
+		<a class="knopf" href={resolve('/(app)/bereich/[slug]/einstellungen/personen/gast', { slug })}>
+			+ Gast einladen
+		</a>
 		<a
 			class="knopf haupt"
 			href={resolve('/(app)/bereich/[slug]/einstellungen/personen/hinzufuegen', { slug })}

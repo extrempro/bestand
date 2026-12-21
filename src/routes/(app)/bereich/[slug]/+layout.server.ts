@@ -30,7 +30,9 @@ export const load: LayoutServerLoad = async ({ params, locals }) => {
 			bearbeiten: rolesAllow(roles, 'bearbeiten'),
 			lagern: rolesAllow(roles, 'lagern'),
 			transport,
-			werkstatt: rolesAllow(roles, 'werkstatt')
+			werkstatt: rolesAllow(roles, 'werkstatt'),
+			exportieren: rolesAllow(roles, 'exportieren'),
+			merken: rolesAllow(roles, 'merken')
 		}
 	};
 };

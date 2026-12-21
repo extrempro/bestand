@@ -45,7 +45,16 @@ export interface Kapitel {
 	siehe?: string[];
 }
 
-const ALLE_ROLLEN: AreaRole[] = ['verwaltung', 'bearbeiten', 'transport', 'lesen', 'werkstatt'];
+const ALLE_ROLLEN: AreaRole[] = [
+	'verwaltung',
+	'bearbeiten',
+	'transport',
+	'lesen',
+	'werkstatt',
+	'gast'
+];
+/** Wie alle, aber ohne Gäste (Merklisten, Exporte) */
+const OHNE_GAST: AreaRole[] = ['verwaltung', 'bearbeiten', 'transport', 'lesen', 'werkstatt'];
 const BEARBEITEN: AreaRole[] = ['verwaltung', 'bearbeiten'];
 const LAGERN: AreaRole[] = ['verwaltung', 'bearbeiten', 'transport'];
 
@@ -313,7 +322,7 @@ export function kapitel(
 			id: 'merklisten',
 			titel: 'Merklisten, Lieferschein und Warenliste',
 			gruppe: 'Sammeln und Belege',
-			fuer: ALLE_ROLLEN,
+			fuer: OHNE_GAST,
 			einleitung: `Mit „Merken“ sammelst du ${T.mehr}, ${Tr.mehr} und Mengenartikel auf einer Liste, etwa für eine Planung oder einen Transport.`,
 			schritte: [
 				'„Merken“ auf einer Detailseite oder „Neue Liste“ unter „Merklisten“.',
@@ -384,7 +393,8 @@ export function kapitel(
 				'„Erfassen“: Arten mit Kennung, Merkmale mit Werten, Schlagworte und Prüfstatus.',
 				'„Wohin es geht“: Orte außerhalb. „Belege und Mails“: Absender und Postfach der Werkstatt.',
 				`„Bezeichnungen“: wie ${T.mehr}, ${Tr.mehr} und ${A.mehr} hier heißen, dazu die Kennfarbe.`,
-				'„Personen und Rollen“: Person suchen, Rolle geben, auf Wunsch mit „Gültig bis“; „Entziehen“ nach Rückfrage.'
+				'„Personen und Rollen“: Person suchen, Rolle geben, auf Wunsch mit „Gültig bis“; „Entziehen“ nach Rückfrage.',
+				'„Gast einladen“: für Personen ohne Microsoft-Konto, nur lesen, höchstens 6 Monate. Den Link gibst du selbst weiter.'
 			],
 			gutZuWissen: [
 				'**Änderungen gelten sofort für alle im Bereich.**',
@@ -474,6 +484,7 @@ export const WICHTIG: Readonly<Record<Zielgruppe, readonly string[]>> = {
 	transport: ['transport-antworten', 'scannen', 'einlagern', 'lager'],
 	werkstatt: ['aenderungen', 'teile-finden', 'teil-detail'],
 	lesen: ['teile-finden', 'teil-detail', 'lager', 'merklisten'],
+	gast: ['teile-finden', 'teil-detail', 'lager'],
 	alle: ['ueberblick', 'teile-finden', 'konto']
 };
 
@@ -486,8 +497,8 @@ export function wichtig(
 ): Kapitel[] {
 	const reihe: Zielgruppe[] = [
 		...(admin ? (['admin'] as const) : []),
-		...(['verwaltung', 'bearbeiten', 'transport', 'werkstatt', 'lesen'] as const).filter((r) =>
-			rollen.has(r)
+		...(['verwaltung', 'bearbeiten', 'transport', 'werkstatt', 'lesen', 'gast'] as const).filter(
+			(r) => rollen.has(r)
 		),
 		'alle'
 	];

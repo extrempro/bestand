@@ -1,3 +1,4 @@
+import { mayInArea } from '#lib/server/auth/access.ts';
 import { error, fail } from '@sveltejs/kit';
 import { validLookup } from '#lib/lager.ts';
 import { areaFor, formText } from '#lib/server/bereich.ts';
@@ -14,7 +15,9 @@ export const load: PageServerLoad = async ({ parent, locals, params }) => {
 	if (!c) error(404, 'Nicht gefunden.');
 	const [orte, merklisten] = await Promise.all([
 		listPlaces(locals.principal!.personId, area.id),
-		myLists(locals.principal!.personId, area.id)
+		mayInArea(locals.principal, area.id, 'merken')
+			? myLists(locals.principal!.personId, area.id)
+			: []
 	]);
 	return {
 		orte,

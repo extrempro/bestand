@@ -2,6 +2,7 @@
  * Wiederkehrende Aufgaben des Workers (Löschfristen, Spec Kap. 11).
  * Ohne Bezug zu SvelteKit, damit der Worker ohne Build läuft.
  */
+import { gaesteAufraeumen } from '../src/lib/server/gaeste.ts';
 import { lt, sql } from 'drizzle-orm';
 import { deleteExpiredSessions } from '../src/lib/server/auth/session.ts';
 import { deleteOldNotifications } from '../src/lib/server/benachrichtigungen.ts';
@@ -36,6 +37,7 @@ async function schritt<T>(name: string, fn: () => Promise<T>, leer: T): Promise<
 export async function aufraeumen(): Promise<{
 	sessions: number;
 	rollen: number;
+	gaeste: number;
 	audit: number;
 	files: number;
 	notifications: number;
@@ -51,6 +53,15 @@ export async function aufraeumen(): Promise<{
 	const sessions = await schritt('sessions', deleteExpiredSessions, 0);
 	// abgelaufene Rollen gelten schon nicht mehr (RLS, Anmeldung); hier nur löschen und protokollieren
 	const rollen = await schritt('rollen', abgelaufeneRollenEntfernen, 0);
+	// Gäste mit beendetem Zugang: Sitzungen weg, alte Einladungen weg (seit 0.62.0)
+	const gaeste = await schritt(
+		'gaeste',
+		async () => {
+			const r = await gaesteAufraeumen();
+			return r.sitzungen + r.einladungen;
+		},
+		0
+	);
 	const audit = await schritt(
 		'audit',
 		async () =>
@@ -84,6 +95,7 @@ export async function aufraeumen(): Promise<{
 	return {
 		sessions,
 		rollen,
+		gaeste,
 		audit,
 		files,
 		logo,

@@ -70,12 +70,14 @@
 				? ' (die ersten 500, bitte filtern)'
 				: ''}
 		</span>
-		<MehrMenue>
-			<Export
-				action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'mengen' })}
-				params={{ q: data.q, ...(data.unter ? { unter: '1' } : {}) }}
-			/>
-		</MehrMenue>
+		{#if data.may.exportieren}
+			<MehrMenue>
+				<Export
+					action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'mengen' })}
+					params={{ q: data.q, ...(data.unter ? { unter: '1' } : {}) }}
+				/>
+			</MehrMenue>
+		{/if}
 	</div>
 </div>
 

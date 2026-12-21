@@ -89,7 +89,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 
 | Route | Ohne Anmeldung | Rolle im Bereich | System-Admin | Sonst |
 |---|---|---|---|---|
-| `/anmelden`, `/anmelden/entra`, `/anmelden/entra/callback`, `/anmelden/notfall`, `/anmelden?vorschau=1` (seit 0.58.0: nur System-Admins sehen die Seite angemeldet, andere werden weitergeleitet), `/anmelden/logo` (seit 0.56.0: nur das aktuelle, neu kodierte Logo, ohne Parameter) | ja | – | – | – |
+| `/anmelden`, `/anmelden/entra`, `/anmelden/entra/callback`, `/anmelden/notfall`, `/anmelden/gast` und `/anmelden/gast/einrichten/[token]` (seit 0.62.0), `/anmelden?vorschau=1` (seit 0.58.0: nur System-Admins sehen die Seite angemeldet, andere werden weitergeleitet), `/anmelden/logo` (seit 0.56.0: nur das aktuelle, neu kodierte Logo, ohne Parameter) | ja | – | – | – |
 | `/manifest.webmanifest` (seit 0.58.0 vom Server: Name und Kurzname aus der Darstellung, sonst fest) | ja | – | – | – |
 | `/health` | ja (nur „ok“) | – | – | – |
 | `/abmelden` (POST) | – | jede angemeldete Person | ja | 401 |
@@ -122,7 +122,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/rueckmeldung` (Seite, `?/senden`) | → Anmeldung | jede angemeldete Person | ja | 10 Rückmeldungen je Stunde; Rücksprungziel nur eigener Pfad; seit 0.57.0 optional ein Bild (PNG/JPEG/WebP, höchstens 10 MB, am Inhalt geprüft) und technische Angaben (feste Felder, höchstens 8 KB) |
 | `/verwaltung/rueckmeldungen` (Seite, `?/erledigt`, `?/offen`, `?/loeschen`) | → Anmeldung | System-Admins | ja | 403 (unbekannte Rückmeldung 404) |
 | `/verwaltung/personen` (Seite, `?q=&bereich=&rolle=&filter=&n=`), `/verwaltung/personen/hinzufuegen` (`?q=`, `?/geben`), `/verwaltung/personen/[id]` (`?/geben`, `?/entziehen`, `?/sperren`, `?/entsperren`, `?/sitzungen`), seit 0.60.0 | → Anmeldung | System-Admins | ja | 403; unbekannte Person 404; sich selbst sperren abgelehnt |
-| `…/einstellungen/personen` (Seite, `?/entziehen`), `…/einstellungen/personen/hinzufuegen` (`?q=`, `?/geben`), seit 0.60.0 | → Anmeldung | Bereichsverwaltung (nur der eigene Bereich, Bereich aus der Adresse) | nur mit Rolle | 403 (fremder Bereich 404); eigene und letzte Bereichsverwaltung nicht entziehbar |
+| `…/einstellungen/personen` (Seite, `?/entziehen`), `…/einstellungen/personen/hinzufuegen` (`?q=`, `?/geben`), seit 0.60.0; `…/einstellungen/personen/gast` (Seite, Standardaktion), seit 0.62.0 | → Anmeldung | Bereichsverwaltung (nur der eigene Bereich, Bereich aus der Adresse) | nur mit Rolle | 403 (fremder Bereich 404); eigene und letzte Bereichsverwaltung nicht entziehbar |
 | `/verwaltung/rueckmeldungen/bild/[id]` (GET, seit 0.57.0) | → Anmeldung | System-Admins | – | 403; unbekannt oder noch nicht aufbereitet 404; nur das neu kodierte WebP |
 | `/fuehrung` (POST) | → 401 | jede angemeldete Person, nur die eigene Führung | ja | – |
 | `/darstellung` (POST) | → 401 | jede angemeldete Person, nur die eigene Darstellung | ja | unbekannter Wert 400; Rücksprung nur eigener Pfad |
@@ -559,6 +559,16 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 - **System-Admins zusätzlich:** Person sperren und entsperren (sperren beendet alle Sitzungen; nicht sich selbst, keine System-Admins und nicht den Notfallzugang), alle Sitzungen beenden.
 - **Protokoll:** `person.added`, `role.granted`, `role.revoked`, `role.expired`, `person.disabled`, `person.enabled`, `sessions.ended`; die Seite einer Person zeigt die letzten 20 davon als „Verlauf der Rechte“.
 - **Bewusst nicht:** letzte Anmeldung, Aktivität je Person, Export der Personenliste.
+
+#### Gäste (seit 0.62.0)
+
+- **Wer:** Personen ohne Konto bei Microsoft (`person.auth_source = gast`), eingeladen von der Bereichsverwaltung unter „Einstellungen › Personen und Rollen › Gast einladen“ mit Name, Mail und „Zugang bis“ (Pflicht, höchstens 183 Tage ab heute, mit befristeter eigener Bereichsverwaltung höchstens bis zu deren Ablauf). Ein Gastkonto hat nur die Rolle „Gast“; „Gast“ gibt es nicht über „Rolle geben“, und Gästen lassen sich keine anderen Rollen geben. Eine Mail, zu der es ein Microsoft- oder Notfallkonto gibt, lässt sich nicht als Gast einladen.
+- **Rolle „Gast“:** liest wie „Nur lesen“, aber ohne Namen anderer Personen (Verlauf, Bewegungen, Transporte zeigen „–“), ohne Exporte (Tätigkeit `exportieren`), Merklisten und Belege (Tätigkeit `merken`, zusätzlich RLS auf `watchlist` und `watchlist_entry`). Gäste können nichts ändern.
+- **Einladung:** einmal gültiger Link `/anmelden/gast/einrichten/<token>`, 72 Stunden, in der Datenbank nur der SHA-256. Die App zeigt ihn der Bereichsverwaltung einmal; sie gibt ihn selbst weiter (keine Mail an Externe). Eine neue Einladung macht ältere ungültig. Ein Gast in einem weiteren Bereich bekommt nur die Rolle; „Zugang neu einrichten“ gibt einen neuen Link, löscht Passwort und Authenticator und beendet die Sitzungen.
+- **Einrichten:** Passwort (12–200 Zeichen, zweimal, nicht die Mailadresse) und Authenticator-App (TOTP, QR-Code mit bwip-js, Schlüssel zum Abtippen, `otpauth`-Link). Der Schlüssel entsteht beim ersten Öffnen des Links und bleibt beim Neuladen gleich. Ein Code bestätigt die Verbindung. Danach gilt der Link nicht mehr. Ungültige Links sehen alle gleich aus. Bremse 30 Aufrufe je Adressbereich in 15 Minuten.
+- **Anmelden:** `/anmelden/gast` mit Mail, Passwort und Code in einem Schritt; höchstens 5 Versuche je Mail und Adressbereich und 20 je Adressbereich in 15 Minuten, gezählt vor der Prüfung; eine Meldung für alle Fehler. Nur aktive Gastkonten mit Zugang und mindestens einer gültigen Rolle. Sitzung 2 Stunden ohne Aktivität, höchstens 12 Stunden, endet sofort mit dem Zugang.
+- **Ende:** Mit „Zugang bis“ enden Rolle und Zugang; der Worker beendet Sitzungen solcher Gäste täglich und löscht Einladungen 30 Tage nach Ablauf oder Nutzung. System-Admins können Gäste sperren.
+- **Protokoll:** `person.added` (`quelle: gast`), `role.granted`, `guest.invited`, `guest.reset`, `guest.setup`, `login.guest.success`, `login.guest.failed`, `login.guest.throttled`, `guest.setup.invalid`.
 
 #### Umstieg von Gruppen (seit 0.61.0)
 

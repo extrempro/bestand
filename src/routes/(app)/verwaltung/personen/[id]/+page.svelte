@@ -5,7 +5,7 @@
 	import RollenKarte from '#lib/components/RollenKarte.svelte';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
 	import { datum, heute } from '#lib/personen.ts';
-	import { AREA_ROLES, ROLE_LABELS } from '#lib/roles.ts';
+	import { ROLE_LABELS, VERGEBBARE_ROLLEN } from '#lib/roles.ts';
 
 	let { data, form } = $props();
 	const p = $derived(data.person);
@@ -34,7 +34,11 @@
 	<div class="seitenkopf-text">
 		<h1>{p.name}</h1>
 		<p class="untertitel">
-			{p.anmeldung === 'entra' ? 'Anmeldung mit Microsoft' : 'Notfallzugang'} · {p.mail}
+			{p.anmeldung === 'entra'
+				? 'Anmeldung mit Microsoft'
+				: p.anmeldung === 'gast'
+					? 'Gastzugang'
+					: 'Notfallzugang'} · {p.mail}
 		</p>
 		<p class="pillen">
 			{#if p.systemAdmin}<span class="pille lila">System-Admin (Admin-Gruppe in Entra)</span>{/if}
@@ -99,7 +103,7 @@
 			<div class="feld">
 				<label for="g-rolle">Rolle</label>
 				<select id="g-rolle" name="role" required>
-					{#each AREA_ROLES as r (r)}<option value={r} selected={r === 'lesen'}>
+					{#each VERGEBBARE_ROLLEN as r (r)}<option value={r} selected={r === 'lesen'}>
 							{ROLE_LABELS[r]}
 						</option>{/each}
 				</select>

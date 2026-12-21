@@ -4,6 +4,18 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.62.0] – 2026-12-21
+
+### Neu
+
+- Gäste: Die Bereichsverwaltung lädt unter „Einstellungen › Personen und Rollen › Gast einladen“ Personen ohne Microsoft-Konto ein (Zugang höchstens 6 Monate, höchstens bis zur eigenen Bereichsverwaltung). Die App zeigt einen einmal gültigen Link (72 Stunden), den die Bereichsverwaltung selbst weitergibt; es geht keine Mail hinaus. Mit dem Link legt der Gast ein Passwort fest (mindestens 12 Zeichen) und verbindet eine Authenticator-App (QR-Code über bwip-js, Schlüssel zum Abtippen). „Zugang neu einrichten“ gibt einen neuen Link, das alte Passwort gilt dann nicht mehr.
+- Anmeldung „Als Gast anmelden“ mit Mail, Passwort und Code; Bremse je Adressbereich und je Mail; Sitzung 2 Stunden ohne Aktivität, höchstens 12 Stunden und nie über das Ende des Zugangs.
+- Rolle „Gast“: liest wie „Nur lesen“, sieht aber keine Namen anderer Personen und hat keine Exporte, Merklisten oder Belege (auch in der Datenbank gesperrt). „Verwaltung › Personen“ hat den Filter „Gäste“.
+
+### Geändert
+
+- Neue Tätigkeiten „exportieren“ und „merken“ (alle Rollen außer „Gast“). Migration 0033 (Rolle und Anmeldeart `gast`, `person.access_until`, Tabelle `guest_invite`, Richtlinien der Merklisten). Der Worker beendet Sitzungen von Gästen mit beendetem Zugang und löscht alte Einladungen.
+
 ## [0.61.0] – 2026-12-21
 
 ### Neu

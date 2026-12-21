@@ -2,7 +2,14 @@
  * Rollen je Bereich und was sie dürfen (Spec Kap. 3).
  * Gilt auf dem Server (Rechteprüfung) und im Browser (Anzeige).
  */
-export const AREA_ROLES = ['verwaltung', 'bearbeiten', 'transport', 'lesen', 'werkstatt'] as const;
+export const AREA_ROLES = [
+	'verwaltung',
+	'bearbeiten',
+	'transport',
+	'lesen',
+	'werkstatt',
+	'gast'
+] as const;
 export type AreaRole = (typeof AREA_ROLES)[number];
 
 export const ROLE_LABELS: Record<AreaRole, string> = {
@@ -10,8 +17,17 @@ export const ROLE_LABELS: Record<AreaRole, string> = {
 	bearbeiten: 'Bearbeiten',
 	transport: 'Transport',
 	lesen: 'Nur lesen',
-	werkstatt: 'Werkstatt'
+	werkstatt: 'Werkstatt',
+	gast: 'Gast'
 };
+
+/**
+ * Rollen, die sich mit „Rolle geben“ vergeben lassen. „Gast“ nur über eine Einladung und nur
+ * an Gastkonten (seit 0.62.0).
+ */
+export const VERGEBBARE_ROLLEN = AREA_ROLES.filter(
+	(r): r is Exclude<AreaRole, 'gast'> => r !== 'gast'
+);
 
 /**
  * Tätigkeiten in einem Bereich und die Rollen, die sie dürfen.
@@ -20,7 +36,11 @@ export const ROLE_LABELS: Record<AreaRole, string> = {
  * und setzt den Status von Änderungsscheinen.
  */
 export const AREA_ACTIONS = {
-	lesen: ['verwaltung', 'bearbeiten', 'transport', 'lesen', 'werkstatt'],
+	lesen: ['verwaltung', 'bearbeiten', 'transport', 'lesen', 'werkstatt', 'gast'],
+	/** Listen exportieren (CSV) – Gäste nicht */
+	exportieren: ['verwaltung', 'bearbeiten', 'transport', 'lesen', 'werkstatt'],
+	/** Merklisten und Belege – Gäste nicht */
+	merken: ['verwaltung', 'bearbeiten', 'transport', 'lesen', 'werkstatt'],
 	bearbeiten: ['verwaltung', 'bearbeiten'],
 	lagern: ['verwaltung', 'bearbeiten', 'transport'],
 	transport: ['transport'],

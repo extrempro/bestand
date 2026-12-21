@@ -1,3 +1,4 @@
+import { anfrage } from '#lib/server/anfrage.ts';
 import { redirect } from '@sveltejs/kit';
 import { fehlerKurz } from '#lib/server/fehler-log.ts';
 import { inSeite } from '#lib/darstellung.ts';
@@ -92,18 +93,22 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	// Darstellung aus dem Konto schon im ausgelieferten HTML (kein Aufblitzen, kein Skript)
 	const d = event.locals.person?.appearance ?? 'auto';
-	const response = await resolve(event, {
-		// nur für ausgelieferte HTML-Seiten: Akzentfarbe des Betreibers (Verwaltung › Darstellung),
-		// nur geprüfte Hex-Werte; braucht 'unsafe-inline' in style-src (vite.config.ts)
-		transformPageChunk: async ({ html }) => {
-			const mitDarstellung = inSeite(html, d);
-			if (!mitDarstellung.includes('</head>')) return mitDarstellung;
-			const akzent = await akzentStyle();
-			return akzent
-				? mitDarstellung.replace('</head>', `<style id="akzent">${akzent}</style></head>`)
-				: mitDarstellung;
-		}
-	});
+	const response = await anfrage.run(
+		{ ohneNamen: event.locals.session?.authMethod === 'gast' },
+		() =>
+			resolve(event, {
+				// nur für ausgelieferte HTML-Seiten: Akzentfarbe des Betreibers (Verwaltung › Darstellung),
+				// nur geprüfte Hex-Werte; braucht 'unsafe-inline' in style-src (vite.config.ts)
+				transformPageChunk: async ({ html }) => {
+					const mitDarstellung = inSeite(html, d);
+					if (!mitDarstellung.includes('</head>')) return mitDarstellung;
+					const akzent = await akzentStyle();
+					return akzent
+						? mitDarstellung.replace('</head>', `<style id="akzent">${akzent}</style></head>`)
+						: mitDarstellung;
+				}
+			})
+	);
 	for (const [name, value] of Object.entries(securityHeaders)) {
 		response.headers.set(name, value);
 	}
