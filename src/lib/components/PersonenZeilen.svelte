@@ -34,7 +34,9 @@
 		<li data-eintrag>
 			<a class="zeile" href={link(p.id)}>
 				<span class="wer">
-					<strong>{p.name}</strong>{#if p.id === selbst}&nbsp;<span class="leise">(du)</span>{/if}
+					<span>
+						<strong>{p.name}</strong>{#if p.id === selbst}&nbsp;<span class="leise">(du)</span>{/if}
+					</span>
 					<span class="leise">{p.mail}</span>
 				</span>
 				<span class="rollen">
@@ -67,7 +69,7 @@
 <style>
 	.personen .zeile {
 		display: grid;
-		grid-template-columns: minmax(12rem, 1.2fr) minmax(0, 2fr) auto;
+		grid-template-columns: minmax(12rem, 1.2fr) minmax(0, 2fr) minmax(9rem, auto);
 		align-items: center;
 	}
 	.wer {

@@ -143,6 +143,8 @@
 		margin: 0;
 	}
 	fieldset {
+		/* sonst so breit wie der Inhalt (Rollen ragten am Handy über den Rand) */
+		min-width: 0;
 		border: 0;
 		padding: 0;
 		margin: 0 0 var(--abstand-4);

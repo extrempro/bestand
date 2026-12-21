@@ -95,7 +95,13 @@ test('Bereich › Einstellungen › Personen: Bereichsverwaltung sucht, gibt und
 	).toHaveCount(0);
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
+	// Suche mit Treffer: auf allen Geräten lesbar, nichts ragt über den Rand
+	await page.goto(`${A}/einstellungen/personen/hinzufuegen?q=Pia`);
+	await expect(page.getByLabel(/Pia Beispiel/)).toBeChecked();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
 	if (info.project.name !== 'pc') return;
+	await page.goto(`${A}/einstellungen/personen`);
 	await page.getByRole('link', { name: '+ Person hinzufügen' }).click();
 	await page.waitForURL(/\/hinzufuegen$/);
 	await page.waitForLoadState('networkidle');

@@ -15,7 +15,6 @@
 		['alle', 'Alle'],
 		['ohne', 'Ohne Rolle'],
 		['admins', 'System-Admins'],
-		['gaeste', 'Notfallzugang'],
 		['ablauf', 'Läuft in 30 Tagen ab'],
 		['gruppen', 'Noch aus Gruppen']
 	] as const;
