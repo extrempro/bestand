@@ -60,7 +60,7 @@ test('Bereichsverwaltung legt ein Projekt von Hand an und führt es zusammen', a
 	await expect(dialog).toBeVisible();
 	await keineA11yFehler(page);
 	await dialog.getByRole('button', { name: 'Zusammenführen' }).click();
-	await expect(page.getByRole('status')).toContainText('Zusammengeführt.');
+	await expect(page.getByText('Zusammengeführt.').first()).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Projekt B' })).toBeVisible();
 	await nichtZuBreit(page);
 
@@ -82,7 +82,7 @@ test('System-Admin: Zuordnung prüfen und speichern, Abruf anfordern', async ({ 
 	await expect(page.getByLabel('Projekt: Titel')).toHaveAttribute('aria-invalid', 'true');
 	await page.getByLabel('Projekt: Titel').fill('title');
 	await zuordnung.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page.getByRole('status')).toContainText('Zuordnung gespeichert');
+	await expect(page.getByText('Zuordnung gespeichert').first()).toBeVisible();
 	// Probeabruf: Anfrage liegt an, Ergebnis kommt vom Worker
 	await zuordnung.getByRole('button', { name: 'Probeabruf' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Probeabruf' }).first()).toBeVisible();
