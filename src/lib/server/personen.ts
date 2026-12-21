@@ -9,7 +9,7 @@
  *
  * Keine letzte Anmeldung, keine Aktivität: Die Seiten zeigen nur Rechte.
  */
-import { and, asc, eq, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { AREA_ROLES, isAreaRole, ROLE_LABELS, type AreaRole } from '../roles.ts';
 import { audit } from './audit.ts';
 import { sucheImVerzeichnis, verzeichnisSuchtext } from './auth/entra.ts';
@@ -392,11 +392,41 @@ export async function rolleGeben(
 	}
 	if (!personId) return { ok: false, fehler: 'Bitte eine Person auswählen.' };
 	const [p] = await db
-		.select({ id: persons.id, status: persons.status })
+		.select({ id: persons.id, status: persons.status, anmeldung: persons.authSource })
 		.from(persons)
 		.where(eq(persons.id, personId));
 	if (!p) return { ok: false, fehler: 'Diese Person gibt es nicht.' };
 	if (p.status !== 'active') return { ok: false, fehler: 'Die Person ist gesperrt.' };
+
+	if (!(await istSystemAdmin(who.personId))) {
+		// Die Bereichsverwaltung ändert keine eigenen Rollen (sonst hebt sie eine Befristung auf)
+		if (personId === who.personId)
+			return { ok: false, fehler: 'Eigene Rollen ändert ein System-Admin.' };
+		// Wie in der Suche: nur Konten mit Microsoft-Anmeldung
+		if (p.anmeldung !== 'entra')
+			return { ok: false, fehler: 'Bitte eine Person aus der Suche wählen.' };
+		// Befristete Bereichsverwaltung vergibt sie höchstens bis zum eigenen Ablauf
+		if (role === 'verwaltung') {
+			const eigen = await eigeneVerwaltungBis(who.personId, area.id);
+			if (eigen && (!bis || bis.getTime() > eigen.getTime()))
+				return {
+					ok: false,
+					fehler: `Deine Bereichsverwaltung gilt bis ${datumKurz(eigen)}. Länger kannst du sie nicht vergeben.`
+				};
+		}
+	}
+
+	const [vorher] = await db
+		.select({ bis: personAreaRoles.validUntil })
+		.from(personAreaRoles)
+		.where(
+			and(
+				eq(personAreaRoles.personId, personId),
+				eq(personAreaRoles.areaId, area.id),
+				eq(personAreaRoles.role, role),
+				eq(personAreaRoles.groupId, APP_GRANT)
+			)
+		);
 
 	await db
 		.insert(personAreaRoles)
@@ -436,7 +466,11 @@ export async function rolleGeben(
 		areaId: area.id,
 		entityType: 'person',
 		entityId: personId,
-		details: { role, bis: bis ? bis.toISOString() : null },
+		details: {
+			role,
+			bis: bis ? bis.toISOString() : null,
+			...(vorher ? { bisVorher: vorher.bis ? vorher.bis.toISOString() : null } : {})
+		},
 		ip: who.ip
 	});
 	if (role === 'verwaltung') {
@@ -451,6 +485,8 @@ export async function rolleGeben(
 				areaId: null,
 				kind: 'rolle_verwaltung',
 				label: `Neue Bereichsverwaltung in ${area.name}`.slice(0, 80),
+				// Je Person ein Hinweis; ein ungelesener wird beim nächsten Bereich ersetzt, die
+				// Seite der Person zeigt alle Bereiche.
 				link: `/verwaltung/personen/${personId}`
 			},
 			who.personId
@@ -481,12 +517,55 @@ async function personAusVerzeichnis(neu: {
 		.where(sql`lower(${persons.email}) = lower(${echt.mail})`);
 	if (gleicheMail)
 		return { ok: false, fehler: 'Für diese Mailadresse gibt es schon ein anderes Konto.' };
-	const [row] = await db
-		.insert(persons)
-		.values({ entraOid: oid, email: echt.mail, displayName: echt.name, authSource: 'entra' })
-		.returning({ id: persons.id });
-	return { ok: true, personId: row.id, neu: true };
+	try {
+		const [row] = await db
+			.insert(persons)
+			.values({ entraOid: oid, email: echt.mail, displayName: echt.name, authSource: 'entra' })
+			.returning({ id: persons.id });
+		return { ok: true, personId: row.id, neu: true };
+	} catch (e) {
+		// gleichzeitig angelegt: eindeutiger Index auf oid bzw. Mail
+		const code =
+			(e as { code?: string; cause?: { code?: string } })?.code ??
+			(e as { cause?: { code?: string } })?.cause?.code;
+		if (code === '23505')
+			return { ok: false, fehler: 'Die Person wurde gerade angelegt. Bitte noch einmal suchen.' };
+		throw e;
+	}
 }
+
+async function istSystemAdmin(personId: string): Promise<boolean> {
+	const [p] = await db
+		.select({ a: persons.systemAdmin })
+		.from(persons)
+		.where(eq(persons.id, personId));
+	return !!p?.a;
+}
+
+/** Ablauf der eigenen Bereichsverwaltung; null = unbefristet (mindestens eine Quelle ohne Ablauf) */
+async function eigeneVerwaltungBis(personId: string, areaId: string): Promise<Date | null> {
+	const zeilen = await db
+		.select({ bis: personAreaRoles.validUntil })
+		.from(personAreaRoles)
+		.where(
+			and(
+				eq(personAreaRoles.personId, personId),
+				eq(personAreaRoles.areaId, areaId),
+				eq(personAreaRoles.role, 'verwaltung'),
+				gueltig
+			)
+		);
+	if (!zeilen.length || zeilen.some((z) => !z.bis)) return null;
+	return new Date(Math.max(...zeilen.map((z) => z.bis!.getTime())));
+}
+
+const datumKurz = (d: Date) =>
+	d.toLocaleDateString('de-DE', {
+		timeZone: 'Europe/Berlin',
+		day: '2-digit',
+		month: '2-digit',
+		year: 'numeric'
+	});
 
 /**
  * Rolle entziehen (nur in der App vergebene; Rollen aus Gruppen ändert die Gruppe).
@@ -499,46 +578,53 @@ export async function rolleEntziehen(
 	if (!uuidOk(input.personId) || !uuidOk(input.areaId) || !isAreaRole(input.role))
 		return { ok: false, fehler: 'Diese Rolle gibt es nicht.' };
 	const role = input.role;
-	if (role === 'verwaltung') {
-		if (input.personId === who.personId)
-			return { ok: false, fehler: 'Die eigene Bereichsverwaltung kannst du nicht entziehen.' };
-		const [r] = await db
-			.select({ n: sql<number>`count(distinct ${personAreaRoles.personId})::int` })
-			.from(personAreaRoles)
-			.innerJoin(
-				persons,
-				and(eq(persons.id, personAreaRoles.personId), eq(persons.status, 'active'))
-			)
+	if (role === 'verwaltung' && input.personId === who.personId)
+		return { ok: false, fehler: 'Die eigene Bereichsverwaltung kannst du nicht entziehen.' };
+	const ergebnis = await db.transaction(async (tx): Promise<Ergebnis | null> => {
+		// Gleichzeitiges Entziehen im selben Bereich nacheinander (sonst bleibt evtl. niemand übrig)
+		await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${'rolle:' + input.areaId}))`);
+		if (role === 'verwaltung') {
+			const [r] = await tx
+				.select({ n: sql<number>`count(distinct ${personAreaRoles.personId})::int` })
+				.from(personAreaRoles)
+				.innerJoin(
+					persons,
+					and(eq(persons.id, personAreaRoles.personId), eq(persons.status, 'active'))
+				)
+				.where(
+					and(
+						eq(personAreaRoles.areaId, input.areaId),
+						eq(personAreaRoles.role, 'verwaltung'),
+						// nur die Zeile ausnehmen, die wegfällt (dieselbe Person kann die Rolle auch aus einer Gruppe haben)
+						sql`not (${personAreaRoles.personId} = ${input.personId} and ${personAreaRoles.groupId} = ${APP_GRANT})`,
+						gueltig
+					)
+				);
+			if ((r?.n ?? 0) === 0)
+				return {
+					ok: false,
+					fehler: 'Das ist die letzte Bereichsverwaltung hier. Gib die Rolle zuerst jemand anderem.'
+				};
+		}
+		const weg = await tx
+			.delete(personAreaRoles)
 			.where(
 				and(
+					eq(personAreaRoles.personId, input.personId),
 					eq(personAreaRoles.areaId, input.areaId),
-					eq(personAreaRoles.role, 'verwaltung'),
-					ne(personAreaRoles.personId, input.personId),
-					gueltig
+					eq(personAreaRoles.role, role),
+					eq(personAreaRoles.groupId, APP_GRANT)
 				)
-			);
-		if ((r?.n ?? 0) === 0)
+			)
+			.returning({ personId: personAreaRoles.personId });
+		if (!weg.length)
 			return {
 				ok: false,
-				fehler: 'Das ist die letzte Bereichsverwaltung hier. Gib die Rolle zuerst jemand anderem.'
+				fehler: 'Diese Rolle ist nicht in der App vergeben (sie kommt aus einer Gruppe).'
 			};
-	}
-	const weg = await db
-		.delete(personAreaRoles)
-		.where(
-			and(
-				eq(personAreaRoles.personId, input.personId),
-				eq(personAreaRoles.areaId, input.areaId),
-				eq(personAreaRoles.role, role),
-				eq(personAreaRoles.groupId, APP_GRANT)
-			)
-		)
-		.returning({ personId: personAreaRoles.personId });
-	if (!weg.length)
-		return {
-			ok: false,
-			fehler: 'Diese Rolle ist nicht in der App vergeben (sie kommt aus einer Gruppe).'
-		};
+		return null;
+	});
+	if (ergebnis) return ergebnis;
 	await audit({
 		category: 'security',
 		action: 'role.revoked',
@@ -557,6 +643,9 @@ export async function sperren(who: Who, personId: string, gesperrt: boolean): Pr
 	if (!uuidOk(personId)) return { ok: false, fehler: 'Diese Person gibt es nicht.' };
 	if (personId === who.personId)
 		return { ok: false, fehler: 'Dich selbst kannst du nicht sperren.' };
+	if (gesperrt && (await istSystemAdmin(personId)))
+		// System-Admins kommen über die Entra-Gruppe, der Notfallzugang über seine Einrichtung
+		return { ok: false, fehler: 'System-Admins und den Notfallzugang sperrst du hier nicht.' };
 	const [p] = await db
 		.update(persons)
 		.set({ status: gesperrt ? 'disabled' : 'active' })

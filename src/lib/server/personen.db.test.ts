@@ -238,4 +238,108 @@ describe.skipIf(!url)('Rollen in der App', () => {
 		expect(R.darfRollenVergeben(max, areaB)).toBe(false);
 		expect(R.darfRollenVergeben(await A.loadPrincipal(P.ada, true), areaB)).toBe(true);
 	});
+
+	it('Nachprüfung: keine eigenen Rollen, befristet vergibt höchstens bis zum eigenen Ablauf, nur Microsoft-Konten', async () => {
+		const lok = '00000000-0000-4000-8000-0000000001a6';
+		await dbm.db
+			.execute(sql`insert into person (id, email, display_name, auth_source, system_admin, status)
+			values (${lok}, 'lok@example.com', 'Lok Beispiel', 'local', false, 'active')`);
+		const bald = new Date(Date.now() + 5 * 86_400_000).toLocaleDateString('sv-SE', {
+			timeZone: 'Europe/Berlin'
+		});
+		const spaeter = new Date(Date.now() + 40 * 86_400_000).toLocaleDateString('sv-SE', {
+			timeZone: 'Europe/Berlin'
+		});
+		// Ada gibt Tom befristete Bereichsverwaltung in B
+		expect(
+			(
+				await R.rolleGeben(who(P.ada), {
+					areaId: areaB,
+					role: 'verwaltung',
+					personId: P.tom,
+					bis: bald
+				})
+			).ok
+		).toBe(true);
+		// Tom hebt die eigene Befristung nicht auf
+		expect(
+			await R.rolleGeben(who(P.tom), {
+				areaId: areaB,
+				role: 'verwaltung',
+				personId: P.tom,
+				bis: ''
+			})
+		).toMatchObject({ ok: false, fehler: expect.stringContaining('System-Admin') });
+		// … und gibt Ina keine längere oder unbefristete Bereichsverwaltung
+		for (const bis of ['', spaeter])
+			expect(
+				await R.rolleGeben(who(P.tom), { areaId: areaB, role: 'verwaltung', personId: P.ina, bis })
+			).toMatchObject({ ok: false, fehler: expect.stringContaining('Länger') });
+		expect(
+			(
+				await R.rolleGeben(who(P.tom), {
+					areaId: areaB,
+					role: 'verwaltung',
+					personId: P.ina,
+					bis: bald
+				})
+			).ok
+		).toBe(true);
+		// andere Rollen darf sie unbefristet geben, aber nicht lokalen Konten
+		expect(
+			(await R.rolleGeben(who(P.tom), { areaId: areaB, role: 'lesen', personId: P.max, bis: '' }))
+				.ok
+		).toBe(true);
+		expect(
+			await R.rolleGeben(who(P.tom), { areaId: areaB, role: 'lesen', personId: lok, bis: '' })
+		).toMatchObject({ ok: false });
+		// System-Admins dürfen lokalen Konten Rollen geben; Verlängerung protokolliert den alten Wert
+		expect(
+			(
+				await R.rolleGeben(who(P.ada), {
+					areaId: areaB,
+					role: 'verwaltung',
+					personId: P.tom,
+					bis: spaeter
+				})
+			).ok
+		).toBe(true);
+		const [l] = await dbm.db.execute<{ d: { bisVorher?: string } }>(
+			sql`select details as d from audit_log where action = 'role.granted' and entity_id = ${P.tom}
+				order by id desc limit 1`
+		);
+		expect(l.d.bisVorher).toBeTruthy();
+	});
+
+	it('Nachprüfung: letzte Verwaltung zählt Gruppenrolle derselben Person; gleichzeitiges Entziehen', async () => {
+		// Max hat verwaltung in A aus der App; zusätzlich aus einer Gruppe → App-Rolle darf weg
+		await dbm.db.execute(sql`insert into person_area_role (person_id, area_id, role, group_id)
+			values (${P.max}, ${areaA}, 'verwaltung', 'aaaaaaaa-0000-0000-0000-000000000002')`);
+		expect(
+			(await R.rolleEntziehen(who(P.ada), { personId: P.max, areaId: areaA, role: 'verwaltung' }))
+				.ok
+		).toBe(true);
+		// In B sind Tom und Ina Bereichsverwaltung (App): beide entziehen sich gleichzeitig gegenseitig
+		const [a, b] = await Promise.all([
+			R.rolleEntziehen(who(P.tom), { personId: P.ina, areaId: areaB, role: 'verwaltung' }),
+			R.rolleEntziehen(who(P.ina), { personId: P.tom, areaId: areaB, role: 'verwaltung' })
+		]);
+		expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
+		const [n] = await dbm.db.execute<{ n: number }>(
+			sql`select count(*)::int as n from person_area_role where area_id = ${areaB} and role = 'verwaltung'`
+		);
+		expect(n.n).toBe(1);
+	});
+
+	it('Nachprüfung: System-Admins und Notfallzugang sind hier nicht zu sperren', async () => {
+		const zweit = '00000000-0000-4000-8000-0000000001a7';
+		await dbm.db
+			.execute(sql`insert into person (id, email, display_name, auth_source, system_admin, status)
+			values (${zweit}, 'notfall@example.com', 'Notfall', 'local', true, 'active')`);
+		expect(await R.sperren(who(P.ada), zweit, true)).toMatchObject({ ok: false });
+		const [s] = await dbm.db.execute<{ status: string }>(
+			sql`select status from person where id = ${zweit}`
+		);
+		expect(s.status).toBe('active');
+	});
 });

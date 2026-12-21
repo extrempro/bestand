@@ -190,17 +190,23 @@ export async function sucheImVerzeichnis(q: string): Promise<Verzeichniseintrag[
 	const token = await appAccessToken(entra);
 	// $search braucht "Feld:Wert"; Anführungszeichen und Backslash sind oben ausgeschlossen
 	const such = encodeURIComponent(`"displayName:${text}" OR "mail:${text}"`);
+	// Nur Felder des Basisprofils (User.ReadBasic.All); accountEnabled gehört nicht dazu.
+	// Deaktivierte Konten können erscheinen, sich aber nicht anmelden.
 	const body = await graphGet<{ value: GraphMe[] }>(
-		`${GRAPH}/users?$search=${such}&$filter=${encodeURIComponent('accountEnabled eq true')}&$select=id,displayName,mail,userPrincipalName&$top=10&$count=true`,
+		`${GRAPH}/users?$search=${such}&$select=id,displayName,mail,userPrincipalName&$top=20&$count=true`,
 		token,
 		{ ConsistencyLevel: 'eventual' }
 	);
-	return body.value
-		.map((u) => ({
-			oid: String(u.id).toLowerCase(),
-			name: (u.displayName ?? '').trim().slice(0, 200),
-			mail: (u.mail ?? u.userPrincipalName ?? '').trim().slice(0, 320)
-		}))
-		.filter((u) => guidOrNull(u.oid) && u.name && /^[^\s@]+@[^\s@]+$/.test(u.mail))
-		.slice(0, 10);
+	return (
+		body.value
+			// Gastkonten anderer Mandanten (#EXT#) nicht anbieten
+			.filter((u) => !String(u.userPrincipalName ?? '').includes('#EXT#'))
+			.map((u) => ({
+				oid: String(u.id).toLowerCase(),
+				name: (u.displayName ?? '').trim().slice(0, 200),
+				mail: (u.mail ?? u.userPrincipalName ?? '').trim().slice(0, 320)
+			}))
+			.filter((u) => guidOrNull(u.oid) && u.name && /^[^\s@]+@[^\s@]+$/.test(u.mail))
+			.slice(0, 10)
+	);
 }

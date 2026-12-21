@@ -56,7 +56,9 @@
 			>
 				<p>{p.name} wird auf allen Geräten abgemeldet und muss sich neu anmelden.</p>
 			</Rueckfrage>
-			{#if p.status === 'active'}
+			{#if p.status === 'active' && p.systemAdmin}
+				<!-- System-Admins kommen über die Entra-Gruppe, der Notfallzugang über seine Einrichtung -->
+			{:else if p.status === 'active'}
 				<Rueckfrage
 					knopf="Sperren"
 					titel="Person sperren?"
