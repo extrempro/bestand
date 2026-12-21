@@ -37,15 +37,20 @@ test('Verwaltung: Rolle geben und entziehen, sperren und entsperren', async ({ p
 	test.skip(info.project.name !== 'pc', 'verändert Daten');
 	await anmelden(page, 'ada');
 	await page.goto('/verwaltung/personen?q=Pit');
+	await page.waitForLoadState('networkidle');
 	await page
 		.locator('[data-eintrag]')
 		.filter({ hasText: 'Pit Beispiel' })
 		.getByRole('link')
 		.click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Pit Beispiel' })).toBeVisible();
+	await page.waitForLoadState('networkidle');
 	await page.getByLabel('Bereich').selectOption({ label: 'Bereich B' });
 	await page.getByLabel('Rolle', { exact: true }).selectOption({ label: 'Nur lesen' });
 	await page.getByRole('button', { name: 'Rolle geben' }).click();
-	await expect(page.getByText('Rolle gegeben. Sie gilt ab sofort.')).toBeVisible();
+	await expect(
+		page.locator('#inhalt').getByText('Rolle gegeben. Sie gilt ab sofort.')
+	).toBeVisible();
 	const rollen = page.getByRole('region', { name: 'Rollen' });
 	await expect(rollen).toContainText('Bereich B');
 	await expect(rollen).toContainText('in der App vergeben von Ada Admin');
@@ -54,17 +59,21 @@ test('Verwaltung: Rolle geben und entziehen, sperren und entsperren', async ({ p
 		.getByRole('dialog', { name: 'Rolle entziehen?' })
 		.getByRole('button', { name: 'Entziehen' })
 		.click();
-	await expect(page.getByText('Rolle entzogen. Sie gilt ab sofort nicht mehr.')).toBeVisible();
+	await expect(
+		page.locator('#inhalt').getByText('Rolle entzogen. Sie gilt ab sofort nicht mehr.')
+	).toBeVisible();
 	await expect(rollen).toContainText('Keine Rolle.');
 	await page.getByRole('button', { name: 'Sperren' }).click();
 	await page
 		.getByRole('dialog', { name: 'Person sperren?' })
 		.getByRole('button', { name: 'Sperren' })
 		.click();
-	await expect(page.getByText('Gesperrt. Alle Sitzungen sind beendet.')).toBeVisible();
+	await expect(
+		page.locator('#inhalt').getByText('Gesperrt. Alle Sitzungen sind beendet.')
+	).toBeVisible();
 	await expect(page.locator('.seitenkopf')).toContainText('gesperrt');
 	await page.getByRole('button', { name: 'Entsperren' }).click();
-	await expect(page.getByText('Entsperrt.', { exact: true })).toBeVisible();
+	await expect(page.locator('#inhalt').getByText('Entsperrt.', { exact: true })).toBeVisible();
 	const verlauf = page.getByRole('region', { name: 'Verlauf der Rechte' });
 	await expect(verlauf).toContainText('Rolle gegeben: Nur lesen in Bereich B');
 	await expect(verlauf).toContainText('Gesperrt');
@@ -120,7 +129,9 @@ test('Bereich › Einstellungen › Personen: Bereichsverwaltung sucht, gibt und
 		.getByRole('dialog', { name: 'Rolle entziehen?' })
 		.getByRole('button', { name: 'Entziehen' })
 		.click();
-	await expect(page.getByText('Rolle entzogen. Sie gilt ab sofort nicht mehr.')).toBeVisible();
+	await expect(
+		page.locator('#inhalt').getByText('Rolle entzogen. Sie gilt ab sofort nicht mehr.')
+	).toBeVisible();
 	await expect(page.locator('[data-eintrag]').filter({ hasText: 'Pia Beispiel' })).toHaveCount(0);
 	// zu kurze Suche, niemand gefunden
 	await page.goto(`${A}/einstellungen/personen/hinzufuegen?q=zzzz`);
