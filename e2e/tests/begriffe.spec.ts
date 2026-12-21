@@ -59,7 +59,7 @@ test.describe('Begriffe', () => {
 		const begriff = page.getByRole('region', { name: 'Begriff' });
 		await begriffSetzen(page, 'projekt', 'f', 'Produktion', 'Produktionen');
 		await begriff.getByRole('button', { name: 'Speichern' }).click();
-		await expect(page.getByRole('status')).toContainText('Begriff gespeichert');
+		await expect(page.getByText('Begriff gespeichert.').first()).toBeVisible();
 		await anmelden(page, 'max');
 		await page.goto('/projekte');
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Produktionen');
@@ -71,7 +71,7 @@ test.describe('Begriffe', () => {
 			.getByRole('region', { name: 'Begriff' })
 			.getByRole('button', { name: 'Speichern' })
 			.click();
-		await expect(page.getByRole('status')).toContainText('Begriff gespeichert');
+		await expect(page.getByText('Begriff gespeichert.').first()).toBeVisible();
 	});
 
 	test('Projektbegriff: ohne System-Admin 403, Bereichsbegriffe: ohne Verwaltung 403', async ({
