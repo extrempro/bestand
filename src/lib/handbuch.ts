@@ -109,7 +109,7 @@ export function kapitel(
 			id: 'teile-finden',
 			titel: `${T.mehr} finden und filtern`,
 			gruppe: 'Bestand',
-			fuer: ALLE_ROLLEN,
+			fuer: OHNE_GAST,
 			einleitung: `Unter „${T.mehr}“ findest du alle ${T.mehr} des Bereichs. Ein Klick auf eine Zeile öffnet die Detailseite.`,
 			schritte: [
 				'Tippe Kennung oder Bezeichnung ins Suchfeld; die Liste passt sich beim Tippen an.',
@@ -130,6 +130,24 @@ export function kapitel(
 				'**Exporte werden protokolliert** (wer, welche Liste, welche Filter).'
 			],
 			siehe: ['teil-detail']
+		},
+		{
+			id: 'gast-ansicht',
+			titel: `Als Gast: ${T.mehr} ansehen`,
+			gruppe: 'Bestand',
+			fuer: ['gast'],
+			einleitung: `Als Gast siehst du die ${T.mehr} dieses Bereichs mit Angaben, Schlagworten und Fotos. Ändern kannst du nichts.`,
+			schritte: [
+				'Tippe Kennung oder Bezeichnung ins Suchfeld; die Liste passt sich beim Tippen an.',
+				'Status, Art und Schlagwort grenzen die Liste ein. ✕ entfernt einen Filter.',
+				'Ein Klick auf eine Zeile öffnet die Detailseite mit allen Angaben und Fotos.',
+				'Dein Passwort änderst du im Menü oben rechts unter „Passwort ändern“.'
+			],
+			gutZuWissen: [
+				'**Ort, Verlauf und Namen anderer Personen** sind für Gäste nicht sichtbar.',
+				'**Dein Zugang endet** zu dem Datum, das die Bereichsverwaltung festgelegt hat.'
+			],
+			siehe: ['konto']
 		},
 		{
 			id: 'teil-erfassen',
@@ -153,7 +171,7 @@ export function kapitel(
 			id: 'teil-detail',
 			titel: 'Die Detailseite: Angaben, Foto und Verlauf',
 			gruppe: 'Bestand',
-			fuer: ALLE_ROLLEN,
+			fuer: OHNE_GAST,
 			einleitung: `Die Detailseite zeigt Kennung, Status, Fotos und alle Angaben, dazu ${A.mehr} und den Verlauf.`,
 			schritte: [
 				'„Ändern“ an einer Karte öffnet das passende Feld (Rolle Bearbeiten).',
@@ -486,7 +504,7 @@ export const WICHTIG: Readonly<Record<Zielgruppe, readonly string[]>> = {
 	transport: ['transport-antworten', 'scannen', 'einlagern', 'lager'],
 	werkstatt: ['aenderungen', 'teile-finden', 'teil-detail'],
 	lesen: ['teile-finden', 'teil-detail', 'lager', 'merklisten'],
-	gast: ['teile-finden', 'teil-detail'],
+	gast: ['gast-ansicht'],
 	alle: ['ueberblick', 'teile-finden', 'konto']
 };
 

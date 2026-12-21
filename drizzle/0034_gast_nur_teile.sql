@@ -29,6 +29,9 @@ ALTER POLICY stock_level_select ON stock_level USING (area_id = ANY ((SELECT bes
 ALTER POLICY transport_select ON transport USING (area_id = ANY ((SELECT bestand_see_areas())::uuid[]));--> statement-breakpoint
 ALTER POLICY transport_event_select ON transport_event USING (area_id = ANY ((SELECT bestand_see_areas())::uuid[]));--> statement-breakpoint
 ALTER POLICY transport_line_select ON transport_line USING (area_id = ANY ((SELECT bestand_see_areas())::uuid[]));--> statement-breakpoint
+-- Orte außerhalb (Katalog „place“) nur ohne Gast; Dateien für Gäste nur als Foto eines Teils
+ALTER POLICY catalog_entry_select ON catalog_entry USING (area_id = ANY ((SELECT bestand_read_areas())::uuid[]) AND (catalog::text <> 'place' OR area_id = ANY ((SELECT bestand_see_areas())::uuid[])));--> statement-breakpoint
+ALTER POLICY file_select ON file USING (area_id = ANY ((SELECT bestand_see_areas())::uuid[]) OR (area_id = ANY ((SELECT bestand_read_areas())::uuid[]) AND EXISTS (SELECT 1 FROM item_photo p WHERE p.file_id = file.id)));--> statement-breakpoint
 -- Projekte: eine Rolle außer „gast“ in irgendeinem Bereich (Enum-Werte als Text, siehe 0033)
 ALTER POLICY project_select ON project USING (cardinality((SELECT bestand_see_areas())) > 0);--> statement-breakpoint
 ALTER POLICY schedule_event_select ON schedule_event USING (cardinality((SELECT bestand_see_areas())) > 0);

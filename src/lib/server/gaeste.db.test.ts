@@ -282,6 +282,18 @@ describe.skipIf(!url)('Gäste', () => {
 			sql`insert into item_event (area_id, item_id, kind) values (${areaA}, ${ITEM}, 'created')`
 		);
 		await db.execute(sql`insert into project (source, title) values ('manual', 'Projekt A')`);
+		await db.execute(
+			sql`insert into catalog_entry (area_id, catalog, label) values (${areaA}, 'place', 'Ort außerhalb')`
+		);
+		const [f1] = await db.execute<{ id: string }>(
+			sql`insert into file (area_id, mime, size, status) values (${areaA}, 'image/webp', 10, 'ready') returning id`
+		);
+		await db.execute(
+			sql`insert into file (area_id, mime, size, status) values (${areaA}, 'image/webp', 10, 'ready')`
+		);
+		await db.execute(
+			sql`insert into item_photo (area_id, item_id, file_id) values (${areaA}, ${ITEM}, ${f1.id})`
+		);
 		const zaehlen = (person: string) =>
 			dbm.scoped(person, async (tx) => {
 				const n = async (t: string) =>
@@ -295,7 +307,15 @@ describe.skipIf(!url)('Gäste', () => {
 					carrier_type: await n('carrier_type'),
 					location: await n('location'),
 					item_event: await n('item_event'),
-					project: await n('project')
+					project: await n('project'),
+					orte: Number(
+						(
+							await tx.execute<{ n: number }>(
+								sql`select count(*)::int as n from catalog_entry where catalog::text = 'place'`
+							)
+						)[0].n
+					),
+					file: await n('file')
 				};
 			});
 		expect(await zaehlen(gast)).toEqual({
@@ -305,7 +325,9 @@ describe.skipIf(!url)('Gäste', () => {
 			carrier_type: 0,
 			location: 0,
 			item_event: 0,
-			project: 0
+			project: 0,
+			orte: 0,
+			file: 1
 		});
 		// Bereichsverwaltung sieht alles
 		expect(await zaehlen(P.eva)).toMatchObject({

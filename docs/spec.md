@@ -103,13 +103,13 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/bereich/[slug]/mengen`, `…/mengen/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich außer Gast (seit 0.66.0: 403) | nur mit Rolle | 404 |
 | `…/teile/neu`, `…/teile/[id]?/aendern`, `?/foto`, `?/foto_entfernen`, `…/mengen?/anlegen` | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich bzw. fremdes Teil 404) |
 | `…/mengen/[id]?/buchen` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Transport | nur mit Rolle | 403 (fremder Bereich 404) |
-| `/bereich/[slug]/export/teile`, `…/export/mengen`, `…/export/traeger` (GET, CSV) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 (unbekannte Liste 404; von fremder Seite 403) |
+| `/bereich/[slug]/export/teile`, `…/export/mengen`, `…/export/traeger` (GET, CSV) | → Anmeldung | jede Rolle im Bereich außer Gast | nur mit Rolle | 404 (unbekannte Liste 404; von fremder Seite 403) |
 | `/bereich/[slug]/transporte` (Liste, Woche), `…/transporte/[id]` | → Anmeldung | jede Rolle im Bereich außer Gast (Namen nur Bearbeiten, Transport, Bereichsverwaltung) | nur mit Rolle | 404 |
 | `…/transporte/neu` (Seite und `?/anlegen`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/transporte/kennung?k=` (Kennung prüfen, JSON) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404; zu lang 400; zu viele 429) |
 | `…/transporte/[id]?/antworten` | → Anmeldung | Transport | nur mit Rolle | 403 (fremder Bereich bzw. fremder Transport 404) |
 | `…/transporte/[id]?/annehmen`, `?/zurueckziehen` | → Anmeldung | anfragende Person (zurückziehen auch Bereichsverwaltung) | nur mit Rolle | 400 (fremder Bereich 404) |
-| `/bereich/[slug]/merklisten` (Seite, `?/anlegen`, `?/merken`) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
+| `/bereich/[slug]/merklisten` (Seite, `?/anlegen`, `?/merken`) | → Anmeldung | jede Rolle im Bereich außer Gast | nur mit Rolle | 404 |
 | `…/merklisten/[id]` (Seite; `?/umbenennen`, `?/teilen`, `?/entfernen`, `?/loeschen`) | → Anmeldung | Besitzerin; geteilte Listen lesen alle Rollen des Bereichs | nur mit Rolle | 404 (nicht sichtbar), 403 (ändern ohne Besitz) |
 | `…/merklisten/[id]/beleg` (POST, PDF) | → Anmeldung | Bereichsverwaltung, Bearbeiten (Liste sichtbar) | nur mit Rolle | 403 (fremder Bereich bzw. Liste 404) |
 | `/bereich/[slug]/aenderungen`, `…/aenderungen/[id]` (ansehen) | → Anmeldung | jede Rolle im Bereich außer Gast | nur mit Rolle | 404 |
