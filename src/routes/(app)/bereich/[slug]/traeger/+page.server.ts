@@ -13,8 +13,10 @@ import { begriffeFuerBereich } from '#lib/server/begriffe.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
-export const load: PageServerLoad = async ({ parent, locals, url }) => {
-	const { area } = await parent();
+export const load: PageServerLoad = async ({ parent, locals, params, url }) => {
+	await parent();
+	// Gäste sehen nur Einzelteile (seit 0.66.0)
+	const { area } = await areaFor(locals, params.slug, 'einsehen');
 	const personId = locals.principal!.personId;
 	const { gueltig, ...filter } = carrierFilterFromParams(url.searchParams);
 	const [types, liste, zahlen] = await Promise.all([

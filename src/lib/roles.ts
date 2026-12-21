@@ -36,7 +36,13 @@ export const VERGEBBARE_ROLLEN = AREA_ROLES.filter(
  * und setzt den Status von Änderungsscheinen.
  */
 export const AREA_ACTIONS = {
+	/** Einzelteile ansehen – auch Gäste */
 	lesen: ['verwaltung', 'bearbeiten', 'transport', 'lesen', 'werkstatt', 'gast'],
+	/**
+	 * Alles Übrige ansehen: Lager, Träger, Mengenartikel, Transporte, Änderungsscheine, Projekte,
+	 * Verlauf – Gäste nicht (seit 0.66.0, auch in der Datenbank)
+	 */
+	einsehen: ['verwaltung', 'bearbeiten', 'transport', 'lesen', 'werkstatt'],
 	/** Listen exportieren (CSV) – Gäste nicht */
 	exportieren: ['verwaltung', 'bearbeiten', 'transport', 'lesen', 'werkstatt'],
 	/** Merklisten und Belege – Gäste nicht */

@@ -5,6 +5,7 @@
 	import { inTagen, heute } from '#lib/personen.ts';
 
 	let { data, form } = $props();
+	const B = $derived(data.begriffe);
 	const slug = $derived(data.area.slug);
 	const feld = $derived(form && 'feld' in form ? form.feld : undefined);
 	const link = $derived(form && 'link' in form ? form.link : null);
@@ -29,8 +30,8 @@
 </nav>
 <h1>Gast einladen</h1>
 <p class="untertitel">
-	Für Personen ohne Konto bei Microsoft. Gäste dürfen in {data.area.name} nur lesen: keine Namen anderer
-	Personen, keine Exporte, Merklisten oder Belege.
+	Für Personen ohne Konto bei Microsoft. Gäste sehen in {data.area.name} nur {B.teil.mehr} mit Angaben
+	und Fotos: keinen Ort, keinen Verlauf, keine Namen anderer Personen, keine Exporte oder Merklisten.
 </p>
 
 {#if link}

@@ -171,7 +171,7 @@ export function kapitel(
 			id: 'mengenartikel',
 			titel: 'Mengenartikel und Mindestbestand',
 			gruppe: 'Bestand',
-			fuer: ALLE_ROLLEN,
+			fuer: OHNE_GAST,
 			einleitung:
 				'Mengenartikel sind Material, das gezählt statt einzeln erfasst wird. Du findest es unter „Mengenartikel“.',
 			schritte: [
@@ -187,7 +187,7 @@ export function kapitel(
 			id: 'projekte',
 			titel: `${P.mehr} und Termine`,
 			gruppe: 'Bestand',
-			fuer: ALLE_ROLLEN,
+			fuer: OHNE_GAST,
 			einleitung: `${P.mehr} kommen aus dem Terminplan. Unter „${P.mehr}“ siehst du sie mit ihren nächsten Terminen.`,
 			schritte: [
 				'Suche nach Titel; „Mit beendeten“ zeigt auch ältere.',
@@ -198,7 +198,7 @@ export function kapitel(
 			id: 'lager',
 			titel: 'Das Lager lesen',
 			gruppe: 'Lager',
-			fuer: ALLE_ROLLEN,
+			fuer: OHNE_GAST,
 			einleitung: f.carriers
 				? `Unter „Lager“ siehst du freie Plätze, bereitstehende ${Tr.mehr} und was außerhalb ist. Ein Lagerort öffnet seine Fächer.`
 				: 'Unter „Lager“ siehst du, wie viele Plätze frei sind. Ein Lagerort öffnet seine Fächer.',
@@ -394,7 +394,7 @@ export function kapitel(
 				'„Wohin es geht“: Orte außerhalb. „Belege und Mails“: Absender und Postfach der Werkstatt.',
 				`„Bezeichnungen“: wie ${T.mehr}, ${Tr.mehr} und ${A.mehr} hier heißen, dazu die Kennfarbe.`,
 				'„Personen und Rollen“: Person suchen, Rolle geben, auf Wunsch mit „Gültig bis“; „Entziehen“ nach Rückfrage.',
-				'„Gast einladen“: für Personen ohne Microsoft-Konto, nur lesen, höchstens 6 Monate. Den Link gibst du selbst weiter.'
+				`„Gast einladen“: für Personen ohne Microsoft-Konto; sie sehen nur ${T.mehr} ohne Ort, höchstens 6 Monate. Den Link gibst du selbst weiter.`
 			],
 			gutZuWissen: [
 				'**Änderungen gelten sofort für alle im Bereich.**',
@@ -486,7 +486,7 @@ export const WICHTIG: Readonly<Record<Zielgruppe, readonly string[]>> = {
 	transport: ['transport-antworten', 'scannen', 'einlagern', 'lager'],
 	werkstatt: ['aenderungen', 'teile-finden', 'teil-detail'],
 	lesen: ['teile-finden', 'teil-detail', 'lager', 'merklisten'],
-	gast: ['teile-finden', 'teil-detail', 'lager'],
+	gast: ['teile-finden', 'teil-detail'],
 	alle: ['ueberblick', 'teile-finden', 'konto']
 };
 

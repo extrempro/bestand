@@ -15,7 +15,9 @@ import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ parent, locals, params, url }) => {
-	const { area } = await parent();
+	await parent();
+	// Gäste sehen nur Einzelteile (seit 0.66.0)
+	const { area } = await areaFor(locals, params.slug, 'einsehen');
 	const personId = locals.principal!.personId;
 	const storage = await getStorage(personId, area.id, params.id);
 	if (!storage) error(404, 'Nicht gefunden.');

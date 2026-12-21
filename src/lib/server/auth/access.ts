@@ -71,9 +71,13 @@ export function requireArea(locals: App.Locals, areaId: string, action: AreaActi
  * Bereichsübergreifende Daten (Projekte): eine Rolle in irgendeinem Bereich,
  * bei `role` genau diese Rolle; sonst 403.
  */
+/**
+ * Eine bestimmte Rolle in irgendeinem Bereich; ohne Angabe eine Rolle, die mehr als
+ * Einzelteile sehen darf (Gäste nicht, seit 0.66.0).
+ */
 export function requireAnyRole(locals: App.Locals, role?: AreaRole): Principal {
 	const p = requirePrincipal(locals);
-	const ok = [...p.roles.values()].some((s) => (role ? s.has(role) : s.size > 0));
+	const ok = [...p.roles.values()].some((s) => (role ? s.has(role) : rolesAllow(s, 'einsehen')));
 	if (!ok) error(403, 'Dafür fehlt dir das Recht.');
 	return p;
 }

@@ -8,7 +8,7 @@ import type { PageServerLoad } from './$types';
  * wie bisher (ohne Profil „Träger“ 404).
  */
 export const load: PageServerLoad = async ({ params, locals }) => {
-	const { area } = await areaFor(locals, params.slug, 'lesen');
+	const { area } = await areaFor(locals, params.slug, 'einsehen');
 	// wie die übrigen Weiterleitungen auf dem Server: fester Pfad, Ziel aus der Datenbank
 	redirect(308, `/bereich/${area.slug}/lager#typen-titel`);
 };

@@ -38,6 +38,19 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.66.0',
+		datum: '2026-12-21',
+		kurz: 'Gäste sehen weniger.',
+		abschnitte: [
+			{
+				bereich: 'Für die Bereichsverwaltung',
+				eintraege: [
+					'Gäste sehen nur noch den Bestand mit Angaben und Fotos, ohne Ort und Verlauf. Lager, Transporte und alles Übrige bleiben ihnen verborgen.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.65.0',
 		datum: '2026-12-21',
 		kurz: 'Betrieb auf einen Blick.',

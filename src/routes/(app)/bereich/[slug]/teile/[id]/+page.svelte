@@ -204,7 +204,7 @@
 	</div>
 </div>
 
-<div class="spalten">
+<div class="spalten" class:ohne-seite={!data.may.einsehen}>
 	<div class="hauptspalte">
 		<div class="oben">
 			{#if t.photos.length || data.may.bearbeiten}
@@ -296,36 +296,39 @@
 			{/if}
 
 			<div class="teil-karten">
-				<section class="karte" aria-labelledby="wo-titel">
-					<div class="karte-kopf">
-						<h2 id="wo-titel">Wo</h2>
-						{#if data.may.bearbeiten}
-							<a href="#f-ort" onclick={(e) => aendern(e, 'f-ort')}>
-								Ändern<span class="unsichtbar"> Ort</span>
-							</a>
-						{/if}
-					</div>
-					<dl class="angaben karte-voll">
-						<div class="ort">
-							<dt>Ort</dt>
-							<dd>
-								{#if t.carrierCode && traegerLink}
-									auf {B.traeger.ein}&nbsp;<a href={traegerLink}>
-										{t.carrierCode}
-									</a>{#if t.carrierSlot}&nbsp;in Fach&nbsp;{#if fachLink}<a href={fachLink}>
-												{t.carrierSlot}
-											</a>{:else}{t.carrierSlot}{/if}{/if}
-								{:else if t.slotLabel && fachLink}
-									Fach&nbsp;<a href={fachLink}>
-										{t.slotLabel}
-									</a>{#if t.slotParent}&nbsp;({t.slotParent}){/if}
-								{:else}
-									{ort.text}
-								{/if}
-							</dd>
+				<!-- Gäste sehen keinen Ort (seit 0.66.0) -->
+				{#if data.may.einsehen}
+					<section class="karte" aria-labelledby="wo-titel">
+						<div class="karte-kopf">
+							<h2 id="wo-titel">Wo</h2>
+							{#if data.may.bearbeiten}
+								<a href="#f-ort" onclick={(e) => aendern(e, 'f-ort')}>
+									Ändern<span class="unsichtbar"> Ort</span>
+								</a>
+							{/if}
 						</div>
-					</dl>
-				</section>
+						<dl class="angaben karte-voll">
+							<div class="ort">
+								<dt>Ort</dt>
+								<dd>
+									{#if t.carrierCode && traegerLink}
+										auf {B.traeger.ein}&nbsp;<a href={traegerLink}>
+											{t.carrierCode}
+										</a>{#if t.carrierSlot}&nbsp;in Fach&nbsp;{#if fachLink}<a href={fachLink}>
+													{t.carrierSlot}
+												</a>{:else}{t.carrierSlot}{/if}{/if}
+									{:else if t.slotLabel && fachLink}
+										Fach&nbsp;<a href={fachLink}>
+											{t.slotLabel}
+										</a>{#if t.slotParent}&nbsp;({t.slotParent}){/if}
+									{:else}
+										{ort.text}
+									{/if}
+								</dd>
+							</div>
+						</dl>
+					</section>
+				{/if}
 
 				<section class="karte" aria-labelledby="eigenschaften-titel">
 					<div class="karte-kopf">
@@ -481,51 +484,54 @@
 		{/if}
 	</div>
 
-	<aside class="seitenspalte" aria-label={`${B.aenderung.mehr} und Verlauf`}>
-		{#if data.aenderungen.length || data.may.bearbeiten}
-			<section class="aenderungen" aria-labelledby="aenderungen-titel">
-				<h2 id="aenderungen-titel">{B.aenderung.mehr}</h2>
-				{#if data.aenderungen.length}
-					<ul class="zeilen">
-						{#each data.aenderungen as a (a.id)}
+	<!-- Gäste sehen keine Änderungsscheine und keinen Verlauf (seit 0.66.0) -->
+	{#if data.may.einsehen}
+		<aside class="seitenspalte" aria-label={`${B.aenderung.mehr} und Verlauf`}>
+			{#if data.aenderungen.length || data.may.bearbeiten}
+				<section class="aenderungen" aria-labelledby="aenderungen-titel">
+					<h2 id="aenderungen-titel">{B.aenderung.mehr}</h2>
+					{#if data.aenderungen.length}
+						<ul class="zeilen">
+							{#each data.aenderungen as a (a.id)}
+								<li>
+									<a
+										class="zeile"
+										href={resolve('/(app)/bereich/[slug]/aenderungen/[id]', { slug, id: a.id })}
+									>
+										Nr. {a.number} · {a.status === 'in_arbeit' ? 'in Arbeit' : a.status}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					{:else}
+						<p class="leise">Noch keine.</p>
+					{/if}
+					{#if data.may.bearbeiten}
+						<form method="get" action={resolve('/(app)/bereich/[slug]/aenderungen/neu', { slug })}>
+							<input type="hidden" name="teil" value={it.id} />
+							<button class="knopf" type="submit">{B.aenderung.ein} anlegen</button>
+						</form>
+					{/if}
+				</section>
+			{/if}
+
+			<section aria-labelledby="verlauf-titel">
+				<h2 id="verlauf-titel">Verlauf</h2>
+				{#if t.events.length === 0}
+					<p>Noch kein Eintrag.</p>
+				{:else}
+					<ol class="verlauf">
+						{#each t.events as e, i (i)}
 							<li>
-								<a
-									class="zeile"
-									href={resolve('/(app)/bereich/[slug]/aenderungen/[id]', { slug, id: a.id })}
-								>
-									Nr. {a.number} · {a.status === 'in_arbeit' ? 'in Arbeit' : a.status}
-								</a>
+								<span>{verlauf(e)}</span>
+								<span class="leise">{zeit.format(new Date(e.at))} · {e.person}</span>
 							</li>
 						{/each}
-					</ul>
-				{:else}
-					<p class="leise">Noch keine.</p>
-				{/if}
-				{#if data.may.bearbeiten}
-					<form method="get" action={resolve('/(app)/bereich/[slug]/aenderungen/neu', { slug })}>
-						<input type="hidden" name="teil" value={it.id} />
-						<button class="knopf" type="submit">{B.aenderung.ein} anlegen</button>
-					</form>
+					</ol>
 				{/if}
 			</section>
-		{/if}
-
-		<section aria-labelledby="verlauf-titel">
-			<h2 id="verlauf-titel">Verlauf</h2>
-			{#if t.events.length === 0}
-				<p>Noch kein Eintrag.</p>
-			{:else}
-				<ol class="verlauf">
-					{#each t.events as e, i (i)}
-						<li>
-							<span>{verlauf(e)}</span>
-							<span class="leise">{zeit.format(new Date(e.at))} · {e.person}</span>
-						</li>
-					{/each}
-				</ol>
-			{/if}
-		</section>
-	</aside>
+		</aside>
+	{/if}
 </div>
 
 <style>
@@ -706,6 +712,9 @@
 		.spalten {
 			grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
 			align-items: start;
+		}
+		.spalten.ohne-seite {
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 	.hauptspalte,

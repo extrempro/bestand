@@ -6,7 +6,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 /** Ein Änderungsschein: lesen jede Rolle; Status setzen Bearbeiten, Verwaltung, Werkstatt. */
 export const load: PageServerLoad = async ({ locals, params }) => {
-	const { area, who } = await areaFor(locals, params.slug, 'lesen');
+	const { area, who } = await areaFor(locals, params.slug, 'einsehen');
 	const r = await getRepair(who.personId, area.id, params.id);
 	if (!r) error(404, 'Nicht gefunden.');
 	return {

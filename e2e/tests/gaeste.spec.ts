@@ -28,6 +28,37 @@ test('Gast: liest, aber ohne Exporte und Merklisten (0.62.0)', async ({ page, re
 	expect(r.status()).toBe(403);
 });
 
+test('Gast: nur Einzelteile, ohne Ort, Verlauf und Projekte (0.66.0)', async ({
+	page,
+	request
+}) => {
+	await anmelden(page, 'gina');
+	await page.goto(`${A}/teile`);
+	await page.waitForLoadState('networkidle');
+	for (const name of ['Lager', 'Transporte', 'Mengenartikel'])
+		await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
+	await expect(page.getByRole('columnheader', { name: 'Ort' })).toHaveCount(0);
+	const erstes = page.locator('#inhalt a.ziel:visible, #inhalt a.karte-link:visible').first();
+	await erstes.click();
+	await expect(page.getByRole('heading', { level: 2, name: 'Verlauf' })).toHaveCount(0);
+	await expect(page.getByRole('heading', { level: 2, name: 'Wo' })).toHaveCount(0);
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	const cookie = { cookie: `__Host-bestand-sitzung=${token('gina')}` };
+	for (const pfad of [
+		`${A}/lager`,
+		`${A}/traeger`,
+		`${A}/mengen`,
+		`${A}/transporte`,
+		`${A}/aenderungen`,
+		`${A}/auslastung`,
+		'/projekte'
+	]) {
+		const r = await request.get(pfad, { headers: cookie, maxRedirects: 0 });
+		expect(r.status(), pfad).toBe(403);
+	}
+});
+
 test('Anmeldung: Link „Als Gast anmelden“, ungültiger Einladungslink', async ({ page }) => {
 	await page.goto('/anmelden');
 	await page.getByRole('link', { name: 'Als Gast anmelden' }).click();

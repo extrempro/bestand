@@ -8,7 +8,7 @@ import { readForm } from '#lib/server/form.ts';
 
 /** Mengenartikel (Spec Kap. 1.2): Liste, Bestand gesamt, Mindestbestand. */
 export const load: PageServerLoad = async ({ locals, params, url }) => {
-	const { area, who } = await areaFor(locals, params.slug, 'lesen');
+	const { area, who } = await areaFor(locals, params.slug, 'einsehen');
 	const q = (url.searchParams.get('q') ?? '').slice(0, 60).trim();
 	const unter = url.searchParams.get('unter') === '1';
 	const [liste, zahlen, ctx] = await Promise.all([

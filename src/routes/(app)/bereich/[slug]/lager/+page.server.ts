@@ -1,3 +1,4 @@
+import { areaFor } from '#lib/server/bereich.ts';
 import { featuresOf } from '#lib/bereich.ts';
 import { redirect } from '@sveltejs/kit';
 import { validLookup } from '#lib/lager.ts';
@@ -13,8 +14,10 @@ import type { PageServerLoad } from './$types';
 /** Hinweis unter diesem Anteil freier Plätze (Spec: Warnschwelle, Standard 5 %). */
 const WARN_SCHWELLE = 0.05;
 
-export const load: PageServerLoad = async ({ parent, locals, url }) => {
-	const { area } = await parent();
+export const load: PageServerLoad = async ({ parent, locals, params, url }) => {
+	await parent();
+	// Gäste sehen nur Einzelteile (seit 0.66.0)
+	const { area } = await areaFor(locals, params.slug, 'einsehen');
 	const personId = locals.principal!.personId;
 	const q = (url.searchParams.get('q') ?? '').trim();
 	const mitTraegern = featuresOf(area.profiles).carriers;
