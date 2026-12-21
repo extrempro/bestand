@@ -4,7 +4,7 @@
  * dem Server. Die Datenbank trennt die Bereiche zusätzlich (RLS, scoped()).
  */
 import { error } from '@sveltejs/kit';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull, gt, or, sql } from 'drizzle-orm';
 import { isAreaRole, rolesAllow, type AreaAction, type AreaRole } from '../../roles.ts';
 import { db } from '../db/index.ts';
 import { areas, personAreaRoles } from '../db/schema.ts';
@@ -21,7 +21,13 @@ export async function loadPrincipal(personId: string, systemAdmin: boolean): Pro
 		.select({ areaId: personAreaRoles.areaId, role: personAreaRoles.role })
 		.from(personAreaRoles)
 		.innerJoin(areas, and(eq(areas.id, personAreaRoles.areaId), eq(areas.active, true)))
-		.where(eq(personAreaRoles.personId, personId));
+		.where(
+			and(
+				eq(personAreaRoles.personId, personId),
+				// Rollen mit Ablauf gelten nur bis dahin (seit 0.60.0)
+				or(isNull(personAreaRoles.validUntil), gt(personAreaRoles.validUntil, sql`now()`))
+			)
+		);
 	const roles = new Map<string, Set<AreaRole>>();
 	for (const r of rows) {
 		if (!isAreaRole(r.role)) continue;

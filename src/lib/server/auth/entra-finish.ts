@@ -2,10 +2,10 @@
  * Abschluss einer Microsoft-Anmeldung: Profil und Gruppen per Graph lesen,
  * Zugang prüfen, Person anlegen oder abgleichen, Rollen je Bereich neu setzen.
  */
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, ne, or, sql } from 'drizzle-orm';
 import { isAreaRole } from '../../roles.ts';
 import { db } from '../db/index.ts';
-import { areaRoleMappings, personAreaRoles, persons } from '../db/schema.ts';
+import { APP_GRANT, areaRoleMappings, personAreaRoles, persons } from '../db/schema.ts';
 import { fetchGroupIds, fetchMe, getEntraConfig } from './entra.ts';
 import { resolveEntraLogin, type GroupRoleMapping } from './entra-login.ts';
 
@@ -18,6 +18,22 @@ export async function loadMappings(): Promise<GroupRoleMapping[]> {
 	return rows
 		.filter((r) => isAreaRole(r.role))
 		.map((r) => ({ groupId: r.groupId.toLowerCase(), areaId: r.areaId, role: r.role }));
+}
+
+/** Hat die Person (über ihre Entra-ID) eine gültige, in der App vergebene Rolle? (seit 0.60.0) */
+async function hasAppRoles(oid: string): Promise<boolean> {
+	const [r] = await db
+		.select({ n: sql<number>`count(*)::int` })
+		.from(personAreaRoles)
+		.innerJoin(persons, eq(persons.id, personAreaRoles.personId))
+		.where(
+			and(
+				eq(persons.entraOid, oid),
+				eq(personAreaRoles.groupId, APP_GRANT),
+				or(isNull(personAreaRoles.validUntil), gt(personAreaRoles.validUntil, sql`now()`))
+			)
+		);
+	return (r?.n ?? 0) > 0;
 }
 
 export async function finishEntraLogin(oid: string, graphToken: string): Promise<EntraFinish> {
@@ -39,7 +55,8 @@ export async function finishEntraLogin(oid: string, graphToken: string): Promise
 		groupIds,
 		accountEnabled: me.accountEnabled !== false,
 		adminGroupId: entra.adminGroupId,
-		mappings: await loadMappings()
+		mappings: await loadMappings(),
+		appRoles: await hasAppRoles(oid)
 	});
 	if (!decision.ok) return { ok: false, reason: decision.reason };
 
@@ -91,7 +108,10 @@ function savePerson(
 			personId = row.id;
 			created = true;
 		}
-		await tx.delete(personAreaRoles).where(eq(personAreaRoles.personId, personId));
+		// Rollen aus Gruppen neu setzen; in der App vergebene bleiben (seit 0.60.0)
+		await tx
+			.delete(personAreaRoles)
+			.where(and(eq(personAreaRoles.personId, personId), ne(personAreaRoles.groupId, APP_GRANT)));
 		if (decision.roles.length > 0) {
 			await tx.insert(personAreaRoles).values(decision.roles.map((r) => ({ personId, ...r })));
 		}

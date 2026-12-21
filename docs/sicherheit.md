@@ -707,6 +707,27 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Rollen in der App (0.60.0, 21.12.2026)
+
+Berührt: `src/lib/server/personen.ts`, `src/lib/server/personen-aktionen.ts` (neu), `src/lib/server/auth/entra.ts` (Verzeichnissuche mit App-Token), `auth/entra-finish.ts`, `auth/entra-login.ts`, `auth/access.ts`, `benachrichtigungen.ts`, `einstellungen-aktionen.ts`, `db/schema.ts`, `drizzle/0032_rollen_in_der_app.sql` (Spalten und RLS-Funktionen mit Ablauf), Routen `verwaltung/personen/**` und `bereich/[slug]/einstellungen/personen/**`, `worker/aufgaben.ts`, `package.json`. Neues Anwendungsrecht `User.ReadBasic.All`. Unabhängiger Prüfer gegen die laufende Instanz mit Sitzungen je Rolle (System-Admin, Bereichsverwaltung in zwei Bereichen, Bearbeiten, Lesen, Person ohne Rolle).
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| G1 | Befristete Bereichsverwaltung konnte die eigene Befristung aufheben und anderen unbefristet „Bereichsverwaltung“ geben | mittel | behoben: Wer nicht System-Admin ist, ändert keine eigenen Rollen; befristet vergibt „Bereichsverwaltung“ höchstens bis zum eigenen Ablauf; Verlängerungen protokollieren den alten Wert (`bisVorher`); DB-Test |
+| G2 | Gleichzeitiges Entziehen konnte einen Bereich ohne Bereichsverwaltung lassen | niedrig | behoben: Zählen und Löschen in einer Transaktion mit Sperre je Bereich (`pg_advisory_xact_lock`); DB-Test mit gleichzeitigen Anfragen |
+| G3 | System-Admins konnten andere System-Admins und den Notfallzugang sperren | niedrig | behoben: System-Admins und Notfallzugang sind hier nicht zu sperren (die einen über die Entra-Gruppe, den anderen über seine Einrichtung); Knopf ausgeblendet; DB-Test |
+| G4 | Bereichsverwaltung konnte lokalen Konten (Notfallzugang) über eine gebaute Anfrage Rollen geben | niedrig | behoben: für Nicht-Admins nur Konten mit Microsoft-Anmeldung, wie in der Suche; DB-Test |
+| G5 | „Letzte Bereichsverwaltung“ zu streng, wenn dieselbe Person die Rolle zusätzlich aus einer Gruppe hat | Info | behoben: nur die zu löschende Zeile wird ausgenommen; DB-Test |
+| G6 | Gleichzeitiges Anlegen derselben Person aus dem Verzeichnis ergab einen Fehler 500 | Info | behoben: Verletzung des eindeutigen Index wird als Meldung zurückgegeben |
+| G7 | Verzeichnissuche filterte auf `accountEnabled`, das nicht zum Basisprofil gehört (Graph hätte abgelehnt); Gastkonten anderer Mandanten erschienen | Info | behoben: kein Filter auf `accountEnabled` (deaktivierte Konten können erscheinen, sich aber nicht anmelden), `#EXT#`-Konten ausgeblendet |
+| G8 | Hinweise „Neue Bereichsverwaltung“ zur selben Person ersetzen einen ungelesenen | Info | akzeptiert: je Person und Seite ein Hinweis (Regel der Benachrichtigungen, Links ohne Parameter); die Seite der Person zeigt alle Bereiche |
+| G9 | Die Grenze „höchstens 5 Jahre“ gilt nur für ein gesetztes Datum, leer heißt unbefristet | Info | akzeptiert: so gewollt |
+| G10 | Abgewiesene Rechteversuche (403/404, „letzte Bereichsverwaltung“) nicht im Protokoll | Info | offen wie S7 (Offene Punkte) |
+
+**Ohne Fund geprüft:** Bereich kommt aus der Adresse, nicht aus dem Formular (fremde `areaId` ignoriert, fremder Bereich 404); Lesen und Bearbeiten bekommen beim Vergeben 403; alle Seiten und Aktionen unter `verwaltung/personen` nur für System-Admins (403), System-Admin werden ist nicht möglich; unbekannte und ungültige Kennungen 404 bzw. Meldung; gesperrte Personen bekommen keine Rolle; Sperren beendet sofort alle Sitzungen, `validateSession` prüft den Status; Ablauf wirkt sofort in Anmeldung, Rechten und allen vier RLS-Funktionen (direkt in der Datenbank geprüft), Ende des Tages in Berlin; ohne Entra kein Anlegen erfundener Personen, Name und Mail kommen aus dem Verzeichnis, vorhandene Mail blockiert; Ausgaben kodiert (Name mit HTML in Liste, Detail, Dialogen, Titel, `__data.json`), kein `{@html}`; Suchtext für Graph auf erlaubte Zeichen begrenzt; Bremse 30 Suchen je Minute; Protokoll mit handelnder Person, Bereich, Zielperson, Rolle, Ablauf; Hinweis an System-Admins ohne Namen; keine letzte Anmeldung, Sitzungs-, IP- oder Gerätedaten in Seiten und Daten; CSRF (fremder Origin 403).
+
+**Nicht geprüft:** echte Graph-Anbindung (Suche, App-Token per Zertifikat, Umfang von `User.ReadBasic.All`) und Anmeldung über Entra live; Aufräumen abgelaufener Rollen im Worker nur im DB-Test; Push und Mail zu den Hinweisen.
+
 ## Neuigkeiten nachladen (0.59.2, 21.12.2026)
 
 Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Versionsnummer in `package.json` und `package-lock.json`, keine Abhängigkeit geändert. Die Texte der Neuigkeiten kommen jetzt als Seitendaten nach der Anmeldung statt im Programmcode der Seite. Die neueste Versionsnummer bleibt im Programmcode (für die Markierung „neu“ im Menü); das bleibt wie N1 bei 0.58.0 akzeptiert. `?anzahl=` wird als Zahl gelesen und auf 5 bis zur Gesamtzahl begrenzt.
@@ -1289,7 +1310,7 @@ Berührt: nur Einleitungssätze und ein Hinweistext auf Seiten unter `bereich/`,
 
 - **Sitzungen:** Microsoft-Anmeldung 8 Stunden ohne Aktivität, höchstens 12 Stunden; Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden.
 - **Fehlversuche Notfallzugang:** 5 Versuche je Kennung und Adressbereich, 20 je Adressbereich, jeweils in 15 Minuten; im Arbeitsspeicher (eine Instanz).
-- **Rollen und Rechte:** `spec.md` Kapitel 3 mit Rechte-Tabelle der Routen. Rollen aus Entra-Gruppen bei der Anmeldung; entfernte Zuordnungen wirken sofort.
+- **Rollen und Rechte:** `spec.md` Kapitel 3 mit Rechte-Tabelle der Routen. Rollen aus Entra-Gruppen bei der Anmeldung; entfernte Zuordnungen wirken sofort. Seit 0.60.0 zusätzlich in der App vergeben (System-Admins überall, Bereichsverwaltung im eigenen Bereich, keine eigenen Rollen, befristet höchstens bis zum eigenen Ablauf), optional befristet; die letzte Bereichsverwaltung bleibt.
 - **Protokoll:** Anmeldungen, Fehlversuche, Abmelden, Notfallzugang einrichten und sperren, Bereiche anlegen und ändern, Zuordnungen anlegen und entfernen, Lager einrichten, Ein-/Auslagern, Status per Scan, Exporte (Liste, Filter, Anzahl), Einstellungen (mit geänderten Feldern). Aufbewahrung 365 Tage.
 - **Datenbank:** Besitzer-Rolle ohne Superuser für Anmeldung und Verwaltung; App-Rolle `bestand_app` mit RLS für Bereichsdaten. Die Person in `app.person_id` setzt allein `scoped()` im Code.
 - **Öffentliche Pfade:** Anfragen mit Inhalt an `/anmelden` und `/health` nur mit Längenangabe und höchstens 8 KB, sonst 411 bzw. 413, bevor der Inhalt gelesen wird.

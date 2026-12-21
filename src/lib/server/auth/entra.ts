@@ -104,10 +104,14 @@ export interface GraphMe {
 	accountEnabled?: boolean;
 }
 
-async function graphGet<T>(url: string, accessToken: string): Promise<T> {
+async function graphGet<T>(
+	url: string,
+	accessToken: string,
+	extra: Record<string, string> = {}
+): Promise<T> {
 	if (!url.startsWith(`${GRAPH}/`)) throw new Error('Unerwartete Graph-Adresse');
 	const res = await fetch(url, {
-		headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+		headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', ...extra },
 		signal: AbortSignal.timeout(10_000),
 		redirect: 'error'
 	});
@@ -141,4 +145,68 @@ export async function fetchGroupIds(accessToken: string): Promise<string[]> {
 /** Nur relative Ziele innerhalb der App zulassen (kein Open Redirect). */
 export function safeReturnTo(value: string | null | undefined): string {
 	return safeTarget(value, 2000);
+}
+
+/**
+ * Suche im Verzeichnis (seit 0.60.0) mit eigenem Token der App (Client-Credentials,
+ * Anwendungsrecht User.ReadBasic.All): nur Name und Mail, aktive Konten, höchstens 10.
+ * Der Suchtext wird vorher auf Buchstaben, Ziffern und wenige Zeichen begrenzt.
+ */
+export interface Verzeichniseintrag {
+	oid: string;
+	name: string;
+	mail: string;
+}
+
+let appToken: { key: string; token: string; bis: number } | null = null;
+
+async function appAccessToken(entra: EntraConfig): Promise<string> {
+	const key = `${entra.tenantId}|${entra.clientId}`;
+	if (appToken?.key === key && appToken.bis > Date.now() + 60_000) return appToken.token;
+	const config = await getOidcConfiguration(entra);
+	const t = await oidc.clientCredentialsGrant(config, {
+		scope: 'https://graph.microsoft.com/.default'
+	});
+	appToken = {
+		key,
+		token: t.access_token,
+		bis: Date.now() + Math.max(60, Math.min(t.expires_in ?? 600, 3600)) * 1000
+	};
+	return appToken.token;
+}
+
+/** Suchtext für Graph: 3–60 Zeichen aus Buchstaben, Ziffern, Leerzeichen und . @ - _ ' */
+export function verzeichnisSuchtext(q: string): string | null {
+	const t = q.normalize('NFKC').trim().replace(/\s+/g, ' ');
+	if ([...t].length < 3 || [...t].length > 60) return null;
+	if (!/^[\p{L}\p{N} .@_'-]+$/u.test(t)) return null;
+	return t;
+}
+
+export async function sucheImVerzeichnis(q: string): Promise<Verzeichniseintrag[]> {
+	const entra = getEntraConfig();
+	const text = verzeichnisSuchtext(q);
+	if (!entra || !text) return [];
+	const token = await appAccessToken(entra);
+	// $search braucht "Feld:Wert"; Anführungszeichen und Backslash sind oben ausgeschlossen
+	const such = encodeURIComponent(`"displayName:${text}" OR "mail:${text}"`);
+	// Nur Felder des Basisprofils (User.ReadBasic.All); accountEnabled gehört nicht dazu.
+	// Deaktivierte Konten können erscheinen, sich aber nicht anmelden.
+	const body = await graphGet<{ value: GraphMe[] }>(
+		`${GRAPH}/users?$search=${such}&$select=id,displayName,mail,userPrincipalName&$top=20&$count=true`,
+		token,
+		{ ConsistencyLevel: 'eventual' }
+	);
+	return (
+		body.value
+			// Gastkonten anderer Mandanten (#EXT#) nicht anbieten
+			.filter((u) => !String(u.userPrincipalName ?? '').includes('#EXT#'))
+			.map((u) => ({
+				oid: String(u.id).toLowerCase(),
+				name: (u.displayName ?? '').trim().slice(0, 200),
+				mail: (u.mail ?? u.userPrincipalName ?? '').trim().slice(0, 320)
+			}))
+			.filter((u) => guidOrNull(u.oid) && u.name && /^[^\s@]+@[^\s@]+$/.test(u.mail))
+			.slice(0, 10)
+	);
 }

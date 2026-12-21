@@ -4,6 +4,19 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.60.0] – 2026-12-21
+
+### Neu
+
+- Rollen in der App: „Verwaltung › Personen“ (System-Admins, alle Bereiche) und „Einstellungen › Personen und Rollen“ (Bereichsverwaltung, eigener Bereich). Person suchen (bekannte Personen und Verzeichnis in Entra), Rolle geben mit optionalem „Gültig bis“, entziehen nach Rückfrage. Rollen aus Entra-Gruppen gelten weiter und werden angezeigt.
+- Sicherungen: eigene und letzte Bereichsverwaltung nicht entziehbar; Vergabe von „Bereichsverwaltung“ meldet die App den System-Admins.
+- System-Admins: Person sperren und entsperren, alle Sitzungen beenden; „Verlauf der Rechte“ je Person.
+- Abgelaufene Rollen gelten sofort nicht mehr (auch in der Datenbank); der Worker löscht sie täglich (`role.expired`).
+
+### Geändert
+
+- Neue Anwendungsberechtigung `User.ReadBasic.All` in Entra für die Suche (siehe `docs/inbetriebnahme.md`). Migration 0032 (Spalten an `person_area_role`, Rollen-Funktionen mit Ablauf).
+
 ## [0.59.2] – 2026-12-21
 
 ### Geändert

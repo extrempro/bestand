@@ -9,6 +9,7 @@ import { applyRetention } from '../src/lib/server/loeschfrist.ts';
 import { deleteOldMails } from '../src/lib/server/mail.ts';
 import { deleteStaleLists } from '../src/lib/server/merklisten.ts';
 import { deleteStaleSubscriptions } from '../src/lib/server/push.ts';
+import { abgelaufeneRollenEntfernen } from '../src/lib/server/personen.ts';
 import { deleteOldFeedback } from '../src/lib/server/rueckmeldung.ts';
 import { aufraeumenFeedbackImages } from './rueckmeldung.ts';
 import { db } from '../src/lib/server/db/index.ts';
@@ -34,6 +35,7 @@ async function schritt<T>(name: string, fn: () => Promise<T>, leer: T): Promise<
 
 export async function aufraeumen(): Promise<{
 	sessions: number;
+	rollen: number;
 	audit: number;
 	files: number;
 	notifications: number;
@@ -47,6 +49,8 @@ export async function aufraeumen(): Promise<{
 	stichtag: string | null;
 }> {
 	const sessions = await schritt('sessions', deleteExpiredSessions, 0);
+	// abgelaufene Rollen gelten schon nicht mehr (RLS, Anmeldung); hier nur löschen und protokollieren
+	const rollen = await schritt('rollen', abgelaufeneRollenEntfernen, 0);
 	const audit = await schritt(
 		'audit',
 		async () =>
@@ -79,6 +83,7 @@ export async function aufraeumen(): Promise<{
 		: 0;
 	return {
 		sessions,
+		rollen,
 		audit,
 		files,
 		logo,

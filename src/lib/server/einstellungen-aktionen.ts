@@ -20,6 +20,23 @@ import {
 } from './einstellungen.ts';
 import { readForm } from './form.ts';
 import { saveKennfarbe } from './marke.ts';
+import { and, eq, sql } from 'drizzle-orm';
+import { db } from './db/index.ts';
+import { personAreaRoles, persons } from './db/schema.ts';
+
+/** Zahl der aktiven Personen mit gültiger Rolle im Bereich (Kachel „Personen“, seit 0.60.0) */
+function personenImBereich(areaId: string) {
+	return db
+		.select({ n: sql<number>`count(distinct ${personAreaRoles.personId})::int` })
+		.from(personAreaRoles)
+		.innerJoin(persons, and(eq(persons.id, personAreaRoles.personId), eq(persons.status, 'active')))
+		.where(
+			and(
+				eq(personAreaRoles.areaId, areaId),
+				sql`(${personAreaRoles.validUntil} is null or ${personAreaRoles.validUntil} > now())`
+			)
+		);
+}
 
 type Ev = RequestEvent<{ slug: string }>;
 
@@ -46,7 +63,9 @@ export async function loadEinstellungen(e: Pick<Ev, 'locals' | 'params'>) {
 		loadWorkshopMail(who.personId, area.id),
 		loadUsage(who.personId, area.id)
 	]);
+	const [{ n: personen }] = await personenImBereich(area.id);
 	return {
+		personen,
 		absender,
 		werkstatt,
 		types: s.types.map((t) => ({

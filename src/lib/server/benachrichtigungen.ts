@@ -42,7 +42,7 @@ export async function notify(personIds: string[], n: Notice, actorId?: string): 
 					inArray(persons.id, ids),
 					eq(persons.status, 'active'),
 					n.areaId
-						? sql`exists (select 1 from ${personAreaRoles} r where r.person_id = ${persons.id} and r.area_id = ${n.areaId})`
+						? sql`exists (select 1 from ${personAreaRoles} r where r.person_id = ${persons.id} and r.area_id = ${n.areaId} and (r.valid_until is null or r.valid_until > now()))`
 						: undefined
 				)
 			);
@@ -85,7 +85,13 @@ export async function peopleWithRole(
 		.selectDistinct({ id: personAreaRoles.personId })
 		.from(personAreaRoles)
 		.innerJoin(persons, and(eq(persons.id, personAreaRoles.personId), eq(persons.status, 'active')))
-		.where(and(eq(personAreaRoles.areaId, areaId), inArray(personAreaRoles.role, roles)));
+		.where(
+			and(
+				eq(personAreaRoles.areaId, areaId),
+				inArray(personAreaRoles.role, roles),
+				sql`(${personAreaRoles.validUntil} is null or ${personAreaRoles.validUntil} > now())`
+			)
+		);
 	return rows.map((r) => r.id);
 }
 

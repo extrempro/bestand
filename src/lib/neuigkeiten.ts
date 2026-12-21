@@ -38,6 +38,25 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.60.0',
+		datum: '2026-12-21',
+		kurz: 'Rollen werden jetzt in der App vergeben.',
+		abschnitte: [
+			{
+				bereich: 'Für die Bereichsverwaltung',
+				eintraege: [
+					'Unter „Einstellungen › Personen und Rollen“ suchst du Personen und gibst ihnen eine Rolle in deinem Bereich, auf Wunsch nur bis zu einem Datum.'
+				]
+			},
+			{
+				bereich: 'Für System-Admins',
+				eintraege: [
+					'„Verwaltung › Personen“ zeigt, wer in welchem Bereich welche Rolle hat; dort sperrst du Personen oder beendest ihre Sitzungen.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.59.2',
 		datum: '2026-12-21',
 		kurz: 'Neuigkeiten sind übersichtlicher.',

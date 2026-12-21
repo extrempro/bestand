@@ -17,9 +17,15 @@
 		</a>
 	</li>
 	<li>
+		<a class="karte" href={resolve('/(app)/verwaltung/personen')}>
+			<strong>Personen</strong>
+			<span class="hilfe">Wer in welchem Bereich welche Rolle hat; Rollen geben, sperren</span>
+		</a>
+	</li>
+	<li>
 		<a class="karte" href={resolve('/(app)/verwaltung/rollen')}>
-			<strong>Rollen</strong>
-			<span class="hilfe">Welche Entra-Gruppe in welchem Bereich welche Rolle hat</span>
+			<strong>Rollen aus Gruppen</strong>
+			<span class="hilfe">Welche Entra-Gruppe in welchem Bereich welche Rolle hat (läuft aus)</span>
 		</a>
 	</li>
 	<li>
