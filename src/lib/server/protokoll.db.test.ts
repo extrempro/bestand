@@ -88,6 +88,15 @@ describe.skipIf(!url)('Protokoll', () => {
 		// Mail eines Fehlversuchs, % wörtlich
 		expect((await P.protokoll(f({ q: '50%', zeitraum: 'alle' }))).gesamt).toBe(1);
 		expect((await P.protokoll(f({ q: '%', zeitraum: 'alle' }))).gesamt).toBe(1);
+		// Nachprüfung: geerbte Namen, NUL, halbes Ersatzpaar
+		expect(f({ zeitraum: 'constructor' }).zeitraum).toBe('7');
+		expect(f({ zeitraum: '__proto__' }).zeitraum).toBe('7');
+		expect(f({ q: '\u0000abc' }).q).toBe('abc');
+		const lang = f({ q: 'a'.repeat(79) + '😀x' }).q;
+		expect(Array.from(lang)).toHaveLength(80);
+		expect(lang.endsWith('😀')).toBe(true);
+		expect((await P.protokoll(f({ q: '\u0000abc' }))).gesamt).toBe(0);
+		expect((await P.protokoll(f({ q: 'a'.repeat(79) + '😀' }))).gesamt).toBe(0);
 		// Unsinn fällt auf Vorgaben zurück
 		expect(f({ art: 'x', zeitraum: '9', bereich: 'abc', vor: '-1' })).toEqual({
 			art: null,

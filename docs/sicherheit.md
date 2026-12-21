@@ -707,6 +707,20 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Protokoll in Klartext (0.64.0, 21.12.2026)
+
+Berührt: `src/lib/server/protokoll.ts` (neu, Abfrage mit Filtern), `src/lib/protokoll.ts` (neu, Arten und Texte), `src/routes/(app)/verwaltung/protokoll/**`, `package.json`. Unabhängiger Prüfer gegen die laufende Instanz mit allen Rollen.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| W1 | `zeitraum` mit geerbten Namen (`constructor`, `__proto__`) führte zu 500 | niedrig | behoben: nur eigene Schlüssel; DB-Test |
+| W2 | Suche mit Nullzeichen oder einem beim Kürzen geteilten Ersatzpaar führte zu 500 | niedrig | behoben: Steuerzeichen entfernt, nach Zeichen gekürzt; DB-Test |
+| W3 | Art steht in SQL und im Code als zwei Regeln | Info | Test vergleicht beide über alle bekannten Ereignisse |
+
+**Ohne Fund geprüft:** ohne Anmeldung 303, alle Rollen außer System-Admin 403 (HTML und `__data.json`) ohne Daten; SQL-Injection über alle Parameter (nur Parameter und Positivlisten); LIKE-Platzhalter wörtlich, auch nach NFKC; Länge der Suche auch nach NFKC-Erweiterung begrenzt; gespeichertes XSS über Ereigniscode, Angaben, Mail und Adresse kodiert, CSP mit Nonce; keine Tokens oder vollen Adressen in den Einträgen; Blättern ohne doppelte oder fehlende Einträge, Filter in den Links kodiert; keine Weiterleitungen.
+
+**Nicht geprüft:** Last mit großer Tabelle (die Suche hat keinen eigenen Index; bei 365 Tagen Aufbewahrung erwartet unkritisch).
+
 ## Nachprüfung Verwaltung neu geordnet (0.63.0, 21.12.2026)
 
 Berührt: `src/lib/server/verwaltung-stand.ts` (neu, Besitzer-Verbindung), `src/lib/server/verwaltung.ts` (`bereicheMitStand`), `src/lib/server/terminplan/index.ts` (Probeabruf), `worker/index.ts`, Routen unter `src/routes/(app)/verwaltung/**` (Layout lädt den Stand; `bereiche/neu`, `bereiche/[id]`, `terminplan?/probe`, `?/projekt`, `begriffe` als Weiterleitung, Darstellung mit `?reiter=`), `package.json`. Unabhängiger Prüfer gegen die laufende Instanz mit allen Rollen.

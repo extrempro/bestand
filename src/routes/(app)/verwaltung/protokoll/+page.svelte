@@ -219,9 +219,10 @@
 		background: var(--flaeche);
 	}
 	.chip[aria-current='true'] {
-		background: var(--akzent);
+		background: var(--akzent-hell);
 		border-color: var(--akzent);
-		color: var(--akzent-text, #fff);
+		color: var(--akzent);
+		font-weight: 600;
 	}
 	.chip .zahl {
 		font-size: var(--text-s);
@@ -299,7 +300,17 @@
 		align-items: center;
 		margin-top: var(--abstand-4);
 	}
-	@container (max-width: 760px) {
+	@container (max-width: 900px) {
+		summary {
+			grid-template-columns: 3.5rem 7.5rem minmax(0, 1fr) minmax(7rem, 10rem);
+			row-gap: 0;
+		}
+		.bereich {
+			grid-column: 3 / -1;
+			font-size: var(--text-s);
+		}
+	}
+	@container (max-width: 560px) {
 		summary {
 			grid-template-columns: 3.5rem minmax(0, 1fr);
 		}

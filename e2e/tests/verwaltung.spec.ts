@@ -35,7 +35,7 @@ test('Bereich anlegen und Profile wählen', async ({ page }, info) => {
 	await expect(zeile).toContainText('Textil');
 	await expect(zeile).toContainText('keine');
 
-	await page.goto(`/verwaltung/protokoll?q=bereich-${n}`);
+	await page.goto('/verwaltung/protokoll?zeitraum=heute&art=einstellungen');
 	await expect(page.locator('#inhalt').getByText('Bereich angelegt').first()).toBeVisible();
 });
 

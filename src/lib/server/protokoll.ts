@@ -34,9 +34,21 @@ export function filterAus(p: URLSearchParams): ProtokollFilter {
 	const vor = p.get('vor');
 	return {
 		art: ARTEN.includes(art as Art) ? (art as Art) : null,
-		zeitraum: zeitraum && zeitraum in ZEITRAEUME ? (zeitraum as Zeitraum) : '7',
+		zeitraum: zeitraum && Object.hasOwn(ZEITRAEUME, zeitraum) ? (zeitraum as Zeitraum) : '7',
 		bereich: bereich && UUID.test(bereich) ? bereich : null,
-		q: (p.get('q') ?? '').normalize('NFKC').replace(/\s+/g, ' ').trim().slice(0, 80),
+		// ohne Steuerzeichen, nach Zeichen (nicht UTF-16-Einheiten) gekürzt: Postgres lehnt
+		// NUL und halbe Ersatzpaare ab
+		q: Array.from(
+			(p.get('q') ?? '')
+				.normalize('NFKC')
+				// eslint-disable-next-line no-control-regex -- Steuerzeichen gezielt entfernen
+				.replace(/[\u0000-\u001f\u007f]/g, ' ')
+				.replace(/\s+/g, ' ')
+				.trim()
+		)
+			.slice(0, 80)
+			.join('')
+			.trim(),
 		vor: vor && /^[1-9][0-9]{0,15}$/.test(vor) ? Number(vor) : null
 	};
 }
