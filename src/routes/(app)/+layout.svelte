@@ -98,11 +98,19 @@
 				},
 				p.startsWith(ae)
 			);
-			const ml = resolve('/(app)/bereich/[slug]/merklisten', { slug });
-			add(
-				{ id: 'merklisten', href: ml, label: 'Merklisten', symbol: 'merklisten', gruppe: weitere },
-				p.startsWith(ml)
-			);
+			if (may?.merken) {
+				const ml = resolve('/(app)/bereich/[slug]/merklisten', { slug });
+				add(
+					{
+						id: 'merklisten',
+						href: ml,
+						label: 'Merklisten',
+						symbol: 'merklisten',
+						gruppe: weitere
+					},
+					p.startsWith(ml)
+				);
+			}
 			if (f?.carriers) {
 				const tr = resolve('/(app)/bereich/[slug]/traeger', { slug });
 				add(
@@ -420,6 +428,16 @@
 							{#if neuigkeitenNeu}<span class="pille info">neu</span>{/if}
 						</a>
 					</li>
+					{#if page.data.gast}
+						<li>
+							<a
+								href={resolve('/(app)/zugang')}
+								aria-current={page.url.pathname === '/zugang' ? 'page' : undefined}
+							>
+								Passwort ändern
+							</a>
+						</li>
+					{/if}
 					<li>
 						<button
 							class="link-knopf"

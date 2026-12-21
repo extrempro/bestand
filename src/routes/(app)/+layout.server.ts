@@ -19,6 +19,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 			!!locals.person && !locals.person.guided && locals.session?.authMethod !== 'local',
 		systemAdmin: principal.systemAdmin,
 		notfall: locals.session?.authMethod === 'local',
+		gast: locals.session?.authMethod === 'gast',
 		// je Bereich die eigenen Rollen (für den Bereichsschalter im Kopf)
 		areas: (await visibleAreas(principal.personId)).map((a) => ({
 			...a,

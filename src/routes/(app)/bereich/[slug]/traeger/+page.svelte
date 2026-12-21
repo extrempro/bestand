@@ -184,16 +184,18 @@
 				: ''}
 		</span>
 		<MehrMenue>
-			<Export
-				action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'traeger' })}
-				params={{
-					q: data.q,
-					wo: data.wo,
-					typ: data.typeId,
-					ort: data.ort,
-					ohneort: data.ohneOrt ? '1' : undefined
-				}}
-			/>
+			{#if data.may.exportieren}
+				<Export
+					action={resolve('/(app)/bereich/[slug]/export/[liste]', { slug, liste: 'traeger' })}
+					params={{
+						q: data.q,
+						wo: data.wo,
+						typ: data.typeId,
+						ort: data.ort,
+						ohneort: data.ohneOrt ? '1' : undefined
+					}}
+				/>
+			{/if}
 			{#if data.may.bearbeiten && data.q && data.liste.length}
 				<Etiketten
 					action={resolve('/(app)/bereich/[slug]/etiketten', { slug })}

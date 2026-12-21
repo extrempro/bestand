@@ -12,6 +12,7 @@ export type Person =
 	| 'tom'
 	| 'uwe'
 	| 'ida'
+	| 'gina'
 	| `neu-${'pc' | 'tablet' | 'handy' | 'handscanner'}`;
 
 export const BASE = new URL(process.env.BASE_URL ?? 'http://localhost:3999');

@@ -4,7 +4,8 @@
  *
  * Grenzen: Microsoft-Anmeldung 8 Stunden ohne Aktivität, höchstens 12 Stunden
  * (Sperren und Gruppen aus Entra wirken spätestens am nächsten Arbeitstag);
- * Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden.
+ * Notfallzugang 30 Minuten ohne Aktivität, höchstens 12 Stunden; Gäste 2 Stunden ohne
+ * Aktivität, höchstens 12 Stunden und nie über das Ende ihres Zugangs hinaus (seit 0.62.0).
  */
 import { darstellung, type Darstellung } from '../../darstellung.ts';
 import { createHash, randomBytes } from 'node:crypto';
@@ -19,7 +20,8 @@ export const SESSION_COOKIE = '__Host-bestand-sitzung';
 const HOUR = 60 * 60 * 1000;
 export const LIMITS = {
 	entra: { idleMs: 8 * HOUR, maxMs: 12 * HOUR },
-	local: { idleMs: 30 * 60 * 1000, maxMs: 12 * HOUR }
+	local: { idleMs: 30 * 60 * 1000, maxMs: 12 * HOUR },
+	gast: { idleMs: 2 * HOUR, maxMs: 12 * HOUR }
 } as const;
 /** lastActiveAt nur schreiben, wenn älter als das – spart Schreibzugriffe. */
 const TOUCH_INTERVAL_MS = 60 * 1000;
@@ -82,7 +84,9 @@ export async function validateSession(token: string): Promise<ValidSession | nul
 				systemAdmin: persons.systemAdmin,
 				appearance: persons.appearance,
 				guidedAt: persons.guidedAt,
-				status: persons.status
+				status: persons.status,
+				authSource: persons.authSource,
+				accessUntil: persons.accessUntil
 			}
 		})
 		.from(sessions)
@@ -92,7 +96,11 @@ export async function validateSession(token: string): Promise<ValidSession | nul
 
 	const now = Date.now();
 	const idle = now - row.lastActiveAt.getTime() > LIMITS[row.authMethod].idleMs;
-	if (idle || row.expiresAt.getTime() <= now || row.person.status !== 'active') {
+	// Gäste: Zugang beendet oder Sitzung passt nicht zum Konto
+	const gastVorbei =
+		(row.person.authSource === 'gast') !== (row.authMethod === 'gast') ||
+		(row.person.accessUntil !== null && row.person.accessUntil.getTime() <= now);
+	if (idle || gastVorbei || row.expiresAt.getTime() <= now || row.person.status !== 'active') {
 		await db.delete(sessions).where(eq(sessions.id, id));
 		return null;
 	}
@@ -150,6 +158,10 @@ export async function deleteExpiredSessions(): Promise<number> {
 				and(
 					eq(sessions.authMethod, 'local'),
 					lt(sessions.lastActiveAt, sql`now() - ${`${LIMITS.local.idleMs} milliseconds`}::interval`)
+				),
+				and(
+					eq(sessions.authMethod, 'gast'),
+					lt(sessions.lastActiveAt, sql`now() - ${`${LIMITS.gast.idleMs} milliseconds`}::interval`)
 				)
 			)
 		)

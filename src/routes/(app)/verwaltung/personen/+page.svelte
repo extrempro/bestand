@@ -16,6 +16,7 @@
 		['ohne', 'Ohne Rolle'],
 		['admins', 'System-Admins'],
 		['ablauf', 'Läuft in 30 Tagen ab'],
+		['gaeste', 'Gäste'],
 		['gruppen', 'Noch aus Gruppen']
 	] as const;
 	const chips = $derived(

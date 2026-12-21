@@ -114,7 +114,7 @@ export async function createMapping(
 	const errors: FieldErrors = {};
 	const groupId = guidOrNull(input.groupId);
 	if (!groupId) errors.groupId = 'Bitte die Objekt-ID der Gruppe aus Entra (GUID).';
-	if (!isAreaRole(input.role)) errors.role = 'Bitte eine Rolle wählen.';
+	if (!isAreaRole(input.role) || input.role === 'gast') errors.role = 'Bitte eine Rolle wählen.';
 	const areaId = guidOrNull(input.areaId);
 	const [area] = areaId
 		? await db.select({ id: areas.id }).from(areas).where(eq(areas.id, areaId))

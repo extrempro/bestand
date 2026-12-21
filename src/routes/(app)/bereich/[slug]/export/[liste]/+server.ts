@@ -47,7 +47,7 @@ export const GET: RequestHandler = async ({ locals, params, url, request, getCli
 	if (request.method === 'HEAD') error(405, 'Nicht erlaubt.');
 	const liste = params.liste;
 	if (!isExportList(liste)) error(404, 'Nicht gefunden.');
-	const { area, who } = await areaFor(locals, params.slug, 'lesen', getClientAddress());
+	const { area, who } = await areaFor(locals, params.slug, 'exportieren', getClientAddress());
 	const sp = url.searchParams;
 	const mitTraegern = featuresOf(area.profiles).carriers;
 	if (liste === 'traeger') requireCarriers(area);

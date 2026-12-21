@@ -158,3 +158,17 @@ from person where email like 'neu-%@example.com';
 insert into person (id, entra_oid, email, display_name, auth_source, last_login_at, guided_at) values
 	('00000000-0000-4000-8000-0000000000cc', '00000000-0000-4000-8000-0000000000ec', 'pia@example.com', 'Pia Beispiel', 'entra', now(), now()),
 	('00000000-0000-4000-8000-0000000000cd', '00000000-0000-4000-8000-0000000000ed', 'pit@example.com', 'Pit Beispiel', 'entra', null, now());
+
+-- Gäste (0.62.0): Gina ist eingerichteter Gast in Bereich A; Gabi hat eine offene Einladung
+insert into person (id, email, display_name, auth_source, access_until, guided_at) values
+	('00000000-0000-4000-8000-0000000000d1', 'gina@example.org', 'Gina Gast', 'gast', now() + interval '30 days', now()),
+	('00000000-0000-4000-8000-0000000000d2', 'gabi@example.org', 'Gabi Gast', 'gast', now() + interval '30 days', now());
+insert into person_area_role (person_id, area_id, role, group_id, granted_at, valid_until)
+select id, '00000000-0000-4000-8000-0000000000a1', 'gast', 'app', now(), now() + interval '30 days'
+from person where auth_source = 'gast';
+insert into session (id, person_id, auth_method, expires_at)
+select encode(sha256(convert_to(rpad('e2e-gina', 43, '0'), 'UTF8')), 'hex'), id, 'gast', now() + interval '1 day'
+from person where email = 'gina@example.org';
+insert into guest_invite (person_id, token_hash, expires_at)
+select id, encode(sha256(convert_to(rpad('e2e-einladung', 43, '0'), 'UTF8')), 'hex'), now() + interval '72 hours'
+from person where email = 'gabi@example.org';

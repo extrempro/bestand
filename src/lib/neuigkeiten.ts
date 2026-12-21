@@ -38,6 +38,23 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.62.0',
+		datum: '2026-12-21',
+		kurz: 'Gäste ohne Microsoft-Konto.',
+		abschnitte: [
+			{
+				bereich: 'Für die Bereichsverwaltung',
+				eintraege: [
+					'Unter „Einstellungen › Personen und Rollen“ lädst du Gäste ein, die kein Microsoft-Konto haben. Sie dürfen nur lesen, höchstens 6 Monate. Den Link zum Einrichten gibst du selbst weiter.'
+				]
+			},
+			{
+				bereich: 'Anmeldung',
+				eintraege: ['Gäste melden sich unter „Als Gast anmelden“ mit Mail, Passwort und Code an.']
+			}
+		]
+	},
+	{
 		version: '0.61.0',
 		datum: '2026-12-21',
 		kurz: 'Rollen aus Gruppen werden in die App übernommen.',

@@ -7,6 +7,9 @@
 	const entraUrl = $derived(
 		`${resolve('/(auth)/anmelden/entra')}?ziel=${encodeURIComponent(data.ziel)}`
 	);
+	const gastUrl = $derived(
+		`${resolve('/(auth)/anmelden/gast')}?ziel=${encodeURIComponent(data.ziel)}`
+	);
 	const notfallUrl = $derived(
 		`${resolve('/(auth)/anmelden/notfall')}?ziel=${encodeURIComponent(data.ziel)}`
 	);
@@ -73,6 +76,13 @@
 		<a href={`mailto:${data.anmeldung.kontakt}`}>{data.anmeldung.kontakt}</a>.
 	</p>
 {/if}
+<p class="leise klein gast">
+	Als Gast eingeladen?
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur das geprüfte Rücksprungziel -->
+	{#if data.vorschau}<span>Als Gast anmelden</span>{:else}<a href={gastUrl}>
+			Als Gast anmelden
+		</a>{/if}
+</p>
 <!-- Notfallzugang nur, wenn Microsoft gerade nicht geht (seit 0.58.0); sonst lenkt er ab.
      Die IT hat die Adresse /anmelden/notfall als Lesezeichen, falls Microsoft gar nicht zurückkommt. -->
 {#if data.meldung || !data.entra}

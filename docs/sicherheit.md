@@ -707,6 +707,29 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Gäste und vollständige Prüfung der Anmeldung (0.62.0, 21.12.2026)
+
+Berührt: `src/lib/server/gaeste.ts` (neu), `src/lib/server/anfrage.ts` (neu), `auth/session.ts`, `rate-limit.ts`, `lager.ts` (`withNames`), `personen.ts`, `verwaltung.ts`, `db/schema.ts`, `drizzle/0033_gaeste.sql` (Enum-Werte, `person.access_until`, `guest_invite`, Richtlinien der Merklisten), `hooks.server.ts` (Anfragekontext, Referrer-Policy, Fehlerlog), Routen `(auth)/anmelden` (Link), `(auth)/anmelden/gast/**`, `(app)/zugang`, `(app)/bereich/[slug]/einstellungen/personen/gast`, Export, Merklisten, Layouts, `worker/aufgaben.ts`, `package.json`. Unabhängiger Prüfer: die ganze Anmeldung (Microsoft nur im Code, Notfallzugang und Gäste live) nach ASVS 5.0 L2.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| A1 | Bereichsverwaltung konnte über „Zugang neu einrichten“ bzw. einen neuen Link einen Gast übernehmen, der auch in einem fremden Bereich Gast ist, und dort mitlesen | hoch | behoben: neuer Link und Zurücksetzen nur, wenn die einladende Person alle Bereiche mit gültiger Gastrolle verwaltet (oder System-Admin ist); sonst neutrale Meldung, Transaktion zurückgerollt; DB-Test |
+| A2 | Häufige Passwörter angenommen (6.2.4) | mittel | teilweise: Prüfung auf Wiederholungen, nur Ziffern, Folgen und häufige Bausteine; eine vollständige Liste häufiger Passwörter fehlt (ohne neue Abhängigkeit und ohne Dienst im Netz), offener Punkt |
+| A3 | Gastkonto unter einer Adresse der eigenen Organisation blockiert die spätere Microsoft-Anmeldung | mittel | behoben: Domains aus `MAIL_ALLOWED_DOMAINS` und Domains vorhandener Microsoft- und Notfallkonten werden abgelehnt; DB-Test |
+| A4 | `Referrer-Policy: no-referrer` der Einrichtungsseite von den Hooks überschrieben | niedrig | behoben: eine Seite darf sie verschärfen; E2E prüft den Header |
+| A5 | Gäste konnten ihr Passwort nicht ändern (6.2.2) | niedrig | behoben: `/zugang` mit altem Passwort und Code, andere Sitzungen enden; DB- und E2E-Test |
+| A6 | Fehlgeschlagene und gebremste Einrichtungen nicht protokolliert; ungültige Eingaben im Anmeldefeld im Protokoll | niedrig | behoben: `guest.setup.failed` (Grund), `guest.setup.throttled`; Mail nur, wenn sie gültig aussieht |
+| A7 | Einladungsseite verriet Konten anderer Bereiche und meldete Notfallkonten als Microsoft-Konten | niedrig | behoben: eine neutrale Meldung für alles außer Microsoft-Konten (die die Bereichsverwaltung ohnehin über die Suche findet) |
+| A8 | Token im Fehlerlog möglich; TOTP-Schlüssel blieb in der Einladung; Gruppenzuordnung nahm „gast“ an | Info | behoben: Pfad im Fehlerlog gekürzt, Entschlüsseln abgefangen, Schlüssel beim Einrichten aus der Einladung gelöscht, `createMapping` ohne „gast“ |
+| A9 | Bremsen je Adressbereich: hinter einem Proxy ohne passende `ADDRESS_HEADER`/`XFF_DEPTH` teilen sich alle Gäste ein Kontingent | Info | Hinweis in Offene Punkte (Betrieb) |
+| A10 | Gäste dürfen Rückmeldungen mit Bild senden; Gäste sehen Projekte (ohne Namen) | Info | akzeptiert: Bild wird im Worker neu kodiert wie bei allen; Projekte laut Spec |
+
+**Ohne Fund geprüft:** Einladungstoken 256 Bit nur als SHA-256, ungültige, kaputte und benutzte Links sehen gleich aus, benutzter Link 410, neuer Link macht ältere ungültig, `no-store`; sechs gleichzeitige Einrichtungen ergeben genau eine; TOTP aus der Einrichtung gilt nicht für die Anmeldung, kein Code zweimal, ±1 Zeitschritt, Vergleich in konstanter Zeit; Bremse vor der Prüfung (6. Versuch 429), Schreibweisen der Mail zählen gemeinsam; gleiche Meldung und Laufzeit für unbekannte Mail, falsches Passwort, falschen Code; Cookie `__Host-`, HttpOnly, Secure, Lax, neues Token je Anmeldung, Abmelden löscht serverseitig; Leerlauf 2 Stunden live bestätigt; Ende des Zugangs, Sperre, Gastkonto mit fremder Anmeldeart sofort ungültig; Gast: alle Schreibaktionen, Exporte, Merklisten (auch RLS), Belege, Etiketten, Einstellungen, Verwaltung 403, fremder Bereich 404, keine Namen in Verlauf, Transporten und Projekten; offene Weiterleitung über `ziel=` (zehn Varianten) nicht möglich; CSRF, 8-KB-Grenze für öffentliche Pfade; Log-Injection maskiert; Notfallzugang nimmt keine Gastkonten; OIDC (PKCE S256, state, nonce, Tenant und `oid`, private_key_jwt) im Code; Argon2id, AES-256-GCM, Zufallswerte.
+
+**Nicht geprüft:** Microsoft live, Angriffe aus mehreren Adressbereichen, Betrieb hinter dem echten Proxy, Aufräumen im Worker nur im DB-Test, Screenreader.
+
+**Stand der Anmeldung je Kapitel (Prüfer, nach den Korrekturen):** V6 teilweise (A2), V7 erfüllt (keine Sitzungsübersicht für Personen, 7.5.2), V8 erfüllt, V10 erfüllt (nur Code), V11 erfüllt, V14 erfüllt, V16 erfüllt.
+
 ## Nachprüfung Umstieg von Gruppen (0.61.0, 21.12.2026)
 
 Berührt: `src/lib/server/umstieg.ts` (neu), `src/lib/server/auth/entra-finish.ts` (Sperre, nur Gruppenrollen mit Zuordnung), Routen `verwaltung/rollen` (Aktion `?/uebernehmen` neu, `?/anlegen` entfernt) und `verwaltung` (Kachel), `package.json`. Unabhängiger Prüfer gegen die laufende Instanz, „Übernehmen“ wirklich ausgeführt und zurückgesetzt.
@@ -1354,6 +1377,9 @@ Berührt: nur Einleitungssätze und ein Hinweistext auf Seiten unter `bereich/`,
 - **Update von Abhängigkeiten** (npm) per Workflow wie in den anderen Projekten.
 - **esbuild in drizzle-kit** (nur Entwicklung, mittel laut npm audit): Dependabot-Sicherheitsupdate ignoriert, weil es nur mit einer älteren drizzle-kit-Version ginge. Betrifft nur den Entwicklungsserver von drizzle-kit, nicht die laufende App. Wieder prüfen, sobald drizzle-kit esbuild aktualisiert.
 - **Abgewiesene Zugriffe protokollieren** (S7): 403/404 gezählt und gedrosselt als Sicherheitsereignis, zusammen mit dem Abgleich mit Entra planen.
+- **Häufige Passwörter für Gäste** (A2): eine Liste der häufigsten Passwörter (mindestens 3000) als Datei im Repo ergänzen; bisher nur Muster.
+- **Gastkonten löschen** gibt es noch nicht; nach dem Ende bleiben Name und Mail ohne Zugang.
+- **Bremsen hinter dem Proxy** (A9): `ADDRESS_HEADER`/`XFF_DEPTH` richtig setzen, sonst teilen sich alle Gäste ein Kontingent.
 - **Etiketten im Worker-Container** erzeugen, sobald es die Dateiablage gibt (Etappe 2).
 - **Verwechselbare Schriftzeichen** (S2): gemischte Schriften in einem Namen (z. B. lateinisch und kyrillisch) werden noch nicht abgelehnt; nur die Bereichsverwaltung kann solche Namen anlegen. Bei Bedarf Prüfung nach UTS #39.
 - **Reverse-Proxy (P10):** setzt die Sicherheits-Header auch für statische Dateien (`/_app/immutable/`, `static/`, `service-worker.js` mit `Cache-Control: no-cache`); beim Einrichten nachweisen.

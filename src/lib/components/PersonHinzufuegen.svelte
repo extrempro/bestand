@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { heute } from '#lib/personen.ts';
-	import { AREA_ROLES, ROLE_LABELS } from '#lib/roles.ts';
+	import { ROLE_LABELS, VERGEBBARE_ROLLEN } from '#lib/roles.ts';
 
 	type T = {
 		personId: string | null;
@@ -98,7 +98,7 @@
 		<fieldset>
 			<legend>Rolle{bereichName ? ` in ${bereichName}` : ''}</legend>
 			<div class="rollen">
-				{#each AREA_ROLES as r (r)}
+				{#each VERGEBBARE_ROLLEN as r (r)}
 					<label class="wahl">
 						<input type="radio" name="role" value={r} required checked={r === 'lesen'} />
 						<span>

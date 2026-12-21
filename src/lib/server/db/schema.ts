@@ -34,7 +34,8 @@ import { TRANSPORT_STATUSES } from '../../transporte.ts';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 
-export const authSourceEnum = pgEnum('auth_source', ['entra', 'local']);
+/** entra, local (Notfallzugang), gast (seit 0.62.0: Gastkonto mit Passwort und TOTP) */
+export const authSourceEnum = pgEnum('auth_source', ['entra', 'local', 'gast']);
 export const personStatusEnum = pgEnum('person_status', ['active', 'disabled']);
 export const areaRoleEnum = pgEnum('area_role', AREA_ROLES);
 export const auditCategoryEnum = pgEnum('audit_category', ['security', 'admin']);
@@ -65,16 +66,22 @@ export const persons = pgTable(
 		/** Führung beim ersten Anmelden beendet oder abgebrochen (nur, ob sie noch kommt) */
 		guidedAt: timestamp('guided_at', { withTimezone: true }),
 		createdAt: createdAt(),
-		lastLoginAt: timestamp('last_login_at', { withTimezone: true })
+		lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+		/** Nur Gastkonten: Zugang endet dann (höchstens 6 Monate ab Einladung, seit 0.62.0) */
+		accessUntil: timestamp('access_until', { withTimezone: true })
 	},
 	(t) => [
 		uniqueIndex('person_entra_oid_key').on(t.entraOid),
 		uniqueIndex('person_email_key').on(sql`lower(${t.email})`),
-		check('person_appearance', sql`${t.appearance} in ('auto', 'hell', 'dunkel')`)
+		check('person_appearance', sql`${t.appearance} in ('auto', 'hell', 'dunkel')`),
+		check(
+			'person_gast',
+			sql`(${t.authSource}::text = 'gast') = (${t.accessUntil} is not null) and (${t.authSource}::text <> 'gast' or not ${t.systemAdmin})`
+		)
 	]
 );
 
-/** Lokaler Notfallzugang (nur System-Admins): Passwort und TOTP. */
+/** Lokale Anmeldung mit Passwort und TOTP: Notfallzugang (System-Admins) und Gäste (Kennung = Mail). */
 export const localCredentials = pgTable('local_credential', {
 	personId: uuid('person_id')
 		.primaryKey()
@@ -87,6 +94,28 @@ export const localCredentials = pgTable('local_credential', {
 	totpLastStep: integer('totp_last_step'),
 	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 });
+
+/**
+ * Einladung eines Gastes (seit 0.62.0): einmal gültiger Link, 72 Stunden. Im Link ein
+ * zufälliges Token, hier nur sein SHA-256. Den TOTP-Schlüssel legt die Einrichtungsseite beim
+ * ersten Öffnen an (verschlüsselt), damit QR-Code und Prüfung zusammenpassen.
+ */
+export const guestInvites = pgTable(
+	'guest_invite',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => persons.id, { onDelete: 'cascade' }),
+		tokenHash: text('token_hash').notNull().unique(),
+		createdBy: uuid('created_by').references(() => persons.id, { onDelete: 'set null' }),
+		createdAt: createdAt(),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+		usedAt: timestamp('used_at', { withTimezone: true }),
+		totpKeyEnc: text('totp_key_enc')
+	},
+	(t) => [index('guest_invite_person_idx').on(t.personId)]
+);
 
 /** Sitzungen: im Cookie ein zufälliges Token, hier nur sein SHA-256. */
 export const sessions = pgTable(

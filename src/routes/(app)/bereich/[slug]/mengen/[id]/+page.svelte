@@ -43,7 +43,7 @@
 		</p>
 	</div>
 	<div class="seitenkopf-aktionen">
-		<Merken {slug} kind="menge" targetId={m.id} lists={data.merklisten} />
+		{#if data.may.merken}<Merken {slug} kind="menge" targetId={m.id} lists={data.merklisten} />{/if}
 	</div>
 </div>
 

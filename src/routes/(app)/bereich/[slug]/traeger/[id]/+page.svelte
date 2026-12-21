@@ -71,7 +71,12 @@
 		<p class="kennzahlen">{kennzahlen}</p>
 	</div>
 	<div class="seitenkopf-aktionen">
-		<Merken {slug} kind="traeger" targetId={t.id} lists={data.merklisten} />
+		{#if data.may.merken}<Merken
+				{slug}
+				kind="traeger"
+				targetId={t.id}
+				lists={data.merklisten}
+			/>{/if}
 		{#if data.may.bearbeiten}
 			<form method="get" action={resolve('/(app)/bereich/[slug]/transporte/neu', { slug })}>
 				<input type="hidden" name="k" value={t.code} />

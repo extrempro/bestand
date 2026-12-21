@@ -8,7 +8,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 /** Eine Merkliste: sehen alle Rollen des Bereichs, wenn geteilt; ändern nur die Besitzerin. */
 export const load: PageServerLoad = async ({ locals, params, parent }) => {
-	const { area, who } = await areaFor(locals, params.slug, 'lesen');
+	const { area, who } = await areaFor(locals, params.slug, 'merken');
 	const l = await getList(who.personId, area.id, params.id);
 	if (!l) error(404, 'Nicht gefunden.');
 	const { ownerId, updatedAt, ...rest } = l;
@@ -35,7 +35,7 @@ export const load: PageServerLoad = async ({ locals, params, parent }) => {
 };
 
 async function mine(locals: App.Locals, slug: string, id: string, ip: string) {
-	const { area, who } = await areaFor(locals, slug, 'lesen', ip);
+	const { area, who } = await areaFor(locals, slug, 'merken', ip);
 	const l = await getList(who.personId, area.id, id);
 	if (!l) error(404, 'Nicht gefunden.');
 	if (!l.mine) error(403, 'Nur die Besitzerin bzw. der Besitzer ändert die Liste.');
