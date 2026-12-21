@@ -322,6 +322,19 @@ describe.skipIf(!url)('Terminplan', () => {
 			ok: false,
 			grund: expect.stringContaining('Liste')
 		});
+		// kaputt abgelegtes Ergebnis wird nicht gezeigt; ungültige Zuordnung aus der Datenbank abgelehnt
+		await dbm.db.execute(
+			sql`update app_setting set value = jsonb_set(value, '{am}', '"kaputt"') where key = 'terminplan.probe_result'`
+		);
+		expect((await T.getProbe()).ergebnis).toBeNull();
+		await dbm.db.execute(
+			sql`update app_setting set value = jsonb_build_object('mapping', jsonb_build_object('projects', '__proto__'), 'at', now()::text) where key = 'terminplan.probe'`
+		);
+		await T.runProbeIfRequested({ url: 'https://example.com', token: null, fetcher });
+		expect((await T.getProbe()).ergebnis).toMatchObject({
+			ok: false,
+			grund: 'Die Zuordnung ist ungültig.'
+		});
 	});
 });
 

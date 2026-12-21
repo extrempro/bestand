@@ -195,7 +195,7 @@
 						{#if e.leer.length}
 							<p class="meldung warn">
 								Ohne Wert in der ganzen Antwort: {e.leer
-									.map((k) => `„${LABEL[k] ?? k}“`)
+									.map((k) => `„${Object.hasOwn(LABEL, k) ? LABEL[k] : k}“`)
 									.join(', ')}. Stimmt der Feldname?
 							</p>
 						{/if}

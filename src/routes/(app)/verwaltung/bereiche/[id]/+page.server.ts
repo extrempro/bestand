@@ -32,7 +32,12 @@ export const actions: Actions = {
 			},
 			{ personId: p.personId, ip: getClientAddress() }
 		);
-		if (!result.ok) return fail(400, { fehler: Object.values(result.errors).join(' ') });
+		if (!result.ok) {
+			// fremd → 404 wie beim Seitenaufruf
+			if (!(await bereicheMitStand()).some((a) => a.id === params.id))
+				error(404, 'Nicht gefunden.');
+			return fail(400, { fehler: Object.values(result.errors).join(' ') });
+		}
 		return { meldung: 'Bereich gespeichert.' };
 	}
 };

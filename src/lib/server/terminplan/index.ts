@@ -6,6 +6,7 @@
  */
 import { and, desc, eq, inArray, isNotNull, notInArray, sql } from 'drizzle-orm';
 import {
+	checkMapping,
 	mapResponse,
 	MappingError,
 	plausible,
@@ -389,9 +390,53 @@ export async function getProbe(): Promise<{
 		.select()
 		.from(appSettings)
 		.where(inArray(appSettings.key, [PROBE_REQ_KEY, PROBE_RES_KEY]));
-	const req = rows.find((r) => r.key === PROBE_REQ_KEY)?.value as { at: string } | undefined;
-	const res = rows.find((r) => r.key === PROBE_RES_KEY)?.value as ProbeErgebnis | undefined;
-	return { angefordert: req?.at ?? null, ergebnis: res ?? null };
+	const req = rows.find((r) => r.key === PROBE_REQ_KEY)?.value as { at?: unknown } | undefined;
+	const res = rows.find((r) => r.key === PROBE_RES_KEY)?.value;
+	return {
+		angefordert: typeof req?.at === 'string' ? req.at : null,
+		ergebnis: probeGueltig(res) ? res : null
+	};
+}
+
+const FREIWILLIG = new Set([
+	'projectSubtitle',
+	'projectCategory',
+	'eventEnd',
+	'eventLocation',
+	'eventKind'
+]);
+const zeitpunkt = (v: unknown) => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+const textOderNull = (v: unknown) => v === null || typeof v === 'string';
+
+/** Abgelegtes Ergebnis nur in der erwarteten Form zeigen (sonst wie „keins“). */
+function probeGueltig(v: unknown): v is ProbeErgebnis {
+	if (!v || typeof v !== 'object') return false;
+	const e = v as Record<string, unknown>;
+	const b = e.beispiel as Record<string, unknown> | null;
+	const u = e.uebersprungen as Record<string, unknown> | null;
+	return (
+		zeitpunkt(e.am) &&
+		typeof e.angefordert === 'string' &&
+		typeof e.ok === 'boolean' &&
+		textOderNull(e.grund) &&
+		Number.isInteger(e.projekte) &&
+		Number.isInteger(e.termine) &&
+		!!u &&
+		Number.isInteger(u.projekte) &&
+		Number.isInteger(u.termine) &&
+		Array.isArray(e.leer) &&
+		e.leer.every((k) => typeof k === 'string' && FREIWILLIG.has(k)) &&
+		(b === null ||
+			(typeof b === 'object' &&
+				typeof b.kennung === 'string' &&
+				typeof b.titel === 'string' &&
+				textOderNull(b.untertitel) &&
+				textOderNull(b.kategorie) &&
+				Number.isInteger(b.termine) &&
+				(b.ersterBeginn === null || zeitpunkt(b.ersterBeginn)) &&
+				textOderNull(b.ort) &&
+				textOderNull(b.art)))
+	);
 }
 
 /** Worker: offene Probe ausführen (vor dem regelmäßigen Abruf). */
@@ -413,13 +458,20 @@ export async function runProbeIfRequested(cfg: RunConfig): Promise<boolean> {
 		leer: []
 	});
 	let ergebnis = leer();
+	// abgelegte Zuordnung noch einmal prüfen (sie kommt aus der Datenbank)
+	const geprueft = checkMapping(
+		Object.fromEntries(
+			Object.entries(anfrage.mapping ?? {}).map(([k, v]) => [k, typeof v === 'string' ? v : ''])
+		)
+	);
 	try {
+		if (!geprueft.mapping) throw new MappingError('Die Zuordnung ist ungültig.');
 		const body = await (cfg.fetcher ?? fetchJson)(cfg.url, cfg.token, {
 			timeoutMs: 30_000,
 			maxBytes: MAX_BYTES
 		});
-		const r = mapResponse(body, anfrage.mapping);
-		const m = anfrage.mapping;
+		const r = mapResponse(body, geprueft.mapping);
+		const m = geprueft.mapping;
 		const alle = r.projects.flatMap((p) => p.events ?? []);
 		const fehlt: (keyof Mapping)[] = [];
 		if (m.projectSubtitle && !r.projects.some((p) => p.subtitle)) fehlt.push('projectSubtitle');
