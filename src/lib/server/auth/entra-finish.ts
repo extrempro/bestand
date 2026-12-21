@@ -7,6 +7,7 @@ import { isAreaRole } from '../../roles.ts';
 import { db } from '../db/index.ts';
 import { APP_GRANT, areaRoleMappings, personAreaRoles, persons } from '../db/schema.ts';
 import { fetchGroupIds, fetchMe, getEntraConfig } from './entra.ts';
+import { UMSTIEG_SPERRE } from '../umstieg.ts';
 import { resolveEntraLogin, type GroupRoleMapping } from './entra-login.ts';
 
 export type EntraFinish =
@@ -78,6 +79,8 @@ function savePerson(
 	displayName: string
 ): Promise<EntraFinish> {
 	return db.transaction(async (tx) => {
+		// nicht gleichzeitig mit „Rollen übernehmen“ (sonst entstünden Gruppenrollen ohne Zuordnung)
+		await tx.execute(sql`select pg_advisory_xact_lock_shared(${UMSTIEG_SPERRE})`);
 		const [byOid] = await tx.select().from(persons).where(eq(persons.entraOid, oid));
 		let personId: string;
 		let created = false;
@@ -114,6 +117,10 @@ function savePerson(
 			.where(and(eq(personAreaRoles.personId, personId), ne(personAreaRoles.groupId, APP_GRANT)));
 		if (decision.roles.length > 0) {
 			await tx.insert(personAreaRoles).values(decision.roles.map((r) => ({ personId, ...r })));
+			// Zuordnungen wurden vor der Sperre gelesen: nur behalten, was es noch gibt
+			await tx.execute(sql`delete from person_area_role r where r.person_id = ${personId}
+				and r.group_id <> ${APP_GRANT} and not exists (select 1 from area_role_mapping m
+				where m.group_id = r.group_id and m.area_id = r.area_id and m.role = r.role)`);
 		}
 		return {
 			ok: true,

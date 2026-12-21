@@ -38,6 +38,25 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.61.0',
+		datum: '2026-12-21',
+		kurz: 'Rollen aus Gruppen werden in die App übernommen.',
+		abschnitte: [
+			{
+				bereich: 'Für alle',
+				eintraege: [
+					'Rollen vergibt die Bereichsverwaltung deines Bereichs. Fehlt dir etwas, frag sie.'
+				]
+			},
+			{
+				bereich: 'Für System-Admins',
+				eintraege: [
+					'„Verwaltung › Umstieg von Gruppen“ übernimmt die Rollen aus Entra-Gruppen einmalig in die App. Neue Gruppenzuordnungen gibt es nicht mehr.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.60.0',
 		datum: '2026-12-21',
 		kurz: 'Rollen werden jetzt in der App vergeben.',

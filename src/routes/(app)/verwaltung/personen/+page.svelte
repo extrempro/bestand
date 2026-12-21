@@ -104,6 +104,6 @@
 	<p class="meldung warn">
 		{data.zahlen.gruppen}
 		{data.zahlen.gruppen === 1 ? 'Person hat' : 'Personen haben'} noch Rollen aus Entra-Gruppen. Die gelten
-		weiter, bis sie übernommen werden (folgt mit dem Umstieg).
+		weiter, bis du sie unter <a href={resolve('/(app)/verwaltung/rollen')}>Umstieg von Gruppen</a> übernimmst.
 	</p>
 {/if}

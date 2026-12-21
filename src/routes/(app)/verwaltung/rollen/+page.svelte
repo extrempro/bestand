@@ -1,107 +1,142 @@
 <script lang="ts">
 	import { appName } from '#lib/app-name.ts';
 	import { resolve } from '$app/paths';
-	import { enhance } from '$app/forms';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
-	import { AREA_ROLES, ROLE_LABELS } from '#lib/roles.ts';
+	import { ROLE_LABELS } from '#lib/roles.ts';
 
-	let { data, form } = $props();
-	const errors = $derived(form && 'errors' in form ? form.errors : undefined);
-	const werte = $derived(form && 'groupId' in form ? form : undefined);
+	let { data } = $props();
+	const v = $derived(data.vorschau);
+	const offen = $derived(v.zuordnungen > 0 || v.gruppenrollen > 0 || v.verworfen > 0);
 </script>
 
-<svelte:head><title>Rollen · Verwaltung · {appName()}</title></svelte:head>
+<svelte:head><title>Umstieg von Gruppen · Verwaltung · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
-	<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Rollen</span>
+	<a href={resolve('/(app)/verwaltung')}>Verwaltung</a> › <span>Umstieg von Gruppen</span>
 </nav>
-<h1>Rollen</h1>
-<p class="untertitel">Welche Gruppe in welchem Bereich welche Rolle bekommt.</p>
-<p class="hilfe">
-	Rollen gelten je Bereich. Wer in einer Gruppe ist, bekommt bei der Anmeldung die zugeordnete
-	Rolle. Ohne Rolle in einem Bereich ist keine Anmeldung möglich (außer für System-Admins).
-</p>
+<h1>Umstieg von Gruppen</h1>
+<p class="untertitel">Rollen aus Entra-Gruppen werden zu Rollen in der App.</p>
 
-{#if data.mappings.length === 0}
-	<p>Es gibt noch keine Zuordnung.</p>
+{#if !offen}
+	<p class="meldung ok">
+		Der Umstieg ist erledigt. Rollen vergibst du unter
+		<a href={resolve('/(app)/verwaltung/personen')}>Personen</a>. System-Admins kommen weiter über
+		die Admin-Gruppe in Entra.
+	</p>
 {:else}
-	<table>
-		<thead>
-			<tr>
-				<th scope="col">Bereich</th>
-				<th scope="col">Rolle</th>
-				<th scope="col">Gruppe (Objekt-ID)</th>
-				<th scope="col"><span class="unsichtbar">Aktionen</span></th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each data.mappings as m (m.id)}
-				<tr>
-					<td>{m.areaName}</td>
-					<td>{ROLE_LABELS[m.role]}</td>
-					<td class="guid">{m.groupId}</td>
-					<td>
-						<Rueckfrage
-							knopf="Entfernen"
-							titel="Zuordnung entfernen?"
-							bestaetigen="Entfernen"
-							action="?/entfernen"
-							felder={{ id: m.id }}
-						>
-							<p>
-								Mitglieder der Gruppe verlieren die Rolle „{ROLE_LABELS[m.role]}“ in „{m.areaName}“
-								sofort.
-							</p>
-						</Rueckfrage>
-					</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
-{/if}
+	<p class="hilfe">
+		„Rollen übernehmen“ gibt allen Personen, die eine Rolle aus einer Gruppe haben, dieselbe Rolle
+		in der App (unbefristet). Danach sind alle Zuordnungen entfernt und die Anmeldung liest keine
+		Bereichsrollen mehr aus Gruppen. Grundlage ist der Stand der letzten Anmeldung jeder Person.
+	</p>
+	<p class="meldung warn">
+		Danach wirkt es nicht mehr, wenn jemand in Entra aus einer Gruppe genommen wird. Prüfe die
+		Vorschau und entziehe nach dem Umstieg Rollen, die nicht mehr stimmen, unter
+		<a href={resolve('/(app)/verwaltung/personen')}>Personen</a>.
+	</p>
 
-<h2>Zuordnung anlegen</h2>
-{#if data.areas.length === 0}
-	<p>Lege zuerst einen <a href={resolve('/(app)/verwaltung/bereiche')}>Bereich</a> an.</p>
-{:else}
-	<form method="post" action="?/anlegen" use:enhance class="formular">
-		<div class="feld">
-			<label for="areaId">Bereich</label>
-			<select id="areaId" name="areaId" required aria-invalid={errors?.areaId ? 'true' : undefined}>
-				{#each data.areas as a (a.id)}
-					<option value={a.id} selected={werte?.areaId === a.id}>{a.name}</option>
-				{/each}
-			</select>
-			{#if errors?.areaId}<p class="hilfe fehlertext">{errors.areaId}</p>{/if}
-		</div>
-		<div class="feld">
-			<label for="role">Rolle</label>
-			<select id="role" name="role" required aria-invalid={errors?.role ? 'true' : undefined}>
-				{#each AREA_ROLES as r (r)}
-					<option value={r} selected={werte?.role === r}>{ROLE_LABELS[r]}</option>
-				{/each}
-			</select>
-			{#if errors?.role}<p class="hilfe fehlertext">{errors.role}</p>{/if}
-		</div>
-		<div class="feld">
-			<label for="groupId">Gruppe (Objekt-ID aus Entra)</label>
-			<input
-				id="groupId"
-				name="groupId"
-				required
-				maxlength="36"
-				autocapitalize="none"
-				spellcheck="false"
-				value={werte?.groupId ?? ''}
-				aria-invalid={errors?.groupId ? 'true' : undefined}
-				aria-describedby="groupId-hilfe"
-			/>
-			<p class="hilfe" id="groupId-hilfe" class:fehlertext={!!errors?.groupId}>
-				{errors?.groupId ?? 'Format 00000000-0000-0000-0000-000000000000'}
+	<section aria-labelledby="h-vorschau">
+		<h2 id="h-vorschau">Was übernommen wird</h2>
+		{#if v.verworfen > 0}
+			<p class="hilfe">
+				{v.verworfen}
+				{v.verworfen === 1 ? 'Rolle fällt' : 'Rollen fallen'} weg: von gesperrten Personen oder aus Gruppen
+				ohne Zuordnung (sie wären bei der nächsten Anmeldung ohnehin weggefallen).
 			</p>
-		</div>
-		<button class="knopf haupt" type="submit">Anlegen</button>
-	</form>
+		{/if}
+		{#if v.zeilen.length === 0}
+			<p>Niemand hat zurzeit eine Rolle aus einer Gruppe. Übrig sind nur die Zuordnungen.</p>
+		{:else}
+			<p>
+				{v.personen}
+				{v.personen === 1 ? 'Person' : 'Personen'} mit {v.gruppenrollen}
+				{v.gruppenrollen === 1 ? 'Rolle' : 'Rollen'} aus Gruppen.
+			</p>
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">Bereich</th>
+						<th scope="col">Rolle</th>
+						<th scope="col" class="zahl">Personen</th>
+						<th scope="col" class="zahl">davon in der App</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each v.zeilen as z (z.areaName + z.role)}
+						<tr>
+							<td>{z.areaName}</td>
+							<td>{ROLE_LABELS[z.role]}</td>
+							<td class="zahl">{z.personen}</td>
+							<td class="zahl">{z.schonInApp}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+			<p class="hilfe">
+				„Davon in der App“: Diese Rolle bleibt, wie sie ist, auch mit ihrem Ablaufdatum. Eine schon
+				abgelaufene wird durch die Rolle aus der Gruppe ersetzt.
+			</p>
+		{/if}
+		<p class="hilfe">
+			Wer in einer Gruppe ist, sich aber noch nie angemeldet hat, bekommt nichts. Gib diesen
+			Personen die Rolle unter <a href={resolve('/(app)/verwaltung/personen/hinzufuegen')}>
+				Person hinzufügen
+			</a>.
+		</p>
+		<Rueckfrage
+			knopf="Rollen übernehmen …"
+			titel="Rollen übernehmen?"
+			bestaetigen="Übernehmen"
+			action="?/uebernehmen"
+		>
+			<p>
+				{v.gruppenrollen}
+				{v.gruppenrollen === 1 ? 'Rolle wird' : 'Rollen werden'} in der App vergeben, alle {v.zuordnungen}
+				Zuordnungen werden entfernt. Das lässt sich nicht rückgängig machen; Rollen entziehst du danach
+				einzeln.
+			</p>
+		</Rueckfrage>
+	</section>
+
+	{#if data.mappings.length}
+		<section aria-labelledby="h-zuordnungen">
+			<h2 id="h-zuordnungen">Zuordnungen</h2>
+			<p class="hilfe">Neue Zuordnungen gibt es nicht mehr. Falsche kannst du vorher entfernen.</p>
+			<table class="zuordnungen">
+				<thead>
+					<tr>
+						<th scope="col">Bereich</th>
+						<th scope="col">Rolle</th>
+						<th scope="col">Gruppe (Objekt-ID)</th>
+						<th scope="col"><span class="unsichtbar">Aktionen</span></th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.mappings as m (m.id)}
+						<tr>
+							<td>{m.areaName}</td>
+							<td>{ROLE_LABELS[m.role]}</td>
+							<td class="guid">{m.groupId}</td>
+							<td>
+								<Rueckfrage
+									knopf="Entfernen"
+									titel="Zuordnung entfernen?"
+									bestaetigen="Entfernen"
+									action="?/entfernen"
+									felder={{ id: m.id }}
+								>
+									<p>
+										Mitglieder der Gruppe verlieren die Rolle „{ROLE_LABELS[m.role]}“ in „{m.areaName}“
+										sofort.
+									</p>
+								</Rueckfrage>
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</section>
+	{/if}
 {/if}
 
 <style>
@@ -109,27 +144,28 @@
 		margin-bottom: var(--abstand-3);
 		color: var(--text-leise);
 	}
-	.formular {
-		max-width: 28rem;
+	section {
+		margin-top: var(--abstand-5);
+	}
+	.zahl {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
 	}
 	.guid {
 		font-family: ui-monospace, monospace;
 		font-size: var(--text-s);
 		word-break: break-all;
 	}
-	.fehlertext {
-		color: var(--fehler);
-	}
 	@media (max-width: 699.98px) {
-		thead {
+		.zuordnungen thead {
 			display: none;
 		}
-		tr {
+		.zuordnungen tr {
 			display: grid;
 			padding: var(--abstand-2) 0;
 			border-bottom: 1px solid var(--linie);
 		}
-		td {
+		.zuordnungen td {
 			border: 0;
 			padding: var(--abstand-1) 0;
 		}

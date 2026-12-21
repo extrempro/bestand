@@ -4,6 +4,17 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.61.0] – 2026-12-21
+
+### Neu
+
+- „Verwaltung › Umstieg von Gruppen“ (vorher „Rollen“): Vorschau je Bereich und Rolle, „Rollen übernehmen“ macht nach Rückfrage alle Rollen aus Entra-Gruppen zu Rollen in der App (unbefristet; vorhandene bleiben unverändert) und entfernt alle Zuordnungen. Protokoll `role.granted` (`quelle: gruppe`) und `roles.migrated`. Die Kachel erscheint nur, solange es etwas umzustellen gibt.
+
+### Geändert
+
+- Neue Zuordnungen Gruppe → Rolle lassen sich nicht mehr anlegen. System-Admins bleiben über die Admin-Gruppe in Entra (`GroupMember.Read.All` bleibt nötig).
+- Handbuch: Rollen vergibt die Bereichsverwaltung.
+
 ## [0.60.0] – 2026-12-21
 
 ### Neu

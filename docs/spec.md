@@ -83,7 +83,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Rechte-Tabelle aller Routen in diesem Kapitel, sobald Routen entstehen.
 - **Muss** System-Admins sehen Bereichsdaten nur mit eigener Rolle im Bereich (Verwaltung ja, Inhalte nein).
 - **Muss** Ohne Rolle in einem Bereich (und ohne System-Admin) keine Anmeldung.
-- **Muss** Wird eine Zuordnung Gruppe → Rolle entfernt, endet die Rolle sofort; neue Zuordnungen gelten ab der nächsten Anmeldung.
+- **Muss** Wird eine Zuordnung Gruppe → Rolle entfernt, endet die Rolle sofort. Seit 0.61.0 gibt es keine neuen Zuordnungen mehr; Rollen werden in der App vergeben (Kapitel „Rollen in der App“, Abschnitt „Umstieg von Gruppen“).
 
 #### Rechte-Tabelle der Routen (Stand Etappe 3b)
 
@@ -95,7 +95,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/abmelden` (POST) | – | jede angemeldete Person | ja | 401 |
 | `/` | → Anmeldung | eigene Bereiche | ja | – |
 | `/bereich/[slug]` | → Anmeldung | jede Rolle in diesem Bereich | nur mit Rolle | 404 |
-| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen`, `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`), `/verwaltung/begriffe` (`?/projekt`), `/verwaltung/darstellung` (`?/akzent`, `?/logo`, `?/logo_entfernen`, `?/anmeldung`, `?/name`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
+| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen` (seit 0.61.0 „Umstieg von Gruppen“: `?/uebernehmen`, `?/entfernen`), `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`), `/verwaltung/begriffe` (`?/projekt`), `/verwaltung/darstellung` (`?/akzent`, `?/logo`, `?/logo_entfernen`, `?/anmeldung`, `?/name`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
 | `/bereich/[slug]/lager`, `…/lager/[id]`, `…/lager/fach/[id]`, `/bereich/[slug]/auslastung` (leitet aufs Lager weiter), `/bereich/[slug]/traeger`, `…/traeger/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/lager/einrichten` (Seite und Aktionen), `…/lager/[id]?/aendern`, `…/lager/fach/[id]?/bearbeiten`, `?/umbenennen`, `…/traeger?/typ`, `?/serie`, `/bereich/[slug]/einstellungen` (Übersicht) und Unterseiten `…/arten` (`art_neu`, `art_aendern`), `…/merkmale` (`merkmal_neu`, `merkmal_aendern`), `…/pruefstatus` und `…/orte` (`neu`, `aendern`) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/teile`, `…/teile/[id]`, `/bereich/[slug]/mengen`, `…/mengen/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
@@ -425,7 +425,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | `person` | Entra-Objekt-ID, Mail, Anzeigename, Herkunft (Entra/lokal), Status, System-Admin, letzte Anmeldung |
 | `local_credential` | Notfallzugang: Kennung, Passwort-Hash (Argon2id), TOTP-Schlüssel verschlüsselt, Fehlversuche |
 | `session` | Hash des Tokens, Person, Art, Aktivität, Ablauf, gekürzte IP |
-| `area_role_mapping` | Entra-Gruppe → Rolle in einem Bereich |
+| `area_role_mapping` | Entra-Gruppe → Rolle in einem Bereich (seit 0.61.0 nur noch bis zum Umstieg) |
 | `person_area_role` | Rollen je Person und Bereich mit Herkunftsgruppe (Grundlage der RLS) |
 | `audit_log` | Protokoll sicherheitsrelevanter Ereignisse |
 | `area` | Kurzname, Name, Profil(e), Einstellungen, aktiv |
@@ -559,4 +559,13 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 - **System-Admins zusätzlich:** Person sperren und entsperren (sperren beendet alle Sitzungen; nicht sich selbst, keine System-Admins und nicht den Notfallzugang), alle Sitzungen beenden.
 - **Protokoll:** `person.added`, `role.granted`, `role.revoked`, `role.expired`, `person.disabled`, `person.enabled`, `sessions.ended`; die Seite einer Person zeigt die letzten 20 davon als „Verlauf der Rechte“.
 - **Bewusst nicht:** letzte Anmeldung, Aktivität je Person, Export der Personenliste.
+
+#### Umstieg von Gruppen (seit 0.61.0)
+
+- **Verwaltung › Umstieg von Gruppen** (nur System-Admins, Kachel nur solange es Zuordnungen oder Gruppenrollen gibt): Vorschau je Bereich und Rolle (Personen, davon schon in der App), Liste der Zuordnungen (nur noch entfernen, nicht anlegen).
+- **„Rollen übernehmen“** (nach Rückfrage, nicht umkehrbar; ist nichts offen, 409): in einer Transaktion samt Protokoll bekommt jede **aktive** Person jede Rolle aus einer Gruppe, **zu der es die Zuordnung noch gibt**, als Rolle in der App (unbefristet, vergeben von der handelnden Person). Gültige App-Rollen bleiben unverändert, auch mit Ablauf; abgelaufene ersetzt die Gruppenrolle. Rollen gesperrter Personen und aus Gruppen ohne Zuordnung fallen weg (Vorschau nennt die Zahl). Danach werden alle Gruppenrollen und alle Zuordnungen gelöscht. Protokoll: je Rolle `role.granted` mit `quelle: gruppe` und den Gruppen, je Zuordnung `role_mapping.deleted`, dazu `roles.migrated` mit Anzahlen. Der Verlauf der Person zeigt „aus Gruppe übernommen“.
+- **Hinweis auf der Seite:** Nach dem Umstieg wirkt das Herausnehmen aus einer Gruppe in Entra nicht mehr; Rollen werden in der App entzogen.
+- **Anmeldung und Umstieg** laufen nicht gleichzeitig (geteilte bzw. exklusive Datenbanksperre); die Anmeldung behält nur Gruppenrollen, deren Zuordnung es noch gibt.
+- **Grundlage** ist der Stand der letzten Anmeldung jeder Person. Wer in einer Gruppe ist und sich nie angemeldet hat, bekommt nichts und wird über „Person hinzufügen“ ergänzt.
+- **Danach** liest die Anmeldung keine Bereichsrollen mehr aus Gruppen (es gibt keine Zuordnungen mehr). Die Admin-Gruppe für System-Admins bleibt; dafür liest die Anmeldung weiter die Gruppen der Person (`GroupMember.Read.All`).
 
