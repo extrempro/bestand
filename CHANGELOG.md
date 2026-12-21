@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.64.0] – 2026-12-21
+
+### Geändert
+
+- Protokoll in Klartext („Rolle gegeben: Bearbeiten für …“), nach Tagen gruppiert, mit Filtern nach Art (mit Zahl), Zeitraum, Bereich und Suche nach Person oder Mail; Einzelheiten (Ereigniscode, Angaben, gekürzte Adresse) aufklappbar. 50 Einträge je Seite statt 200. Kein Export.
+
 ## [0.63.0] – 2026-12-21
 
 ### Neu
