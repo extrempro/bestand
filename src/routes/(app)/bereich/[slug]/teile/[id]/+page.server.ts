@@ -12,15 +12,30 @@ import { readForm } from '#lib/server/form.ts';
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { area, who } = await areaFor(locals, params.slug, 'lesen');
 	if (!isUuid(params.id)) error(404, 'Nicht gefunden.');
+	// Gäste: kein Ort, kein Verlauf, keine Änderungsscheine (seit 0.66.0; die Datenbank sperrt sie auch)
+	const einsehen = mayInArea(locals.principal, area.id, 'einsehen');
 	const [it, ctx, merklisten, aenderungen] = await Promise.all([
 		getItem(who.personId, area.id, params.id),
 		formContext(who.personId, area.id),
 		mayInArea(locals.principal, area.id, 'merken') ? myLists(who.personId, area.id) : [],
-		listRepairs(who.personId, area.id, { itemId: params.id })
+		einsehen ? listRepairs(who.personId, area.id, { itemId: params.id }) : []
 	]);
 	if (!it) error(404, 'Nicht gefunden.');
+	const teil = einsehen
+		? it
+		: {
+				...it,
+				item: { ...it.item, carrierId: null, slotId: null },
+				carrierCode: null,
+				carrierSlotId: null,
+				carrierSlot: null,
+				slotLabel: null,
+				slotParent: null,
+				slotParentId: null,
+				events: []
+			};
 	return {
-		teil: it,
+		teil,
 		ctx,
 		merklisten,
 		aenderungen: aenderungen.map((r) => ({ id: r.id, number: r.number, status: r.status })),

@@ -253,6 +253,103 @@ describe.skipIf(!url)('Gäste', () => {
 		).rejects.toThrow();
 	});
 
+	it('Nur Einzelteile: kein Ort, Verlauf, Projekt – auch nicht über die Datenbank (0.66.0)', async () => {
+		const { rolesAllow } = await import('../roles.ts');
+		expect(rolesAllow(new Set(['gast'] as const), 'einsehen')).toBe(false);
+		expect(rolesAllow(new Set(['lesen'] as const), 'einsehen')).toBe(true);
+		const TYP = '00000000-0000-4000-8000-00000000c001';
+		const CT = '00000000-0000-4000-8000-00000000c002';
+		const CAR = '00000000-0000-4000-8000-00000000c003';
+		const ITEM = '00000000-0000-4000-8000-00000000c004';
+		const LOC = '00000000-0000-4000-8000-00000000c005';
+		const { db } = dbm;
+		await db.execute(
+			sql`insert into item_type (id, area_id, name, size_kind, code_prefix) values (${TYP}, ${areaA}, 'Teil', 'none', 'TL')`
+		);
+		await db.execute(
+			sql`insert into carrier_type (id, area_id, name, size_halves) values (${CT}, ${areaA}, 'Behälter', 2)`
+		);
+		await db.execute(
+			sql`insert into carrier (id, area_id, code, search_key, carrier_type_id, outside_note) values (${CAR}, ${areaA}, 'WG-0001', 'WG1', ${CT}, 'Werkstatt')`
+		);
+		await db.execute(
+			sql`insert into location (id, area_id, kind, label, search_key) values (${LOC}, ${areaA}, 'block', 'Block 1', 'BLOCK1')`
+		);
+		await db.execute(
+			sql`insert into item (id, area_id, item_type_id, code, search_key, title, carrier_id) values (${ITEM}, ${areaA}, ${TYP}, 'TL-0001', 'TL1', 'Podest', ${CAR})`
+		);
+		await db.execute(
+			sql`insert into item_event (area_id, item_id, kind) values (${areaA}, ${ITEM}, 'created')`
+		);
+		await db.execute(sql`insert into project (source, title) values ('manual', 'Projekt A')`);
+		await db.execute(
+			sql`insert into catalog_entry (area_id, catalog, label) values (${areaA}, 'place', 'Ort außerhalb')`
+		);
+		const [f1] = await db.execute<{ id: string }>(
+			sql`insert into file (area_id, mime, size, status) values (${areaA}, 'image/webp', 10, 'ready') returning id`
+		);
+		await db.execute(
+			sql`insert into file (area_id, mime, size, status) values (${areaA}, 'image/webp', 10, 'ready')`
+		);
+		await db.execute(
+			sql`insert into item_photo (area_id, item_id, file_id) values (${areaA}, ${ITEM}, ${f1.id})`
+		);
+		const zaehlen = (person: string) =>
+			dbm.scoped(person, async (tx) => {
+				const n = async (t: string) =>
+					Number(
+						(await tx.execute<{ n: number }>(sql.raw(`select count(*)::int as n from ${t}`)))[0].n
+					);
+				return {
+					item: await n('item'),
+					item_type: await n('item_type'),
+					carrier: await n('carrier'),
+					carrier_type: await n('carrier_type'),
+					location: await n('location'),
+					item_event: await n('item_event'),
+					project: await n('project'),
+					orte: Number(
+						(
+							await tx.execute<{ n: number }>(
+								sql`select count(*)::int as n from catalog_entry where catalog::text = 'place'`
+							)
+						)[0].n
+					),
+					file: await n('file')
+				};
+			});
+		expect(await zaehlen(gast)).toEqual({
+			item: 1,
+			item_type: 1,
+			carrier: 0,
+			carrier_type: 0,
+			location: 0,
+			item_event: 0,
+			project: 0,
+			orte: 0,
+			file: 1
+		});
+		// Bereichsverwaltung sieht alles
+		expect(await zaehlen(P.eva)).toMatchObject({
+			carrier: 1,
+			location: 1,
+			item_event: 1,
+			project: 1
+		});
+		// Teileliste und Teil kommen ohne Ort an
+		const T = await import('./teile.ts');
+		const liste = await T.listItems(gast, areaA, {}, 50);
+		expect(liste.rows).toHaveLength(1);
+		expect(liste.rows[0]).toMatchObject({
+			carrier: null,
+			carrierId: null,
+			slot: null,
+			outside: null
+		});
+		const it = await T.getItem(gast, areaA, ITEM);
+		expect(it).toMatchObject({ carrierCode: null, events: [] });
+	});
+
 	it('Namen: in einer Gast-Anfrage blendet withNames alle Namen aus', async () => {
 		const { anfrage } = await import('./anfrage.ts');
 		const { withNames } = await import('./lager.ts');

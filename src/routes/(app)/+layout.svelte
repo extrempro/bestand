@@ -58,13 +58,14 @@
 				p.startsWith(teile) || p.startsWith(mengen)
 			);
 			const lager = resolve('/(app)/bereich/[slug]/lager', { slug });
-			add({ id: 'lager', href: lager, label: 'Lager', symbol: 'lager' }, p.startsWith(lager));
+			if (may?.einsehen)
+				add({ id: 'lager', href: lager, label: 'Lager', symbol: 'lager' }, p.startsWith(lager));
 			// Scan-Aufgaben mit Lager-Recht gibt es nur mit Trägern (Spec Kap. 6.10)
 			if (may?.bearbeiten || (may?.lagern && f?.carriers)) {
 				const scan = resolve('/(app)/bereich/[slug]/scannen', { slug });
 				add({ id: 'scannen', href: scan, label: 'Scannen', symbol: 'scannen' }, p.startsWith(scan));
 			}
-			if (f?.transports) {
+			if (f?.transports && may?.einsehen) {
 				const trp = resolve('/(app)/bereich/[slug]/transporte', { slug });
 				add(
 					{ id: 'transporte', href: trp, label: 'Transporte', symbol: 'transporte' },
@@ -87,17 +88,18 @@
 				);
 			}
 			const ae = resolve('/(app)/bereich/[slug]/aenderungen', { slug });
-			add(
-				{
-					id: 'aenderungen',
-					href: ae,
-					label: B.aenderung.mehr,
-					symbol: 'aenderungen',
-					gruppe: weitere,
-					zahl: zaehler?.aenderungen
-				},
-				p.startsWith(ae)
-			);
+			if (may?.einsehen)
+				add(
+					{
+						id: 'aenderungen',
+						href: ae,
+						label: B.aenderung.mehr,
+						symbol: 'aenderungen',
+						gruppe: weitere,
+						zahl: zaehler?.aenderungen
+					},
+					p.startsWith(ae)
+				);
 			if (may?.merken) {
 				const ml = resolve('/(app)/bereich/[slug]/merklisten', { slug });
 				add(
@@ -111,7 +113,7 @@
 					p.startsWith(ml)
 				);
 			}
-			if (f?.carriers) {
+			if (f?.carriers && may?.einsehen) {
 				const tr = resolve('/(app)/bereich/[slug]/traeger', { slug });
 				add(
 					{ id: 'traeger', href: tr, label: B.traeger.mehr, symbol: 'traeger', gruppe: weitere },
@@ -132,7 +134,8 @@
 				);
 			}
 		}
-		if (data.areas.length > 0) {
+		// Gäste sehen keine Projekte (seit 0.66.0)
+		if (data.areas.length > 0 && !data.gast) {
 			const pr = resolve('/(app)/projekte');
 			add(
 				{

@@ -186,7 +186,11 @@ describe.skipIf(!url)('Row Level Security', () => {
 		const [{ m }] = await db.execute<{ m: number }>(
 			sql`select count(*)::int as m from pg_policies where qual like '%bestand_read_areas()%' and cmd = 'SELECT' and roles = '{bestand_app}'`
 		);
-		expect(m).toBe(23); // 0.53.0: tag_group
+		expect(m).toBe(8); // 0.53.0: tag_group; 0.66.0: 15 davon ohne Gäste (bestand_see_areas)
+		const [{ k }] = await db.execute<{ k: number }>(
+			sql`select count(*)::int as k from pg_policies where qual like '%bestand_see_areas()%' and cmd = 'SELECT' and roles = '{bestand_app}'`
+		);
+		expect(k).toBe(19); // 15 je Bereich, project, schedule_event; catalog_entry (Orte), file (nur Fotos von Teilen)
 		// Schreiben mit RETURNING unter der neuen Leseregel: eigener Bereich ja, fremder nein
 		const [neu] = await mod.scoped(P.beide, (tx) =>
 			tx.execute<{ label: string }>(

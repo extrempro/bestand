@@ -707,6 +707,22 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Gäste sehen nur Einzelteile (0.66.0, 21.12.2026)
+
+Berührt: `drizzle/0034_gast_nur_teile.sql` (Funktion `bestand_see_areas()`, Lese-Richtlinien), `src/lib/roles.ts` (Tätigkeit `einsehen`), `src/lib/server/auth/access.ts` (`requireAnyRole` ohne Gäste), Seiten unter `src/routes/(app)/bereich/[slug]/**` (Lager, Träger, Auslastung, Mengen, Transporte, Änderungsscheine), Teileliste und Teilseite ohne Ort und Verlauf, Navigation, Handbuch. Unabhängiger Prüfer gegen die laufende Instanz als Gast und mit anderen Rollen, dazu RLS direkt in der Datenbank.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| G1 | Orte außerhalb (Katalog „place“) für Gäste in der Datenbank lesbar | niedrig | behoben: Richtlinie ohne Gäste für `place`; DB-Test |
+| G2 | Metadaten aller Dateien des Bereichs für Gäste lesbar (auch Fotos von Änderungsscheinen) | niedrig | behoben: Gäste nur Dateien, die Foto eines Teils sind; DB-Test |
+| G3 | `item.carrier_id` und `item.slot_id` für Gäste in der Datenbank lesbar (nur Kennungen, ohne die gesperrten Tabellen ohne Bedeutung) | niedrig | akzeptiert: RLS wirkt je Zeile; die App blendet beides aus; zeigt höchstens, welche Teile zusammen liegen |
+| G4 | `area_document` (Absender, Postfach der Werkstatt) für Gäste in der Datenbank lesbar | Info | akzeptiert: Begriffe und Kennfarbe stehen in derselben Zeile und werden gebraucht; die App zeigt Gästen Absender und Postfach nicht |
+| G5 | Handbuch und Rechtetabelle nannten für Gäste Verlauf, Export und Merklisten | Info | behoben: eigenes Kapitel für Gäste, Tabelle „außer Gast“ |
+
+**Ohne Fund geprüft:** alle gesperrten Seiten und ihr `__data.json` als Gast 403 ohne Daten; Aktionen (Merklisten, Transporte, Teile, Träger, Mengen, Schlagworte, Belege, Projekte) 403; Teileliste und Teil ohne Ort, Verlauf und Änderungsscheine; Suche nach der Kennung eines Trägers findet für Gäste nichts; Fotos von Änderungsscheinen nicht über `/dateien`; keine Benachrichtigungen an Gäste; in der Datenbank 0 Zeilen in Träger, Orten, Verlauf, Mengen, Transporten, Änderungsscheinen, Projekten, Terminen, Merklisten; Schreib-Richtlinien und SECURITY-DEFINER-Funktionen ohne Gäste; andere Rollen sehen alles wie bisher.
+
+**Nicht geprüft:** Gast mit Rollen in mehreren Bereichen (keine Testdaten); Fotos von Änderungsscheinen live (nur Code und DB-Test).
+
 ## Nachprüfung Anmeldung am Notfallzugang (0.65.1, 21.12.2026)
 
 Berührt: `src/lib/server/auth/local.ts` (`kennungFuerProtokoll`), `src/routes/(auth)/anmelden/notfall/+page.server.ts`. Protokollangaben fehlgeschlagener und gebremster Anmeldungen vereinheitlicht; DB-Test. Unabhängiger Prüfer gegen die laufende Instanz: ohne Fund.

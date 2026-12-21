@@ -7,7 +7,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
-	const { area, who } = await areaFor(locals, params.slug, 'lesen');
+	const { area, who } = await areaFor(locals, params.slug, 'einsehen');
 	const [d, merklisten] = await Promise.all([
 		getStock(who.personId, area.id, params.id),
 		mayInArea(locals.principal, area.id, 'merken') ? myLists(who.personId, area.id) : []

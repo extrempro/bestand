@@ -13,7 +13,7 @@ import { ANSWERS, type Answer } from '#lib/transporte.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
-	const { area, who } = await areaFor(locals, params.slug, 'lesen');
+	const { area, who } = await areaFor(locals, params.slug, 'einsehen');
 	const roles = locals.principal!.roles.get(area.id);
 	const t = await getTransport(who.personId, area.id, params.id, rolesAllow(roles, 'lagern'));
 	if (!t) error(404, 'Nicht gefunden.');
@@ -47,13 +47,13 @@ export const actions: Actions = {
 		return { meldung: 'Antwort gespeichert.' };
 	},
 	annehmen: async ({ locals, params, getClientAddress }) => {
-		const { area, who } = await areaFor(locals, params.slug, 'lesen', getClientAddress());
+		const { area, who } = await areaFor(locals, params.slug, 'einsehen', getClientAddress());
 		const r = await acceptProposal(who, area, params.id);
 		if (!r.ok) return fail(400, { fehler: Object.values(r.errors).join(' ') });
 		return { meldung: 'Termin angenommen.' };
 	},
 	zurueckziehen: async ({ locals, params, getClientAddress }) => {
-		const { area, who } = await areaFor(locals, params.slug, 'lesen', getClientAddress());
+		const { area, who } = await areaFor(locals, params.slug, 'einsehen', getClientAddress());
 		const admin = rolesAllow(locals.principal!.roles.get(area.id), 'einrichten');
 		const r = await withdrawTransport(who, area, params.id, admin);
 		if (!r.ok) return fail(400, { fehler: Object.values(r.errors).join(' ') });

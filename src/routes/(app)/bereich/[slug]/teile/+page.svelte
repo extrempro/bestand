@@ -130,6 +130,8 @@
 
 	type Zeile = (typeof data.rows)[number];
 	// ohne Profil „Träger“ keine Träger zeigen, auch wenn noch Daten da sind
+	/** Gäste sehen keine Lagerorte (seit 0.66.0) */
+	const mitOrt = $derived(data.may.einsehen);
 	const aufTraeger = (r: Zeile) => !!(r.carrier && data.features.carriers);
 	const ortText = (r: Zeile) =>
 		aufTraeger(r)
@@ -163,7 +165,9 @@
 		<p class="kennzahlen">Alle {B.teil.mehr} in {data.area.name} – suchen, filtern, öffnen.</p>
 	</div>
 	<div class="seitenkopf-aktionen">
-		<a class="knopf" href={resolve('/(app)/bereich/[slug]/mengen', { slug })}>Mengenartikel</a>
+		{#if data.may.einsehen}
+			<a class="knopf" href={resolve('/(app)/bereich/[slug]/mengen', { slug })}>Mengenartikel</a>
+		{/if}
 		{#if data.may.bearbeiten}
 			<a class="knopf haupt" href={resolve('/(app)/bereich/[slug]/teile/neu', { slug })}>
 				+ {B.teil.ein} erfassen
@@ -375,7 +379,7 @@
 			<thead>
 				<tr>
 					<th scope="col">{B.teil.ein}</th>
-					<th scope="col">Ort</th>
+					{#if mitOrt}<th scope="col">Ort</th>{/if}
 					{#if mitGroesse}<th scope="col">Größe</th>{/if}
 					<th scope="col">Status</th>
 				</tr>
@@ -409,7 +413,7 @@
 								</span>
 							</span>
 						</td>
-						<td>{@render ort(r)}</td>
+						{#if mitOrt}<td>{@render ort(r)}</td>{/if}
 						{#if mitGroesse}<td>{r.size ?? '–'}</td>{/if}
 						<td>{@render status(r)}</td>
 					</tr>
@@ -436,7 +440,9 @@
 					{:else}<span class="vorschau" aria-hidden="true"></span>{/if}
 					<span class="text">
 						<strong>{r.title}</strong>
-						<span class="unterzeile"><span class="kennung">{r.code}</span> · {ortText(r)}</span>
+						<span class="unterzeile">
+							<span class="kennung">{r.code}</span> · {mitOrt ? ortText(r) : r.type}
+						</span>
 						{@render status(r)}
 					</span>
 					<span class="pfeil" aria-hidden="true">›</span>

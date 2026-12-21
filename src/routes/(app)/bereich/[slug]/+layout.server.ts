@@ -28,6 +28,8 @@ export const load: LayoutServerLoad = async ({ params, locals }) => {
 		may: {
 			einrichten: rolesAllow(roles, 'einrichten'),
 			bearbeiten: rolesAllow(roles, 'bearbeiten'),
+			// mehr als Einzelteile sehen (Gäste nicht, seit 0.66.0)
+			einsehen: rolesAllow(roles, 'einsehen'),
 			lagern: rolesAllow(roles, 'lagern'),
 			transport,
 			werkstatt: rolesAllow(roles, 'werkstatt'),

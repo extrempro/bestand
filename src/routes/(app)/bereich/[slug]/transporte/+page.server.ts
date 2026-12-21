@@ -13,7 +13,7 @@ import type { PageServerLoad } from './$types';
 
 /** Transporte als Liste oder Woche (Spec Kap. 6.4); alle Rollen des Bereichs. */
 export const load: PageServerLoad = async ({ locals, params, url }) => {
-	const { area, who } = await areaFor(locals, params.slug, 'lesen');
+	const { area, who } = await areaFor(locals, params.slug, 'einsehen');
 	const roles = locals.principal!.roles.get(area.id);
 	// Namen der anfragenden Person nur für Rollen, die mit Transporten arbeiten
 	const names = rolesAllow(roles, 'lagern');

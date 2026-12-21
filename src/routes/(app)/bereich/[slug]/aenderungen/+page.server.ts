@@ -4,7 +4,7 @@ import type { PageServerLoad } from './$types';
 
 /** Änderungsscheine des Bereichs (Spec Kap. 6.8): jede Rolle; offene zuerst. */
 export const load: PageServerLoad = async ({ locals, params, url }) => {
-	const { area, who } = await areaFor(locals, params.slug, 'lesen');
+	const { area, who } = await areaFor(locals, params.slug, 'einsehen');
 	const status = repairStatusFromParam(url.searchParams.get('status'));
 	const meine = url.searchParams.get('meine') === '1';
 	const [liste, zahlen] = await Promise.all([

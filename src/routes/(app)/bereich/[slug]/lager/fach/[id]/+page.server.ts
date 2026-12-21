@@ -19,7 +19,9 @@ import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ parent, locals, params }) => {
-	const { area } = await parent();
+	await parent();
+	// Gäste sehen nur Einzelteile (seit 0.66.0)
+	const { area } = await areaFor(locals, params.slug, 'einsehen');
 	const slot = await getSlot(locals.principal!.personId, area.id, params.id);
 	if (!slot) error(404, 'Nicht gefunden.');
 	const personId = locals.principal!.personId;

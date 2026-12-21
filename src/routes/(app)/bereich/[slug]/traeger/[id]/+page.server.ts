@@ -10,7 +10,9 @@ import type { Actions, PageServerLoad } from './$types';
 import { readForm } from '#lib/server/form.ts';
 
 export const load: PageServerLoad = async ({ parent, locals, params }) => {
-	const { area } = await parent();
+	await parent();
+	// Gäste sehen nur Einzelteile (seit 0.66.0)
+	const { area } = await areaFor(locals, params.slug, 'einsehen');
 	const c = await getCarrier(locals.principal!.personId, area.id, params.id);
 	if (!c) error(404, 'Nicht gefunden.');
 	const [orte, merklisten] = await Promise.all([

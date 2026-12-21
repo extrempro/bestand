@@ -45,15 +45,7 @@ export interface Kapitel {
 	siehe?: string[];
 }
 
-const ALLE_ROLLEN: AreaRole[] = [
-	'verwaltung',
-	'bearbeiten',
-	'transport',
-	'lesen',
-	'werkstatt',
-	'gast'
-];
-/** Wie alle, aber ohne Gäste (Merklisten, Exporte) */
+/** Alle Rollen außer Gast (Gäste haben seit 0.66.0 ein eigenes Kapitel) */
 const OHNE_GAST: AreaRole[] = ['verwaltung', 'bearbeiten', 'transport', 'lesen', 'werkstatt'];
 const BEARBEITEN: AreaRole[] = ['verwaltung', 'bearbeiten'];
 const LAGERN: AreaRole[] = ['verwaltung', 'bearbeiten', 'transport'];
@@ -109,7 +101,7 @@ export function kapitel(
 			id: 'teile-finden',
 			titel: `${T.mehr} finden und filtern`,
 			gruppe: 'Bestand',
-			fuer: ALLE_ROLLEN,
+			fuer: OHNE_GAST,
 			einleitung: `Unter „${T.mehr}“ findest du alle ${T.mehr} des Bereichs. Ein Klick auf eine Zeile öffnet die Detailseite.`,
 			schritte: [
 				'Tippe Kennung oder Bezeichnung ins Suchfeld; die Liste passt sich beim Tippen an.',
@@ -130,6 +122,24 @@ export function kapitel(
 				'**Exporte werden protokolliert** (wer, welche Liste, welche Filter).'
 			],
 			siehe: ['teil-detail']
+		},
+		{
+			id: 'gast-ansicht',
+			titel: `Als Gast: ${T.mehr} ansehen`,
+			gruppe: 'Bestand',
+			fuer: ['gast'],
+			einleitung: `Als Gast siehst du die ${T.mehr} dieses Bereichs mit Angaben, Schlagworten und Fotos. Ändern kannst du nichts.`,
+			schritte: [
+				'Tippe Kennung oder Bezeichnung ins Suchfeld; die Liste passt sich beim Tippen an.',
+				'Status, Art und Schlagwort grenzen die Liste ein. ✕ entfernt einen Filter.',
+				'Ein Klick auf eine Zeile öffnet die Detailseite mit allen Angaben und Fotos.',
+				'Dein Passwort änderst du im Menü oben rechts unter „Passwort ändern“.'
+			],
+			gutZuWissen: [
+				'**Ort, Verlauf und Namen anderer Personen** sind für Gäste nicht sichtbar.',
+				'**Dein Zugang endet** zu dem Datum, das die Bereichsverwaltung festgelegt hat.'
+			],
+			siehe: ['konto']
 		},
 		{
 			id: 'teil-erfassen',
@@ -153,7 +163,7 @@ export function kapitel(
 			id: 'teil-detail',
 			titel: 'Die Detailseite: Angaben, Foto und Verlauf',
 			gruppe: 'Bestand',
-			fuer: ALLE_ROLLEN,
+			fuer: OHNE_GAST,
 			einleitung: `Die Detailseite zeigt Kennung, Status, Fotos und alle Angaben, dazu ${A.mehr} und den Verlauf.`,
 			schritte: [
 				'„Ändern“ an einer Karte öffnet das passende Feld (Rolle Bearbeiten).',
@@ -171,7 +181,7 @@ export function kapitel(
 			id: 'mengenartikel',
 			titel: 'Mengenartikel und Mindestbestand',
 			gruppe: 'Bestand',
-			fuer: ALLE_ROLLEN,
+			fuer: OHNE_GAST,
 			einleitung:
 				'Mengenartikel sind Material, das gezählt statt einzeln erfasst wird. Du findest es unter „Mengenartikel“.',
 			schritte: [
@@ -187,7 +197,7 @@ export function kapitel(
 			id: 'projekte',
 			titel: `${P.mehr} und Termine`,
 			gruppe: 'Bestand',
-			fuer: ALLE_ROLLEN,
+			fuer: OHNE_GAST,
 			einleitung: `${P.mehr} kommen aus dem Terminplan. Unter „${P.mehr}“ siehst du sie mit ihren nächsten Terminen.`,
 			schritte: [
 				'Suche nach Titel; „Mit beendeten“ zeigt auch ältere.',
@@ -198,7 +208,7 @@ export function kapitel(
 			id: 'lager',
 			titel: 'Das Lager lesen',
 			gruppe: 'Lager',
-			fuer: ALLE_ROLLEN,
+			fuer: OHNE_GAST,
 			einleitung: f.carriers
 				? `Unter „Lager“ siehst du freie Plätze, bereitstehende ${Tr.mehr} und was außerhalb ist. Ein Lagerort öffnet seine Fächer.`
 				: 'Unter „Lager“ siehst du, wie viele Plätze frei sind. Ein Lagerort öffnet seine Fächer.',
@@ -394,7 +404,7 @@ export function kapitel(
 				'„Wohin es geht“: Orte außerhalb. „Belege und Mails“: Absender und Postfach der Werkstatt.',
 				`„Bezeichnungen“: wie ${T.mehr}, ${Tr.mehr} und ${A.mehr} hier heißen, dazu die Kennfarbe.`,
 				'„Personen und Rollen“: Person suchen, Rolle geben, auf Wunsch mit „Gültig bis“; „Entziehen“ nach Rückfrage.',
-				'„Gast einladen“: für Personen ohne Microsoft-Konto, nur lesen, höchstens 6 Monate. Den Link gibst du selbst weiter.'
+				`„Gast einladen“: für Personen ohne Microsoft-Konto; sie sehen nur ${T.mehr} ohne Ort, höchstens 6 Monate. Den Link gibst du selbst weiter.`
 			],
 			gutZuWissen: [
 				'**Änderungen gelten sofort für alle im Bereich.**',
@@ -486,7 +496,7 @@ export const WICHTIG: Readonly<Record<Zielgruppe, readonly string[]>> = {
 	transport: ['transport-antworten', 'scannen', 'einlagern', 'lager'],
 	werkstatt: ['aenderungen', 'teile-finden', 'teil-detail'],
 	lesen: ['teile-finden', 'teil-detail', 'lager', 'merklisten'],
-	gast: ['teile-finden', 'teil-detail', 'lager'],
+	gast: ['gast-ansicht'],
 	alle: ['ueberblick', 'teile-finden', 'konto']
 };
 
