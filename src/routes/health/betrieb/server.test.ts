@@ -49,11 +49,21 @@ describe('/health/betrieb', () => {
 
 	it('falscher oder fehlender Zugang 401 ohne Inhalt', async () => {
 		process.env.BETRIEB_TOKEN = TOKEN;
-		for (const a of [undefined, TOKEN, `Bearer ${TOKEN}x`, `Basic ${TOKEN}`, 'Bearer ']) {
+		for (const a of [
+			undefined,
+			TOKEN,
+			`Bearer ${TOKEN}x`,
+			`Basic ${TOKEN}`,
+			'Bearer ',
+			`Bearer ${TOKEN} x`
+		]) {
 			const r = await rufe(a);
 			expect(r.status, String(a)).toBe(401);
+			expect(r.headers.get('www-authenticate')).toBe('Bearer');
 			expect(await r.text()).toBe('');
 		}
+		// Schema ohne Rücksicht auf Groß- und Kleinschreibung (RFC 9110)
+		expect((await rufe(`bearer ${TOKEN}`)).status).toBe(200);
 	});
 
 	it('200 bzw. 503 mit Zuständen, ohne Hinweise, Zeiten oder Version', async () => {

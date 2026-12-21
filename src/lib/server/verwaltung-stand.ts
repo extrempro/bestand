@@ -107,18 +107,23 @@ export async function verwaltungStand(): Promise<VerwaltungStand> {
 		});
 	const probleme =
 		betrieb.worker.zustand !== 'ok'
-			? ['Worker']
+			? [betrieb.worker.zustand === 'neustarts' ? 'Worker startet ständig neu' : 'Worker']
 			: betrieb.aufgaben
 					.filter((a) => a.zustand === 'fehler' || a.zustand === 'veraltet')
 					.map((a) => a.titel);
 	if (probleme.length)
 		zuTun.push({
 			text:
-				betrieb.worker.zustand !== 'ok'
-					? 'Der Worker meldet sich nicht.'
-					: `Betrieb: ${probleme.join(', ')} ${probleme.length === 1 ? 'läuft' : 'laufen'} nicht wie erwartet.`,
+				betrieb.worker.zustand === 'neustarts'
+					? 'Der Worker startet ständig neu.'
+					: betrieb.worker.zustand !== 'ok'
+						? 'Der Worker meldet sich nicht.'
+						: `Betrieb: ${probleme.join(', ')} ${probleme.length === 1 ? 'läuft' : 'laufen'} nicht wie erwartet.`,
 			ziel: 'betrieb'
 		});
+	// kein Fehler des Betriebs, aber im Notfall fehlt der Export
+	if (betrieb.worker.stand && !betrieb.worker.stand.aktiv.notfall)
+		zuTun.push({ text: 'Der Notfall-Export ist nicht eingerichtet.', ziel: 'betrieb' });
 	if ((rm?.offen ?? 0) > 0)
 		zuTun.push({
 			text: `${rm.offen} ${rm.offen === 1 ? 'Rückmeldung ist' : 'Rückmeldungen sind'} offen.`,

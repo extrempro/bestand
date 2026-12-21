@@ -39,7 +39,8 @@ export const BETRIEB_TOKEN_MIN = 32;
 /** Zugang für `/health/betrieb` aus `BETRIEB_TOKEN` (nur im Web-Container), sonst null */
 export function betriebZugang(): string | null {
 	const t = process.env.BETRIEB_TOKEN?.trim();
-	return t && t.length >= BETRIEB_TOKEN_MIN ? t : null;
+	// zufällig erzeugt (z. B. openssl rand -hex 32): lang genug und nicht eintönig
+	return t && t.length >= BETRIEB_TOKEN_MIN && new Set(t).size >= 10 ? t : null;
 }
 
 /** Herzschlag des Workers: älter als das, gilt er als ausgefallen (Minuten) */
@@ -54,6 +55,12 @@ export interface Lauf {
 	fehlerInFolge: number;
 	letzterErfolg: string | null;
 	hinweis: string | null;
+	/** Gemeldete Läufe und Fehler je Stunde (aktuelle und vorige), gegen aussetzende Fehler */
+	stunde: string | null;
+	laeufe: number;
+	fehler: number;
+	vorherLaeufe: number;
+	vorherFehler: number;
 }
 
 export interface WorkerStand {
@@ -61,7 +68,14 @@ export interface WorkerStand {
 	herzschlag: string;
 	version: string;
 	aktiv: Record<Aufgabe, boolean>;
+	/** Starts der letzten 24 Stunden (gegen unbemerkte Neustart-Schleifen) */
+	starts: string[];
 }
+
+/** Laufen immer (worker/index.ts); fehlt die Angabe, gelten sie trotzdem als eingerichtet */
+const PFLICHT: Aufgabe[] = ['aufraeumen', 'mail', 'bilder'];
+/** So viele Starts in 24 Stunden gelten als Neustart-Schleife */
+export const NEUSTARTS_MAX = 5;
 
 /** Nur kurze Codes (Fehlername, Grund) – nie Meldungstexte, die Inhalte tragen könnten */
 export function hinweisCode(h: unknown): string | null {
@@ -70,21 +84,31 @@ export function hinweisCode(h: unknown): string | null {
 	return t || null;
 }
 
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+/** Nur Zeiten im ISO-Format, die nicht mehr als 5 Minuten in der Zukunft liegen */
 const zeit = (v: unknown): string | null =>
-	typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null;
+	typeof v === 'string' && ISO.test(v) && Date.parse(v) <= Date.now() + 5 * 60_000 ? v : null;
+const zahl = (v: unknown): number => {
+	const n = Number(v);
+	return Number.isSafeInteger(n) && n >= 0 ? n : 0;
+};
 
 function laufAus(v: unknown): Lauf | null {
 	if (!v || typeof v !== 'object') return null;
 	const o = v as Record<string, unknown>;
 	const zuletzt = zeit(o.zuletzt);
 	if (!zuletzt || typeof o.ok !== 'boolean') return null;
-	const n = Number(o.fehlerInFolge);
 	return {
 		zuletzt,
 		ok: o.ok,
-		fehlerInFolge: Number.isInteger(n) && n >= 0 ? n : 0,
+		fehlerInFolge: zahl(o.fehlerInFolge),
 		letzterErfolg: zeit(o.letzterErfolg),
-		hinweis: hinweisCode(o.hinweis)
+		hinweis: hinweisCode(o.hinweis),
+		stunde: zeit(o.stunde),
+		laeufe: zahl(o.laeufe),
+		fehler: zahl(o.fehler),
+		vorherLaeufe: zahl(o.vorherLaeufe),
+		vorherFehler: zahl(o.vorherFehler)
 	};
 }
 
@@ -94,12 +118,16 @@ function workerAus(v: unknown): WorkerStand | null {
 	const gestartet = zeit(o.gestartet);
 	const herzschlag = zeit(o.herzschlag);
 	if (!gestartet || !herzschlag) return null;
-	const a = (o.aktiv ?? {}) as Record<string, unknown>;
+	const a = o.aktiv && typeof o.aktiv === 'object' ? (o.aktiv as Record<string, unknown>) : {};
+	const starts = Array.isArray(o.starts) ? o.starts.map(zeit).filter((x) => x !== null) : [];
 	return {
 		gestartet,
 		herzschlag,
 		version: hinweisCode(o.version) ?? '',
-		aktiv: Object.fromEntries(AUFGABEN.map((k) => [k, a[k] === true])) as Record<Aufgabe, boolean>
+		aktiv: Object.fromEntries(
+			AUFGABEN.map((k) => [k, PFLICHT.includes(k) || (Object.hasOwn(a, k) && a[k] === true)])
+		) as Record<Aufgabe, boolean>,
+		starts: starts.slice(-50)
 	};
 }
 
@@ -117,9 +145,16 @@ async function lesen(keys: string[]): Promise<Map<string, unknown>> {
 }
 
 /** Beim Start des Workers: Version und welche Aufgaben eingerichtet sind. */
-export async function workerGestartet(version: string, aktiv: Record<Aufgabe, boolean>) {
-	const jetzt = new Date().toISOString();
-	await speichern(WORKER_KEY, { gestartet: jetzt, herzschlag: jetzt, version, aktiv });
+export async function workerGestartet(
+	version: string,
+	aktiv: Record<Aufgabe, boolean>,
+	jetzt = new Date()
+) {
+	const alt = workerAus((await lesen([WORKER_KEY])).get(WORKER_KEY));
+	const iso = jetzt.toISOString();
+	const tag = jetzt.getTime() - 24 * 60 * 60_000;
+	const starts = [...(alt?.starts ?? []).filter((x) => Date.parse(x) > tag), iso].slice(-20);
+	await speichern(WORKER_KEY, { gestartet: iso, herzschlag: iso, version, aktiv, starts });
 }
 
 /** Herzschlag des Workers (jede Minute). */
@@ -148,13 +183,22 @@ export async function laufMelden(
 		if (vorher && jetzt.getTime() - vorher.at < 50_000 && (ok === null || ok === vorher.ok)) return;
 		const alt = laufAus((await lesen([laufKey(aufgabe)])).get(laufKey(aufgabe)));
 		const istOk = ok ?? alt?.ok ?? true;
+		// Stundenfenster: nach einer Stunde wird das aktuelle zum vorigen
+		const neueStunde = !alt?.stunde || jetzt.getTime() - Date.parse(alt.stunde) >= 60 * 60_000;
+		const laeufe = (neueStunde ? 0 : (alt?.laeufe ?? 0)) + (ok === null ? 0 : 1);
+		const fehler = (neueStunde ? 0 : (alt?.fehler ?? 0)) + (ok === false ? 1 : 0);
 		const neu: Lauf = {
 			zuletzt: jetzt.toISOString(),
 			ok: istOk,
 			fehlerInFolge:
 				ok === null ? (alt?.fehlerInFolge ?? 0) : ok ? 0 : (alt?.fehlerInFolge ?? 0) + 1,
 			letzterErfolg: ok === true ? jetzt.toISOString() : (alt?.letzterErfolg ?? null),
-			hinweis: ok === null ? (alt?.hinweis ?? null) : ok ? null : hinweisCode(hinweis)
+			hinweis: ok === null ? (alt?.hinweis ?? null) : ok ? null : hinweisCode(hinweis),
+			stunde: neueStunde ? jetzt.toISOString() : (alt?.stunde ?? null),
+			laeufe,
+			fehler,
+			vorherLaeufe: neueStunde ? (alt?.laeufe ?? 0) : (alt?.vorherLaeufe ?? 0),
+			vorherFehler: neueStunde ? (alt?.fehler ?? 0) : (alt?.vorherFehler ?? 0)
 		};
 		await speichern(laufKey(aufgabe), neu);
 		zuletztGeschrieben.set(aufgabe, { at: jetzt.getTime(), ok: istOk });
@@ -178,9 +222,17 @@ export interface AufgabeStand {
 	lauf: Lauf | null;
 }
 
+export type WorkerZustand = 'ok' | 'veraltet' | 'fehlt' | 'neustarts';
+
+/** Mindestens die Hälfte von mindestens 4 gemeldeten Läufen einer Stunde gescheitert */
+function oftGescheitert(l: Lauf): boolean {
+	const quote = (laeufe: number, fehler: number) => laeufe >= 4 && fehler * 2 >= laeufe;
+	return quote(l.laeufe, l.fehler) || quote(l.vorherLaeufe, l.vorherFehler);
+}
+
 export interface BetriebStand {
 	ok: boolean;
-	worker: { zustand: 'ok' | 'veraltet' | 'fehlt'; stand: WorkerStand | null };
+	worker: { zustand: WorkerZustand; stand: WorkerStand | null };
 	aufgaben: AufgabeStand[];
 }
 
@@ -193,17 +245,26 @@ export function bewerten(
 	jetzt = new Date()
 ): BetriebStand {
 	const alter = (iso: string) => (jetzt.getTime() - Date.parse(iso)) / 60_000;
-	const wz = !worker ? 'fehlt' : alter(worker.herzschlag) > WORKER_SPAETESTENS ? 'veraltet' : 'ok';
+	const wz: WorkerZustand = !worker
+		? 'fehlt'
+		: alter(worker.herzschlag) > WORKER_SPAETESTENS
+			? 'veraltet'
+			: worker.starts.filter((x) => alter(x) <= 24 * 60).length >= NEUSTARTS_MAX
+				? 'neustarts'
+				: 'ok';
 	const aufgaben = AUFGABEN.map((a): AufgabeStand => {
 		const info = AUFGABE_INFO[a];
 		const lauf = laeufe[a] ?? null;
 		let zustand: Zustand;
 		if (!worker) zustand = lauf ? 'veraltet' : 'wartet';
 		else if (!worker.aktiv[a]) zustand = 'aus';
+		// gescheitert bleibt gescheitert, auch über einen Neustart hinweg
+		else if (lauf && !lauf.ok && lauf.fehlerInFolge >= info.toleranz) zustand = 'fehler';
 		else if (!lauf || alter(lauf.zuletzt) > info.spaetestens)
-			// kein (frischer) Lauf: kurz nach dem Start des Workers noch kein Problem
+			// kein frischer Lauf: kurz nach dem Start des Workers noch kein Problem
 			zustand = alter(worker.gestartet) > info.spaetestens ? 'veraltet' : 'wartet';
-		else if (!lauf.ok) zustand = lauf.fehlerInFolge >= info.toleranz ? 'fehler' : 'warnung';
+		else if (info.toleranz > 1 && oftGescheitert(lauf)) zustand = 'fehler';
+		else if (!lauf.ok) zustand = 'warnung';
 		else zustand = 'ok';
 		return { aufgabe: a, titel: info.titel, takt: info.takt, zustand, lauf };
 	});

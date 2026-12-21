@@ -18,6 +18,7 @@ const worker = (p: Partial<WorkerStand> = {}): WorkerStand => ({
 	herzschlag: vor(1),
 	version: '0.65.0',
 	aktiv: alle(true),
+	starts: [],
 	...p
 });
 const lauf = (p: Partial<Lauf> = {}): Lauf => ({
@@ -26,6 +27,11 @@ const lauf = (p: Partial<Lauf> = {}): Lauf => ({
 	fehlerInFolge: 0,
 	letzterErfolg: vor(1),
 	hinweis: null,
+	stunde: vor(1),
+	laeufe: 1,
+	fehler: 0,
+	vorherLaeufe: 0,
+	vorherFehler: 0,
 	...p
 });
 const frisch = () => Object.fromEntries(AUFGABEN.map((a) => [a, lauf()]));
@@ -98,6 +104,45 @@ describe('Betrieb bewerten', () => {
 			JETZT
 		);
 		expect(zustand(auf, 'aufraeumen')).toBe('fehler');
+	});
+
+	it('Nachprüfung: Fehler bleibt über einen Neustart, Neustart-Schleife, aussetzende Fehler', () => {
+		// Worker gerade neu gestartet, alte gescheiterte Läufe: kein „wartet“, sondern Fehler
+		const neu = bewerten(
+			worker({ gestartet: vor(1) }),
+			{
+				...frisch(),
+				bilder: lauf({ zuletzt: vor(2 * 24 * 60), ok: false, fehlerInFolge: 50 }),
+				aufraeumen: lauf({ zuletzt: vor(10 * 24 * 60), ok: false, fehlerInFolge: 9 })
+			},
+			JETZT
+		);
+		expect(zustand(neu, 'bilder')).toBe('fehler');
+		expect(zustand(neu, 'aufraeumen')).toBe('fehler');
+		expect(neu.ok).toBe(false);
+		// 5 Starts in 24 Stunden
+		const schleife = bewerten(
+			worker({ starts: [vor(600), vor(400), vor(200), vor(30), vor(2)], gestartet: vor(2) }),
+			frisch(),
+			JETZT
+		);
+		expect(schleife).toMatchObject({ ok: false, worker: { zustand: 'neustarts' } });
+		expect(
+			bewerten(worker({ starts: [vor(2000), vor(1800), vor(30), vor(2)] }), frisch(), JETZT).ok
+		).toBe(true);
+		// jeder zweite Lauf scheitert: nach 4 Läufen gestört
+		const wechsel = bewerten(
+			worker(),
+			{ ...frisch(), mail: lauf({ ok: false, fehlerInFolge: 1, laeufe: 6, fehler: 3 }) },
+			JETZT
+		);
+		expect(zustand(wechsel, 'mail')).toBe('fehler');
+		const vorige = bewerten(
+			worker(),
+			{ ...frisch(), mail: lauf({ laeufe: 1, vorherLaeufe: 40, vorherFehler: 20 }) },
+			JETZT
+		);
+		expect(zustand(vorige, 'mail')).toBe('fehler');
 	});
 
 	it('Hinweise nur als kurzer Code', () => {

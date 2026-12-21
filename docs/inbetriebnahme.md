@@ -91,7 +91,7 @@ Seit 0.15.0 sendet der Worker Mails (zuerst: Mindestbestand) aus einem Funktions
 
 ## Überwachung (seit 0.65.0)
 
-`BETRIEB_TOKEN` in `.env` setzen (mindestens 32 Zeichen, z. B. `openssl rand -base64 32`). In der Überwachung (z. B. Zabbix, Element „HTTP-Agent“) `https://bestand.example.com/health/betrieb` abfragen, Header `Authorization: Bearer <BETRIEB_TOKEN>`, Statuscodes `200,503` zulassen. Trigger: Status 503 oder `status` ≠ `ok`; die Antwort nennt je Aufgabe den Zustand (`ok`, `warnung`, `fehler`, `veraltet`, `wartet`, `aus`) und den Worker (`ok`, `veraltet`, `fehlt`). Alle 5 Minuten reicht. Ohne `BETRIEB_TOKEN` antwortet der Endpunkt 404. Den Stand zum Lesen gibt es unter „Verwaltung › Betrieb“.
+`BETRIEB_TOKEN` in `.env` setzen: zufällig erzeugen mit `openssl rand -hex 32` (mindestens 32 Zeichen und 10 verschiedene, sonst gilt der Zugang als nicht eingerichtet). In der Überwachung (z. B. Zabbix, Element „HTTP-Agent“) `https://bestand.example.com/health/betrieb` abfragen, Header `Authorization: Bearer <BETRIEB_TOKEN>`, Statuscodes `200,503` zulassen. Trigger: Status 503 oder `status` ≠ `ok`; die Antwort nennt je Aufgabe den Zustand (`ok`, `warnung`, `fehler`, `veraltet`, `wartet`, `aus`) und den Worker (`ok`, `veraltet`, `fehlt`, `neustarts`). Alle 5 Minuten reicht. Ohne `BETRIEB_TOKEN` antwortet der Endpunkt 404. Den Stand zum Lesen gibt es unter „Verwaltung › Betrieb“.
 
 ## Sicherung
 

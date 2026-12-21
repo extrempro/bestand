@@ -17,11 +17,15 @@ function erwartet(): Buffer | null {
 export const GET: RequestHandler = async ({ request }) => {
 	const soll = erwartet();
 	if (!soll) return new Response(null, { status: 404, headers: HEADERS });
-	const kopf = request.headers.get('authorization') ?? '';
+	const m = /^Bearer +(\S+) *$/i.exec(request.headers.get('authorization') ?? '');
 	const ist = createHash('sha256')
-		.update(kopf.startsWith('Bearer ') ? kopf.slice(7).trim() : '')
+		.update(m?.[1] ?? '')
 		.digest();
-	if (!timingSafeEqual(ist, soll)) return new Response(null, { status: 401, headers: HEADERS });
+	if (!m || !timingSafeEqual(ist, soll))
+		return new Response(null, {
+			status: 401,
+			headers: { ...HEADERS, 'WWW-Authenticate': 'Bearer' }
+		});
 	try {
 		const s = await betriebStand();
 		return json(

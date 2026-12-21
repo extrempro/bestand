@@ -172,9 +172,13 @@ const mailTimer = setInterval(() => {
 			console.error('Mail:', fehler);
 		})
 		.then(() => laufMelden('mail', fehler === null, fehler))
-		.then(workerHerzschlag)
-		.catch((e: unknown) => console.error('Betrieb:', e instanceof Error ? e.name : ''))
 		.finally(() => (mailLaufen = false));
+}, 60_000);
+// Herzschlag eigenständig, damit eine hängende Aufgabe nicht den ganzen Worker als ausgefallen meldet
+const herzTimer = setInterval(() => {
+	workerHerzschlag().catch((e: unknown) =>
+		console.error('Betrieb:', e instanceof Error ? e.name : '')
+	);
 }, 60_000);
 await workerGestartet(paket.version, {
 	aufraeumen: true,
@@ -190,6 +194,7 @@ async function stop() {
 	clearInterval(bilderTimer);
 	clearInterval(pushTimer);
 	clearInterval(mailTimer);
+	clearInterval(herzTimer);
 	await boss.stop({ graceful: true, timeout: 20_000 });
 	await closeDb();
 	process.exit(0);

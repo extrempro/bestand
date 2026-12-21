@@ -65,6 +65,58 @@ describe.skipIf(!url)('Betrieb', () => {
 		expect(s.aufgaben.find((a) => a.aufgabe === 'bilder')?.lauf?.ok).toBe(false);
 	});
 
+	it('Nachprüfung: Zeiten in der Zukunft, fehlendes „aktiv“, Starts gezählt', async () => {
+		await dbm.db.execute(sql`
+			update app_setting set value = jsonb_build_object('gestartet', '2026-12-01T00:00:00Z',
+				'herzschlag', '9999-01-01T00:00:00Z', 'version', '0.65.0')
+			where key = 'betrieb.worker'`);
+		let s = await B.betriebStand();
+		expect(s.worker.zustand).toBe('fehlt');
+		await dbm.db.execute(sql`
+			update app_setting set value = jsonb_build_object('gestartet', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+				'herzschlag', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'aktiv', '"kaputt"')
+			where key = 'betrieb.worker'`);
+		s = await B.betriebStand();
+		expect(s.worker.stand?.aktiv).toMatchObject({
+			aufraeumen: true,
+			mail: true,
+			bilder: true,
+			notfall: false
+		});
+		// Starts innerhalb von 24 Stunden werden fortgeschrieben
+		const t = new Date();
+		const alle = {
+			aufraeumen: true,
+			notfall: true,
+			terminplan: true,
+			mail: true,
+			bilder: true,
+			push: true
+		};
+		for (let i = 0; i < 5; i++) await B.workerGestartet('0.65.0', alle, new Date(t.getTime() + i));
+		s = await B.betriebStand(new Date(t.getTime() + 10));
+		expect(s.worker.zustand).toBe('neustarts');
+		// Zahl im Text wie „1“ ist keine Zeit
+		await dbm.db.execute(sql`
+			insert into app_setting (key, value) values ('betrieb.lauf.push', '{"zuletzt": "1", "ok": true}')
+			on conflict (key) do update set value = excluded.value`);
+		s = await B.betriebStand();
+		expect(s.aufgaben.find((a) => a.aufgabe === 'push')?.lauf).toBeNull();
+	});
+
+	it('Stundenfenster: Läufe und Fehler gezählt', async () => {
+		const t0 = new Date();
+		for (let i = 0; i < 6; i++) {
+			B._drosselungZuruecksetzen();
+			await B.laufMelden('push', i % 2 === 0, 'Error', new Date(t0.getTime() + i * 1000));
+		}
+		const s = await B.betriebStand(new Date(t0.getTime() + 7000));
+		expect(s.aufgaben.find((a) => a.aufgabe === 'push')?.lauf).toMatchObject({
+			laeufe: 6,
+			fehler: 3
+		});
+	});
+
 	it('kaputt abgelegter Stand: kein Absturz', async () => {
 		await dbm.db.execute(sql`
 			insert into app_setting (key, value) values ('betrieb.lauf.mail', '{"zuletzt": "kaputt", "ok": "ja"}')
@@ -87,8 +139,11 @@ describe.skipIf(!url)('Betrieb', () => {
 		const vorher = process.env.BETRIEB_TOKEN;
 		process.env.BETRIEB_TOKEN = 'kurz';
 		expect(B.betriebZugang()).toBeNull();
-		process.env.BETRIEB_TOKEN = ` ${'a'.repeat(32)} `;
-		expect(B.betriebZugang()).toBe('a'.repeat(32));
+		process.env.BETRIEB_TOKEN = 'a'.repeat(40);
+		expect(B.betriebZugang()).toBeNull();
+		const t = '0123456789abcdef'.repeat(4);
+		process.env.BETRIEB_TOKEN = ` ${t} `;
+		expect(B.betriebZugang()).toBe(t);
 		process.env.BETRIEB_TOKEN = vorher;
 	});
 });

@@ -18,15 +18,16 @@
 		warnung: { text: 'einzelner Fehler', pille: 'warn' },
 		fehler: { text: 'Fehler', pille: 'fehler' },
 		veraltet: { text: 'kein Lauf', pille: 'fehler' },
-		wartet: { text: 'wartet auf ersten Lauf', pille: 'info' },
+		wartet: { text: 'wartet', pille: 'info' },
 		aus: { text: 'nicht eingerichtet', pille: '' }
 	} as const;
 	const WORKER = {
 		ok: 'läuft',
 		veraltet: 'meldet sich nicht mehr',
-		fehlt: 'hat sich noch nie gemeldet'
+		fehlt: 'hat sich noch nie gemeldet',
+		neustarts: 'startet ständig neu (5 Starts in 24 Stunden)'
 	} as const;
-	const workerVersion = $derived(s.worker.stand?.version ?? null);
+	const workerVersion = $derived(s.worker.stand?.version || null);
 </script>
 
 <svelte:head><title>Betrieb · Verwaltung · {appName()}</title></svelte:head>
@@ -70,9 +71,9 @@
 						</span>
 					{/if}
 				</span>
-				<span><span class="nur-schmal leise">Zuletzt: </span>{wann(a.lauf?.zuletzt)}</span>
+				<span><span class="nur-schmal leise">Zuletzt:&nbsp;</span>{wann(a.lauf?.zuletzt)}</span>
 				<span>
-					<span class="nur-schmal leise">Zuletzt gelungen: </span>{wann(a.lauf?.letzterErfolg)}
+					<span class="nur-schmal leise">Zuletzt gelungen:&nbsp;</span>{wann(a.lauf?.letzterErfolg)}
 				</span>
 			</li>
 		{/each}
@@ -156,7 +157,7 @@
 	}
 	.aufgaben li {
 		display: grid;
-		grid-template-columns: minmax(10rem, 1.4fr) minmax(9rem, 1.2fr) 9.5rem 9.5rem;
+		grid-template-columns: minmax(9rem, 1.3fr) minmax(10rem, 1.2fr) 9rem 9rem;
 		gap: var(--abstand-3);
 		align-items: center;
 		padding: var(--abstand-2) 0;
