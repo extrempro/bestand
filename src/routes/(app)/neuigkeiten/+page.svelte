@@ -69,7 +69,7 @@
 
 {#if rest > 0}
 	<p class="mehr">
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), Zahl als Parameter -->
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), Zahl als Parameter -->
 		<a
 			class="knopf"
 			href={`${resolve('/(app)/neuigkeiten')}?anzahl=${naechste}`}
@@ -78,6 +78,7 @@
 		>
 			Ältere anzeigen ({rest} weitere)
 		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	</p>
 {/if}
 
