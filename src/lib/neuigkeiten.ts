@@ -38,6 +38,20 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.64.0',
+		datum: '2026-12-21',
+		kurz: 'Protokoll in Klartext mit Filtern.',
+		abschnitte: [
+			{
+				bereich: 'Für System-Admins',
+				eintraege: [
+					'Das Protokoll beschreibt jeden Eintrag in Worten und gruppiert nach Tagen.',
+					'Oben filterst du nach Art, zum Beispiel nur fehlgeschlagene Anmeldungen, darunter nach Zeitraum, Bereich oder Person.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.63.0',
 		datum: '2026-12-21',
 		kurz: 'Verwaltung mit Übersicht und Seitenmenü.',

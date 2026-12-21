@@ -430,7 +430,7 @@ export function kapitel(
 			einleitung:
 				'Das Protokoll zeigt, wer wann was getan hat. Unter „Rückmeldungen“ stehen Fehler und Ideen aus „Rückmeldung geben“.',
 			schritte: [
-				'„Verwaltung › Protokoll“; „Ältere Einträge“ blättert zurück.',
+				'„Verwaltung › Protokoll“: oben nach Art filtern, darunter Zeitraum, Bereich und Suche; ein Klick auf einen Eintrag zeigt die Einzelheiten.',
 				'„Verwaltung › Rückmeldungen“: offene oben, mit Bild und „Technische Angaben“; „Angaben kopieren“ übernimmt sie ohne Namen.',
 				'„Als erledigt markieren“, „Wieder öffnen“ oder „Löschen“ nach Rückfrage.'
 			],

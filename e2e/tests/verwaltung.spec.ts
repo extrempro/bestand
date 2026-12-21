@@ -35,8 +35,37 @@ test('Bereich anlegen und Profile wählen', async ({ page }, info) => {
 	await expect(zeile).toContainText('Textil');
 	await expect(zeile).toContainText('keine');
 
+	await page.goto('/verwaltung/protokoll?zeitraum=heute&art=einstellungen');
+	await expect(page.locator('#inhalt').getByText('Bereich angelegt').first()).toBeVisible();
+});
+
+test('Protokoll: Klartext, Filter nach Art, Details (0.64.0)', async ({ page }) => {
+	await anmelden(page, 'ada');
 	await page.goto('/verwaltung/protokoll');
-	await expect(page.getByRole('cell', { name: 'area.created' }).first()).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Protokoll' })).toBeVisible();
+	const chips = page.getByRole('list', { name: 'Art' });
+	await expect(chips.getByRole('link', { name: /^Alle/ })).toHaveAttribute('aria-current', 'true');
+	await chips.getByRole('link', { name: /^Anmeldung/ }).click();
+	await expect(page).toHaveURL(/art=anmeldung/);
+	await expect(chips.getByRole('link', { name: /^Anmeldung/ })).toHaveAttribute(
+		'aria-current',
+		'true'
+	);
+	// Zeitraum bleibt beim Wechsel der Art erhalten
+	await page.getByLabel('Zeitraum').selectOption('alle');
+	await page.getByRole('button', { name: 'Anzeigen' }).click();
+	await expect(page).toHaveURL(/zeitraum=alle/);
+	await expect(page).toHaveURL(/art=anmeldung/);
+	await chips.getByRole('link', { name: /^Alle/ }).click();
+	await expect(page).toHaveURL(/zeitraum=alle/);
+	const erster = page.locator('#inhalt details').first();
+	await expect(erster).toBeVisible();
+	await erster.locator('summary').click();
+	await expect(erster.getByText('Ereignis')).toBeVisible();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	await page.goto('/verwaltung/protokoll?q=%25%25unbekannt%25%25');
+	await expect(page.getByText('Keine Einträge für diese Auswahl.')).toBeVisible();
 });
 
 test('Übersicht: Stand und Zu tun, Seitenmenü am PC (0.63.0)', async ({ page }) => {
