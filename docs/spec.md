@@ -126,7 +126,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/darstellung` (POST) | → 401 | jede angemeldete Person, nur die eigene Darstellung | ja | unbekannter Wert 400; Rücksprung nur eigener Pfad |
 | `/handbuch` (Seite, `?bereich=`) | → Anmeldung | jede angemeldete Person; Kapitel nach eigenen Rollen, Bereich nur aus den eigenen | ja | unbekannter Bereich: erster eigener Bereich |
 | `/handbuch/[id]` (Kapitel, `?bereich=`, seit 0.59.0) | → Anmeldung | jede angemeldete Person; Kapitel anderer Rollen lesbar mit Hinweis | ja | unbekanntes Kapitel 404; frühere Kennungen → 308 aufs heutige Kapitel |
-| `/neuigkeiten` (Seite) | → Anmeldung | jede angemeldete Person | ja | – (keine Daten aus der Datenbank) |
+| `/neuigkeiten` (Seite, `?anzahl=`) | → Anmeldung | jede angemeldete Person | ja | – (keine Daten aus der Datenbank); seit 0.59.2 vom Server: zuerst 5 Versionen, „Ältere anzeigen“ je 10 mehr; ungültige Anzahl → 5 |
 | `/dateien/[id]/[groesse]` (Fotos) | → Anmeldung | jede Rolle im Bereich des Teils | nur mit Rolle | 404 |
 | `/marke/[sha]` (eigenes Logo) | → Anmeldung | jede angemeldete Person, nur das aktuelle Logo | ja | 404 |
 | `/projekte`, `/projekte/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle in irgendeinem Bereich | nur mit Rolle | 403 (unbekanntes Projekt 404) |

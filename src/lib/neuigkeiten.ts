@@ -38,6 +38,19 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.59.2',
+		datum: '2026-12-21',
+		kurz: 'Neuigkeiten sind übersichtlicher.',
+		abschnitte: [
+			{
+				bereich: 'Neuigkeiten',
+				eintraege: [
+					'Hier stehen zuerst die neuesten fünf Versionen; „Ältere anzeigen“ lädt weitere nach.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.59.1',
 		datum: '2026-12-20',
 		kurz: 'Suche im Lager auch nur mit der Nummer.',

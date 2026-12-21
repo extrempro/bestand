@@ -707,6 +707,10 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Neuigkeiten nachladen (0.59.2, 21.12.2026)
+
+Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Versionsnummer in `package.json` und `package-lock.json`, keine Abhängigkeit geändert. Die Texte der Neuigkeiten kommen jetzt als Seitendaten nach der Anmeldung statt im Programmcode der Seite. Die neueste Versionsnummer bleibt im Programmcode (für die Markierung „neu“ im Menü); das bleibt wie N1 bei 0.58.0 akzeptiert. `?anzahl=` wird als Zahl gelesen und auf 5 bis zur Gesamtzahl begrenzt.
+
 ## Nachprüfung Suche nach der Nummer von Trägern (0.59.1, 20.12.2026)
 
 Berührt: `src/lib/server/lager.ts` (`lookup`, `carrierWhere` über `carrierSuche`), dazu nur die Versionsnummer in `package.json`/`package-lock.json`. Bei reinen Ziffern vergleicht die Suche den Schlüssel mit einem Postgres-Muster `^\D*<Ziffern>` (Liste) bzw. `^\D*<Ziffern>$` (Lager). Unabhängiger Prüfer mit Code und laufender Instanz: kein Fund.

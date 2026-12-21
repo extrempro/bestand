@@ -1,7 +1,22 @@
 <script lang="ts">
 	import { appName } from '#lib/app-name.ts';
-	import { NEUIGKEITEN } from '#lib/neuigkeiten.ts';
+	import { resolve } from '$app/paths';
+	import { afterNavigate } from '$app/navigation';
 	import { GESEHEN_SCHLUESSEL, NEUESTE } from '#lib/neuigkeiten-stand.ts';
+
+	let { data } = $props();
+	const rest = $derived(data.gesamt - data.neuigkeiten.length);
+	const naechste = $derived(data.neuigkeiten.length + Math.min(data.schritt, rest));
+	let vorher = 0;
+	// Nach „Ältere anzeigen“: Fokus auf die erste neue Version, nicht zurück nach oben
+	afterNavigate(({ type }) => {
+		const n = data.neuigkeiten.length;
+		if (type === 'goto' || type === 'link') {
+			if (vorher > 0 && n > vorher)
+				document.getElementById(`v-${data.neuigkeiten[vorher].version}`)?.focus();
+		}
+		vorher = n;
+	});
 
 	const datum = (d: string) =>
 		new Date(`${d}T12:00:00Z`).toLocaleDateString('de-DE', {
@@ -25,12 +40,12 @@
 <svelte:head><title>Neuigkeiten · {appName()}</title></svelte:head>
 
 <h1>Neuigkeiten</h1>
-<p class="untertitel">Was sich in Bestand geändert hat, das Neueste zuerst.</p>
+<p class="untertitel">Was sich in {appName()} geändert hat, das Neueste zuerst.</p>
 
 <div class="versionen">
-	{#each NEUIGKEITEN as n (n.version)}
+	{#each data.neuigkeiten as n (n.version)}
 		<section class="version" aria-labelledby={`v-${n.version}`}>
-			<h2 id={`v-${n.version}`}>{n.kurz}</h2>
+			<h2 id={`v-${n.version}`} tabindex="-1">{n.kurz}</h2>
 			<p class="leise">Version {n.version} · {datum(n.datum)}</p>
 			{#each n.abschnitte as a (a.bereich)}
 				<h3>{a.bereich}</h3>
@@ -52,7 +67,26 @@
 	{/each}
 </div>
 
+{#if rest > 0}
+	<p class="mehr">
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), Zahl als Parameter -->
+		<a
+			class="knopf"
+			href={`${resolve('/(app)/neuigkeiten')}?anzahl=${naechste}`}
+			data-sveltekit-noscroll
+			data-sveltekit-replacestate
+		>
+			Ältere anzeigen ({rest} weitere)
+		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+	</p>
+{/if}
+
 <style>
+	.mehr {
+		margin-top: var(--abstand-6);
+	}
+
 	.versionen {
 		display: grid;
 		gap: var(--abstand-6);

@@ -4,6 +4,16 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.59.2] – 2026-12-21
+
+### Geändert
+
+- Neuigkeiten: zuerst die neuesten 5 Versionen, „Ältere anzeigen“ lädt je 10 nach (Stand in der Adresse, geht ohne JavaScript, Fokus auf die erste neue Version). Die Texte kommen vom Server statt im Programmcode der Seite.
+
+### Behoben
+
+- Untertitel der Neuigkeiten nennt den eingestellten Namen der Anwendung.
+
 ## [0.59.1] – 2026-12-20
 
 ### Behoben

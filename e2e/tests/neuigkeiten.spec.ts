@@ -21,3 +21,27 @@ test('Neuigkeiten: „neu“ bis zum Ansehen, dann weg', async ({ page }) => {
 	await page.reload();
 	await expect(konto).not.toContainText('neue Neuigkeiten');
 });
+
+test('Neuigkeiten: zuerst fünf Versionen, „Ältere anzeigen“ lädt zehn nach (0.59.2)', async ({
+	page
+}) => {
+	await anmelden(page, 'ina');
+	await page.goto('/neuigkeiten');
+	const versionen = page.locator('section.version');
+	await expect(versionen).toHaveCount(5);
+	const mehr = page.getByRole('link', { name: /^Ältere anzeigen \(\d+ weitere\)$/ });
+	const gesamt = 5 + Number((await mehr.textContent())!.match(/\((\d+) weitere\)/)![1]);
+	await keineA11yFehler(page);
+	await mehr.click();
+	await expect(page).toHaveURL(/\/neuigkeiten\?anzahl=15$/);
+	await expect(versionen).toHaveCount(Math.min(15, gesamt));
+	// Fokus auf der ersten neuen Version
+	await expect(page.locator('section.version').nth(5).locator('h2')).toBeFocused();
+	// alles bis zum Ende; dann kein Knopf mehr
+	await page.goto(`/neuigkeiten?anzahl=${gesamt + 5}`);
+	await expect(versionen).toHaveCount(gesamt);
+	await expect(page.getByRole('link', { name: /Ältere anzeigen/ })).toHaveCount(0);
+	// Unsinn in der Adresse: Anfang
+	await page.goto('/neuigkeiten?anzahl=-3x');
+	await expect(versionen).toHaveCount(5);
+});
