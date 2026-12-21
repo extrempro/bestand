@@ -70,6 +70,13 @@ describe.skipIf(!url)('Notfallzugang', () => {
 		});
 	});
 
+	it('Protokoll: Kennung nur, wenn es den Notfallzugang gibt', async () => {
+		expect(await local.kennungFuerProtokoll(' Notfall-A ')).toBe('notfall-a');
+		expect(await local.kennungFuerProtokoll('mein-geheimes-passwort')).toBeNull();
+		expect(await local.kennungFuerProtokoll("x' or '1'='1")).toBeNull();
+		expect(await local.kennungFuerProtokoll('')).toBeNull();
+	});
+
 	it('richtige Angaben melden an; derselbe Code gilt nur einmal', async () => {
 		const c = code();
 		const ok = await local.localLogin({

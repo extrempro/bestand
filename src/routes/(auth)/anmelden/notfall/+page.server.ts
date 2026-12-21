@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { audit, protokollOhneAnmeldung } from '#lib/server/audit.ts';
 import { safeReturnTo } from '#lib/server/auth/entra.ts';
-import { localLogin, normalizeLoginName } from '#lib/server/auth/local.ts';
+import { kennungFuerProtokoll, localLogin, normalizeLoginName } from '#lib/server/auth/local.ts';
 import { createSession, setSessionCookie } from '#lib/server/auth/session.ts';
 import { ipPrefix } from '#lib/server/net.ts';
 import { emergencyAccountLimiter, emergencyIpLimiter } from '#lib/server/rate-limit.ts';
@@ -35,7 +35,12 @@ export const actions: Actions = {
 			emergencyIpLimiter.acquire(absender) ||
 			emergencyAccountLimiter.acquire(`${kennung}|${absender}`);
 		if (warten > 0) {
-			await protokollOhneAnmeldung(absender, 'login.local.throttled', { kennung }, ip);
+			await protokollOhneAnmeldung(
+				absender,
+				'login.local.throttled',
+				{ kennung: await kennungFuerProtokoll(kennung) },
+				ip
+			);
 			return fail(429, {
 				kennung: eingabe,
 				fehler: `Zu viele Versuche. Versuch es in ${Math.ceil(warten / 60_000)} Minuten noch einmal.`
@@ -51,7 +56,7 @@ export const actions: Actions = {
 			await protokollOhneAnmeldung(
 				absender,
 				'login.local.failed',
-				{ kennung, grund: result.reason },
+				{ kennung: await kennungFuerProtokoll(kennung), grund: result.reason },
 				ip
 			);
 			return fail(400, { kennung: eingabe, fehler: FEHLER });

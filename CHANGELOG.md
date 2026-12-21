@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.65.1] – 2026-12-21
+
+### Geändert
+
+- Protokollangaben der Anmeldung am Notfallzugang vereinheitlicht.
+
 ## [0.65.0] – 2026-12-21
 
 ### Neu

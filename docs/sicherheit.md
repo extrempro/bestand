@@ -707,6 +707,14 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Anmeldung am Notfallzugang (0.65.1, 21.12.2026)
+
+Berührt: `src/lib/server/auth/local.ts` (`kennungFuerProtokoll`), `src/routes/(auth)/anmelden/notfall/+page.server.ts`. Protokollangaben fehlgeschlagener und gebremster Anmeldungen vereinheitlicht; DB-Test. Unabhängiger Prüfer gegen die laufende Instanz: ohne Fund.
+
+**Ohne Fund geprüft:** gleiche Antwort und keine messbar andere Antwortzeit für bekannte und unbekannte Kennungen; Bremse je Kennung und je Adressbereich greift, auch für unbekannte Kennungen; einheitliche Fehlermeldung; Protokoll nur mit gekürzter Adresse.
+
+**Nicht geprüft:** Verhalten hinter dem Proxy (unverändert, siehe A9).
+
 ## Nachprüfung Betrieb und Überwachung (0.65.0, 21.12.2026)
 
 Berührt: `src/lib/server/betrieb.ts` (neu), `src/routes/health/betrieb/+server.ts` (neu, öffentlicher Pfad mit eigenem Zugang), `src/routes/(app)/verwaltung/betrieb/**`, `src/lib/server/verwaltung-stand.ts`, `worker/index.ts`, `worker/aufgaben.ts`, `docker-compose.yml` (`BETRIEB_TOKEN` nur im App-Container), `package.json`. Unabhängiger Prüfer gegen die laufende Instanz mit allen Rollen und manipulierten Werten in `app_setting`.
