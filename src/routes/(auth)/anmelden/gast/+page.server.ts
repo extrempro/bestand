@@ -27,12 +27,15 @@ export const actions: Actions = {
 			return typeof v === 'string' ? v.slice(0, max) : '';
 		};
 		const eingabe = text('mail', 254);
-		const mail = gastMail(eingabe) ?? eingabe.trim().toLowerCase().slice(0, 254);
+		const gueltig = gastMail(eingabe);
+		const mail = gueltig ?? eingabe.trim().toLowerCase().slice(0, 254);
+		// ins Protokoll nur eine gültige Adresse (keine versehentlich eingetippten Passwörter)
+		const fuerProtokoll = gueltig ?? null;
 		// vor der Prüfung gezählt, auch für unbekannte Adressen
 		const warten =
 			guestIpLimiter.acquire(absender) || guestAccountLimiter.acquire(`${mail}|${absender}`);
 		if (warten > 0) {
-			await protokollOhneAnmeldung(absender, 'login.guest.throttled', { mail }, ip);
+			await protokollOhneAnmeldung(absender, 'login.guest.throttled', { mail: fuerProtokoll }, ip);
 			return fail(429, {
 				mail: eingabe,
 				fehler: `Zu viele Versuche. Versuch es in ${Math.ceil(warten / 60_000)} Minuten noch einmal.`
@@ -40,7 +43,12 @@ export const actions: Actions = {
 		}
 		const r = await gastLogin({ mail, passwort: text('passwort', 200), code: text('code', 20) });
 		if (!r.ok) {
-			await protokollOhneAnmeldung(absender, 'login.guest.failed', { mail, grund: r.reason }, ip);
+			await protokollOhneAnmeldung(
+				absender,
+				'login.guest.failed',
+				{ mail: fuerProtokoll, grund: r.reason },
+				ip
+			);
 			return fail(400, { mail: eingabe, fehler: FEHLER });
 		}
 		guestAccountLimiter.reset(`${mail}|${absender}`);

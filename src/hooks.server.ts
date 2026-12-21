@@ -110,6 +110,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 			})
 	);
 	for (const [name, value] of Object.entries(securityHeaders)) {
+		// Eine Seite darf die Referrer-Policy nur verschärfen (Einrichtungslink: no-referrer)
+		if (name.toLowerCase() === 'referrer-policy' && response.headers.get(name) === 'no-referrer')
+			continue;
 		response.headers.set(name, value);
 	}
 	// Angemeldete Seiten nie in gemeinsamen Caches ablegen; die Anmeldeseite auch nicht
@@ -132,6 +135,8 @@ export const handleError: HandleServerError = (caught) => {
 	if (caught.kind !== 'unknown') return;
 	const { error, event } = caught;
 	const id = `F-${Array.from({ length: 6 }, () => NUMMER_ZEICHEN[randomInt(NUMMER_ZEICHEN.length)]).join('')}`;
-	console.error(`Fehler ${id} ${event.request.method} ${event.url.pathname}: ${fehlerKurz(error)}`);
+	// Einrichtungslinks enthalten ein Geheimnis: nicht ins Log
+	const pfad = event.url.pathname.replace(/^(\/anmelden\/gast\/einrichten\/)[^/]+/, '$1…');
+	console.error(`Fehler ${id} ${event.request.method} ${pfad}: ${fehlerKurz(error)}`);
 	return { message: 'Etwas ist schiefgegangen.', id };
 };

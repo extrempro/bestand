@@ -428,6 +428,16 @@
 							{#if neuigkeitenNeu}<span class="pille info">neu</span>{/if}
 						</a>
 					</li>
+					{#if page.data.gast}
+						<li>
+							<a
+								href={resolve('/(app)/zugang')}
+								aria-current={page.url.pathname === '/zugang' ? 'page' : undefined}
+							>
+								Passwort ändern
+							</a>
+						</li>
+					{/if}
 					<li>
 						<button
 							class="link-knopf"

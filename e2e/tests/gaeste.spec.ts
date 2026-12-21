@@ -34,9 +34,23 @@ test('Anmeldung: Link „Als Gast anmelden“, ungültiger Einladungslink', asyn
 	await expect(page.getByRole('heading', { level: 1, name: 'Als Gast anmelden' })).toBeVisible();
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
-	await page.goto(`/anmelden/gast/einrichten/${'x'.repeat(43)}`);
+	const antwort = await page.goto(`/anmelden/gast/einrichten/${'x'.repeat(43)}`);
+	expect(antwort!.headers()['referrer-policy']).toBe('no-referrer');
 	await expect(page.getByText('Dieser Link gilt nicht (mehr).')).toBeVisible();
 	await keineA11yFehler(page);
+});
+
+test('Passwort ändern: nur für Gäste', async ({ page, request }) => {
+	await anmelden(page, 'gina');
+	await page.goto('/zugang');
+	await expect(page.getByRole('heading', { level: 1, name: 'Passwort ändern' })).toBeVisible();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	const r = await request.get('/zugang', {
+		headers: { cookie: `__Host-bestand-sitzung=${token('ina')}` },
+		maxRedirects: 0
+	});
+	expect(r.status()).toBe(404);
 });
 
 test('Einladung einrichten und als Gast anmelden', async ({ page }, info) => {

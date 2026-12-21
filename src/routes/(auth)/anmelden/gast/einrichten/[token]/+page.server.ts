@@ -49,10 +49,12 @@ export const actions: Actions = {
 	default: async ({ params, request, getClientAddress }) => {
 		const ip = getClientAddress();
 		const warten = bremsen(ip);
-		if (warten > 0)
+		if (warten > 0) {
+			await protokollOhneAnmeldung(ipPrefix(ip) ?? ip, 'guest.setup.throttled', {}, ip);
 			return fail(429, {
 				fehler: `Zu viele Versuche. Versuch es in ${Math.ceil(warten / 60_000)} Minuten noch einmal.`
 			});
+		}
 		const form = await readForm(request);
 		const text = (name: string, max: number) => {
 			const v = form.get(name);
@@ -65,7 +67,15 @@ export const actions: Actions = {
 			code: text('code', 20),
 			ip
 		});
-		if (!r.ok) return fail(r.ungueltig ? 410 : 400, { fehler: r.fehler, feld: r.feld });
+		if (!r.ok) {
+			await protokollOhneAnmeldung(
+				ipPrefix(ip) ?? ip,
+				'guest.setup.failed',
+				{ grund: r.ungueltig ? 'link' : (r.grund ?? 'eingabe') },
+				ip
+			);
+			return fail(r.ungueltig ? 410 : 400, { fehler: r.fehler, feld: r.feld });
+		}
 		redirect(303, '/anmelden/gast?eingerichtet=1');
 	}
 };

@@ -207,7 +207,17 @@ describe.skipIf(!url)('Gäste', () => {
 		);
 		expect(p.name).toBe('Gina Gast');
 		expect(new Date(p.bis).getTime()).toBeGreaterThan(Date.now() + 50 * 86_400_000);
-		const neu = await G.gastEinladen(who(P.eva), {
+		// Eva verwaltet nur A, Gina ist jetzt auch Gast in B: Eva setzt nicht zurück
+		expect(
+			await G.gastEinladen(who(P.eva), {
+				areaId: areaA,
+				name: 'Gina Gast',
+				mail: 'gina@example.org',
+				bis: tage(10),
+				neuEinrichten: true
+			})
+		).toMatchObject({ ok: false, feld: 'mail' });
+		const neu = await G.gastEinladen(who(P.ada), {
 			areaId: areaA,
 			name: 'Gina Gast',
 			mail: 'gina@example.org',
@@ -260,5 +270,109 @@ describe.skipIf(!url)('Gäste', () => {
 		const r = await G.gaesteAufraeumen();
 		expect(r.sitzungen).toBeGreaterThanOrEqual(1);
 		expect(await S.validateSession(s.token)).toBeNull();
+	});
+
+	it('Nachprüfung: fremde Bereiche setzen Gäste nicht zurück; eigene Domains keine Gäste', async () => {
+		await dbm.db.execute(
+			sql`update person set access_until = now() + interval '20 days' where id = ${gast}`
+		);
+		await dbm.db.execute(sql`update person_area_role set valid_until = now() + interval '20 days'
+			where person_id = ${gast}`);
+		// Gast neu eingerichtet (aus dem vorigen Schritt gibt es einen offenen Link)
+		const e = await G.gastEinladen(who(P.ada), {
+			areaId: areaA,
+			name: 'Gina Gast',
+			mail: 'gina@example.org',
+			bis: tage(10),
+			neuEinrichten: true
+		});
+		if (!e.ok || !e.link) throw new Error('kein Link');
+		const k = (await G.einrichtungLaden(e.link))!.schluessel;
+		expect(
+			(
+				await G.einrichtungAbschliessen({
+					token: e.link,
+					passwort: 'ein langer satz zum merken',
+					wiederholung: 'ein langer satz zum merken',
+					code: code(k),
+					ip: '192.0.2.1'
+				})
+			).ok
+		).toBe(true);
+		// Max verwaltet nur B: kein neuer Link, Zugangsdaten bleiben
+		await dbm.db
+			.execute(sql`insert into person_area_role (person_id, area_id, role, group_id, granted_at)
+			values (${P.max}, ${areaB}, 'verwaltung', 'app', now())`);
+		const r = await G.gastEinladen(who(P.max), {
+			areaId: areaB,
+			name: 'Xa Beispiel',
+			mail: 'gina@example.org',
+			bis: tage(5),
+			neuEinrichten: true
+		});
+		expect(r).toMatchObject({ ok: false, feld: 'mail' });
+		const [c] = await dbm.db.execute<{ n: number }>(
+			sql`select count(*)::int as n from local_credential where person_id = ${gast}`
+		);
+		expect(c.n).toBe(1);
+		// ohne „neu einrichten“: nur die Rolle in B, kein Link
+		expect(
+			await G.gastEinladen(who(P.max), {
+				areaId: areaB,
+				name: 'Xa Beispiel',
+				mail: 'gina@example.org',
+				bis: tage(5),
+				neuEinrichten: false
+			})
+		).toMatchObject({ ok: true, link: null });
+		// Domain eines Microsoft-Kontos und erlaubte Mail-Domains sind keine Gäste
+		expect(
+			await G.gastEinladen(who(P.ada), {
+				areaId: areaA,
+				name: 'Kollegin',
+				mail: 'neu@example.com',
+				bis: tage(5),
+				neuEinrichten: false
+			})
+		).toMatchObject({ ok: false, feld: 'mail' });
+		// Passwort ändern: altes Passwort und Code nötig, andere Sitzungen enden
+		const s1 = await S.createSession(gast, 'gast', { ip: '192.0.2.1' });
+		const s2 = await S.createSession(gast, 'gast', { ip: '192.0.2.1' });
+		const v1 = await S.validateSession(s1.token);
+		const basis = { personId: gast, sitzungId: v1!.id, ip: '192.0.2.1' };
+		expect(
+			await G.passwortAendern({
+				...basis,
+				alt: 'falsch',
+				neu: 'ein ganz neuer satz hier',
+				wiederholung: 'ein ganz neuer satz hier',
+				code: code(k, 1)
+			})
+		).toMatchObject({ ok: false });
+		expect(
+			await G.passwortAendern({
+				...basis,
+				alt: 'ein langer satz zum merken',
+				neu: 'ein ganz neuer satz hier',
+				wiederholung: 'ein ganz neuer satz hier',
+				code: code(k, 1)
+			})
+		).toEqual({ ok: true });
+		expect(await S.validateSession(s1.token)).not.toBeNull();
+		expect(await S.validateSession(s2.token)).toBeNull();
+	});
+
+	it('Schwache Passwörter', () => {
+		for (const p of [
+			'passwortpasswort',
+			'aaaaaaaaaaaa',
+			'123456789012',
+			'abcabcabcabc',
+			'Passwort2024!',
+			'qwertz123456'
+		])
+			expect(G.passwortSchwach(p), p).toBe(true);
+		for (const p of ['ein langer satz zum merken', 'Blaue Tasse am Fenster', 'k7#mQ2!vL9zR'])
+			expect(G.passwortSchwach(p), p).toBe(false);
 	});
 });
