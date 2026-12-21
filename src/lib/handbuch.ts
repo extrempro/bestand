@@ -45,15 +45,7 @@ export interface Kapitel {
 	siehe?: string[];
 }
 
-const ALLE_ROLLEN: AreaRole[] = [
-	'verwaltung',
-	'bearbeiten',
-	'transport',
-	'lesen',
-	'werkstatt',
-	'gast'
-];
-/** Wie alle, aber ohne Gäste (Merklisten, Exporte) */
+/** Alle Rollen außer Gast (Gäste haben seit 0.66.0 ein eigenes Kapitel) */
 const OHNE_GAST: AreaRole[] = ['verwaltung', 'bearbeiten', 'transport', 'lesen', 'werkstatt'];
 const BEARBEITEN: AreaRole[] = ['verwaltung', 'bearbeiten'];
 const LAGERN: AreaRole[] = ['verwaltung', 'bearbeiten', 'transport'];
