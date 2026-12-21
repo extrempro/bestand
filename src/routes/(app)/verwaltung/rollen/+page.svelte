@@ -6,7 +6,7 @@
 
 	let { data } = $props();
 	const v = $derived(data.vorschau);
-	const offen = $derived(v.zuordnungen > 0 || v.gruppenrollen > 0);
+	const offen = $derived(v.zuordnungen > 0 || v.gruppenrollen > 0 || v.verworfen > 0);
 </script>
 
 <svelte:head><title>Umstieg von Gruppen · Verwaltung · {appName()}</title></svelte:head>
@@ -29,9 +29,21 @@
 		in der App (unbefristet). Danach sind alle Zuordnungen entfernt und die Anmeldung liest keine
 		Bereichsrollen mehr aus Gruppen. Grundlage ist der Stand der letzten Anmeldung jeder Person.
 	</p>
+	<p class="meldung warn">
+		Danach wirkt es nicht mehr, wenn jemand in Entra aus einer Gruppe genommen wird. Prüfe die
+		Vorschau und entziehe nach dem Umstieg Rollen, die nicht mehr stimmen, unter
+		<a href={resolve('/(app)/verwaltung/personen')}>Personen</a>.
+	</p>
 
 	<section aria-labelledby="h-vorschau">
 		<h2 id="h-vorschau">Was übernommen wird</h2>
+		{#if v.verworfen > 0}
+			<p class="hilfe">
+				{v.verworfen}
+				{v.verworfen === 1 ? 'Rolle fällt' : 'Rollen fallen'} weg: von gesperrten Personen oder aus Gruppen
+				ohne Zuordnung (sie wären bei der nächsten Anmeldung ohnehin weggefallen).
+			</p>
+		{/if}
 		{#if v.zeilen.length === 0}
 			<p>Niemand hat zurzeit eine Rolle aus einer Gruppe. Übrig sind nur die Zuordnungen.</p>
 		{:else}
@@ -61,7 +73,8 @@
 				</tbody>
 			</table>
 			<p class="hilfe">
-				„Davon in der App“: Diese Rolle bleibt, wie sie ist, auch mit ihrem Ablaufdatum.
+				„Davon in der App“: Diese Rolle bleibt, wie sie ist, auch mit ihrem Ablaufdatum. Eine schon
+				abgelaufene wird durch die Rolle aus der Gruppe ersetzt.
 			</p>
 		{/if}
 		<p class="hilfe">

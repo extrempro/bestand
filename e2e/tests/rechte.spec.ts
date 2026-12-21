@@ -45,7 +45,23 @@ test.describe('Rechte und Bereichstrennung', () => {
 			},
 			data: 'name=Fremd&slug=fremd'
 		});
-		expect(antwort.status()).toBe(403);
+		expect(antwort.status()).toBe(403); // Umstieg von Gruppen (0.61.0): nicht umkehrbar, nur System-Admins
+		for (const aktion of ['uebernehmen', 'entfernen']) {
+			const r = await request.post(`/verwaltung/rollen?/${aktion}`, {
+				headers: {
+					cookie: `__Host-bestand-sitzung=${token('max')}`,
+					origin: BASE.origin,
+					'content-type': 'application/x-www-form-urlencoded'
+				},
+				data: 'id=00000000-0000-4000-8000-000000000000'
+			});
+			expect(r.status(), aktion).toBe(403);
+			const ohne = await request.post(`/verwaltung/rollen?/${aktion}`, {
+				headers: { origin: BASE.origin, 'content-type': 'application/x-www-form-urlencoded' },
+				data: ''
+			});
+			expect(ohne.status(), aktion).toBe(401);
+		}
 	});
 
 	test('Formulare ohne Anmeldung: 401, fremde Herkunft: abgelehnt', async ({ request }) => {

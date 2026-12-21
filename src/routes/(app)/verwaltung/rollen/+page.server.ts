@@ -16,6 +16,7 @@ export const actions: Actions = {
 	uebernehmen: async ({ locals, getClientAddress }) => {
 		const p = requireSystemAdmin(locals);
 		const r = await rollenUebernehmen({ personId: p.personId, ip: getClientAddress() });
+		if (!r) return fail(409, { fehler: 'Es gibt nichts mehr zu übernehmen.' });
 		return {
 			meldung: `Übernommen: ${r.rollen} Rollen sind jetzt in der App vergeben, ${r.zuordnungen} Zuordnungen entfernt.`
 		};

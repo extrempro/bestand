@@ -707,6 +707,24 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Umstieg von Gruppen (0.61.0, 21.12.2026)
+
+Berührt: `src/lib/server/umstieg.ts` (neu), `src/lib/server/auth/entra-finish.ts` (Sperre, nur Gruppenrollen mit Zuordnung), Routen `verwaltung/rollen` (Aktion `?/uebernehmen` neu, `?/anlegen` entfernt) und `verwaltung` (Kachel), `package.json`. Unabhängiger Prüfer gegen die laufende Instanz, „Übernehmen“ wirklich ausgeführt und zurückgesetzt.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| U1 | Veraltete Gruppenrollen (Gruppe ohne Zuordnung, gesperrte Personen) wurden zu dauerhaften App-Rollen; Herausnehmen aus der Gruppe wirkt danach nicht mehr | mittel | behoben: nur aktive Personen und Rollen mit vorhandener Zuordnung; Vorschau nennt, was wegfällt; Hinweis auf der Seite, dass Herausnahmen aus Gruppen danach nicht mehr wirken; DB-Test. Rest akzeptiert: Grundlage bleibt der Stand der letzten Anmeldung (letzte Anmeldung wird bewusst nirgends gezeigt) |
+| U2 | Abgelaufene App-Rolle verdrängte die Gruppenrolle, Rechte gingen still verloren | mittel | behoben: abgelaufene App-Rolle wird durch die Gruppenrolle ersetzt (unbefristet), „davon in der App“ zählt nur gültige; DB-Test |
+| U3 | Wettlauf Anmeldung/Übernahme konnte Gruppenrollen ohne Zuordnung hinterlassen | niedrig | behoben: Anmeldung nimmt die Sperre geteilt, Übernahme exklusiv; die Anmeldung löscht Gruppenrollen ohne Zuordnung in ihrer Transaktion |
+| U4 | Protokoll nach dem Commit und ohne Einzelheiten | niedrig | behoben: Protokoll in derselben Transaktion; `role.granted` mit Gruppen, `role_mapping.deleted` je Zuordnung, `roles.migrated` mit Anzahlen; Verlauf zeigt „aus Gruppe übernommen“ |
+| U5 | Wiederholter Aufruf ohne Offenes schrieb leere Einträge | niedrig | behoben: 409, kein Eintrag; DB-Test |
+| U6 | Kein Rechtetest für die neuen Aktionen | niedrig | behoben: E2E `rechte.spec` (Nicht-Admin 403, ohne Anmeldung 401). Wirkliches Entfernen einer Zuordnung nur im DB-Test (im E2E würde es die Gruppenrollen der Testdaten ändern) |
+| U7 | `createMapping` gibt es nur noch für Tests | Info | akzeptiert: keine Route nutzt es; wird mit dem Ausbau der Gruppen-Logik entfernt |
+
+**Ohne Fund geprüft:** Seite und Aktionen nur für System-Admins (alle anderen Rollen 403, ohne Anmeldung 303 bzw. 401); keine Rechteausweitung (nur vorhandene Rollen, `system_admin` unberührt, handelnde Person bekommt nichts); RLS-Funktionen für alle Personen und Bereiche vor und nach gleich; sechs gleichzeitige Aufrufe ergeben genau eine Übernahme; CSRF (fremde und fehlende Origin, alle Formate 403); Bereichsnamen mit HTML überall kodiert; unsinnige Eingaben bei `?/entfernen` 404 ohne Interna; `?/anlegen` gibt es nicht mehr; nach dem Umstieg entstehen bei der Anmeldung keine Gruppenrollen mehr, die Admin-Gruppe setzt weiter nur `systemAdmin`.
+
+**Nicht geprüft:** echte Entra-Anmeldung (Wettlauf nur im Code), Bedienung mit Screenreader.
+
 ## Nachprüfung Rollen in der App (0.60.0, 21.12.2026)
 
 Berührt: `src/lib/server/personen.ts`, `src/lib/server/personen-aktionen.ts` (neu), `src/lib/server/auth/entra.ts` (Verzeichnissuche mit App-Token), `auth/entra-finish.ts`, `auth/entra-login.ts`, `auth/access.ts`, `benachrichtigungen.ts`, `einstellungen-aktionen.ts`, `db/schema.ts`, `drizzle/0032_rollen_in_der_app.sql` (Spalten und RLS-Funktionen mit Ablauf), Routen `verwaltung/personen/**` und `bereich/[slug]/einstellungen/personen/**`, `worker/aufgaben.ts`, `package.json`. Neues Anwendungsrecht `User.ReadBasic.All`. Unabhängiger Prüfer gegen die laufende Instanz mit Sitzungen je Rolle (System-Admin, Bereichsverwaltung in zwei Bereichen, Bearbeiten, Lesen, Person ohne Rolle).

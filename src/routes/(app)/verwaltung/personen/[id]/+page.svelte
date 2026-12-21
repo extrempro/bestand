@@ -121,7 +121,10 @@
 				<li>
 					<strong>{AKTION[v.action] ?? v.action}</strong>{rolleAus(v.details)
 						? `: ${rolleAus(v.details)}`
-						: ''}{v.areaName ? ` in ${v.areaName}` : ''}
+						: ''}{v.areaName ? ` in ${v.areaName}` : ''}{(v.details as { quelle?: string } | null)
+						?.quelle === 'gruppe'
+						? ' (aus Gruppe übernommen)'
+						: ''}
 					<span class="leise">· {datum(v.at)}{v.actorName ? ` · ${v.actorName}` : ''}</span>
 				</li>
 			{/each}
