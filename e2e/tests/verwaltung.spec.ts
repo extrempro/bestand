@@ -6,31 +6,60 @@ test('Bereich anlegen und Profile wählen', async ({ page }, info) => {
 	await anmelden(page, 'ada');
 
 	await page.goto('/verwaltung/bereiche');
+	await expect(page.getByRole('heading', { level: 1, name: 'Bereiche' })).toBeVisible();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	await page.getByRole('link', { name: '+ Bereich anlegen' }).click();
+	await page.waitForLoadState('networkidle');
 	await page.locator('#name').fill(`Bereich ${n}`);
 	await page.getByLabel('Kurzname für Adressen').fill('Ungültig!');
 	await page.getByRole('button', { name: 'Anlegen', exact: true }).click();
 	await expect(page.getByText('Nur a–z, 0–9 und Bindestrich')).toBeVisible();
 	await page.getByLabel('Kurzname für Adressen').fill(`bereich-${n}`);
 	await page.getByRole('button', { name: 'Anlegen' }).click();
-	await expect(page.getByRole('status')).toContainText(`Bereich „Bereich ${n}“ angelegt.`);
-	const eintrag = page.locator('details.eintrag', { hasText: `bereich-${n}` });
-	await expect(eintrag).toContainText('ohne Profil');
-	await eintrag.locator('summary').click();
-	await eintrag.getByRole('checkbox', { name: 'Textil' }).check();
-	await eintrag.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page.getByRole('status')).toContainText('Bereich gespeichert.');
-	await expect(page.locator('details.eintrag', { hasText: `bereich-${n}` })).toContainText(
-		'Textil'
-	);
+	await expect(page.getByRole('heading', { level: 1, name: `Bereich ${n}` })).toBeVisible();
+	await expect(page.getByText('Bereich angelegt.')).toBeVisible();
+	await keineA11yFehler(page);
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('checkbox', { name: 'Textil' }).check();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(
+		page
+			.locator('#inhalt')
+			.getByText('Bereich gespeichert.')
+			.or(page.getByRole('status').filter({ hasText: 'Bereich gespeichert.' }))
+			.first()
+	).toBeVisible();
+	await page.goto('/verwaltung/bereiche');
+	const zeile = page.locator('li.zeile', { hasText: `bereich-${n}` });
+	await expect(zeile).toContainText('Textil');
+	await expect(zeile).toContainText('keine');
 
 	await page.goto('/verwaltung/protokoll');
 	await expect(page.getByRole('cell', { name: 'area.created' }).first()).toBeVisible();
 });
 
+test('Übersicht: Stand und Zu tun, Seitenmenü am PC (0.63.0)', async ({ page }) => {
+	await anmelden(page, 'ada');
+	await page.goto('/verwaltung');
+	await expect(page.getByRole('heading', { level: 1, name: 'Verwaltung' })).toBeVisible();
+	for (const g of ['Zugang', 'Inhalte', 'Aussehen und Betrieb'])
+		await expect(page.getByRole('heading', { level: 2, name: g })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Projekte und Terminplan/ }).first()).toBeVisible();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	const menue = page.getByRole('navigation', { name: 'Verwaltung' });
+	if ((page.viewportSize()?.width ?? 0) >= 1024) await expect(menue).toBeVisible();
+	else await expect(menue).toBeHidden();
+});
+
 test('Umstieg von Gruppen: Vorschau, Zuordnungen, Rückfragen (0.61.0)', async ({ page }) => {
 	await anmelden(page, 'ada');
 	await page.goto('/verwaltung');
-	await page.getByRole('link', { name: /Umstieg von Gruppen/ }).click();
+	await page
+		.getByRole('link', { name: /Umstieg von Gruppen/ })
+		.first()
+		.click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Umstieg von Gruppen' })).toBeVisible();
 	const vorschau = page.getByRole('region', { name: 'Was übernommen wird' });
 	await expect(vorschau.getByRole('row', { name: /Bereich A Nur lesen/ })).toBeVisible();

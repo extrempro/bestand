@@ -37,7 +37,7 @@ test.describe('Rechte und Bereichstrennung', () => {
 		]) {
 			expect((await page.goto(pfad))!.status(), pfad).toBe(403);
 		}
-		const antwort = await request.post('/verwaltung/bereiche?/anlegen', {
+		const antwort = await request.post('/verwaltung/bereiche/neu', {
 			headers: {
 				cookie: `__Host-bestand-sitzung=${token('max')}`,
 				origin: BASE.origin,
@@ -65,12 +65,12 @@ test.describe('Rechte und Bereichstrennung', () => {
 	});
 
 	test('Formulare ohne Anmeldung: 401, fremde Herkunft: abgelehnt', async ({ request }) => {
-		const ohne = await request.post('/verwaltung/bereiche?/anlegen', {
+		const ohne = await request.post('/verwaltung/bereiche/neu', {
 			headers: { origin: BASE.origin, 'content-type': 'application/x-www-form-urlencoded' },
 			data: 'name=X&slug=x'
 		});
 		expect(ohne.status()).toBe(401);
-		const fremd = await request.post('/verwaltung/bereiche?/anlegen', {
+		const fremd = await request.post('/verwaltung/bereiche/neu', {
 			headers: {
 				cookie: `__Host-bestand-sitzung=${token('ada')}`,
 				origin: 'https://fremd.example',

@@ -78,7 +78,7 @@ test.describe.serial('Anmeldeseite: Texte aus „Verwaltung › Darstellung“',
 	test.afterAll(async ({ browser }) => {
 		const page = await browser.newPage();
 		await anmelden(page, 'ada');
-		await page.goto('/verwaltung/darstellung');
+		await page.goto('/verwaltung/darstellung?reiter=anmeldung');
 		await page.getByLabel('Überschrift').fill('');
 		await page.getByLabel('Satz darunter').fill('');
 		await page.getByLabel(/Mailadresse für Fragen/).fill('');
@@ -92,7 +92,7 @@ test.describe.serial('Anmeldeseite: Texte aus „Verwaltung › Darstellung“',
 	}, info) => {
 		test.skip(info.project.name !== 'pc', 'verändert die Anmeldeseite für alle');
 		await anmelden(page, 'ada');
-		await page.goto('/verwaltung/darstellung');
+		await page.goto('/verwaltung/darstellung?reiter=anmeldung');
 		const karte = page.getByRole('region', { name: 'Anmeldeseite' });
 		await karte.getByLabel(/Mailadresse für Fragen/).fill('it@localhost');
 		await karte.getByRole('button', { name: 'Speichern' }).click();
@@ -135,7 +135,7 @@ test.describe.serial('Anmeldeseite: Texte aus „Verwaltung › Darstellung“',
 
 test.describe.serial('Name der Anwendung (0.58.0)', () => {
 	const setzen = async (page: import('@playwright/test').Page, name: string, kurz: string) => {
-		await page.goto('/verwaltung/darstellung');
+		await page.goto('/verwaltung/darstellung?reiter=name');
 		const karte = page.getByRole('region', { name: 'Name der Anwendung' });
 		await karte.getByLabel('Name', { exact: true }).fill(name);
 		await karte.getByLabel(/Kurzname/).fill(kurz);

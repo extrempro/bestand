@@ -4,6 +4,19 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.63.0] – 2026-12-21
+
+### Neu
+
+- Verwaltung neu geordnet: Seitenmenü am PC, Übersicht mit Kacheln in Gruppen (Zugang, Inhalte, Aussehen und Betrieb), je Kachel der Stand, oben „Zu tun“ (Bereich ohne Bereichsverwaltung, wiederholt fehlgeschlagene Terminplan-Abrufe, offene Rückmeldungen).
+- Terminplan: „Probeabruf“ zeigt vor dem Speichern, wie das erste Projekt mit der Zuordnung aussähe und welche Felder leer bleiben; der Worker holt, übernimmt nichts.
+
+### Geändert
+
+- „Begriffe“ ist Teil von „Projekte und Terminplan“ (alte Adresse leitet weiter); die Feldzuordnung ist eingeklappt, solange es eine gibt.
+- Bereiche als Tabelle mit Zahl der Personen und Bereichsverwaltung; Anlegen und Bearbeiten auf eigenen Seiten.
+- Darstellung mit Reitern; die Anmeldeseite zeigt beim Tippen eine Vorschau.
+
 ## [0.62.0] – 2026-12-21
 
 ### Neu

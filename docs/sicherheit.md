@@ -707,6 +707,22 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Nachprüfung Verwaltung neu geordnet (0.63.0, 21.12.2026)
+
+Berührt: `src/lib/server/verwaltung-stand.ts` (neu, Besitzer-Verbindung), `src/lib/server/verwaltung.ts` (`bereicheMitStand`), `src/lib/server/terminplan/index.ts` (Probeabruf), `worker/index.ts`, Routen unter `src/routes/(app)/verwaltung/**` (Layout lädt den Stand; `bereiche/neu`, `bereiche/[id]`, `terminplan?/probe`, `?/projekt`, `begriffe` als Weiterleitung, Darstellung mit `?reiter=`), `package.json`. Unabhängiger Prüfer gegen die laufende Instanz mit allen Rollen.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| V1 | Kaputt abgelegtes Ergebnis des Probeabrufs ließ die Seite mit 500 abbrechen (nur über die Datenbank erreichbar) | niedrig | behoben: Form des Ergebnisses wird geprüft, sonst „kein Ergebnis“; Feldnamen nur über eigene Schlüssel; DB-Test |
+| V2 | Worker prüfte die abgelegte Zuordnung nicht noch einmal | Info | behoben: `checkMapping` im Worker, ungültig → Ergebnis mit Grund; DB-Test |
+| V3 | Neue serverseitige Dateien (`verwaltung-stand.ts`, `terminplan/*`) nicht in `.github/sicherheitskritisch.txt` | Info | offen: nur auf ausdrücklichen Auftrag (CLAUDE.md Regel 13) |
+| V4 | Aktion auf fremde, gültige Kennung eines Bereichs: 400 statt 404 | Info | behoben: 404 wie beim Seitenaufruf |
+| V5 | Über den Probeabruf sieht ein System-Admin jedes zugeordnete Feld des ersten Projekts | Info | akzeptiert: wie bei der normalen Zuordnung; Hinweis in `datenschutz.md` |
+
+**Ohne Fund geprüft:** alle neuen Seiten und Aktionen (HTML und `__data.json`, auch nur Layout- bzw. Seitenknoten) ohne Anmeldung 303/401, für Bereichsverwaltung, Bearbeiten, Lesen und Gast 403 ohne Stand, Namen oder Zahlen; jede Datei prüft selbst `requireSystemAdmin`; CSRF; ungültige und fremde Kennungen 404 ohne Details; Zuordnung mit Prototyp-Schlüsseln, zu vielen Segmenten, Überlänge abgelehnt; kein SSRF (Adresse nur aus der Konfiguration des Workers, höchstens ein Probeabruf je Minute); aus der Antwort gelangen nur gekürzte, bereinigte Texte und Zahlen in die Ablage; XSS über Ergebnis und Bereichsnamen kodiert, CSP mit Nonce; `?reiter=` nur aus fester Liste; Weiterleitung von `begriffe` mit festem Ziel, keine offene Weiterleitung; Fehlerseiten ohne Interna.
+
+**Nicht geprüft:** echter Lauf des Workers (nur DB-Test mit eigenem Fetcher), gleichzeitige Probeabrufe mehrerer Admins.
+
 ## Nachprüfung Gäste und vollständige Prüfung der Anmeldung (0.62.0, 21.12.2026)
 
 Berührt: `src/lib/server/gaeste.ts` (neu), `src/lib/server/anfrage.ts` (neu), `auth/session.ts`, `rate-limit.ts`, `lager.ts` (`withNames`), `personen.ts`, `verwaltung.ts`, `db/schema.ts`, `drizzle/0033_gaeste.sql` (Enum-Werte, `person.access_until`, `guest_invite`, Richtlinien der Merklisten), `hooks.server.ts` (Anfragekontext, Referrer-Policy, Fehlerlog), Routen `(auth)/anmelden` (Link), `(auth)/anmelden/gast/**`, `(app)/zugang`, `(app)/bereich/[slug]/einstellungen/personen/gast`, Export, Merklisten, Layouts, `worker/aufgaben.ts`, `package.json`. Unabhängiger Prüfer: die ganze Anmeldung (Microsoft nur im Code, Notfallzugang und Gäste live) nach ASVS 5.0 L2.

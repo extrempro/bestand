@@ -95,7 +95,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/abmelden` (POST) | – | jede angemeldete Person | ja | 401 |
 | `/` | → Anmeldung | eigene Bereiche | ja | – |
 | `/bereich/[slug]` | → Anmeldung | jede Rolle in diesem Bereich | nur mit Rolle | 404 |
-| `/verwaltung`, `/verwaltung/bereiche` (auch `?/aendern`: Name, Profile, aktiv), `/verwaltung/rollen` (seit 0.61.0 „Umstieg von Gruppen“: `?/uebernehmen`, `?/entfernen`), `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`), `/verwaltung/begriffe` (`?/projekt`), `/verwaltung/darstellung` (`?/akzent`, `?/logo`, `?/logo_entfernen`, `?/anmeldung`, `?/name`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
+| `/verwaltung` (Übersicht mit Stand, seit 0.63.0), `/verwaltung/bereiche`, `/verwaltung/bereiche/neu`, `/verwaltung/bereiche/[id]` (Name, Profile, aktiv; seit 0.63.0 eigene Seiten), `/verwaltung/rollen` (seit 0.61.0 „Umstieg von Gruppen“: `?/uebernehmen`, `?/entfernen`), `/verwaltung/protokoll`, `/verwaltung/terminplan` (`?/zuordnung`, `?/abrufen`, seit 0.63.0 `?/probe` und `?/projekt`), `/verwaltung/begriffe` (seit 0.63.0 Weiterleitung), `/verwaltung/darstellung` (`?/akzent`, `?/logo`, `?/logo_entfernen`, `?/anmeldung`, `?/name`) (Seiten und Aktionen) | → Anmeldung | – | ja | 403 |
 | `/bereich/[slug]/lager`, `…/lager/[id]`, `…/lager/fach/[id]`, `/bereich/[slug]/auslastung` (leitet aufs Lager weiter), `/bereich/[slug]/traeger`, `…/traeger/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
 | `…/lager/einrichten` (Seite und Aktionen), `…/lager/[id]?/aendern`, `…/lager/fach/[id]?/bearbeiten`, `?/umbenennen`, `…/traeger?/typ`, `?/serie`, `/bereich/[slug]/einstellungen` (Übersicht) und Unterseiten `…/arten` (`art_neu`, `art_aendern`), `…/merkmale` (`merkmal_neu`, `merkmal_aendern`), `…/pruefstatus` und `…/orte` (`neu`, `aendern`) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `/bereich/[slug]/teile`, `…/teile/[id]`, `/bereich/[slug]/mengen`, `…/mengen/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle im Bereich | nur mit Rolle | 404 |
@@ -416,6 +416,13 @@ Benachrichtigungen enthalten keine fachlichen Inhalte und keine Namen anderer, n
 - **Muss** Zuständige Werkstatt bzw. Postfach je Bereich für Änderungsscheine.
 - **Muss** „Ansicht als …“ nach Baukasten.
 - **Muss** Terminplan (System-Admin): Stand (Projekte, Termine), letzte Abrufe mit Ergebnis und Grund, „Jetzt abrufen“, Feldzuordnung (Kap. 6.5).
+- **Muss** Verwaltung für System-Admins (seit 0.63.0 neu geordnet, design.md Regel 22 wie die Bereichseinstellungen):
+  - Seitenmenü ab 1024 px, Gruppen „Zugang“ (Personen, Protokoll, Umstieg von Gruppen solange offen), „Inhalte“ (Bereiche, Projekte und Terminplan), „Aussehen und Betrieb“ (Darstellung, Rückmeldungen). Darunter ist die Übersicht das Menü.
+  - Übersicht: je Seite eine Kachel mit Stand (Personen: Zahl, ohne Rolle, Gäste, Rollen mit Ablauf in 30 Tagen; Protokoll: Einträge und fehlgeschlagene Anmeldungen heute; Bereiche: aktive, ohne Bereichsverwaltung; Terminplan: Zahl, letzter Abruf; Darstellung; Rückmeldungen: offene, älteste). Nur Zahlen und Bereichsnamen, keine Personennamen.
+  - „Zu tun“ oben, nur wenn etwas ansteht: aktiver Bereich ohne gültige Bereichsverwaltung, mindestens drei fehlgeschlagene Terminplan-Abrufe in Folge, offene Rückmeldungen.
+  - Bereiche als Tabelle (Profil, Zahl der Personen, Namen der Bereichsverwaltung, Status); Anlegen und Bearbeiten auf eigenen Seiten. Nach dem Anlegen geht es zum neuen Bereich.
+  - „Projekte und Terminplan“ (Titel mit dem Begriff für Projekte): Begriff „Projekt“ (vorher eigene Seite „Begriffe“, alte Adresse leitet weiter), Stand, Abrufe, Feldzuordnung eingeklappt, solange es eine gibt. „Probeabruf“: die Oberfläche legt die Zuordnung als Anfrage ab (Protokoll `schedule.probe_requested`), der Worker holt beim nächsten Durchlauf (höchstens 1 Minute) mit Adresse und Zugang aus seiner Konfiguration, übernimmt nichts und legt nur ab: Zahlen, das erste Projekt (Kennung, Titel, Untertitel, Kategorie, Zahl der Termine, erster Termin mit Ort und Art) und welche freiwilligen Felder in der ganzen Antwort leer blieben. Keine Rohdaten. Der Web-Container bekommt keinen Zugang zum Terminplan.
+  - Darstellung mit Reitern (Name, Farbe, Logo, Anmeldeseite; `?reiter=`), Anmeldeseite mit Vorschau beim Tippen.
 
 ## 9. Datenmodell
 

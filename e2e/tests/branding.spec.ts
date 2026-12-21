@@ -8,7 +8,7 @@ test('Akzentfarbe: zu hell wird abgelehnt, Vorschlag übernehmen, gilt in der Ap
 }, info) => {
 	test.skip(info.project.name !== 'pc', 'verändert Daten');
 	await anmelden(page, 'ada');
-	await page.goto('/verwaltung/darstellung');
+	await page.goto('/verwaltung/darstellung?reiter=farbe');
 	await keineA11yFehler(page);
 	const feld = page.getByRole('textbox', { name: 'Farbe', exact: true });
 	await feld.fill('#e55f22');
@@ -35,7 +35,7 @@ test('Akzentfarbe: zu hell wird abgelehnt, Vorschlag übernehmen, gilt in der Ap
 	expect(await page.locator('style#akzent').textContent()).toContain(vorschlag);
 	await keineA11yFehler(page);
 	// zurück auf das neutrale Blau
-	await page.goto('/verwaltung/darstellung');
+	await page.goto('/verwaltung/darstellung?reiter=farbe');
 	await page.getByRole('button', { name: 'Neutrales Blau' }).click();
 	await expect(page.getByRole('status')).toContainText('Zurückgesetzt');
 });
@@ -102,7 +102,7 @@ test('Logo: hochladen, wartet auf Aufbereitung, entfernen mit Rückfrage', async
 }, info) => {
 	test.skip(info.project.name !== 'pc', 'verändert Daten');
 	await anmelden(page, 'ada');
-	await page.goto('/verwaltung/darstellung');
+	await page.goto('/verwaltung/darstellung?reiter=logo');
 	await expect(page.getByText('Bildmarke (kein eigenes Logo)')).toBeVisible();
 	await keineA11yFehler(page);
 	// 1×1-PNG; im Gerät nicht als Foto aufnehmbar, nur wählbar

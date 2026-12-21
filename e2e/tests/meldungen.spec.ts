@@ -44,7 +44,7 @@ test('Erfolg verschwindet nach 6 Sekunden, bleibt bei Maus darauf; Schließen gi
 
 test('Feldfehler: Hinweis schwebt, Fokus aufs Feld, Eingabe schließt ihn', async ({ page }) => {
 	await anmelden(page, 'ada');
-	await page.goto('/verwaltung/bereiche');
+	await page.goto('/verwaltung/bereiche/neu');
 	await expect(page.locator('html')).toHaveAttribute('data-bereit');
 	await page.locator('#name').fill('Bereich Probe');
 	await page.getByLabel('Kurzname für Adressen').fill('Ungültig!');

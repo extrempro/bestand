@@ -64,6 +64,10 @@ Stand: Version 0.37.0 · 17.12.2026 (zuletzt: Führung beim ersten Anmelden). Gr
 - Das Server-Log zur Fehlernummer enthält Pfad, erste Zeile der Fehlermeldung und Stapelzeilen; bei Datenbankfehlern nur Code und Constraint, keine Eingaben.
 - Fehlertexte aus dem Browser können fachliche Inhalte enthalten; deshalb sind die Angaben vor dem Senden sichtbar und abwählbar.
 
+### Probeabruf des Terminplans (seit 0.63.0)
+
+- Der Probeabruf legt nur Zahlen, das erste Projekt (Kennung, Titel, Untertitel, Kategorie, erster Termin mit Ort und Art) und die leeren Felder ab, keine Rohdaten. Was dort steht, bestimmt die Feldzuordnung: Wer sie einrichtet (System-Admins), ordnet keine Felder mit Personennamen zu – wie bei der normalen Zuordnung, deren Werte für alle sichtbar übernommen werden.
+
 ### Gäste (seit 0.62.0)
 
 - **Neu gespeichert:** Name und Mail des Gastes (von der Bereichsverwaltung eingegeben), Ende des Zugangs, Passwort nur als Argon2id-Hash, TOTP-Schlüssel verschlüsselt, Einladung (Hash des Links, wer eingeladen hat, Ablauf, genutzt).

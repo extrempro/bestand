@@ -6,7 +6,10 @@ const A = '/bereich/bereich-a';
 test('Verwaltung › Personen (0.60.0): Liste mit Rollen, Filter, Detail', async ({ page }) => {
 	await anmelden(page, 'ada');
 	await page.goto('/verwaltung');
-	await page.getByRole('link', { name: /^Personen/ }).click();
+	await page
+		.getByRole('link', { name: /^Personen/ })
+		.first()
+		.click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Personen' })).toBeVisible();
 	const zeile = page.locator('[data-eintrag]').filter({ hasText: 'Max Muster' });
 	await expect(zeile).toContainText('Bereich A:');
