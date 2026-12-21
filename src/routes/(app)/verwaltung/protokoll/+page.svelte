@@ -227,7 +227,6 @@
 	.chip .zahl {
 		font-size: var(--text-s);
 		font-weight: 600;
-		opacity: 0.85;
 	}
 	.liste {
 		background: var(--flaeche);
