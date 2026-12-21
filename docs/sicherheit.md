@@ -723,6 +723,14 @@ Berührt: `drizzle/0034_gast_nur_teile.sql` (Funktion `bestand_see_areas()`, Les
 
 **Nicht geprüft:** Gast mit Rollen in mehreren Bereichen (keine Testdaten); Fotos von Änderungsscheinen live (nur Code und DB-Test).
 
+## Nachprüfung Anmeldung am Notfallzugang (0.65.1, 21.12.2026)
+
+Berührt: `src/lib/server/auth/local.ts` (`kennungFuerProtokoll`), `src/routes/(auth)/anmelden/notfall/+page.server.ts`. Protokollangaben fehlgeschlagener und gebremster Anmeldungen vereinheitlicht; DB-Test. Unabhängiger Prüfer gegen die laufende Instanz: ohne Fund.
+
+**Ohne Fund geprüft:** gleiche Antwort und keine messbar andere Antwortzeit für bekannte und unbekannte Kennungen; Bremse je Kennung und je Adressbereich greift, auch für unbekannte Kennungen; einheitliche Fehlermeldung; Protokoll nur mit gekürzter Adresse.
+
+**Nicht geprüft:** Verhalten hinter dem Proxy (unverändert, siehe A9).
+
 ## Nachprüfung Betrieb und Überwachung (0.65.0, 21.12.2026)
 
 Berührt: `src/lib/server/betrieb.ts` (neu), `src/routes/health/betrieb/+server.ts` (neu, öffentlicher Pfad mit eigenem Zugang), `src/routes/(app)/verwaltung/betrieb/**`, `src/lib/server/verwaltung-stand.ts`, `worker/index.ts`, `worker/aufgaben.ts`, `docker-compose.yml` (`BETRIEB_TOKEN` nur im App-Container), `package.json`. Unabhängiger Prüfer gegen die laufende Instanz mit allen Rollen und manipulierten Werten in `app_setting`.

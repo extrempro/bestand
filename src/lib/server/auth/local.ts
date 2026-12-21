@@ -25,6 +25,23 @@ export type LocalLoginResult =
 	| { ok: false; reason: 'key_unreadable' };
 
 /**
+ * Kennung für das Protokoll: nur, wenn es dazu einen Notfallzugang gibt, sonst null – damit
+ * versehentlich ins Feld getippte Passwörter oder fremde Eingaben nicht im Protokoll landen.
+ * Dieselbe Abfrage für jede Eingabe, damit die Antwortzeit nichts verrät.
+ */
+export async function kennungFuerProtokoll(loginName: string): Promise<string | null> {
+	const name = normalizeLoginName(loginName);
+	const [row] = await db
+		.select({ loginName: localCredentials.loginName })
+		.from(localCredentials)
+		.innerJoin(persons, eq(persons.id, localCredentials.personId))
+		.where(
+			sql`${localCredentials.loginName} = ${LOGIN_NAME.test(name) ? name : ''} and ${persons.authSource}::text = 'local'`
+		);
+	return row?.loginName ?? null;
+}
+
+/**
  * Prüft Kennung, Passwort und Code. Die Begrenzung der Versuche erledigt der
  * Aufrufer vorher (rate-limit.ts), unabhängig davon, ob es die Kennung gibt.
  */

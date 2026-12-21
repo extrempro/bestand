@@ -10,6 +10,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 - Gäste sehen nur noch Einzelteile mit Angaben, Merkmalen, Schlagworten und Fotos: keinen Ort, keinen Verlauf, keine Mengenartikel, Lager, Träger, Transporte, Änderungsscheine und Projekte. Neue Tätigkeit `einsehen` (alle Rollen außer „Gast“); Migration 0034 sperrt die Daten auch in der Datenbank (`bestand_see_areas()`).
 
+## [0.65.1] – 2026-12-21
+
+### Geändert
+
+- Protokollangaben der Anmeldung am Notfallzugang vereinheitlicht.
+
 ## [0.65.0] – 2026-12-21
 
 ### Neu
