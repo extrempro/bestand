@@ -47,6 +47,8 @@ export function betriebZugang(): string | null {
 export const WORKER_SPAETESTENS = 5;
 
 const WORKER_KEY = 'betrieb.worker';
+/** Feldzuordnung des Terminplans (terminplan/index.ts) */
+const TERMINPLAN_ZUORDNUNG = 'terminplan.mapping';
 const laufKey = (a: Aufgabe) => `betrieb.lauf.${a}`;
 
 export interface Lauf {
@@ -242,7 +244,9 @@ const GUT: Zustand[] = ['ok', 'warnung', 'wartet', 'aus'];
 export function bewerten(
 	worker: WorkerStand | null,
 	laeufe: Partial<Record<Aufgabe, Lauf | null>>,
-	jetzt = new Date()
+	jetzt = new Date(),
+	/** Terminplan ohne Feldzuordnung: wartet auf Einrichtung, keine Störung (seit 0.66.3) */
+	terminplanOhneZuordnung = false
 ): BetriebStand {
 	const alter = (iso: string) => (jetzt.getTime() - Date.parse(iso)) / 60_000;
 	const wz: WorkerZustand = !worker
@@ -258,6 +262,7 @@ export function bewerten(
 		let zustand: Zustand;
 		if (!worker) zustand = lauf ? 'veraltet' : 'wartet';
 		else if (!worker.aktiv[a]) zustand = 'aus';
+		else if (a === 'terminplan' && terminplanOhneZuordnung) zustand = 'wartet';
 		// gescheitert bleibt gescheitert, auch über einen Neustart hinweg
 		else if (lauf && !lauf.ok && lauf.fehlerInFolge >= info.toleranz) zustand = 'fehler';
 		else if (!lauf || alter(lauf.zuletzt) > info.spaetestens)
@@ -276,11 +281,12 @@ export function bewerten(
 }
 
 export async function betriebStand(jetzt = new Date()): Promise<BetriebStand> {
-	const m = await lesen([WORKER_KEY, ...AUFGABEN.map(laufKey)]);
+	const m = await lesen([WORKER_KEY, TERMINPLAN_ZUORDNUNG, ...AUFGABEN.map(laufKey)]);
 	return bewerten(
 		workerAus(m.get(WORKER_KEY)),
 		Object.fromEntries(AUFGABEN.map((a) => [a, laufAus(m.get(laufKey(a)))])),
-		jetzt
+		jetzt,
+		!m.get(TERMINPLAN_ZUORDNUNG)
 	);
 }
 

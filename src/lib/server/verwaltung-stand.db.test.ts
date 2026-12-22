@@ -38,6 +38,24 @@ describe.skipIf(!url)('Stand der Verwaltung', () => {
 		await dbm?.closeDb();
 	});
 
+	it('Terminplan ohne Feldzuordnung oder ohne Adresse: kein Fehler (0.66.3)', async () => {
+		let s = await V.verwaltungStand();
+		expect(s.terminplan).toMatchObject({ einrichtung: 'zuordnung', fehlerInFolge: 0 });
+		expect(s.zuTun.map((z) => z.ziel)).not.toContain('terminplan');
+		const { db } = dbm;
+		await db.execute(sql`insert into app_setting (key, value) values ('betrieb.worker',
+			jsonb_build_object('gestartet', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+				'herzschlag', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+				'aktiv', '{"terminplan": false}'::jsonb))`);
+		s = await V.verwaltungStand();
+		expect(s.terminplan.einrichtung).toBe('aus');
+		await db.execute(sql`delete from app_setting where key = 'betrieb.worker'`);
+		// mit Zuordnung zählen die Fehlschläge wieder
+		await db.execute(
+			sql`insert into app_setting (key, value) values ('terminplan.mapping', '{"projectsPath": "x"}')`
+		);
+	});
+
 	it('zählt und meldet: Bereich ohne gültige Verwaltung, Abrufe in Folge, Rückmeldungen', async () => {
 		const s = await V.verwaltungStand();
 		expect(s.personen).toMatchObject({ gesamt: 3, ohneRolle: 1, gaeste: 0 });

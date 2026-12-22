@@ -707,6 +707,10 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Terminplan ohne Einrichtung (0.66.3, 22.12.2026)
+
+Berührt: `src/routes/(app)/verwaltung/terminplan/+page.svelte`, `src/routes/(app)/verwaltung/+page.svelte`, `src/lib/server/verwaltung-stand.ts`, `src/lib/server/betrieb.ts`, `worker/index.ts`. Nur Anzeige und Zählung: Ohne Feldzuordnung oder Adresse gilt der Terminplan nicht als gestört (keine Fehlalarme in „Zu tun“ und `/health/betrieb`). Rechte, Eingaben und Antwort des Endpunkts unverändert; keine Nachprüfung durch einen unabhängigen Prüfer nötig, weil keine neue Angriffsfläche entsteht. Restrisiko: Ein Terminplan, dessen Zuordnung gelöscht wird, meldet keine Störung mehr – die Seite zeigt dann „Noch keine Feldzuordnung“.
+
 ## Nachprüfung Protokoll ohne Anmeldung (0.66.1, 22.12.2026)
 
 Berührt: `src/lib/server/audit.ts`, `src/lib/server/rate-limit.ts`. Ereignisse des Notfallzugangs haben eigene Kontingente im Protokoll ohne Anmeldung; die Begrenzung von Versuchen verdrängt bei voller Speichergrenze zuerst Abgelaufenes, dann den am längsten ruhenden Schlüssel (auch abgewiesene Versuche zählen als Nutzung); Unit- und DB-Tests. Unabhängiger Prüfer gegen die laufende Instanz: kein Fund hoch oder mittel, Hinweise umgesetzt.
