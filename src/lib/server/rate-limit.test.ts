@@ -23,4 +23,28 @@ describe('Begrenzung von Anmeldeversuchen', () => {
 		l.reset('a');
 		expect(l.acquire('a', 2)).toBe(0);
 	});
+
+	it('Speichergrenze verdrängt den am längsten ruhenden, nicht den aktiven Schlüssel (0.66.1)', () => {
+		const l = new AttemptLimiter({ limit: 2, windowMs: 60_000 });
+		const t = 1_000_000;
+		expect(l.acquire('aktiv', t)).toBe(0);
+		expect(l.acquire('aktiv', t + 1)).toBe(0);
+		for (let i = 0; i < AttemptLimiter.MAX_KEYS - 1; i++) l.acquire(`x${i}`, t + 2);
+		// aktiv erneut versucht: gesperrt, rückt ans Ende
+		expect(l.acquire('aktiv', t + 3)).toBeGreaterThan(0);
+		l.reset('x0');
+		l.acquire('x0', t + 3);
+		// neue Schlüssel verdrängen zuerst ältere, nicht den gerade abgewiesenen aktiven
+		for (let i = 0; i < 5; i++) l.acquire(`neu${i}`, t + 4);
+		expect(l.acquire('aktiv', t + 5)).toBeGreaterThan(0);
+	});
+
+	it('Abgelaufene Schlüssel werden vor dem Verdrängen entfernt', () => {
+		const l = new AttemptLimiter({ limit: 1, windowMs: 1_000 });
+		for (let i = 0; i < AttemptLimiter.MAX_KEYS; i++) l.acquire(`alt${i}`, 0);
+		expect(l.acquire('aktiv', 100_000)).toBe(0);
+		// alles Alte war abgelaufen und ist weg; der neue Zähler gilt weiter
+		for (let i = 0; i < 100; i++) l.acquire(`neu${i}`, 100_001);
+		expect(l.acquire('aktiv', 100_002)).toBeGreaterThan(0);
+	});
 });
