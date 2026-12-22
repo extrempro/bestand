@@ -43,6 +43,15 @@ describe.skipIf(!url)('Betrieb', () => {
 		await B.laufMelden('terminplan', false, 'http_503', new Date(t0.getTime() + 2000));
 		B._drosselungZuruecksetzen();
 		await B.laufMelden('terminplan', null, null, new Date(t0.getTime() + 3000));
+		// ohne Feldzuordnung wartet der Terminplan (0.66.3)
+		expect(
+			(await B.betriebStand(new Date(t0.getTime() + 4000))).aufgaben.find(
+				(a) => a.aufgabe === 'terminplan'
+			)?.zustand
+		).toBe('wartet');
+		await dbm.db.execute(
+			sql`insert into app_setting (key, value) values ('terminplan.mapping', '{"projectsPath": "x"}')`
+		);
 		const s = await B.betriebStand(new Date(t0.getTime() + 4000));
 		const tp = s.aufgaben.find((a) => a.aufgabe === 'terminplan')!;
 		expect(tp.lauf).toMatchObject({ ok: false, fehlerInFolge: 2, hinweis: 'http_503' });

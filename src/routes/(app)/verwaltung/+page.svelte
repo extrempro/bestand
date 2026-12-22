@@ -48,13 +48,18 @@
 		},
 		terminplan: {
 			zahl: s.terminplan.projekte,
-			text: s.terminplan.letzter
-				? `Letzter Abruf ${zeit.format(s.terminplan.letzter.zeit)}${s.terminplan.letzter.ok ? '' : ' nicht übernommen'}`
-				: 'Noch kein Abruf.',
+			text:
+				s.terminplan.einrichtung === 'aus'
+					? 'Terminplan nicht eingerichtet.'
+					: s.terminplan.einrichtung === 'zuordnung'
+						? 'Noch keine Feldzuordnung.'
+						: s.terminplan.letzter
+							? `Letzter Abruf ${zeit.format(s.terminplan.letzter.zeit)}${s.terminplan.letzter.ok ? '' : ' nicht übernommen'}`
+							: 'Noch kein Abruf.',
 			hinweis:
 				s.terminplan.fehlerInFolge >= 3
 					? { text: 'Fehler', art: 'fehler' }
-					: s.terminplan.letzter?.ok
+					: s.terminplan.einrichtung === 'ja' && s.terminplan.letzter?.ok
 						? { text: 'ok', art: 'ok' }
 						: undefined
 		},

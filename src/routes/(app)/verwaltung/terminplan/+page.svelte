@@ -25,6 +25,12 @@
 		!!probe.angefordert && probe.ergebnis?.angefordert !== probe.angefordert
 	);
 	const letzterFehler = $derived(data.runs.find((r) => !r.applied && r.finishedAt));
+	// Verbindung oder Anmeldung: dann helfen Adresse und Token (sonst eher Zuordnung oder Daten)
+	const verbindung = $derived(
+		/http|verbind|erreich|anmeld|zeitüberschreitung|401|403|404|5\d\d/i.test(
+			letzterFehler?.reason ?? ''
+		)
+	);
 </script>
 
 <svelte:head><title>{B.projekt.mehr} und Terminplan · Verwaltung · {appName()}</title></svelte:head>
@@ -39,17 +45,31 @@
 		<p class="untertitel">Woher {B.projekt.mehr} und Termine kommen und wie sie heißen.</p>
 	</div>
 	<div class="seitenkopf-aktionen">
-		<form method="post" action="?/abrufen" use:enhance>
-			<button class="knopf haupt" type="submit">Jetzt abrufen</button>
-		</form>
+		{#if s.einrichtung === 'ja'}
+			<form method="post" action="?/abrufen" use:enhance>
+				<button class="knopf haupt" type="submit">Jetzt abrufen</button>
+			</form>
+		{/if}
 	</div>
 </div>
 
-{#if s.fehlerInFolge >= 3}
+{#if s.einrichtung === 'aus'}
+	<p class="meldung info">
+		<strong>Terminplan nicht eingerichtet.</strong> Beim Worker ist <code>TERMINPLAN_URL</code>
+		leer, er ruft nichts ab. {B.projekt.mehr} lassen sich trotzdem von Hand anlegen.
+	</p>
+{:else if s.einrichtung === 'zuordnung'}
+	<p class="meldung info">
+		<strong>Noch keine Feldzuordnung.</strong> Unter „Feldzuordnung“ einen Probeabruf starten, danach
+		die Felder zuordnen und speichern. Bis dahin ruft der Worker nichts ab.
+	</p>
+{:else if s.fehlerInFolge >= 3}
 	<p class="meldung fehler">
 		<strong>Die letzten {s.fehlerInFolge} Abrufe sind fehlgeschlagen</strong>{letzterFehler?.reason
 			? `: ${letzterFehler.reason}`
-			: '.'} Prüfe <code>TERMINPLAN_URL</code> und <code>TERMINPLAN_TOKEN</code> beim Worker. Die
+			: '.'}
+		{#if verbindung}Prüfe <code>TERMINPLAN_URL</code> und <code>TERMINPLAN_TOKEN</code> beim Worker.
+		{:else}Prüfe die Feldzuordnung mit einem Probeabruf.{/if} Die
 		{B.projekt.mehr} bleiben bis dahin, wie sie sind.
 	</p>
 {/if}

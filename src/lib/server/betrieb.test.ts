@@ -145,6 +145,17 @@ describe('Betrieb bewerten', () => {
 		expect(zustand(vorige, 'mail')).toBe('fehler');
 	});
 
+	it('Terminplan ohne Feldzuordnung: wartet, keine Störung (0.66.3)', () => {
+		const s = bewerten(
+			worker(),
+			{ ...frisch(), terminplan: lauf({ ok: false, fehlerInFolge: 20 }) },
+			JETZT,
+			true
+		);
+		expect(zustand(s, 'terminplan')).toBe('wartet');
+		expect(s.ok).toBe(true);
+	});
+
 	it('Hinweise nur als kurzer Code', () => {
 		expect(hinweisCode('http_503')).toBe('http_503');
 		expect(hinweisCode('Fehler bei <b>Max</b> mit max@example.com')).toBe(

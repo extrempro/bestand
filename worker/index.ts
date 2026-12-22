@@ -11,7 +11,12 @@
  */
 import { PgBoss } from 'pg-boss';
 import { closeDb } from '../src/lib/server/db/index.ts';
-import { runDue, runProbeIfRequested, runImport } from '../src/lib/server/terminplan/index.ts';
+import {
+	getMapping,
+	runDue,
+	runProbeIfRequested,
+	runImport
+} from '../src/lib/server/terminplan/index.ts';
 import { existsSync } from 'node:fs';
 import { emergencyDoneToday, runEmergencyExport } from '../src/lib/server/export/notfall.ts';
 import { aufraeumen } from './aufgaben.ts';
@@ -64,6 +69,8 @@ if (terminplanUrl) {
 		try {
 			// Probeabruf aus der Verwaltung zuerst (übernimmt nichts)
 			if (await runProbeIfRequested(cfg)) console.log('Terminplan: Probeabruf erledigt');
+			// ohne Feldzuordnung kein Abruf und kein Fehlschlag: erst einrichten (seit 0.66.3)
+			if (!(await getMapping())) return await laufMelden('terminplan', null);
 			if (!(await runDue())) return await laufMelden('terminplan', null);
 			const r = await runImport(cfg);
 			console.log('Terminplan:', r.ok ? 'übernommen' : `nicht übernommen (${r.reason})`);

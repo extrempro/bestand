@@ -4,6 +4,14 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.66.3] – 2026-12-22
+
+### Behoben
+
+- Terminplan ohne Einrichtung gilt nicht mehr als Fehler: Ohne Feldzuordnung ruft der Worker nichts ab (nur den Probeabruf), die Seite zeigt statt der roten Meldung einen Hinweis, was fehlt. Bei leerem `TERMINPLAN_URL` steht dort „nicht eingerichtet“, und die alten Fehlschläge zählen nicht mehr. Unter „Betrieb“ und für `/health/betrieb` wartet der Terminplan dann auf die Einrichtung, statt eine Störung zu melden.
+- Die rote Meldung nennt `TERMINPLAN_URL` und `TERMINPLAN_TOKEN` nur noch bei Verbindungs- oder Anmeldefehlern.
+- `.env.example`: `TERMINPLAN_URL` leer statt einer Beispieladresse.
+
 ## [0.66.2] – 2026-12-22
 
 ### Geändert

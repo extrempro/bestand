@@ -58,9 +58,13 @@ test('Protokoll: Klartext, Filter nach Art, Details (0.64.0)', async ({ page }) 
 	await expect(page).toHaveURL(/art=anmeldung/);
 	await chips.getByRole('link', { name: /^Alle/ }).click();
 	await expect(page).toHaveURL(/zeitraum=alle/);
+	// erst klicken, wenn die neue Liste steht (sonst ersetzt die Navigation das geöffnete Element)
+	await expect(chips.getByRole('link', { name: /^Alle/ })).toHaveAttribute('aria-current', 'true');
+	await page.waitForLoadState('networkidle');
 	const erster = page.locator('#inhalt details').first();
 	await expect(erster).toBeVisible();
 	await erster.locator('summary').click();
+	await expect(erster).toHaveAttribute('open', '');
 	await expect(erster.getByText('Ereignis')).toBeVisible();
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);

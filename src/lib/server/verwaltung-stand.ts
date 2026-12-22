@@ -15,6 +15,7 @@ import {
 } from './marke.ts';
 import { umstiegVorschau } from './umstieg.ts';
 import { betriebStand } from './betrieb.ts';
+import { getMapping } from './terminplan/index.ts';
 
 export interface ZuTun {
 	text: string;
@@ -29,7 +30,10 @@ export interface VerwaltungStand {
 	terminplan: {
 		projekte: number;
 		letzter: { zeit: Date; ok: boolean; grund: string | null } | null;
+		/** Fehlschläge in Folge; nur gezählt, wenn eingerichtet (seit 0.66.3) */
 		fehlerInFolge: number;
+		/** aus: TERMINPLAN_URL beim Worker leer; zuordnung: Feldzuordnung fehlt (seit 0.66.3) */
+		einrichtung: 'ja' | 'aus' | 'zuordnung';
 	};
 	darstellung: { name: string; akzent: string | null; logo: boolean; anmeldung: boolean };
 	rueckmeldungen: { offen: number; aeltesteTage: number | null };
@@ -87,11 +91,20 @@ export async function verwaltungStand(): Promise<VerwaltungStand> {
 		loadAnmeldung(),
 		betriebStand()
 	]);
+	const zuordnung = await getMapping();
+	const einrichtung: 'ja' | 'aus' | 'zuordnung' =
+		betrieb.worker.stand && !betrieb.worker.stand.aktiv.terminplan
+			? 'aus'
+			: !zuordnung
+				? 'zuordnung'
+				: 'ja';
 	let fehlerInFolge = 0;
-	for (const l of laeufe) {
-		if (l.ok) break;
-		fehlerInFolge++;
-	}
+	// nicht eingerichtet ist kein Fehler: alte Fehlschläge zählen dann nicht
+	if (einrichtung === 'ja')
+		for (const l of laeufe) {
+			if (l.ok) break;
+			fehlerInFolge++;
+		}
 	const ohneVerwaltung = bereiche.filter((b) => b.verwaltung === 0).map((b) => b.name);
 	const aeltesteTage = rm?.aelteste
 		? Math.floor((Date.now() - new Date(rm.aelteste).getTime()) / 86_400_000)
@@ -147,7 +160,8 @@ export async function verwaltungStand(): Promise<VerwaltungStand> {
 			letzter: laeufe[0]
 				? { zeit: new Date(laeufe[0].zeit), ok: laeufe[0].ok, grund: laeufe[0].grund }
 				: null,
-			fehlerInFolge
+			fehlerInFolge,
+			einrichtung
 		},
 		darstellung: {
 			name: name.name,
