@@ -114,10 +114,16 @@ export async function nichtsLaeuftUeber(page: Page, pruefen = true): Promise<str
 						}
 						return false;
 					};
+					let wer: Element | null = null;
 					for (const k of e.querySelectorAll('*'))
-						if (!k.closest('.unsichtbar') && sichtbar(k) && !zu(k) && !eingefasst(k))
-							weit = Math.max(weit, k.getBoundingClientRect().right - innen);
-					if (weit > 1) aus.push(`läuft heraus (${Math.round(weit)}px): ${name(e)}`);
+						if (!k.closest('.unsichtbar') && sichtbar(k) && !zu(k) && !eingefasst(k)) {
+							const r = k.getBoundingClientRect().right - innen;
+							if (r > weit) [weit, wer] = [r, k];
+						}
+					if (weit > 1)
+						aus.push(
+							`läuft heraus (${Math.round(weit)}px): ${name(e)}${wer ? ` – durch ${name(wer)}` : ''}`
+						);
 				}
 			}
 		}
