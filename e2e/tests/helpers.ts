@@ -81,6 +81,12 @@ export async function nichtsLaeuftUeber(page: Page, pruefen = true): Promise<str
 			if (r.width <= 1 || r.height <= 1 || st.clipPath.startsWith('inset(50%')) return false;
 			return st.visibility !== 'hidden' && st.display !== 'none';
 		};
+		// Maße für die Meldung (links, Breite, Innenbreite, Ränder)
+		const mass = (x: Element) => {
+			const r = x.getBoundingClientRect();
+			const st = getComputedStyle(x);
+			return `[x=${Math.round(r.left)} w=${Math.round(r.width)} cw=${x.clientWidth} m=${st.marginLeft}/${st.marginRight} p=${st.paddingLeft}/${st.paddingRight} d=${st.display}]`;
+		};
 		// Inhalt eines geschlossenen <details> (außer der Zusammenfassung) ist nicht zu sehen
 		const zu = (e: Element) => !!e.closest('details:not([open]) > :not(summary)');
 		const scrollbar = (e: Element | null): boolean => {
@@ -122,7 +128,7 @@ export async function nichtsLaeuftUeber(page: Page, pruefen = true): Promise<str
 						}
 					if (weit > 1)
 						aus.push(
-							`läuft heraus (${Math.round(weit)}px): ${name(e)}${wer ? ` – durch ${name(wer)}` : ''}`
+							`läuft heraus (${Math.round(weit)}px): ${name(e)}${wer ? ` – durch ${name(wer)} ${mass(e)} / ${mass(wer)}` : ''}`
 						);
 				}
 			}
