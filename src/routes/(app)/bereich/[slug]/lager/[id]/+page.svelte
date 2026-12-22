@@ -757,7 +757,7 @@
 	.legende li {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--abstand-2);
 	}
 	.farbe {
 		display: inline-block;
@@ -878,9 +878,9 @@
 	.r-zeile {
 		display: grid;
 		grid-template-columns: 3rem repeat(var(--ebenen), minmax(0, 1fr)) 3.5rem;
-		gap: 4px var(--abstand-3);
+		gap: var(--abstand-1) var(--abstand-3);
 		align-items: center;
-		padding: 3px 0;
+		padding: 3px 0; /* abstand: dichte Regalansicht */
 		border-bottom: 1px solid var(--linie);
 		min-width: calc(var(--ebenen) * 8rem + 7rem);
 	}
@@ -902,7 +902,7 @@
 	.r-ebene {
 		display: grid;
 		grid-template-columns: repeat(var(--plaetze), minmax(0, 1fr));
-		gap: 3px;
+		gap: 3px; /* abstand: dichte Regalansicht */
 	}
 	/* Ausnahme Zielgröße: Zellen ~20 px hoch, damit ein Block auf einen Blick passt;
 	   gleichwertige Wege: Suche „hervorheben“, Pfeiltasten, Handy-Ansicht mit 42 px */
@@ -1075,7 +1075,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-2);
-		margin: 4px 0;
+		margin: var(--abstand-1) 0;
 	}
 	.h-ebene-name {
 		width: 1.5rem;
@@ -1086,14 +1086,14 @@
 		flex: 1;
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
-		gap: 4px;
+		gap: var(--abstand-1);
 	}
 	.h-faecher .zelle {
 		height: 42px;
 		display: flex;
 		align-items: flex-end;
 		justify-content: flex-end;
-		padding: 2px 4px;
+		padding: 2px 4px; /* abstand: dichte Regalansicht */
 		font-size: 11px;
 		color: var(--text-leise);
 		text-decoration: none;
@@ -1155,7 +1155,7 @@
 		padding: var(--abstand-3);
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: 2px; /* abstand: dichte Regalansicht */
 	}
 	.blatt-knoepfe {
 		display: flex;

@@ -254,7 +254,7 @@
 	.werte li {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--abstand-1);
 		padding: 1px var(--abstand-2);
 		border-radius: 999px;
 		background: var(--flaeche-2);

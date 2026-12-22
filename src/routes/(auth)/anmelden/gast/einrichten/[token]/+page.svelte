@@ -106,12 +106,12 @@
 
 <style>
 	h2 {
-		margin-top: var(--abstand-5);
+		margin-top: var(--abstand-6);
 	}
 	.qr {
 		display: block;
 		background: #fff;
-		border-radius: var(--radius);
+		border-radius: var(--rund-knopf);
 		padding: var(--abstand-2);
 	}
 	.schluessel {

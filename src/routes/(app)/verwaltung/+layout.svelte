@@ -83,7 +83,7 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 2px;
+		gap: var(--abstand-1);
 	}
 	.gruppe-titel {
 		margin: var(--abstand-4) 0 var(--abstand-1);

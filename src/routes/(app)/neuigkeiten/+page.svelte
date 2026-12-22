@@ -110,7 +110,7 @@
 	}
 	.version ul {
 		margin-top: 0;
-		padding-left: 1.25rem;
+		padding-left: var(--einzug);
 	}
 	.version li + li {
 		margin-top: var(--abstand-2);

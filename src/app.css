@@ -50,6 +50,8 @@
 	--abstand-6: 24px;
 	--abstand-8: 32px;
 	--abstand-12: 48px;
+	/* Einzug von Aufzählungen */
+	--einzug: 1.25rem;
 
 	--rund-knopf: 8px;
 	--rund-karte: 12px;
@@ -150,7 +152,7 @@ a:focus-visible {
 a.kenn {
 	display: inline-flex;
 	align-items: center;
-	gap: 2px;
+	gap: 2px; /* abstand: Kennung */
 	padding: 1px var(--abstand-2);
 	border-radius: 6px;
 	background: var(--akzent-hell);
@@ -216,12 +218,12 @@ a.kenn:hover {
 .pille {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
+	gap: 6px; /* abstand: Pille */
 	font-size: 0.8125rem;
 	font-weight: 500;
 	line-height: 1.5;
 	border-radius: 999px;
-	padding: 1px 10px;
+	padding: 1px 10px; /* abstand: Pille */
 	white-space: nowrap;
 	background: var(--pille-grau);
 	color: var(--pille-grau-text);
@@ -367,7 +369,7 @@ main::after {
 }
 .zeitleiste > li {
 	position: relative;
-	padding: 0 0 var(--abstand-4) 28px;
+	padding: 0 0 var(--abstand-4) 28px; /* abstand: Platz für den Zeitleistenpunkt */
 }
 .zeitleiste > li::before {
 	content: '';
@@ -905,12 +907,12 @@ details.abschnitt[open] {
 	color: var(--text-leise);
 	font-size: 0.8125rem;
 	font-weight: 500;
-	padding: 12px 16px;
+	padding: var(--abstand-3) var(--abstand-4);
 	border-bottom: 1px solid var(--linie);
 	white-space: nowrap;
 }
 .tabelle td {
-	padding: 14px 16px;
+	padding: var(--abstand-3) var(--abstand-4);
 	font-size: 0.9375rem;
 	border-bottom: 1px solid var(--linie);
 	vertical-align: middle;
@@ -983,6 +985,8 @@ details.abschnitt[open] {
 }
 .karten strong {
 	display: block;
+	/* sehr lange Wörter brechen um statt über den Rand zu laufen */
+	overflow-wrap: anywhere;
 }
 
 .vorschau {
@@ -1000,7 +1004,7 @@ details.abschnitt[open] {
 	z-index: 1;
 	/* größeres Ziel neben dem gestreckten Zeilenlink (mindestens 24 px, WCAG 2.5.8) */
 	min-height: 28px;
-	padding-block: 3px;
+	padding-block: 3px; /* abstand: Kennung */
 }
 /* Chips: Filter mit Zahl, als Links */
 .chips {
@@ -1033,7 +1037,7 @@ details.abschnitt[open] {
 }
 .chip-zahl {
 	font-size: var(--text-s);
-	padding: 0 7px;
+	padding: 0 7px; /* abstand: Zähler */
 	border-radius: 999px;
 	background: var(--flaeche-kopf);
 	color: var(--text-leise);
@@ -1119,7 +1123,7 @@ details.abschnitt[open] {
 	flex: 1 1 260px;
 	min-width: 0;
 	min-height: var(--ziel);
-	padding: 0 var(--abstand-3) 0 2.4rem;
+	padding: 0 var(--abstand-3) 0 2.4rem; /* abstand: Platz für das Lupensymbol */
 	border: 1px solid var(--rand-feld);
 	border-radius: var(--rund-knopf);
 	background: var(--flaeche)
@@ -1231,7 +1235,7 @@ details.abschnitt[open] {
 	.chips.wischen {
 		flex-wrap: nowrap;
 		overflow-x: auto;
-		padding-bottom: 2px;
+		padding-bottom: 2px; /* abstand: Platz für den Fokusrahmen */
 	}
 }
 /* Zeile über der Liste: Anzahl links, Sortierung und „⋯“ rechts */
@@ -1406,7 +1410,7 @@ details.abschnitt[open] {
 	font-weight: 600;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
-	padding-top: calc(var(--abstand-3) + 2px);
+	padding-top: calc(var(--abstand-3) + 2px); /* abstand: an der Grundlinie des Werts ausgerichtet */
 }
 .angaben-zeilen > dt:first-of-type,
 .angaben-zeilen > dt:first-of-type + dd {
@@ -1474,7 +1478,11 @@ details.abschnitt[open] {
 }
 .detail-spalten > .haupt {
 	display: grid;
-	gap: 20px;
+	gap: var(--abstand-6);
+	min-width: 0;
+}
+/* Karten nie breiter als die Spalte (Feld und Knopf in einer Zeile brechen sonst nicht um) */
+.detail-spalten > * > * {
 	min-width: 0;
 }
 .detail-spalten .karte h2 {
@@ -1495,6 +1503,9 @@ details.abschnitt[open] {
 .inline-form :is(input, select) {
 	flex: 1 1 12rem;
 	min-width: 0;
+	/* lange Einträge (z. B. Orte) verbreitern das Feld nicht über die Zeile */
+	max-width: 100%;
+	width: 0;
 	min-height: var(--ziel);
 	padding: 0 var(--abstand-3);
 	border: 1px solid var(--rand-feld);
@@ -1537,6 +1548,7 @@ details.abschnitt[open] {
 }
 .hervor-zeile .inline-form {
 	flex: 1 1 18rem;
+	min-width: 0;
 }
 /* Bezeichnung im Raster, wie bei den Angaben */
 .angabe-name,

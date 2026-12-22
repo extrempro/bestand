@@ -81,6 +81,8 @@ export async function nichtsLaeuftUeber(page: Page, pruefen = true): Promise<str
 			if (r.width <= 1 || r.height <= 1 || st.clipPath.startsWith('inset(50%')) return false;
 			return st.visibility !== 'hidden' && st.display !== 'none';
 		};
+		// Inhalt eines geschlossenen <details> (außer der Zusammenfassung) ist nicht zu sehen
+		const zu = (e: Element) => !!e.closest('details:not([open]) > :not(summary)');
 		const scrollbar = (e: Element | null): boolean => {
 			for (let x = e; x && x !== wurzel.parentElement; x = x.parentElement) {
 				const o = getComputedStyle(x).overflowX;
@@ -90,7 +92,7 @@ export async function nichtsLaeuftUeber(page: Page, pruefen = true): Promise<str
 		};
 		for (const e of wurzel.querySelectorAll<HTMLElement>('*')) {
 			if (e.closest('[data-ueberlauf-ok], svg, canvas, video, .unsichtbar')) continue;
-			if (!sichtbar(e)) continue;
+			if (!sichtbar(e) || zu(e)) continue;
 			const st = getComputedStyle(e);
 			// 1. Inhalt breiter als der Kasten
 			if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0) {
@@ -99,7 +101,13 @@ export async function nichtsLaeuftUeber(page: Page, pruefen = true): Promise<str
 					// abgeschnitten: nur mit Auslassungszeichen in Ordnung
 					if (st.textOverflow !== 'ellipsis') aus.push(`abgeschnitten: ${name(e)}`);
 				} else if (!['inline', 'contents'].includes(st.display)) {
-					aus.push(`läuft heraus (${e.scrollWidth - e.clientWidth}px): ${name(e)}`);
+					// nur sichtbare Kinder zählen (nicht Text für Screenreader)
+					const innen = e.getBoundingClientRect().left + e.clientLeft + e.clientWidth;
+					let weit = 0;
+					for (const k of e.querySelectorAll('*'))
+						if (!k.closest('.unsichtbar') && sichtbar(k) && !zu(k))
+							weit = Math.max(weit, k.getBoundingClientRect().right - innen);
+					if (weit > 1) aus.push(`läuft heraus (${Math.round(weit)}px): ${name(e)}`);
 				}
 			}
 		}
@@ -110,7 +118,7 @@ export async function nichtsLaeuftUeber(page: Page, pruefen = true): Promise<str
 			if (!n.textContent?.trim()) continue;
 			const el = n.parentElement;
 			if (!el || el.closest('[data-ueberlauf-ok], svg, .unsichtbar')) continue;
-			if (!sichtbar(el) || scrollbar(el)) continue;
+			if (!sichtbar(el) || zu(el) || scrollbar(el)) continue;
 			// Kasten: nächster Vorfahre, der kein Inline-Element ist
 			let box: Element = el;
 			while (box.parentElement && getComputedStyle(box).display === 'inline')

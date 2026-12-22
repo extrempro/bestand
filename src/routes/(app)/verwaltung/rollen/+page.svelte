@@ -52,7 +52,7 @@
 				{v.personen === 1 ? 'Person' : 'Personen'} mit {v.gruppenrollen}
 				{v.gruppenrollen === 1 ? 'Rolle' : 'Rollen'} aus Gruppen.
 			</p>
-			<table>
+			<table class="uebernahme">
 				<thead>
 					<tr>
 						<th scope="col">Bereich</th>
@@ -66,8 +66,8 @@
 						<tr>
 							<td>{z.areaName}</td>
 							<td>{ROLE_LABELS[z.role]}</td>
-							<td class="zahl">{z.personen}</td>
-							<td class="zahl">{z.schonInApp}</td>
+							<td class="zahl" data-titel="Personen">{z.personen}</td>
+							<td class="zahl" data-titel="davon in der App">{z.schonInApp}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -145,7 +145,7 @@
 		color: var(--text-leise);
 	}
 	section {
-		margin-top: var(--abstand-5);
+		margin-top: var(--abstand-6);
 	}
 	.zahl {
 		text-align: right;
@@ -157,6 +157,28 @@
 		word-break: break-all;
 	}
 	@media (max-width: 699.98px) {
+		/* schmal: je Zeile Bereich und Rolle, darunter die Zahlen mit Beschriftung */
+		.uebernahme thead {
+			display: none;
+		}
+		.uebernahme tr {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--abstand-1) var(--abstand-3);
+			padding: var(--abstand-2) 0;
+			border-bottom: 1px solid var(--linie);
+		}
+		.uebernahme td {
+			border: 0;
+			padding: 0;
+		}
+		.uebernahme td.zahl {
+			text-align: left;
+		}
+		.uebernahme td.zahl::before {
+			content: attr(data-titel) ': ';
+			color: var(--text-leise);
+		}
 		.zuordnungen thead {
 			display: none;
 		}

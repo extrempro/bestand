@@ -11,6 +11,7 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	{ wer: 'ada', pfad: '/', titel: 'Hallo Ada Admin' },
 	{ wer: 'ada', pfad: '/verwaltung', titel: 'Verwaltung' },
 	{ wer: 'ada', pfad: '/verwaltung/bereiche', titel: 'Bereiche' },
+	{ wer: 'ada', pfad: '/verwaltung/personen', titel: 'Personen' },
 	{ wer: 'ada', pfad: '/verwaltung/rollen', titel: 'Umstieg von Gruppen' },
 	{ wer: 'ada', pfad: '/verwaltung/darstellung', titel: 'Darstellung' },
 	{ wer: 'ada', pfad: '/verwaltung/protokoll', titel: 'Protokoll' },
@@ -42,6 +43,8 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 		titel: 'Begriffe und Kennfarbe'
 	},
 	{ wer: 'ina', pfad: '/bereich/bereich-a/teile', titel: 'Teile' },
+	// lange Bezeichnung (Seed): Liste und Detailseite brechen um
+	{ wer: 'ina', pfad: '/bereich/bereich-a/teile?q=tl-0022', titel: 'Teile' },
 	{ wer: 'max', pfad: '/bereich/bereich-a/teile/neu', titel: 'Teil erfassen' },
 	{
 		wer: 'max',

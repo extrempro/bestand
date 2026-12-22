@@ -311,7 +311,7 @@
 		align-items: center;
 		gap: var(--abstand-1) var(--abstand-2);
 		min-height: var(--ziel);
-		padding: 4px var(--abstand-2);
+		padding: var(--abstand-1) var(--abstand-2);
 		border: 1px solid var(--rand-feld);
 		border-radius: var(--rund-knopf);
 		background: var(--flaeche);
@@ -341,7 +341,7 @@
 		align-items: center;
 		gap: var(--abstand-1);
 		min-height: 32px;
-		padding: 0 4px 0 var(--abstand-3);
+		padding: 0 var(--abstand-1) 0 var(--abstand-3);
 		border-radius: 999px;
 		background: var(--akzent-hell);
 		color: var(--akzent);
@@ -366,7 +366,7 @@
 		z-index: 15;
 		left: 0;
 		right: 0;
-		margin: 4px 0 0;
+		margin: var(--abstand-1) 0 0;
 		padding: var(--abstand-1);
 		list-style: none;
 		background: var(--flaeche);

@@ -172,3 +172,13 @@ from person where email = 'gina@example.org';
 insert into guest_invite (person_id, token_hash, expires_at)
 select id, encode(sha256(convert_to(rpad('e2e-einladung', 43, '0'), 'UTF8')), 'hex'), now() + interval '72 hours'
 from person where email = 'gabi@example.org';
+
+-- Lange Texte (seit 0.66.4): prüfen, dass nichts aus seinem Kasten läuft (seiten.spec, Überlauf)
+update item set title = 'Sehr lange Bezeichnung zum Prüfen von Umbrüchen mit Donaudampfschifffahrtsgesellschaftskapitänsmütze'
+where code = 'TL-0022' and area_id = '00000000-0000-4000-8000-0000000000a1';
+insert into catalog_entry (area_id, catalog, label, sort) values
+	('00000000-0000-4000-8000-0000000000a1', 'tag', 'Ausgesprochen langes Schlagwort im Test', 2);
+insert into catalog_entry (area_id, catalog, label) values
+	('00000000-0000-4000-8000-0000000000a1', 'place', 'Außenlager mit sehr langer Bezeichnung');
+insert into person (id, entra_oid, email, display_name, auth_source) values
+	('00000000-0000-4000-8000-0000000000cf', '00000000-0000-4000-8000-0000000000ef', 'maximiliane.beispielhafte-langnamenstraegerin@example.com', 'Maximiliane Beispielhafte-Langnamensträgerin', 'entra');

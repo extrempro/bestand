@@ -235,7 +235,7 @@
 	}
 	/* Svelte kürzt den Leerraum am Anfang des Blocks */
 	.mind-text {
-		margin-left: 0.3em;
+		margin-left: var(--abstand-1);
 	}
 	.bestand {
 		min-width: 11rem;

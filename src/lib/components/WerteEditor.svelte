@@ -191,7 +191,7 @@
 	.farbe {
 		width: var(--ziel);
 		height: var(--ziel);
-		padding: 2px;
+		padding: 2px; /* abstand: Farbfeld */
 		border: 1px solid var(--rand-feld);
 		border-radius: var(--rund-knopf);
 		background: var(--flaeche);

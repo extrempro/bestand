@@ -670,7 +670,7 @@
 		align-items: center;
 		gap: var(--abstand-1);
 		min-height: 28px;
-		padding: 2px var(--abstand-3);
+		padding: 2px var(--abstand-3); /* abstand: Pille */
 		border: 1px solid var(--rand-feld);
 		border-radius: 999px;
 		background: var(--flaeche);
@@ -782,7 +782,7 @@
 		grid-row: span 2;
 		width: 8px;
 		height: 8px;
-		margin-top: 0.5em;
+		margin-top: 0.5em; /* abstand: an der Textzeile ausgerichtet */
 		border-radius: 50%;
 		background: var(--rand-feld);
 	}
