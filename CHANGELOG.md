@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.66.6] – 2026-12-22
+
+### Geändert
+
+- Neuigkeiten in der App für 0.66.2 bis 0.66.5 nachgetragen (Filter ohne Treffer, Darstellung auf schmalen Bildschirmen, Gäste ohne Wert und Änderungsdatum, Terminplan ohne Einrichtung).
+
 ## [0.66.5] – 2026-12-22
 
 ### Behoben
