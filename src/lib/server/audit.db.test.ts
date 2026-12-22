@@ -57,5 +57,15 @@ describe.skipIf(!url)('Protokoll ohne Anmeldung', () => {
 		);
 		expect(v.nach).toBe('login.local.throttled');
 		expect(await zaehle('audit.suppressed')).toBe(2);
+		// Rückhalt: mehr als 50 Fehlversuche werden zusammengefasst
+		for (let i = 0; i < 30; i++)
+			await A.protokollOhneAnmeldung(
+				absender,
+				'login.local.failed',
+				{ kennung: null },
+				'192.0.2.10'
+			);
+		expect(await zaehle('login.local.failed')).toBe(50);
+		expect(await zaehle('audit.suppressed')).toBe(3);
 	});
 });

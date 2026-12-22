@@ -709,7 +709,11 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 ## Nachprüfung Protokoll ohne Anmeldung (0.66.1, 22.12.2026)
 
-Berührt: `src/lib/server/audit.ts`, `src/lib/server/rate-limit.ts`. Ereignisse des Notfallzugangs haben ein eigenes Kontingent im Protokoll ohne Anmeldung; DB-Test.
+Berührt: `src/lib/server/audit.ts`, `src/lib/server/rate-limit.ts`. Ereignisse des Notfallzugangs haben eigene Kontingente im Protokoll ohne Anmeldung; die Begrenzung von Versuchen verdrängt bei voller Speichergrenze zuerst Abgelaufenes, dann den am längsten ruhenden Schlüssel (auch abgewiesene Versuche zählen als Nutzung); Unit- und DB-Tests. Unabhängiger Prüfer gegen die laufende Instanz: kein Fund hoch oder mittel, Hinweise umgesetzt.
+
+**Ohne Fund geprüft:** parallele Anfragen (gezählt vor der Prüfung), lange und wechselnde Kennungen, Obergrenze der Einträge je Adressbereich und 15 Minuten, Speicher der Begrenzungen, keine neuen ungebremsten Wege.
+
+**Bekannt:** Gast-, Einladungs- und Entra-Ereignisse teilen sich weiter ein Kontingent von 30 je Adressbereich und 15 Minuten.
 
 ## Nachprüfung Gäste sehen nur Einzelteile (0.66.0, 21.12.2026)
 

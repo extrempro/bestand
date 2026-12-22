@@ -1,7 +1,11 @@
 import { db } from './db/index.ts';
 import { auditLog } from './db/schema.ts';
 import { ipPrefix } from './net.ts';
-import { anonymousAuditLimiter, emergencyAuditLimiter } from './rate-limit.ts';
+import {
+	anonymousAuditLimiter,
+	emergencyAuditLimiter,
+	emergencyFailedAuditLimiter
+} from './rate-limit.ts';
 
 export interface AuditEntry {
 	category: 'admin' | 'security';
@@ -38,15 +42,16 @@ export async function audit(entry: AuditEntry): Promise<void> {
  * Anmeldungen). Je Adressbereich begrenzt, damit niemand das Protokoll
  * flutet; der erste unterdrückte Eintrag wird als „audit.suppressed“ vermerkt.
  *
- * Notfallzugang (seit 0.66.1) mit eigenem Kontingent: Fehlversuche werden immer
- * protokolliert (die Bremse lässt höchstens 20 je 15 Minuten zu), gebremste Versuche
- * je Adressbereich bis 20 je 15 Minuten. Andere Ereignisse können sie nicht verdrängen.
+ * Notfallzugang (seit 0.66.1) mit eigenen Kontingenten, die andere Ereignisse nicht
+ * verdrängen können: Fehlversuche bis 50 je Adressbereich und 15 Minuten (die Bremse der
+ * Anmeldung lässt nur 20 zu, das Kontingent ist der Rückhalt), gebremste Versuche bis 20.
  */
 let suppressedNoted = new Set<string>();
 
-/** Welches Kontingent gilt; null: immer protokollieren */
+/** Welches Kontingent gilt */
 function kontingent(action: string, absender: string) {
-	if (action === 'login.local.failed') return null;
+	if (action === 'login.local.failed')
+		return { limiter: emergencyFailedAuditLimiter, schluessel: `notfall-fehl|${absender}` };
 	if (action.startsWith('login.local.'))
 		return { limiter: emergencyAuditLimiter, schluessel: `notfall|${absender}` };
 	return { limiter: anonymousAuditLimiter, schluessel: absender };
@@ -58,8 +63,8 @@ export async function protokollOhneAnmeldung(
 	ip: string
 ): Promise<void> {
 	const k = kontingent(action, absender);
-	if (!k || k.limiter.acquire(k.schluessel) === 0) {
-		if (k) suppressedNoted.delete(k.schluessel);
+	if (k.limiter.acquire(k.schluessel) === 0) {
+		suppressedNoted.delete(k.schluessel);
 		await audit({ category: 'security', action, details, ip });
 		return;
 	}
