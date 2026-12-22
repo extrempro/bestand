@@ -58,6 +58,8 @@ export const emergencyAccountLimiter = new AttemptLimiter({ limit: 5, windowMs: 
 
 /** Protokoll ohne Anmeldung (Fehlversuche, abgebrochene Anmeldungen): 30 Einträge je Adressbereich in 15 Minuten. */
 export const anonymousAuditLimiter = new AttemptLimiter({ limit: 30, windowMs: MIN15 });
+/** Gebremste Versuche am Notfallzugang: eigenes Kontingent je Adressbereich (seit 0.66.1) */
+export const emergencyAuditLimiter = new AttemptLimiter({ limit: 20, windowMs: MIN15 });
 
 /** Gastzugang (seit 0.62.0): je Adressbereich 20, je Mail und Adressbereich 5 Versuche in 15 Minuten. */
 export const guestIpLimiter = new AttemptLimiter({ limit: 20, windowMs: MIN15 });
