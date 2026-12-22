@@ -707,6 +707,10 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Neuigkeiten nachgetragen (0.66.6, 22.12.2026)
+
+Berührt: `package.json`, `package-lock.json` (nur die Versionsnummer), dazu `src/lib/neuigkeiten.ts`, `src/lib/neuigkeiten-stand.ts`, `CHANGELOG.md`. Keine Abhängigkeit geändert, keine Logik; ohne unabhängigen Prüfer. Dieser Abschnitt wurde nach dem Merge von 0.66.6 nachgetragen, weil die Prüfung „sicherheitskritisch“ den Eintrag verlangt.
+
 ## Gestaltung: Listenkopf der Personen (0.66.5, 22.12.2026)
 
 Berührt (nur Darstellung): `src/routes/(app)/verwaltung/personen/+page.svelte` (Suche und Chips in `.listen-kopf`), `src/lib/components/Chips.svelte` (Chips ohne Treffer ausgeblendet). Keine Änderung an Logik, Rechten, Eingaben oder Antworten; deshalb ohne unabhängigen Prüfer.
