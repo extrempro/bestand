@@ -104,8 +104,14 @@ export async function nichtsLaeuftUeber(page: Page, pruefen = true): Promise<str
 					// nur sichtbare Kinder zählen (nicht Text für Screenreader)
 					const innen = e.getBoundingClientRect().left + e.clientLeft + e.clientWidth;
 					let weit = 0;
+					// Kinder in einem eigenen Rollbereich oder abgeschnittenen Kasten zählen dort, nicht hier
+					const eingefasst = (k: Element) => {
+						for (let x = k.parentElement; x && x !== e; x = x.parentElement)
+							if (getComputedStyle(x).overflowX !== 'visible') return true;
+						return false;
+					};
 					for (const k of e.querySelectorAll('*'))
-						if (!k.closest('.unsichtbar') && sichtbar(k) && !zu(k))
+						if (!k.closest('.unsichtbar') && sichtbar(k) && !zu(k) && !eingefasst(k))
 							weit = Math.max(weit, k.getBoundingClientRect().right - innen);
 					if (weit > 1) aus.push(`läuft heraus (${Math.round(weit)}px): ${name(e)}`);
 				}
