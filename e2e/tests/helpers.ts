@@ -105,9 +105,13 @@ export async function nichtsLaeuftUeber(page: Page, pruefen = true): Promise<str
 					const innen = e.getBoundingClientRect().left + e.clientLeft + e.clientWidth;
 					let weit = 0;
 					// Kinder in einem eigenen Rollbereich oder abgeschnittenen Kasten zählen dort, nicht hier
+					// … ebenso Überlagerungen (absolut oder fest positioniert, z. B. Info-Blasen)
 					const eingefasst = (k: Element) => {
-						for (let x = k.parentElement; x && x !== e; x = x.parentElement)
-							if (getComputedStyle(x).overflowX !== 'visible') return true;
+						for (let x: Element | null = k; x && x !== e; x = x.parentElement) {
+							const xs = getComputedStyle(x);
+							if (xs.position === 'absolute' || xs.position === 'fixed') return true;
+							if (x !== k && xs.overflowX !== 'visible') return true;
+						}
 						return false;
 					};
 					for (const k of e.querySelectorAll('*'))
