@@ -124,7 +124,8 @@ export async function nichtsLaeuftUeber(page: Page, pruefen = true): Promise<str
 					for (const k of e.querySelectorAll('*'))
 						if (!k.closest('.unsichtbar') && sichtbar(k) && !zu(k) && !eingefasst(k)) {
 							const r = k.getBoundingClientRect().right - innen;
-							if (r > weit) [weit, wer] = [r, k];
+							// bei gleichem Rand das tiefere Element (der eigentliche Verursacher)
+							if (r > weit + 0.5 || (r > 1 && Math.abs(r - weit) <= 0.5)) [weit, wer] = [r, k];
 						}
 					if (weit > 1)
 						aus.push(

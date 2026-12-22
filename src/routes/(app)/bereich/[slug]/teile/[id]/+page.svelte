@@ -760,6 +760,10 @@
 	.bearbeiten {
 		display: grid;
 	}
+	.bearbeiten > *,
+	.bearbeiten form {
+		min-width: 0;
+	}
 	.angaben .ort dd {
 		font-weight: 600;
 	}
