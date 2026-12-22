@@ -86,6 +86,13 @@ test('System-Admin: Zuordnung prüfen und speichern, Abruf anfordern', async ({ 
 	// Probeabruf: Anfrage liegt an, Ergebnis kommt vom Worker
 	await zuordnung.getByRole('button', { name: 'Probeabruf' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Probeabruf' }).first()).toBeVisible();
-	await page.getByRole('button', { name: 'Jetzt abrufen' }).click();
-	await expect(page.getByText('Abruf angefordert. Er folgt')).toBeVisible();
+	// Läuft ein Worker ohne TERMINPLAN_URL (CI), heißt es „nicht eingerichtet“ und es gibt kein
+	// „Jetzt abrufen“ (seit 0.66.3); ohne Worker oder mit Adresse lässt sich ein Abruf anfordern
+	if (await page.getByText('Terminplan nicht eingerichtet.').isVisible()) {
+		await expect(page.getByRole('button', { name: 'Jetzt abrufen' })).toHaveCount(0);
+		await expect(page.getByText(/Abrufe sind fehlgeschlagen/)).toHaveCount(0);
+	} else {
+		await page.getByRole('button', { name: 'Jetzt abrufen' }).click();
+		await expect(page.getByText('Abruf angefordert. Er folgt')).toBeVisible();
+	}
 });
