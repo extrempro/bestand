@@ -44,7 +44,7 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	},
 	{ wer: 'ina', pfad: '/bereich/bereich-a/teile', titel: 'Teile' },
 	// lange Bezeichnung (Seed): Liste und Detailseite brechen um
-	{ wer: 'ina', pfad: '/bereich/bereich-a/teile?q=tl-0022', titel: 'Teile' },
+	{ wer: 'ina', pfad: '/bereich/bereich-a/teile?q=tl-0017', titel: 'Teile' },
 	{ wer: 'max', pfad: '/bereich/bereich-a/teile/neu', titel: 'Teil erfassen' },
 	{
 		wer: 'max',

@@ -175,7 +175,7 @@ from person where email = 'gabi@example.org';
 
 -- Lange Texte (seit 0.66.4): prüfen, dass nichts aus seinem Kasten läuft (seiten.spec, Überlauf)
 update item set title = 'Sehr lange Bezeichnung zum Prüfen von Umbrüchen mit Donaudampfschifffahrtsgesellschaftskapitänsmütze'
-where code = 'TL-0022' and area_id = '00000000-0000-4000-8000-0000000000a1';
+where code = 'TL-0017' and area_id = '00000000-0000-4000-8000-0000000000a1';
 insert into catalog_entry (area_id, catalog, label, sort) values
 	('00000000-0000-4000-8000-0000000000a1', 'tag', 'Ausgesprochen langes Schlagwort im Test', 2);
 insert into catalog_entry (area_id, catalog, label) values
