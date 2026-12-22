@@ -668,7 +668,7 @@
 		object-fit: contain;
 		border-radius: 4px;
 		background: light-dark(transparent, #ffffff);
-		padding: 2px 4px;
+		padding: 2px 4px; /* abstand: Logo */
 		box-sizing: content-box;
 	}
 	@media (max-width: 420px) {
@@ -1066,7 +1066,7 @@
 		top: 2px;
 		right: 0;
 		min-width: 1.4em;
-		padding: 0 0.35em;
+		padding: 0 0.35em; /* abstand: Zähler */
 		border-radius: 999px;
 		background: var(--akzent-flaeche);
 		color: var(--auf-akzent);
@@ -1105,7 +1105,7 @@
 	.breit {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 	}
 	.breit .gruppe {
 		font-size: 0.75rem;
@@ -1152,7 +1152,7 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 2px;
+		gap: var(--abstand-1);
 		min-height: 60px;
 		color: var(--text-leise);
 		font-size: 0.75rem;
@@ -1181,7 +1181,7 @@
 		position: absolute;
 		top: 4px;
 		left: 56%;
-		padding: 0 6px;
+		padding: 0 6px; /* abstand: Zähler */
 		border-radius: 999px;
 		background: var(--akzent-hell);
 		color: var(--akzent);

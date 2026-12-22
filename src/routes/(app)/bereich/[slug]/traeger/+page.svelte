@@ -459,7 +459,7 @@
 		width: 0.6rem;
 		height: 0.6rem;
 		border-radius: 2px;
-		margin-right: 0.3rem;
+		margin-right: var(--abstand-1);
 	}
 	.unterzeile {
 		display: block;

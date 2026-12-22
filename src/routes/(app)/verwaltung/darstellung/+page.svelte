@@ -507,7 +507,7 @@
 		text-underline-offset: 3px;
 	}
 	.vp {
-		padding: 2px var(--abstand-2);
+		padding: 2px var(--abstand-2); /* abstand: Pille in der Vorschau */
 		border-radius: 999px;
 		font-size: var(--text-s);
 		font-weight: 600;

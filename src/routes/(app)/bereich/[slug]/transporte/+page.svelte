@@ -432,7 +432,7 @@
 	.warten-eintrag {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--abstand-1);
 		padding: var(--abstand-2) var(--abstand-3);
 		border: 1px solid var(--linie);
 		border-left: 4px solid var(--akzent);
@@ -443,7 +443,7 @@
 	}
 	.warten-eintrag a {
 		font-weight: 600;
-		margin-top: 2px;
+		margin-top: 0;
 		align-self: flex-start;
 	}
 	.leise {
@@ -500,7 +500,7 @@
 	}
 	.chip-zahl {
 		font-size: var(--text-s);
-		padding: 0 7px;
+		padding: 0 7px; /* abstand: Zähler */
 		border-radius: 999px;
 		background: var(--flaeche-kopf);
 		color: var(--text-leise);
@@ -645,7 +645,7 @@
 			flex-wrap: nowrap;
 			overflow-x: auto;
 			max-width: 100%;
-			padding-bottom: 2px;
+			padding-bottom: 2px; /* abstand: Platz für den Fokusrahmen */
 		}
 	}
 
@@ -653,7 +653,7 @@
 	.tagstreifen {
 		display: grid;
 		grid-template-columns: repeat(7, minmax(0, 1fr));
-		gap: 2px;
+		gap: 2px; /* abstand: dichter Tagesstreifen */
 		margin-bottom: var(--abstand-3);
 		background: var(--flaeche);
 		border: 1px solid var(--rand-karte);
@@ -664,7 +664,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 2px;
+		gap: 2px; /* abstand: dichter Tagesstreifen */
 		min-height: 56px;
 		padding: var(--abstand-1) 0;
 		border-radius: 8px;

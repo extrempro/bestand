@@ -115,6 +115,6 @@
 	}
 	.regeln {
 		max-width: 52rem;
-		padding-left: 1.25rem;
+		padding-left: var(--einzug);
 	}
 </style>

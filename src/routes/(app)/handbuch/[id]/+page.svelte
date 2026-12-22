@@ -118,7 +118,7 @@
 	}
 	ol,
 	ul {
-		padding-left: 1.25rem;
+		padding-left: var(--einzug);
 		margin: 0;
 	}
 	li + li {

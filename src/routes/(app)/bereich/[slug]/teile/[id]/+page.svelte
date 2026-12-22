@@ -544,10 +544,21 @@
 	/* Oben: Fotos links, Karten rechts, sobald die Hauptspalte breit genug ist */
 	.hauptspalte {
 		container-type: inline-size;
+		min-width: 0;
+	}
+	/* Kinder der Hauptspalte nie breiter als sie (sonst setzt der längste Inhalt die Breite) */
+	.hauptspalte > * {
+		min-width: 0;
 	}
 	.oben {
 		display: grid;
+		/* nie breiter als die Spalte, auch bei langen Orten oder Bezeichnungen */
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--abstand-6);
+	}
+	.oben > * {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 	@container (min-width: 38rem) {
 		.oben:has(> .galerie figure) {
@@ -670,7 +681,7 @@
 		align-items: center;
 		gap: var(--abstand-1);
 		min-height: 28px;
-		padding: 2px var(--abstand-3);
+		padding: 2px var(--abstand-3); /* abstand: Pille */
 		border: 1px solid var(--rand-feld);
 		border-radius: 999px;
 		background: var(--flaeche);
@@ -749,6 +760,10 @@
 	.bearbeiten {
 		display: grid;
 	}
+	.bearbeiten > *,
+	.bearbeiten form {
+		min-width: 0;
+	}
 	.angaben .ort dd {
 		font-weight: 600;
 	}
@@ -782,7 +797,7 @@
 		grid-row: span 2;
 		width: 8px;
 		height: 8px;
-		margin-top: 0.5em;
+		margin-top: 0.5em; /* abstand: an der Textzeile ausgerichtet */
 		border-radius: 50%;
 		background: var(--rand-feld);
 	}

@@ -482,7 +482,7 @@
 	.ankreuzen input {
 		width: 1.25rem;
 		height: 1.25rem;
-		margin-top: 2px;
+		margin-top: 2px; /* abstand: an der ersten Textzeile ausgerichtet */
 		flex: none;
 	}
 	details summary {

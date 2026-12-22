@@ -214,8 +214,14 @@
 	}
 	.kachel-kopf {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--abstand-2);
+	}
+	/* lange Hinweise umbrechen statt über den Rand zu laufen */
+	.kachel-kopf .pille {
+		max-width: 100%;
+		white-space: normal;
 	}
 	.kachel h3 {
 		flex: 1;

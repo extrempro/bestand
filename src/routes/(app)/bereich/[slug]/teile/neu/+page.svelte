@@ -216,7 +216,7 @@
 	.erfassen {
 		display: grid;
 		grid-template-columns: minmax(0, 40rem);
-		gap: var(--abstand-5, 1.5rem);
+		gap: var(--abstand-6);
 		align-items: start;
 	}
 	@media (min-width: 1100px) {

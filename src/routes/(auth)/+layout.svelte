@@ -79,7 +79,7 @@
 	@media (min-width: 900px) {
 		.flaeche {
 			justify-content: space-between;
-			padding: var(--abstand-8) clamp(2rem, 5vw, 4rem);
+			padding: var(--abstand-8) clamp(2rem, 5vw, 4rem); /* abstand: Rand wächst mit der Breite */
 		}
 	}
 	.marke {
@@ -92,7 +92,7 @@
 		place-items: center;
 		min-width: 44px;
 		height: 44px;
-		padding: 4px;
+		padding: var(--abstand-1);
 		box-sizing: border-box;
 		border-radius: 10px;
 		background: #ffffff;
@@ -136,7 +136,7 @@
 		.raster {
 			display: grid;
 			grid-template-columns: repeat(7, minmax(0, 1fr));
-			gap: 10px;
+			gap: var(--abstand-3);
 			max-width: 28rem;
 			margin-top: var(--abstand-4);
 		}

@@ -143,7 +143,7 @@
 	</section>
 {/if}
 
-<div class="werkzeuge">
+<div class="werkzeuge feld">
 	<label class="unsichtbar" for="suche">Schlagwort suchen</label>
 	<input
 		id="suche"
