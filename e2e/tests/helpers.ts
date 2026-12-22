@@ -242,7 +242,8 @@ export async function nichtsStoesstAn(page: Page, pruefen = true): Promise<strin
 				(k) =>
 					sichtbar(k) &&
 					!k.matches('[data-abstand-ok], script, style, .unsichtbar') &&
-					!['absolute', 'fixed'].includes(getComputedStyle(k).position)
+					// Überlagerungen und haftende Leisten (sticky) liegen bewusst über dem Fluss
+					!['absolute', 'fixed', 'sticky'].includes(getComputedStyle(k).position)
 			);
 			for (let i = 1; i < kinder.length; i++) {
 				// aufeinanderfolgende Abschnitte bilden bewusst eine Fläche (app.css)
