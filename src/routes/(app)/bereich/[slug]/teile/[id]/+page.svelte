@@ -547,7 +547,13 @@
 	}
 	.oben {
 		display: grid;
+		/* nie breiter als die Spalte, auch bei langen Orten oder Bezeichnungen */
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--abstand-6);
+	}
+	.oben > * {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 	@container (min-width: 38rem) {
 		.oben:has(> .galerie figure) {
