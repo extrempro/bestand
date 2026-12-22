@@ -38,10 +38,14 @@ test('Gast: nur Einzelteile, ohne Ort, Verlauf und Projekte (0.66.0)', async ({
 	for (const name of ['Lager', 'Transporte', 'Mengenartikel'])
 		await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
 	await expect(page.getByRole('columnheader', { name: 'Ort' })).toHaveCount(0);
+	await expect(page.getByRole('option', { name: 'zuletzt geändert' })).toHaveCount(0);
 	const erstes = page.locator('#inhalt a.ziel:visible, #inhalt a.karte-link:visible').first();
 	await erstes.click();
 	await expect(page.getByRole('heading', { level: 2, name: 'Verlauf' })).toHaveCount(0);
 	await expect(page.getByRole('heading', { level: 2, name: 'Wo' })).toHaveCount(0);
+	// Wert und Änderungsdatum nicht (0.66.2)
+	await expect(page.getByText(/zuletzt geändert/)).toHaveCount(0);
+	await expect(page.locator('dt', { hasText: /^Wert$/ })).toHaveCount(0);
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
 	const cookie = { cookie: `__Host-bestand-sitzung=${token('gina')}` };

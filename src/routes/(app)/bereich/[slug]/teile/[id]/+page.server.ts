@@ -25,7 +25,14 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		? it
 		: {
 				...it,
-				item: { ...it.item, carrierId: null, slotId: null },
+				// Wert und Änderungsdatum auch nicht (verrät, wann zuletzt bewegt; seit 0.66.2)
+				item: {
+					...it.item,
+					carrierId: null,
+					slotId: null,
+					valueCents: null,
+					updatedAt: it.item.createdAt
+				},
 				carrierCode: null,
 				carrierSlotId: null,
 				carrierSlot: null,

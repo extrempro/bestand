@@ -76,7 +76,7 @@ Stand: Version 0.37.0 · 17.12.2026 (zuletzt: Führung beim ersten Anmelden). Gr
 
 - **Neu gespeichert:** Name und Mail des Gastes (von der Bereichsverwaltung eingegeben), Ende des Zugangs, Passwort nur als Argon2id-Hash, TOTP-Schlüssel verschlüsselt, Einladung (Hash des Links, wer eingeladen hat, Ablauf, genutzt).
 - **Wer sieht es:** System-Admins und die Bereichsverwaltung der Bereiche, in denen der Gast eine Rolle hat (Name, Mail, Rolle, Ablauf). Gäste selbst sehen keine Namen anderer Personen.
-- **Was Gäste sehen (seit 0.66.0):** nur Einzelteile ohne Ort und Verlauf, keine Transporte, Änderungsscheine oder Projekte. Was in Freitexten (Notiz, Beschreibung) steht, sieht ein Gast mit – dort keine Namen eintragen, wenn Gäste im Bereich sind.
+- **Was Gäste sehen (seit 0.66.0):** nur Einzelteile ohne Ort und Verlauf, seit 0.66.2 auch ohne Wert und Änderungsdatum, keine Transporte, Änderungsscheine oder Projekte. Was in Freitexten (Notiz, Beschreibung) steht, sieht ein Gast mit – dort keine Namen eintragen, wenn Gäste im Bereich sind.
 - **Fristen:** Zugang höchstens 6 Monate. Danach gilt die Rolle nicht mehr und wird gelöscht (Worker), Sitzungen enden. Einladungen 30 Tage nach Ablauf oder Nutzung gelöscht. Das Gastkonto selbst (Name, Mail) bleibt für Protokoll und erneute Einladung; Gastkonten zu löschen gibt es noch nicht (offener Punkt).
 - **Weitergabe:** Die App mailt nicht an Gäste; die Bereichsverwaltung gibt den Link selbst weiter.
 

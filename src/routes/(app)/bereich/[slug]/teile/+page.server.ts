@@ -1,3 +1,4 @@
+import { mayInArea } from '#lib/server/auth/access.ts';
 import { featuresOf } from '#lib/bereich.ts';
 import { areaFor } from '#lib/server/bereich.ts';
 import {
@@ -16,7 +17,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const sp = url.searchParams;
 	const filter = filterFromParams(sp);
 	const n = Math.min(Math.max(Number(sp.get('n')) || PAGE_SIZE, PAGE_SIZE), 500);
-	const sort = sortFromParams(sp);
+	// Gäste sortieren nicht nach Änderungsdatum (verrät, wann zuletzt bewegt; seit 0.66.2)
+	const gewaehlt = sortFromParams(sp);
+	const sort =
+		gewaehlt === 'geaendert' && !mayInArea(locals.principal, area.id, 'einsehen')
+			? 'kennung'
+			: gewaehlt;
 	const f = { ...filter, q: filter.q || undefined, carriers: featuresOf(area.profiles).carriers };
 	const [ctx, list, zahlen] = await Promise.all([
 		formContext(who.personId, area.id),
