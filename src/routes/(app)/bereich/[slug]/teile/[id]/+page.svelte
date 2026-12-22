@@ -544,6 +544,11 @@
 	/* Oben: Fotos links, Karten rechts, sobald die Hauptspalte breit genug ist */
 	.hauptspalte {
 		container-type: inline-size;
+		min-width: 0;
+	}
+	/* Kinder der Hauptspalte nie breiter als sie (sonst setzt der längste Inhalt die Breite) */
+	.hauptspalte > * {
+		min-width: 0;
 	}
 	.oben {
 		display: grid;
