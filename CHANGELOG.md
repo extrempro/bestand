@@ -4,6 +4,25 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.66.4] – 2026-12-22
+
+### Behoben
+
+- „Umstieg von Gruppen“ auf Handy und Handscanner: die Tabelle lief über den Rand, jetzt je Zeile gestapelt.
+- Verwaltungsübersicht: lange Hinweise in den Kacheln brechen um.
+- Fachansicht im Lager auf schmalen Bildschirmen: „Wohin“ und „Auslagern“ liefen über die Karte, lange Orte verbreitern das Feld nicht mehr.
+- Lange Bezeichnungen in Kartenlisten brechen um.
+- Fehlende Abstände und Eckenrundung durch nicht vorhandene Variablen (`--abstand-5`, `--radius`).
+- Suchfeld bei den Schlagworten im Stil der übrigen Felder.
+
+### Geändert
+
+- Abstände durchgehend aus der Skala (`--abstand-*`, neu `--einzug` für Aufzählungen); begründete Ausnahmen sind im CSS markiert.
+
+### Tests
+
+- Neu: Abstände nur aus der Skala und keine unbekannten CSS-Variablen (Vitest); nichts läuft aus seinem Element (Seitentest auf allen Seiten, Geräten, hell und dunkel); Seed mit absichtlich langen Texten.
+
 ## [0.66.3] – 2026-12-22
 
 ### Behoben

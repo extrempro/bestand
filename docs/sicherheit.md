@@ -707,6 +707,10 @@ Funde: keine mit Schwere hoch, mittel oder niedrig. Hinweise (Info, akzeptiert):
 
 **Ohne Fund geprüft:** Zielgrößen auf Scan-Seiten (≥ 56 px), Fokus im Handscanner-Modus und `aria-live` am Schritt unverändert; Fokus in der Liste innen gezeichnet; Kontrast auf der Akzentfläche (14,3:1 hell, 11,0:1 dunkel); Info-Knopf im `dt` gültig und bedienbar; Formulare unverändert.
 
+## Gestaltung: Abstände und Überlauf (0.66.4, 22.12.2026)
+
+Berührt (nur Stile und Darstellung): `src/routes/(app)/verwaltung/+page.svelte`, `…/verwaltung/+layout.svelte`, `…/verwaltung/darstellung/+page.svelte`, `…/verwaltung/rollen/+page.svelte` (Tabelle auf schmalen Bildschirmen gestapelt, Beschriftung per `data-titel` und CSS), `src/routes/(auth)/+layout.svelte`, `…/anmelden/gast/einrichten/[token]/+page.svelte` (Abstand und Eckenrundung über vorhandene Variablen). Keine Änderung an Logik, Rechten, Eingaben, Formularen oder Antworten; deshalb ohne unabhängigen Prüfer (bewusste Abweichung, im PR genannt). Neue Prüfungen: `src/lib/design-abstaende.test.ts`, `nichtsLaeuftUeber()` im Seitentest.
+
 ## Terminplan ohne Einrichtung (0.66.3, 22.12.2026)
 
 Berührt: `src/routes/(app)/verwaltung/terminplan/+page.svelte`, `src/routes/(app)/verwaltung/+page.svelte`, `src/lib/server/verwaltung-stand.ts`, `src/lib/server/betrieb.ts`, `worker/index.ts`. Nur Anzeige und Zählung: Ohne Feldzuordnung oder Adresse gilt der Terminplan nicht als gestört (keine Fehlalarme in „Zu tun“ und `/health/betrieb`). Rechte, Eingaben und Antwort des Endpunkts unverändert; keine Nachprüfung durch einen unabhängigen Prüfer nötig, weil keine neue Angriffsfläche entsteht. Restrisiko: Ein Terminplan, dessen Zuordnung gelöscht wird, meldet keine Störung mehr – die Seite zeigt dann „Noch keine Feldzuordnung“.
