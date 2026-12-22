@@ -14,6 +14,9 @@ export interface Window {
 export class AttemptLimiter {
 	private hits = new Map<string, number[]>();
 	private readonly opts: Window;
+	private aufgeraeumt = 0;
+	/** Höchstzahl der Schlüssel im Speicher */
+	static readonly MAX_KEYS = 10_000;
 
 	constructor(opts: Window) {
 		this.opts = opts;
@@ -25,13 +28,27 @@ export class AttemptLimiter {
 	 */
 	acquire(key: string, now = Date.now()): number {
 		const list = this.prune(key, now);
-		if (list.length >= this.opts.limit) return list[0] + this.opts.windowMs - now;
+		if (list.length >= this.opts.limit) {
+			// auch ein abgewiesener Versuch zählt als Nutzung: der Zähler bleibt beim Verdrängen
+			this.hits.delete(key);
+			this.hits.set(key, list);
+			return list[0] + this.opts.windowMs - now;
+		}
 		list.push(now);
+		// zuletzt genutzt ans Ende: verdrängt wird, was am längsten ruht (nicht der aktive Zähler)
+		this.hits.delete(key);
 		this.hits.set(key, list);
-		// Speicher begrenzen: ältesten Schlüssel verwerfen
-		if (this.hits.size > 10_000) {
-			const first = this.hits.keys().next().value;
-			if (first !== undefined) this.hits.delete(first);
+		if (this.hits.size > AttemptLimiter.MAX_KEYS) {
+			// erst Abgelaufenes entfernen (höchstens einmal je Minute), dann den am längsten ruhenden
+			if (now - this.aufgeraeumt > 60_000) {
+				this.aufgeraeumt = now;
+				for (const [k, v] of this.hits)
+					if (v[v.length - 1] <= now - this.opts.windowMs) this.hits.delete(k);
+			}
+			if (this.hits.size > AttemptLimiter.MAX_KEYS) {
+				const first = this.hits.keys().next().value;
+				if (first !== undefined) this.hits.delete(first);
+			}
 		}
 		return 0;
 	}
@@ -58,6 +75,13 @@ export const emergencyAccountLimiter = new AttemptLimiter({ limit: 5, windowMs: 
 
 /** Protokoll ohne Anmeldung (Fehlversuche, abgebrochene Anmeldungen): 30 Einträge je Adressbereich in 15 Minuten. */
 export const anonymousAuditLimiter = new AttemptLimiter({ limit: 30, windowMs: MIN15 });
+/** Gebremste Versuche am Notfallzugang: eigenes Kontingent je Adressbereich (seit 0.66.1) */
+export const emergencyAuditLimiter = new AttemptLimiter({ limit: 20, windowMs: MIN15 });
+/**
+ * Fehlversuche am Notfallzugang: Rückhalt im Protokoll (seit 0.66.1). Die Bremse der
+ * Anmeldung lässt nur 20 zu; das Kontingent greift erst, falls sie umgangen wird.
+ */
+export const emergencyFailedAuditLimiter = new AttemptLimiter({ limit: 50, windowMs: MIN15 });
 
 /** Gastzugang (seit 0.62.0): je Adressbereich 20, je Mail und Adressbereich 5 Versuche in 15 Minuten. */
 export const guestIpLimiter = new AttemptLimiter({ limit: 20, windowMs: MIN15 });
