@@ -4,6 +4,20 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.66.5] – 2026-12-22
+
+### Behoben
+
+- Verwaltung › Personen: Die Chips stießen ohne Abstand an die Liste; Suche und Chips stehen jetzt im selben Listenkopf wie auf den übrigen Listen.
+
+### Geändert
+
+- Filter-Chips ohne Treffer werden ausgeblendet (außer dem ersten und dem gewählten), damit die Zeile seltener umbricht.
+
+### Tests
+
+- Neu: Bausteine stoßen nicht aneinander (Seitentest auf allen Seiten, Geräten, hell und dunkel).
+
 ## [0.66.4] – 2026-12-22
 
 ### Behoben

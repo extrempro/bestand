@@ -47,43 +47,45 @@
 	</div>
 </div>
 
-<form method="get" class="listenfilter" role="search" use:autoAbsenden>
-	<label class="unsichtbar" for="q">Name oder Mail</label>
-	<input
-		id="q"
-		class="suche"
-		type="search"
-		name="q"
-		value={data.q}
-		maxlength="60"
-		autocomplete="off"
-		spellcheck="false"
-		data-sofort
-		placeholder="Name oder Mail …"
-	/>
-	{#if data.filter !== 'alle'}<input type="hidden" name="filter" value={data.filter} />{/if}
-	<div class="felder">
-		<div class="haeufig">
-			<label class="unsichtbar" for="bereich">Bereich</label>
-			<select id="bereich" name="bereich" data-sofort>
-				<option value="">Alle Bereiche</option>
-				{#each data.bereiche as b (b.id)}<option value={b.id} selected={data.bereich === b.id}>
-						{b.name}
-					</option>{/each}
-			</select>
-			<label class="unsichtbar" for="rolle">Rolle</label>
-			<select id="rolle" name="rolle" data-sofort>
-				<option value="">Alle Rollen</option>
-				{#each AREA_ROLES as r (r)}<option value={r} selected={data.rolle === r}>
-						{ROLE_LABELS[r]}
-					</option>{/each}
-			</select>
+<div class="listen-kopf">
+	<form method="get" class="listenfilter" role="search" use:autoAbsenden>
+		<label class="unsichtbar" for="q">Name oder Mail</label>
+		<input
+			id="q"
+			class="suche"
+			type="search"
+			name="q"
+			value={data.q}
+			maxlength="60"
+			autocomplete="off"
+			spellcheck="false"
+			data-sofort
+			placeholder="Name oder Mail …"
+		/>
+		{#if data.filter !== 'alle'}<input type="hidden" name="filter" value={data.filter} />{/if}
+		<div class="felder">
+			<div class="haeufig">
+				<label class="unsichtbar" for="bereich">Bereich</label>
+				<select id="bereich" name="bereich" data-sofort>
+					<option value="">Alle Bereiche</option>
+					{#each data.bereiche as b (b.id)}<option value={b.id} selected={data.bereich === b.id}>
+							{b.name}
+						</option>{/each}
+				</select>
+				<label class="unsichtbar" for="rolle">Rolle</label>
+				<select id="rolle" name="rolle" data-sofort>
+					<option value="">Alle Rollen</option>
+					{#each AREA_ROLES as r (r)}<option value={r} selected={data.rolle === r}>
+							{ROLE_LABELS[r]}
+						</option>{/each}
+				</select>
+			</div>
 		</div>
-	</div>
-	<button class="knopf ohne-js" type="submit">Anzeigen</button>
-</form>
+		<button class="knopf ohne-js" type="submit">Anzeigen</button>
+	</form>
 
-<Chips label="Auswahl" eintraege={chips} />
+	<Chips label="Auswahl" eintraege={chips} />
+</div>
 
 {#if data.personen.length === 0}
 	<div class="leer karte">

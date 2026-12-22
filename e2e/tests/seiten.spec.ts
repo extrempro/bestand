@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { appendFileSync } from 'node:fs';
-import { anmelden, keineA11yFehler, nichtsLaeuftUeber, nichtZuBreit, type Person } from './helpers';
+import {
+	anmelden,
+	keineA11yFehler,
+	nichtsLaeuftUeber,
+	nichtsStoesstAn,
+	nichtZuBreit,
+	type Person
+} from './helpers';
 
 const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	// ein Bereich: Start führt direkt zum Bestand; ein Bereich beginnt mit dem Bestand
@@ -90,7 +97,10 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 /** Funde sammeln statt prüfen, solange UEBERLAUF_LISTE gesetzt ist (Bestandsaufnahme) */
 async function ueberlauf(page: Page, wo: string) {
 	const liste = process.env.UEBERLAUF_LISTE;
-	const funde = await nichtsLaeuftUeber(page, !liste);
+	const funde = [
+		...(await nichtsLaeuftUeber(page, !liste)),
+		...(await nichtsStoesstAn(page, !liste))
+	];
 	if (liste && funde.length)
 		appendFileSync(
 			liste,

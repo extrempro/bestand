@@ -163,6 +163,116 @@ export async function nichtsLaeuftUeber(page: Page, pruefen = true): Promise<str
 	return funde;
 }
 
+/**
+ * Bausteine stoßen nicht aneinander (seit 0.66.5): Untereinanderliegende Geschwister außerhalb
+ * von Karten, Listen und Tabellen haben mindestens 4 px Abstand, gemessen an ihren sichtbaren
+ * Rändern (Rahmen, Fläche, Schatten auch von Kindern). Innerhalb von Karten und Listen gehören
+ * Teile bewusst zusammen. Gewollte Ausnahmen: `data-abstand-ok`.
+ */
+export async function nichtsStoesstAn(page: Page, pruefen = true): Promise<string[]> {
+	const funde = await page.evaluate(() => {
+		const aus: string[] = [];
+		const wurzel = document.querySelector('#inhalt') ?? document.body;
+		const name = (e: Element) => {
+			const kl = [...e.classList]
+				.slice(0, 2)
+				.map((c) => `.${c}`)
+				.join('');
+			const text = (e.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 30);
+			return `${e.tagName.toLowerCase()}${kl} „${text}“`;
+		};
+		const sichtbar = (e: Element) => {
+			const r = e.getBoundingClientRect();
+			const st = getComputedStyle(e);
+			return r.width > 1 && r.height > 1 && st.visibility !== 'hidden' && st.display !== 'none';
+		};
+		// sichtbarer Kasten: Rahmen, eigene Fläche oder Schatten
+		const kasten = (e: Element) => {
+			const st = getComputedStyle(e);
+			return (
+				parseFloat(st.borderTopWidth) + parseFloat(st.borderBottomWidth) > 0 ||
+				st.boxShadow !== 'none' ||
+				(st.backgroundColor !== 'rgba(0, 0, 0, 0)' && st.backgroundColor !== 'transparent')
+			);
+		};
+		// senkrechte Ausdehnung der sichtbaren Kästen in e (oder null, wenn keiner)
+		const ausdehnung = (e: Element): [number, number] | null => {
+			let oben = Infinity;
+			let unten = -Infinity;
+			// Überlagerungen (fest oder absolut positioniert), geschlossene Abschnitte und Dialoge
+			// gehören nicht zum Fluss
+			const imFluss = (k: Element) => {
+				for (let x: Element | null = k; x && x !== e.parentElement; x = x.parentElement) {
+					const xs = getComputedStyle(x);
+					if (xs.position === 'fixed' || xs.position === 'absolute') return false;
+					if (x.tagName === 'DIALOG' && !(x as HTMLDialogElement).open) return false;
+					if (x.parentElement?.matches('details:not([open])') && x.tagName !== 'SUMMARY')
+						return false;
+				}
+				return true;
+			};
+			for (const k of [e, ...e.querySelectorAll('*')]) {
+				if (!sichtbar(k) || !kasten(k) || k.closest('.unsichtbar, [hidden], svg') || !imFluss(k))
+					continue;
+				const r = k.getBoundingClientRect();
+				oben = Math.min(oben, r.top);
+				unten = Math.max(unten, r.bottom);
+			}
+			return oben === Infinity ? null : [oben, unten];
+		};
+		const verbunden = (eltern: Element) =>
+			kasten(eltern) ||
+			[
+				'UL',
+				'OL',
+				'TABLE',
+				'TBODY',
+				'THEAD',
+				'TR',
+				'DL',
+				'DETAILS',
+				'FIELDSET',
+				'svg',
+				'g'
+			].includes(eltern.tagName) ||
+			!!eltern.closest('[data-abstand-ok], .karte, .karten, .zeilen, dialog, details.abschnitt');
+		for (const eltern of [wurzel, ...wurzel.querySelectorAll('*')]) {
+			if (!sichtbar(eltern) || verbunden(eltern)) continue;
+			const kinder = [...eltern.children].filter(
+				(k) =>
+					sichtbar(k) &&
+					!k.matches('[data-abstand-ok], script, style, .unsichtbar') &&
+					// Überlagerungen und haftende Leisten (sticky) liegen bewusst über dem Fluss
+					!['absolute', 'fixed', 'sticky'].includes(getComputedStyle(k).position)
+			);
+			for (let i = 1; i < kinder.length; i++) {
+				// aufeinanderfolgende Abschnitte bilden bewusst eine Fläche (app.css)
+				if (kinder[i - 1].matches('details.abschnitt') && kinder[i].matches('details.abschnitt'))
+					continue;
+				const a = kinder[i - 1].getBoundingClientRect();
+				const b = kinder[i].getBoundingClientRect();
+				// nur untereinander (b beginnt unter dem Anfang von a, waagerecht überlappend)
+				if (
+					b.top < a.top + a.height / 2 ||
+					Math.min(a.right, b.right) - Math.max(a.left, b.left) < 8
+				)
+					continue;
+				const ea = ausdehnung(kinder[i - 1]);
+				const eb = ausdehnung(kinder[i]);
+				if (!ea || !eb) continue;
+				const abstand = eb[0] - ea[1];
+				if (abstand < 4)
+					aus.push(
+						`${Math.round(abstand)}px zwischen ${name(kinder[i - 1])} und ${name(kinder[i])}`
+					);
+			}
+		}
+		return [...new Set(aus)];
+	});
+	if (pruefen) expect(funde, 'Bausteine stoßen aneinander').toEqual([]);
+	return funde;
+}
+
 /** Zugangsdaten des Notfallzugangs, die e2e/start.sh beim Einrichten abgelegt hat. */
 export function notfallZugang(): { kennung: string; passwort: string; schluessel: string } {
 	return JSON.parse(readFileSync(new URL('../.notfall.json', import.meta.url), 'utf8'));
