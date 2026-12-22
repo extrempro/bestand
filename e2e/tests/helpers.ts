@@ -55,6 +55,83 @@ export async function nichtZuBreit(page: Page) {
 	expect(breite, 'Seitenbreite').toBeLessThanOrEqual(sicht);
 }
 
+/**
+ * Nichts läuft aus einem Element heraus (seit 0.66.4): Inhalt breiter als sein Kasten (außer
+ * bewusst scrollbaren Bereichen), Text über den Rand des Elternelements, abgeschnittener Text
+ * ohne Auslassungszeichen. Gewollte Ausnahmen: `data-ueberlauf-ok` am Element oder Vorfahren.
+ * Gibt die Funde zurück; `pruefen = false` nur zum Sammeln.
+ */
+export async function nichtsLaeuftUeber(page: Page, pruefen = true): Promise<string[]> {
+	const funde = await page.evaluate(() => {
+		const aus: string[] = [];
+		const name = (e: Element) => {
+			const id = e.id ? `#${e.id}` : '';
+			const kl = [...e.classList]
+				.slice(0, 2)
+				.map((c) => `.${c}`)
+				.join('');
+			const text = (e.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
+			return `${e.tagName.toLowerCase()}${id}${kl} „${text}“`;
+		};
+		const wurzel = document.querySelector('#inhalt') ?? document.body;
+		const sichtbar = (e: Element) => {
+			const r = e.getBoundingClientRect();
+			const st = getComputedStyle(e);
+			// nur für Screenreader versteckt (1 × 1 px, clip): kein Überlauf
+			if (r.width <= 1 || r.height <= 1 || st.clipPath.startsWith('inset(50%')) return false;
+			return st.visibility !== 'hidden' && st.display !== 'none';
+		};
+		const scrollbar = (e: Element | null): boolean => {
+			for (let x = e; x && x !== wurzel.parentElement; x = x.parentElement) {
+				const o = getComputedStyle(x).overflowX;
+				if (o === 'auto' || o === 'scroll') return true;
+			}
+			return false;
+		};
+		for (const e of wurzel.querySelectorAll<HTMLElement>('*')) {
+			if (e.closest('[data-ueberlauf-ok], svg, canvas, video, .unsichtbar')) continue;
+			if (!sichtbar(e)) continue;
+			const st = getComputedStyle(e);
+			// 1. Inhalt breiter als der Kasten
+			if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0) {
+				if (st.overflowX === 'auto' || st.overflowX === 'scroll') continue;
+				if (st.overflowX === 'hidden' || st.overflowX === 'clip') {
+					// abgeschnitten: nur mit Auslassungszeichen in Ordnung
+					if (st.textOverflow !== 'ellipsis') aus.push(`abgeschnitten: ${name(e)}`);
+				} else if (!['inline', 'contents'].includes(st.display)) {
+					aus.push(`läuft heraus (${e.scrollWidth - e.clientWidth}px): ${name(e)}`);
+				}
+			}
+		}
+		// 2. Text über den Rand des Elternelements (z. B. Pillen, Knöpfe mit fester Breite)
+		const tw = document.createTreeWalker(wurzel, NodeFilter.SHOW_TEXT);
+		const range = document.createRange();
+		for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+			if (!n.textContent?.trim()) continue;
+			const el = n.parentElement;
+			if (!el || el.closest('[data-ueberlauf-ok], svg, .unsichtbar')) continue;
+			if (!sichtbar(el) || scrollbar(el)) continue;
+			// Kasten: nächster Vorfahre, der kein Inline-Element ist
+			let box: Element = el;
+			while (box.parentElement && getComputedStyle(box).display === 'inline')
+				box = box.parentElement;
+			const bst = getComputedStyle(box);
+			if (bst.overflowX === 'hidden' || bst.overflowX === 'clip') continue; // schon oben
+			range.selectNodeContents(n);
+			const t = range.getBoundingClientRect();
+			const b = box.getBoundingClientRect();
+			if (t.width === 0) continue;
+			if (t.right > b.right + 1 || t.left < b.left - 1)
+				aus.push(
+					`Text über den Rand (${Math.round(Math.max(t.right - b.right, b.left - t.left))}px): ${name(box)}`
+				);
+		}
+		return [...new Set(aus)];
+	});
+	if (pruefen) expect(funde, 'Überlauf').toEqual([]);
+	return funde;
+}
+
 /** Zugangsdaten des Notfallzugangs, die e2e/start.sh beim Einrichten abgelegt hat. */
 export function notfallZugang(): { kennung: string; passwort: string; schluessel: string } {
 	return JSON.parse(readFileSync(new URL('../.notfall.json', import.meta.url), 'utf8'));

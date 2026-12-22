@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
-import { anmelden, keineA11yFehler, nichtZuBreit, type Person } from './helpers';
+import { expect, test, type Page } from '@playwright/test';
+import { appendFileSync } from 'node:fs';
+import { anmelden, keineA11yFehler, nichtsLaeuftUeber, nichtZuBreit, type Person } from './helpers';
 
 const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	// ein Bereich: Start führt direkt zum Bestand; ein Bereich beginnt mit dem Bestand
@@ -83,6 +84,17 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	{ wer: 'tom', pfad: '/bereich/bereich-a/lager?q=wg2', titel: 'WG-0002' }
 ];
 
+/** Funde sammeln statt prüfen, solange UEBERLAUF_LISTE gesetzt ist (Bestandsaufnahme) */
+async function ueberlauf(page: Page, wo: string) {
+	const liste = process.env.UEBERLAUF_LISTE;
+	const funde = await nichtsLaeuftUeber(page, !liste);
+	if (liste && funde.length)
+		appendFileSync(
+			liste,
+			funde.map((f) => `${test.info().project.name} | ${wo} | ${f}`).join('\n') + '\n'
+		);
+}
+
 for (const schema of ['light', 'dark'] as const) {
 	test.describe(`Seiten (${schema === 'light' ? 'hell' : 'dunkel'})`, () => {
 		test.use({ colorScheme: schema });
@@ -100,6 +112,7 @@ for (const schema of ['light', 'dark'] as const) {
 				await expect(page.getByRole('heading', { level: 1, name: s.titel })).toBeVisible();
 				await keineA11yFehler(page);
 				await nichtZuBreit(page);
+				await ueberlauf(page, `${s.wer} ${s.pfad} ${schema}`);
 			});
 		}
 
@@ -108,6 +121,7 @@ for (const schema of ['light', 'dark'] as const) {
 			await expect(page.getByRole('heading', { level: 1, name: 'Anmelden' })).toBeVisible();
 			await keineA11yFehler(page);
 			await nichtZuBreit(page);
+			await ueberlauf(page, `/anmelden ${schema}`);
 			await page.getByRole('link', { name: 'Notfallzugang' }).click();
 			await expect(page.getByRole('heading', { level: 1, name: 'Notfallzugang' })).toBeVisible();
 			await keineA11yFehler(page);
