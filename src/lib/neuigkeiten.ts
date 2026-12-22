@@ -38,6 +38,30 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.66.6',
+		datum: '2026-12-22',
+		kurz: 'Kürzere Filterzeilen, aufgeräumte Darstellung.',
+		abschnitte: [
+			{
+				bereich: 'Für alle',
+				eintraege: [
+					'In den Filtern fehlen Auswahlmöglichkeiten ohne Treffer; die Zeile ist dadurch kürzer.',
+					'Auf Handy und Handscanner laufen einige Tabellen und Formulare nicht mehr über den Rand, lange Bezeichnungen brechen um.'
+				]
+			},
+			{
+				bereich: 'Für die Bereichsverwaltung',
+				eintraege: ['Gäste sehen keinen Wert und kein Änderungsdatum mehr.']
+			},
+			{
+				bereich: 'Für System-Admins',
+				eintraege: [
+					'Ein Terminplan, der noch nicht eingerichtet ist, erscheint nicht mehr als Fehler, sondern mit einem Hinweis, was fehlt.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.66.0',
 		datum: '2026-12-21',
 		kurz: 'Gäste sehen weniger.',
