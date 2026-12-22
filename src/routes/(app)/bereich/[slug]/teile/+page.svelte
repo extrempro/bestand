@@ -298,7 +298,9 @@
 			<select name="sort" form="liste-filter" data-sofort>
 				<option value="" selected={data.sort === 'kennung'}>Kennung</option>
 				<option value="name" selected={data.sort === 'name'}>Bezeichnung A–Z</option>
-				<option value="geaendert" selected={data.sort === 'geaendert'}>zuletzt geändert</option>
+				{#if data.may.einsehen}
+					<option value="geaendert" selected={data.sort === 'geaendert'}>zuletzt geändert</option>
+				{/if}
 			</select>
 		</label>
 		{#if data.may.exportieren}

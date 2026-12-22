@@ -4,6 +4,12 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.66.2] – 2026-12-22
+
+### Geändert
+
+- Gäste sehen am Teil keinen Wert und kein Änderungsdatum mehr und können nicht danach sortieren (das Datum verrät, wann ein Teil zuletzt bewegt wurde). Der Status bleibt sichtbar.
+
 ## [0.66.1] – 2026-12-22
 
 ### Geändert

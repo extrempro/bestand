@@ -187,7 +187,9 @@
 		</h1>
 		<p class="status-zeile">
 			<span class="pille {ITEM_STATUS_PILLE[it.status]}">{ITEM_STATUS_LABELS[it.status]}</span>
-			<span class="leise">{t.type} · zuletzt geändert {geaendert}</span>
+			<span class="leise">
+				{t.type}{#if data.may.einsehen}&nbsp;· zuletzt geändert {geaendert}{/if}
+			</span>
 		</p>
 	</div>
 	<div class="aktionen">
