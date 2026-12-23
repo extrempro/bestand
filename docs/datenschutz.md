@@ -1,89 +1,128 @@
 # Datenschutz
 
-Stand: Version 0.37.0 · 17.12.2026 (zuletzt: Führung beim ersten Anmelden). Grundlage: [`spec.md`](spec.md), Kapitel 11.
+Stand: 23.12.2026. Beschreibt, welche Daten über Personen die Anwendung heute speichert, wozu, wer sie sieht und wann sie gelöscht werden. Grundlage: [`spec.md`](spec.md), Kapitel 11. Frühere Stände stehen in der Git-Historie, Änderungen der App in [`CHANGELOG.md`](../CHANGELOG.md).
 
-## Verarbeitung
+Das Dokument ist eine technische Beschreibung. Es ersetzt weder die Datenschutzinformation für die Nutzenden noch den Eintrag im Verzeichnis der Verarbeitungstätigkeiten. Rechtsgrundlagen, Verantwortliche und Auftragsverarbeiter legt der Betreiber dort fest.
 
-| Daten | Zweck | Wer sieht es | Frist (Standard) |
+## 1. Grundsätze
+
+- Keine Auswertung pro Person: keine Statistik, keine Aktivitätsübersicht, kein Export der Personenliste. Die letzte Anmeldung zeigt die App nicht an, nur „noch nicht angemeldet“.
+- Keine Körper- oder Kopfmaße von Personen und keine Zuordnung Teil → Person. Teile stehen bei der Verwendung im Projekt.
+- Namen in Verläufen dienen nur der Nachvollziehbarkeit und werden nach Frist entfernt (Abschnitt 4).
+- Benachrichtigungen, Push und Mails enthalten keine fachlichen Inhalte und keine Namen anderer.
+- Bereiche sind in der Datenbank getrennt. System-Admins sehen Inhalte eines Bereichs nur mit eigener Rolle darin.
+
+## 2. Welche Daten, wozu, wer sieht sie, wie lange
+
+Gelöscht wird, wo nicht anders angegeben, durch den Worker beim täglichen Aufräumen. „Alle Rollen“ heißt: alle Rollen des Bereichs außer Gast.
+
+### Konto und Anmeldung
+
+| Daten | Zweck | Wer sieht es | Frist |
 |---|---|---|---|
-| Name, Mail, Entra-Objekt-ID, Rollen je Bereich, letzte Anmeldung | Anmeldung, Rechte | System-Admins (Protokoll), die Person selbst | solange das Konto aktiv ist |
-| Sitzungen (Hash des Tokens, Browserkennung, IP gekürzt auf /24 bzw. /48) | Sicherheit | niemand in der App | bis Ablauf bzw. Inaktivität, danach gelöscht (Worker, täglich) |
-| Protokoll (Anmeldungen, Fehlversuche, Änderungen an Rechten, IP gekürzt) | Sicherheit, Nachvollziehbarkeit | System-Admins | 365 Tage, danach gelöscht (Worker, täglich) |
-| Wer hat was gebucht, gepackt, beantwortet (ab 0.2.0: Ein- und Auslagern von Trägern mit Name und Zeit) | Nachvollziehbarkeit | alle Rollen des Bereichs, auch „Nur lesen“ (Spec Kap. 11) | Personenbezug nach 2 Geschäftsjahren entfernen |
-| Unterschrift bei der Übergabe an Externe (Name + Bild) | Nachweis | Bearbeiten, Bereichsverwaltung | Abschluss der Lieferung + 1 Jahr |
-| Adressbuch externer Empfänger (Ansprechperson, Funktionsadresse) | Versand | Bearbeiten, Bereichsverwaltung | bis Widerruf bzw. 2 Jahre ohne Nutzung |
-| Fotos von Teilen (neu kodiert, ohne Metadaten wie EXIF und GPS; Hinweis „nur das Teil fotografieren“) | Erkennen, Schäden, Pflege | Rollen des Bereichs | mit dem Teil; entfernte Fotos löscht der Worker nach einem Tag |
-| Verlauf der Teile und Mengenartikel (wer hat erfasst, umgelagert, gebucht; Name und Zeit) | Nachvollziehbarkeit | alle Rollen des Bereichs | Personenbezug nach 2 Geschäftsjahren entfernen (Worker, täglich; siehe unten) |
-| Projekte und Termine aus dem Terminplan (ohne Personennamen: Leitung und Besetzung werden nicht übernommen) | Zuordnung, Reservierung | alle Rollen | solange das Projekt besteht |
-| Wer ein Projekt von Hand angelegt, geändert oder zusammengeführt hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
-| Transporte: wer angefragt, beantwortet, angenommen, zurückgezogen hat (Name und Zeit) | Rückfragen, Nachvollziehbarkeit | Bearbeiten, Transport, Bereichsverwaltung des Bereichs (nicht „Nur lesen“) | Personenbezug nach 2 Geschäftsjahren entfernen (Worker, täglich; siehe unten) |
-| Push-Anmeldungen der Geräte (Adresse beim Push-Dienst, Schlüssel, Person, ggf. Sitzung, letzter Erfolg) | Push auf das Gerät | nur der Server; die Person sieht die Zahl ihrer Geräte | bis zum Abmelden bzw. Ablauf der Sitzung oder Ausschalten; entfernt, wenn das Gerät Push abmeldet, fünfmal scheitert, die Person gesperrt ist oder seit 180 Tagen kein Push ankam |
-| Benachrichtigungen (Empfänger, kurzer Hinweis ohne Inhalte und Namen, gelesen ja/nein) | Hinweis auf Neuigkeiten | nur die Person selbst | gelesen 90 Tage, sonst 365 Tage (Worker, täglich) |
-| Merklisten (Besitzerin, Name der Liste, gemerkte Teile, geteilt ja/nein) | Sammeln für Planung, Transport | die Besitzerin; geteilte Listen alle Rollen des Bereichs mit Namen der Besitzerin | bis zum Löschen, spätestens 12 Monate nach der letzten Änderung (Worker, täglich) |
-| Belege (Empfänger und Zweck als freier Text, Absender des Bereichs) | Lieferschein, Zoll-Warenliste | wer den Beleg erstellt; Absender alle Rollen des Bereichs | Empfänger und Zweck nur im erzeugten PDF, nicht gespeichert; im Protokoll nur Art und Anzahl (365 Tage) |
-| Änderungsscheine (wer angelegt und wer den Status geändert hat, Name und Zeit; Foto des Teils) | Auftrag an die Werkstatt, Nachvollziehbarkeit | alle Rollen des Bereichs | Personenbezug bei erledigten Scheinen nach 2 Geschäftsjahren entfernen (Worker); Foto mit dem Schein |
-| Ausgehende Mails (Empfängeradresse, Betreff und Text ohne fachliche Inhalte: „Neuigkeiten zu …“ mit Link) | Hinweis per Mail (Mindestbestand) | niemand in der App; Protokoll nur mit Domain | gesendet bzw. gescheitert 30 Tage, dann gelöscht (Worker, täglich) |
-| Zeitpunkt, zu dem die Führung beim ersten Anmelden beendet oder abgebrochen wurde (seit 0.37.0) | Führung nur einmal zeigen | niemand in der App (nur der Server) | mit dem Konto |
-| Darstellung der Oberfläche (automatisch, hell, dunkel; seit 0.35.0) | Bedienung | nur die Person selbst (und der Server beim Ausliefern der Seiten) | mit dem Konto |
-| Rückmeldungen (Name der Person, Art Fehler/Idee, freier Text, Seite, App-Version, Zeit, erledigt ja/nein; seit 0.33.0; seit 0.57.0 optional ein Bild, das die Person selbst aufnimmt oder wählt und vorher schwärzen kann, und abwählbare technische Angaben zu Browser und Gerät ohne Eingaben oder Seiteninhalt) | Fehler beheben, Ideen sammeln, Rückfragen | System-Admins | erledigte 90 Tage nach „erledigt“, dann gelöscht (Worker, täglich), Bild und Angaben mit der Rückmeldung (Bilddatei spätestens beim nächsten täglichen Aufräumen); offene bis zur Bearbeitung; Löschen von Hand jederzeit (Protokoll). Der Name bleibt sichtbar, auch wenn die Person deaktiviert ist; nur beim Löschen der Person bleibt die Rückmeldung ohne Namen |
-| Wer welche Liste mit welchen Filtern exportiert hat | Nachvollziehbarkeit | System-Admins (Protokoll) | 365 Tage |
+| Name, Mail, Art der Anmeldung, Objekt-ID in Entra, Status (aktiv, gesperrt), System-Admin ja/nein | Anmeldung, Rechte | System-Admins; Bereichsverwaltung für Personen mit Rolle im eigenen Bereich und in der Suche beim Hinzufügen; die Person selbst ihren Namen | keine automatische Löschung (Abschnitt 7) |
+| Zeitpunkt der letzten Anmeldung | erkennen, ob ein Konto schon genutzt wurde | niemand; sichtbar nur „noch nicht angemeldet“ | mit dem Konto |
+| Rollen je Bereich, Herkunft (Gruppe oder App), wer sie wann vergeben hat, „gültig bis“ | Rechte | System-Admins; Bereichsverwaltung im eigenen Bereich | bis zum Entziehen; abgelaufene gelten sofort nicht mehr und werden täglich gelöscht |
+| Sitzungen: Hash des Tokens, Browserkennung, IP gekürzt (/24 bzw. /48), Zeiten | Sicherheit | niemand in der App | beim Abmelden sofort, sonst nach Ablauf: höchstens 12 Stunden, ohne Aktivität 8 Stunden (Microsoft), 2 Stunden (Gäste), 30 Minuten (Notfallzugang) |
+| Notfallzugang: Kennung, Passwort als Argon2id-Hash, TOTP-Schlüssel verschlüsselt | Anmeldung, wenn Microsoft ausfällt | Kennung im Protokoll: System-Admins; Geheimnisse niemand | mit dem Konto |
+| Gastzugang: Passwort als Argon2id-Hash, TOTP-Schlüssel verschlüsselt, Ende des Zugangs | Anmeldung ohne Microsoft-Konto | Ende des Zugangs: System-Admins, Bereichsverwaltung; Geheimnisse niemand | mit dem Konto; Zugang endet nach höchstens 183 Tagen, eine neue Einladung kann ihn verlängern |
+| Einladung eines Gastes: Hash des Links, wer eingeladen hat, Ablauf, genutzt | Gastzugang einrichten | den Link sieht nur die einladende Person, einmal | Link gilt 72 Stunden und einmal; der Eintrag wird 30 Tage nach dem Erstellen gelöscht |
+| Darstellung (hell, dunkel, automatisch), Führung beendet am | Bedienung | nur die Person selbst | mit dem Konto |
 
-## Maßnahmen
+### Arbeit im Bereich
 
-- Keine Auswertung pro Person.
-- Keine Körper- oder Kopfmaße von Personen, keine Zuordnung Teil → Person; Teile stehen bei der Verwendung im Projekt.
-- Fotos werden neu kodiert, Metadaten (EXIF, GPS) entfernt; Hinweis „nur das Teil fotografieren“.
-- Benachrichtigungen ohne fachliche Inhalte und ohne Namen anderer; das gilt auch für Mails.
-- Mails nur aus dem Funktionspostfach und nur an erlaubte Domains (`MAIL_ALLOWED_DOMAINS`); der Mailinhalt wird über Microsoft 365 versendet.
-- Service Worker (PWA): speichert auf dem Gerät nur Programmdateien und die Offline-Seite, keine Bestandsdaten, Fotos oder Namen.
-- Push läuft über den Dienst des Browsers (Google, Apple, Microsoft oder Mozilla, ggf. außerhalb der EU). Der Hinweis ist Ende-zu-Ende verschlüsselt; der Dienst sieht nur Zeitpunkt, Größe und die Geräteadresse. Text ohne Inhalte und Namen. Push ist freiwillig und je Gerät abschaltbar. [OFFEN] Einordnung durch den Datenschutz (Drittland, Hinweis im Verzeichnis der Verarbeitungen).
-- Exporte und Notfall-Export enthalten keine Namen von Personen (kein Verlauf). Der Notfall-Export liegt außerhalb der App; Zugriff regelt die IT auf dem Host (siehe `inbetriebnahme.md`).
-- Kamera beim Scannen: Bilder werden nur im Browser ausgewertet, nicht gespeichert und nicht gesendet; an den Server geht nur der erkannte Code. Die Kamera läuft nur, solange die Scan-Seite im Kameramodus offen ist.
-- Scans (Beladen, Status setzen, Ein- und Auslagern) stehen wie andere Buchungen mit Name und Zeit im Verlauf.
+| Daten | Zweck | Wer sieht es | Frist |
+|---|---|---|---|
+| Verlauf der Träger, Teile und Mengenartikel: wer hat wann erfasst, geändert, gescannt, umgelagert, gebucht | Nachvollziehbarkeit | alle Rollen | Name nach Abschnitt 4 entfernt |
+| Transporte: wer hat angefragt, beantwortet, angenommen, erledigt, zurückgezogen | Rückfragen, Nachvollziehbarkeit | Namen: Bereichsverwaltung, Bearbeiten, Transport; die übrigen Rollen sehen den Transport ohne Namen | Name nach Abschnitt 4 entfernt, sobald der Transport abgeschlossen ist |
+| Änderungsscheine: wer hat angelegt, wer den Status geändert | Auftrag an die Werkstatt, Nachvollziehbarkeit | alle Rollen | Name nach Abschnitt 4 entfernt, sobald der Schein erledigt ist |
+| Wer ein Schlagwort vorgeschlagen oder eine Einstellung der App zuletzt geändert hat | Nachvollziehbarkeit | niemand in der App | keine automatische Löschung (Abschnitt 7) |
+| Fotos von Teilen und Änderungsscheinen | Erkennen, Schäden, Pflege | Fotos von Teilen alle Rollen und Gäste; Änderungsscheine alle Rollen | entfernte Fotos von Teilen nach einem Tag; sonst solange Teil oder Schein bestehen |
+| Merklisten: Besitzerin, Name der Liste, gemerkte Einträge | Planung | die Besitzerin; geteilte Listen alle Rollen mit Namen der Besitzerin | bis zum Löschen, spätestens 12 Monate nach der letzten Änderung |
+| Belege: Empfänger und Zweck als freier Text | Lieferschein, Zoll-Warenliste | wer den Beleg erstellt | nicht gespeichert, nur im erzeugten PDF |
+| Absender für Belege, Postfach der Werkstatt | Belege, Hinweis an die Werkstatt | Bereichsverwaltung; der Absender steht auf jedem Beleg | bis zur Änderung; hier Funktionsangaben statt Personen eintragen |
+| Freie Texte (Notizen, Bemerkungen, Beschreibungen) | fachliche Angaben | wer den Eintrag sieht; Notizen an Teilen auch Gäste | mit dem Eintrag; die App prüft sie nicht auf Namen, deshalb dort keine Namen eintragen |
+| Projekte und Termine aus dem Terminplan (Titel, Untertitel, Kategorie, Zeiten, Ort, Art) | Zuordnung | alle Rollen | Projekte bleiben als „beendet“ erhalten; keine Felder mit Personennamen zuordnen (Abschnitt 5) |
 
-## Löschfrist im Verlauf (seit 0.14.0)
+### Hinweise und Rückmeldungen
 
-- Der Worker entfernt täglich den Namen aus dem Verlauf, wenn nach dem Geschäftsjahr des Eintrags zwei weitere volle Geschäftsjahre vorbei sind (also nach zwei bis drei Jahren). Der Eintrag selbst bleibt, angezeigt wird „–“.
-- Betrifft: Bewegungen der Träger, Verlauf der Teile und Mengenartikel, erledigte Änderungsscheine (wie Transporte nach dem Abschluss), abgeschlossene Transporte (erledigt, zurückgezogen) mit anfragender Person und Verlauf. Bei Transporten zählt das Geschäftsjahr des Abschlusses, nicht das einzelne Ereignis (Namen bleiben dadurch eher länger). Offene Transporte behalten alle Namen.
-- Jeder Lauf mit Änderungen steht im Protokoll (Stichtag und Anzahl je Tabelle, ohne Personen).
-- Der Beginn des Geschäftsjahres kommt aus `GESCHAEFTSJAHR_BEGINN` (MM-TT, Standard 01-01).
-- Nicht erfasst: freie Texte (Bemerkungen, Notizen). Wer dort Namen einträgt, sollte das vermeiden; eine Prüfung freier Texte gibt es nicht.
+| Daten | Zweck | Wer sieht es | Frist |
+|---|---|---|---|
+| Benachrichtigungen: Empfänger, kurzer Hinweis, gelesen am | Hinweis auf Neuigkeiten | nur die Person selbst | gelesene nach 90 Tagen, alle nach 365 Tagen |
+| Push je Gerät: Adresse beim Push-Dienst, Schlüssel, Person, ggf. Sitzung, letzter Erfolg | Push auf das Gerät | niemand; die Person sieht die Zahl ihrer Geräte | beim Ausschalten; mit der Sitzung, wenn „nur bis zum Abmelden“ gewählt ist; wenn der Dienst das Gerät abmeldet oder fünfmal ablehnt; bei gesperrten Personen; nach 180 Tagen ohne Erfolg |
+| Ausgehende Mails: Empfängeradresse, Betreff, Text („Neuigkeiten zu …“ mit Link) | Hinweis per Mail | niemand in der App | 30 Tage |
+| Rückmeldungen: Name, Art, freier Text, Seite, App-Version, Zeit; freiwillig ein Bild und technische Angaben | Fehler beheben, Ideen sammeln, Rückfragen | System-Admins | 90 Tage nach „erledigt“, Bild und Angaben mit der Rückmeldung; Löschen von Hand jederzeit; offene bleiben bis zur Bearbeitung |
 
-## Offen
+### Protokoll und Betrieb
 
-- Transporte, die nie abgeschlossen werden (z. B. dauerhaft „unter Vorbehalt“), behalten die Namen ohne Frist. Fachlich klären: alte offene Transporte automatisch schließen oder regelmäßig zum Abschließen anzeigen.
+| Daten | Zweck | Wer sieht es | Frist |
+|---|---|---|---|
+| Protokoll: Anmeldungen und Fehlversuche, Änderungen an Rechten, Gästen und Einstellungen, Buchungen und andere Vorgänge im Bestand, Exporte (Liste und Filter), Belege (Art und Anzahl), Push ein/aus, Mails (nur Domain); jeweils mit Person (soweit bekannt), Zeit, IP gekürzt | Sicherheit, Nachvollziehbarkeit | System-Admins; keine Exportfunktion | 365 Tage |
+| Fehlversuche ohne Anmeldung: eingegebene Mail (nur gültige Adressen) bzw. Kennung (nur vorhandene) | Angriffe erkennen | System-Admins (Protokoll) | 365 Tage |
+| Bremse für Anmeldeversuche: Adressbereich, Mail bzw. Kennung | Schutz vor Ausprobieren | niemand; nur im Arbeitsspeicher | Zählfenster 15 Minuten, spätestens beim Neustart |
+| Server-Log bei unerwarteten Fehlern: Fehlernummer, Pfad, erste Zeile der Meldung, Stapelzeilen; bei Datenbankfehlern nur Code und Constraint | Fehlersuche | IT auf dem Server | Ringpuffer, 3 Dateien je 10 MB und Container |
+| Betriebsstand des Workers: Zeiten, Zahlen, kurze Fehlercodes | Überwachung | System-Admins; `/health/betrieb` nur mit Zugangsschlüssel und nur Zustände | wird überschrieben; ohne Personenbezug |
 
-- Abstimmung mit der Mitbestimmung (Buchungsverlauf, Unterschrift, ggf. Anmeldung an geteilten Geräten).
-- Löschkonzept für die fachlichen Daten (Buchungsverlauf, Unterschriften, Adressbuch) mit den jeweiligen Etappen umsetzen; Sitzungen und Protokoll räumt der Worker seit Etappe 1a auf.
-- Personen, die Entra entfernt oder sperrt, bleiben bis zum Abgleich (spätere Etappe) als Datensatz stehen; anmelden können sie sich nicht mehr.
+## 3. Was auf dem Gerät liegt
 
-### Bild und technische Angaben bei Rückmeldungen (seit 0.57.0)
+- **Cookies:** ein Sitzungs-Cookie (bis zum Abmelden, höchstens 12 Stunden) und während der Microsoft-Anmeldung ein Cookie für den Ablauf (10 Minuten). Beide sind technisch notwendig. Keine Cookies für Analyse oder Werbung.
+- **Lokaler Speicher des Browsers:** Scan-Modus (Kamera oder Handscanner), zuletzt gesehene Version der Neuigkeiten und je Bereich die drei zuletzt beim Erfassen genutzten Orte. Keine Namen von Personen. Diese Angaben bleiben nach dem Abmelden auf dem Gerät, auch auf geteilten Geräten.
+- **Service Worker:** nur Programmdateien und die Offline-Seite, keine Bestandsdaten, Fotos oder Namen.
+- **Fehlerliste für Rückmeldungen:** nur im Arbeitsspeicher der geöffneten Seite.
+- **Kamera beim Scannen:** Bilder werden nur im Browser ausgewertet, nicht gespeichert und nicht gesendet. An den Server geht nur der erkannte Code. Die Kamera läuft nur, solange der Kameramodus offen ist.
 
-- Ein Bild kann Daten anderer zeigen. Deshalb nimmt die App nur auf, was die Person auslöst (nur der eigene Tab, der Browser fragt), zeigt das Bild vor dem Senden an und lässt Felder schwärzen; gesendet wird nur das geschwärzte Bild. Der Worker entfernt Metadaten (EXIF/GPS). Sehen dürfen es nur System-Admins.
-- Die Fehlerliste im Browser liegt nur im Arbeitsspeicher der Seite (kein Speichern im Browser) und geht nur mit, wenn die Person die technischen Angaben nicht abwählt.
-- Das Server-Log zur Fehlernummer enthält Pfad, erste Zeile der Fehlermeldung und Stapelzeilen; bei Datenbankfehlern nur Code und Constraint, keine Eingaben.
-- Fehlertexte aus dem Browser können fachliche Inhalte enthalten; deshalb sind die Angaben vor dem Senden sichtbar und abwählbar.
+## 4. Namen aus Verläufen entfernen
 
-### Betrieb (seit 0.65.0)
+- Der Worker entfernt den Namen, wenn nach dem Geschäftsjahr des Eintrags zwei weitere volle Geschäftsjahre vorbei sind, also nach zwei bis drei Jahren. Der Eintrag selbst bleibt, angezeigt wird „–“.
+- Betroffen sind der Verlauf der Träger, Teile und Mengenartikel, abgeschlossene Transporte (erledigt, zurückgezogen) und erledigte Änderungsscheine.
+- Bei Transporten und Änderungsscheinen zählt der Abschluss, nicht das einzelne Ereignis. Offene behalten alle Namen.
+- Den Beginn des Geschäftsjahres legt `GESCHAEFTSJAHR_BEGINN` fest (MM-TT, Standard 01-01).
+- Jeder Lauf mit Änderungen steht im Protokoll, nur mit Stichtag und Anzahl je Tabelle.
+- Nicht erfasst sind freie Texte.
+- Sicherungen enthalten gelöschte Daten und Namen weiter, bis sie nach ihrer eigenen Frist gelöscht werden. Diese Frist legt der Betreiber fest.
 
-- Der Worker legt je Aufgabe nur Zeiten, Zahlen und kurze Fehlercodes ab, keine Inhalte und keine Personen. „Verwaltung › Betrieb“ zeigt für den Notfallzugang nur, wann er zuletzt genutzt und wann zuletzt falsch versucht wurde (aus dem Protokoll, das System-Admins ohnehin sehen). `/health/betrieb` gibt nur Zustände heraus.
+## 5. Andere Systeme
 
-### Probeabruf des Terminplans (seit 0.63.0)
+| System | Was die App überträgt oder liest | Hinweis |
+|---|---|---|
+| Microsoft Entra ID und Graph | liest bei der Anmeldung Name, Mail, Objekt-ID, Kontostatus und Gruppen der Person; sucht beim Hinzufügen von Personen nach Name oder Mail | Name und Mail werden bei jeder Anmeldung aktualisiert. Die Suche zeigt höchstens 10 Treffer mit Name und Mail; Suchbegriffe und Treffer werden in der App nicht gespeichert und nicht protokolliert |
+| Microsoft 365 (Mail) | Empfängeradresse, Betreff, Text mit Link | nur aus dem Funktionspostfach, nur an Domains aus `MAIL_ALLOWED_DOMAINS`, ohne Kopie in „Gesendete Elemente“. An Gäste mailt die App nicht; den Einladungslink gibt die Bereichsverwaltung selbst weiter |
+| Push-Dienst des Browsers (Google, Apple, Microsoft, Mozilla) | Hinweis Ende-zu-Ende verschlüsselt | der Dienst sieht Zeitpunkt, Größe und Geräteadresse, möglicherweise außerhalb der EU. Freiwillig und je Gerät abschaltbar |
+| Terminplan-Schnittstelle | nur lesen: Projekte und Termine | die Feldzuordnung richten System-Admins ein und ordnen keine Felder mit Personennamen zu. Der Probeabruf speichert nur Zahlen, das erste Projekt und die leeren Felder, keine Rohdaten |
 
-- Der Probeabruf legt nur Zahlen, das erste Projekt (Kennung, Titel, Untertitel, Kategorie, erster Termin mit Ort und Art) und die leeren Felder ab, keine Rohdaten. Was dort steht, bestimmt die Feldzuordnung: Wer sie einrichtet (System-Admins), ordnet keine Felder mit Personennamen zu – wie bei der normalen Zuordnung, deren Werte für alle sichtbar übernommen werden.
+Exporte aus der App und der tägliche Notfall-Export enthalten keine Namen von Personen und keinen Verlauf; freie Texte können trotzdem Namen enthalten. Der Notfall-Export liegt außerhalb der App und wird 14 Tage aufbewahrt; den Zugriff regelt die IT auf dem Server (siehe [`inbetriebnahme.md`](inbetriebnahme.md)).
 
-### Gäste (seit 0.62.0)
+## 6. Schutzmaßnahmen
 
-- **Neu gespeichert:** Name und Mail des Gastes (von der Bereichsverwaltung eingegeben), Ende des Zugangs, Passwort nur als Argon2id-Hash, TOTP-Schlüssel verschlüsselt, Einladung (Hash des Links, wer eingeladen hat, Ablauf, genutzt).
-- **Wer sieht es:** System-Admins und die Bereichsverwaltung der Bereiche, in denen der Gast eine Rolle hat (Name, Mail, Rolle, Ablauf). Gäste selbst sehen keine Namen anderer Personen.
-- **Was Gäste sehen (seit 0.66.0):** nur Einzelteile ohne Ort und Verlauf, seit 0.66.2 auch ohne Wert und Änderungsdatum, keine Transporte, Änderungsscheine oder Projekte. Was in Freitexten (Notiz, Beschreibung) steht, sieht ein Gast mit – dort keine Namen eintragen, wenn Gäste im Bereich sind.
-- **Fristen:** Zugang höchstens 6 Monate. Danach gilt die Rolle nicht mehr und wird gelöscht (Worker), Sitzungen enden. Einladungen 30 Tage nach Ablauf oder Nutzung gelöscht. Das Gastkonto selbst (Name, Mail) bleibt für Protokoll und erneute Einladung; Gastkonten zu löschen gibt es noch nicht (offener Punkt).
-- **Weitergabe:** Die App mailt nicht an Gäste; die Bereichsverwaltung gibt den Link selbst weiter.
+- **Fotos:** Die App kodiert sie neu und entfernt alle Metadaten (EXIF, GPS); das Original wird danach gelöscht. Beim Hochladen steht der Hinweis, nur das Teil und keine Personen zu fotografieren.
+- **Gäste:** sehen nur Einzelteile mit Angaben und Fotos, ohne Ort, Wert, Änderungsdatum und Verlauf. Sie sehen keine Namen anderer Personen und keine Transporte, Änderungsscheine oder Projekte.
+- **Rückmeldungen mit Bild:** Die Person wählt das Bild selbst oder nimmt es nach Rückfrage des Browsers auf, sieht es vor dem Senden und kann Stellen schwärzen. Gesendet wird nur das geschwärzte Bild. Der Server entfernt die Metadaten.
+- **Technische Angaben zu Rückmeldungen:** vor dem Senden sichtbar und abwählbar. Sie enthalten Angaben zu Browser, System, Bildschirm, Sprache und Zeitzone und die letzten Fehler, keine Eingaben und keinen Seiteninhalt. Fehlertexte aus dem Browser können in Einzelfällen fachliche Inhalte enthalten.
+- **Sperren:** System-Admins können Personen sperren. Das beendet alle Sitzungen, Push endet ebenfalls. Der Name bleibt in Verläufen und Rückmeldungen sichtbar.
+- **Speicherung:** Dateien liegen auf einem Volume, das der Betreiber auf dem Host verschlüsselt; die App verschlüsselt sie nicht selbst.
+- Weitere technische Maßnahmen stehen in [`sicherheit.md`](sicherheit.md).
 
-### Rollen in der App (seit 0.60.0)
+## 7. Offene Punkte
 
-- Neu gespeichert: wer eine in der App vergebene Rolle vergeben hat und wann, dazu optional „gültig bis“. Wer Personen hinzufügt, legt eine Person mit Name, Mail und Entra-ID an, bevor sie sich zum ersten Mal anmeldet.
-- Die Suche im Verzeichnis zeigt der Bereichsverwaltung und den System-Admins Name und Mail von Konten in Entra (so viel wie das Adressbuch in Outlook). Suchbegriffe und Treffer werden nicht gespeichert und nicht protokolliert.
-- Die Seiten zeigen nur Rechte: keine letzte Anmeldung, keine Aktivität je Person, kein Export.
-- Protokoll der Rechteänderungen wie das übrige Protokoll (365 Tage).
+**In der App zu lösen**
 
+- **Konten löschen:** Es gibt keine Funktion dafür. Das betrifft Gäste nach dem Ende ihres Zugangs, gesperrte Personen und Personen, die in Entra gesperrt oder entfernt wurden. Sie können sich nicht mehr anmelden, Name und Mail bleiben aber gespeichert. Einen Abgleich mit Entra gibt es nur bei der Anmeldung.
+- **Auskunft:** Es gibt keine Funktion, die alle Daten zu einer Person zusammenstellt.
+- **Offene Vorgänge:** Transporte und Änderungsscheine, die nie abgeschlossen werden, behalten die Namen ohne Frist. Fachlich zu klären: automatisch schließen oder regelmäßig zum Abschließen anzeigen.
+- **Vergabe, Vorschläge, Einstellungen:** Wer eine bestehende Rolle vergeben, ein Schlagwort vorgeschlagen oder eine Einstellung der App zuletzt geändert hat, bleibt ohne eigene Frist gespeichert.
+- **Fotos:** Teile werden ausgesondert, aber nicht gelöscht. Fotos von Teilen und Änderungsscheinen haben deshalb keine Frist.
+
+**Vom Betreiber zu klären**
+
+- Abstimmung mit der Mitbestimmung: Verlauf mit Namen, Protokoll, ggf. Anmeldung an geteilten Geräten.
+- Einordnung von Push durch den Datenschutz (Drittland, Eintrag im Verzeichnis der Verarbeitungstätigkeiten).
+- Aufbewahrungsfrist der Sicherungen.
+
+**Geplant, heute nicht gespeichert**
+
+Für diese Funktionen gibt es noch keine Daten in der App. Vor der Einführung kommen sie in Abschnitt 2, die Unterschrift nach Abstimmung mit der Mitbestimmung.
+
+| Daten | Zweck | Wer soll es sehen | Vorgesehene Frist |
+|---|---|---|---|
+| Unterschrift bei der Übergabe an Externe (Name und Bild) | Nachweis | Bearbeiten, Bereichsverwaltung | 1 Jahr nach Abschluss der Lieferung |
+| Adressbuch externer Empfänger (Ansprechperson, Mail) | Versand | Bearbeiten, Bereichsverwaltung | bis Widerruf bzw. 2 Jahre ohne Nutzung |
