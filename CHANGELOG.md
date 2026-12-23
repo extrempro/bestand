@@ -4,6 +4,26 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.68.0] – 2026-12-23
+
+### Behoben
+
+- Suche in der Teile-Liste: findet jetzt auch Art, Schlagworte und Merkmale (stand in der Spezifikation, fehlte) und mehrere Wörter in beliebiger Reihenfolge. Zahlen in Maßen und Zahlenfeldern müssen genau stimmen. Gilt auch für den CSV-Export.
+
+### Neu
+
+- Einstellungen › Merkmale: Reihenfolge mit ↑ und ↓ festlegen; sie gilt beim Erfassen und auf der Detailseite. Neue Merkmale stehen am Ende.
+
+### Geändert
+
+- Regalansicht ab 1024 px über die ganze Breite des Fensters. Das gewählte Fach steht in einer Leiste am unteren Fensterrand statt in einer Spalte rechts; Esc oder „Schließen“ beendet die Auswahl. Tablet und Handy unverändert.
+- Auf der Detailseite eines Teils und in der Regalansicht steht der Name des Trägertyps statt des allgemeinen Worts für Träger.
+- „Mit dem Projekt aus dem Terminplan zusammenführen“ erscheint nur, wenn es Projekte aus dem Terminplan gibt.
+
+### Datenbank
+
+- Migration 0036: Schreibrecht auf die Reihenfolge der Merkmale (nur Bereichsverwaltung, bestehende Richtlinie), bisherige Reihenfolge fest nummeriert.
+
 ## [0.67.0] – 2026-12-23
 
 ### Neu

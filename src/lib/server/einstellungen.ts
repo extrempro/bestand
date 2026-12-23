@@ -265,6 +265,8 @@ export async function createAttribute(
 				areaId,
 				name,
 				type,
+				// new attributes go to the end of the list
+				sort: sql`(select coalesce(max(a.sort), 0) + 1 from attribute_def a where a.area_id = ${areaId})`,
 				choices: withChoices ? parsed.choices : [],
 				required: input.required
 			})
@@ -285,6 +287,59 @@ export async function createAttribute(
 		entityType: 'attribute_def',
 		entityId: res[0].id,
 		details: { name, type },
+		ip: who.ip
+	});
+	return { ok: true };
+}
+
+/** Reihenfolge der Merkmale beim Erfassen und auf der Detailseite ändern (seit 0.68.0) */
+export async function moveAttribute(
+	who: Who,
+	areaId: string,
+	id: string,
+	richtung: 'hoch' | 'runter'
+): Promise<Result> {
+	const nichtDa = { ok: false, errors: { form: 'Merkmal nicht gefunden.' } } as const;
+	if (!isUuid(id)) return nichtDa;
+	const moved = await scoped(who.personId, async (tx) => {
+		// two moves at the same time: lock in a fixed order, then read the current order
+		await tx.execute(
+			sql`select id from attribute_def where area_id = ${areaId} order by id for update`
+		);
+		const rows = await tx
+			.select({ id: attributeDefs.id, sort: attributeDefs.sort })
+			.from(attributeDefs)
+			.where(eq(attributeDefs.areaId, areaId))
+			.orderBy(asc(attributeDefs.sort), asc(attributeDefs.name));
+		const i = rows.findIndex((a) => a.id === id);
+		if (i < 0) return null;
+		const j = richtung === 'hoch' ? i - 1 : i + 1;
+		if (j < 0 || j >= rows.length) return false;
+		[rows[i], rows[j]] = [rows[j], rows[i]];
+		let changed = 0;
+		for (const [k, a] of rows.entries())
+			if (a.sort !== k + 1) {
+				const r = await tx
+					.update(attributeDefs)
+					.set({ sort: k + 1 })
+					.where(and(eq(attributeDefs.id, a.id), eq(attributeDefs.areaId, areaId)))
+					.returning({ id: attributeDefs.id });
+				changed += r.length;
+			}
+		// RLS leaves the rows of people without the right untouched
+		return changed > 0 ? true : null;
+	});
+	if (moved === null) return nichtDa;
+	// already first or last: nothing changed, nothing to log
+	if (!moved) return { ok: true };
+	await audit({
+		category: 'admin',
+		action: 'settings.attribute_moved',
+		actorId: who.personId,
+		areaId,
+		entityType: 'attribute_def',
+		entityId: id,
+		details: { direction: richtung },
 		ip: who.ip
 	});
 	return { ok: true };

@@ -180,8 +180,8 @@
 	<form id="liste-filter" method="get" class="listenfilter" role="search" use:autoAbsenden>
 		<label class="unsichtbar" for="q">
 			{data.features.carriers
-				? `Suchen nach Kennung, Bezeichnung oder ${B.traeger.ein}`
-				: 'Suchen nach Kennung oder Bezeichnung'}
+				? `Suchen nach Kennung, Bezeichnung, Art, Merkmal, Schlagwort oder ${B.traeger.ein}`
+				: 'Suchen nach Kennung, Bezeichnung, Art, Merkmal oder Schlagwort'}
 		</label>
 		<input
 			id="q"
@@ -195,8 +195,8 @@
 			spellcheck="false"
 			data-sofort
 			placeholder={data.features.carriers
-				? `Kennung, Bezeichnung, ${B.traeger.ein} …`
-				: 'Kennung, Bezeichnung …'}
+				? `Bezeichnung, Art, Schlagwort, ${B.traeger.ein} …`
+				: 'Bezeichnung, Art, Schlagwort …'}
 		/>
 		<!-- Status und Zustand stehen als Chips darunter; hier nur, damit sie beim Suchen bleiben -->
 		{#if f.status}<input type="hidden" name="status" value={f.status} />{/if}

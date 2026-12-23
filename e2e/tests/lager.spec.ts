@@ -197,7 +197,7 @@ test('Lager einrichten: Fläche anlegen, Feld umbenennen, Fächer gemeinsam sper
 	await expect(page.getByText(`„Feld ${n}a“`)).toBeVisible();
 
 	await page.getByRole('link', { name: `Fläche ${n}` }).click();
-	// Felder als Liste; ein Klick zeigt das Feld daneben bzw. im Blatt
+	// Felder als Liste; ein Klick zeigt das Feld in der Leiste bzw. im Blatt
 	await page.getByRole('link', { name: new RegExp(`Feld ${n}b`) }).click();
 	await expect(page.getByRole('heading', { level: 2, name: `Feld ${n}b` })).toBeVisible();
 	await expect(page).toHaveURL(/\?fach=[0-9a-f-]+$/);
@@ -281,6 +281,28 @@ test('Lagerblock mit Vorschau anlegen', async ({ page }, info) => {
 		await expect(
 			page.getByRole('link', { name: new RegExp(`^Fach ${n}${info.retry}02 B 01`) })
 		).toBeFocused();
+	} else {
+		// Leiste am unteren Fensterrand, verdeckt das Fach auch bei kleinem Fenster nicht
+		const leiste = page.getByRole('region', { name: new RegExp(`^${n}${info.retry}02 B 01$`) });
+		const gewaehlt = page.locator('.raster-pc').getByRole('link', {
+			name: new RegExp(`^Fach ${n}${info.retry}02 B 01`)
+		});
+		const vorher = page.viewportSize()!;
+		await page.setViewportSize({ width: 1024, height: 420 });
+		await gewaehlt.click();
+		await keineA11yFehler(page);
+		await nichtZuBreit(page);
+		const l = (await leiste.boundingBox())!;
+		const f = (await gewaehlt.boundingBox())!;
+		expect(Math.round(l.y + l.height)).toBe(420);
+		expect(f.y + f.height).toBeLessThanOrEqual(l.y);
+		await page.setViewportSize(vorher);
+		// Esc in der Suche schließt nicht, Esc aus dem Raster schon; der Fokus bleibt am Fach
+		await page.getByLabel(/hervorheben/).press('Escape');
+		await expect(leiste).toBeVisible();
+		await leiste.getByRole('link', { name: 'Fach öffnen' }).press('Escape');
+		await expect(leiste).toHaveCount(0);
+		await expect(gewaehlt).toBeFocused();
 	}
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);

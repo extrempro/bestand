@@ -14,6 +14,7 @@ import {
 	createItemType,
 	loadSettings,
 	loadUsage,
+	moveAttribute,
 	updateAttribute,
 	updateCatalogEntry,
 	updateItemType
@@ -193,6 +194,17 @@ export async function merkmalAendern(e: Ev) {
 	});
 	if (!r.ok) return fehler('merkmale', r.errors);
 	return { bereich: 'merkmale', meldung: 'Merkmal gespeichert.' };
+}
+
+export async function merkmalSchieben(e: Ev) {
+	const { area, who } = await bereich(e);
+	const f = await readForm(e.request);
+	const richtung = formText(f, 'richtung', 10);
+	if (richtung !== 'hoch' && richtung !== 'runter')
+		return fehler('merkmale', { form: 'Unbekannte Richtung.' });
+	const r = await moveAttribute(who, area.id, formText(f, 'id', 40), richtung);
+	if (!r.ok) return fehler('merkmale', r.errors);
+	return {};
 }
 
 /** Prüfstatus bzw. Orte außerhalb: nur der Katalog der Seite ist erlaubt */

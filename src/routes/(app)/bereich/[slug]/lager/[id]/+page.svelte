@@ -106,11 +106,25 @@
 	});
 	const ersterTreffer = $derived(st.slots.find((s) => treffer.has(s.id)));
 
-	// Auswahl (?fach=) – Seitenleiste am PC, Blatt von unten auf kleineren Geräten
+	// Auswahl (?fach=) – Leiste am unteren Fensterrand ab 1024 px, Blatt von unten auf kleineren Geräten
 	const auswahl = $derived(data.auswahl);
 	const gewaehlt = $derived(st.slots.find((s) => s.id === auswahl?.id) ?? null);
 	const fachLink = (id: string) => `${hier}?fach=${id}`;
 	let blattTitel: HTMLElement | undefined = $state();
+	let blatt: HTMLElement | undefined = $state();
+	/** Höhe der Leiste merken: so viel Platz bleibt unter der Seite und beim Scrollen frei */
+	const platzMerken = () =>
+		blatt && document.documentElement.style.setProperty('--leiste', `${blatt.offsetHeight}px`);
+	$effect(() => {
+		if (!blatt) return;
+		platzMerken();
+		const beobachter = new ResizeObserver(platzMerken);
+		beobachter.observe(blatt);
+		return () => {
+			beobachter.disconnect();
+			document.documentElement.style.removeProperty('--leiste');
+		};
+	});
 	/** sichtbares Element eines Fachs (PC-Raster oder Handy-Zeile) */
 	const sichtbar = (id: string) =>
 		[...document.querySelectorAll<HTMLElement>(`[data-fach="${id}"]`)].find(
@@ -129,15 +143,20 @@
 		if (row != null) offen[row] = true;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur ?fach=
 		await goto(fachLink(id), { replace: true, reset: false });
+		await tick();
+		platzMerken();
+		// gewähltes Fach über Leiste bzw. Blatt zeigen (scroll-padding-bottom)
+		sichtbar(id)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 		// Auf kleinen Geräten liegt das Blatt über dem Raster: Fokus hinein
-		if (!matchMedia('(min-width: 1024px)').matches) {
-			await tick();
-			// gewähltes Fach über dem Blatt zeigen (scroll-padding-bottom), dann Fokus ins Blatt
-			sichtbar(id)?.scrollIntoView({ block: 'nearest' });
-			blattTitel?.focus({ preventScroll: true });
-		}
+		if (!matchMedia('(min-width: 1024px)').matches) blattTitel?.focus({ preventScroll: true });
 	}
-	async function schliessen(e: MouseEvent) {
+	/** Esc schließt die Auswahl, aber nur aus Raster und Leiste heraus (Suche, Menüs und Dialoge haben ihr eigenes Esc) */
+	function esc(e: KeyboardEvent) {
+		if (e.key !== 'Escape' || e.defaultPrevented || !auswahl) return;
+		const ziel = e.target as HTMLElement;
+		if (ziel === document.body || ziel.closest('.arbeit')) return schliessen(e);
+	}
+	async function schliessen(e: Event) {
 		e.preventDefault();
 		const id = auswahl?.id;
 		await goto(hier, { replace: true, reset: false });
@@ -231,6 +250,7 @@
 	};
 </script>
 
+<svelte:window onkeydown={esc} />
 <svelte:head><title>{st.parent.label} · Lager · {appName()}</title></svelte:head>
 
 <nav aria-label="Pfad" class="pfad">
@@ -392,8 +412,8 @@
 						</div>
 					{/each}
 					<p class="leise klein" id="raster-hilfe">
-						Ein Kästchen ist ein Fach. Ein Klick zeigt es {auswahl ? 'daneben' : 'genauer'};
-						Pfeiltasten wechseln das Fach, Enter zeigt es.
+						Ein Kästchen ist ein Fach. Ein Klick zeigt unten, was darin steht; Pfeiltasten wechseln
+						das Fach, Enter zeigt es, Esc schließt.
 					</p>
 				</div>
 
@@ -464,7 +484,7 @@
 		</section>
 
 		{#if auswahl && gewaehlt}
-			<section class="karte blatt" aria-labelledby="blatt-titel">
+			<section class="karte blatt" aria-labelledby="blatt-titel" bind:this={blatt}>
 				<span class="griff" aria-hidden="true"></span>
 				<div class="blatt-kopf">
 					<div>
@@ -490,43 +510,44 @@
 						<Symbol name="schliessen" />
 					</a>
 				</div>
-				{#each auswahl.traeger as c (c.id)}
-					<div class="inhalt">
-						<p class="leise klein">{B.traeger.ein}</p>
-						<p>
-							<a href={resolve('/(app)/bereich/[slug]/traeger/[id]', { slug, id: c.id })}>
-								<strong>{c.code}</strong>
-							</a>
-							· {c.type}
-						</p>
-						<p>{anzahl(c.teile, B.teil)}</p>
-						{#if c.eingelagert}
-							<p class="leise klein">
-								eingelagert {tage(c.eingelagert) === 0
-									? 'heute'
-									: tage(c.eingelagert) === 1
-										? 'gestern'
-										: `vor ${tage(c.eingelagert)} Tagen`}
+				<div class="inhalte">
+					{#each auswahl.traeger as c (c.id)}
+						<div class="inhalt">
+							<p class="leise klein">{c.type}</p>
+							<p>
+								<a href={resolve('/(app)/bereich/[slug]/traeger/[id]', { slug, id: c.id })}>
+									<strong>{c.code}</strong>
+								</a>
 							</p>
-						{/if}
-					</div>
-				{/each}
-				{#if auswahl.teile || auswahl.mengen}
-					<div class="inhalt">
-						<p class="leise klein">{istBlock ? 'Im Fach' : 'Auf dem Feld'}</p>
-						<p>
-							{[
-								auswahl.teile ? `${anzahl(auswahl.teile, B.teil)} lose` : null,
-								auswahl.mengen ? `${auswahl.mengen} Mengenartikel` : null
-							]
-								.filter(Boolean)
-								.join(' · ')}
-						</p>
-					</div>
-				{/if}
-				{#if !auswahl.traeger.length && !auswahl.teile && !auswahl.mengen}
-					<p class="leise">{zustandText(gewaehlt)}</p>
-				{/if}
+							<p>{anzahl(c.teile, B.teil)}</p>
+							{#if c.eingelagert}
+								<p class="leise klein">
+									eingelagert {tage(c.eingelagert) === 0
+										? 'heute'
+										: tage(c.eingelagert) === 1
+											? 'gestern'
+											: `vor ${tage(c.eingelagert)} Tagen`}
+								</p>
+							{/if}
+						</div>
+					{/each}
+					{#if auswahl.teile || auswahl.mengen}
+						<div class="inhalt">
+							<p class="leise klein">{istBlock ? 'Im Fach' : 'Auf dem Feld'}</p>
+							<p>
+								{[
+									auswahl.teile ? `${anzahl(auswahl.teile, B.teil)} lose` : null,
+									auswahl.mengen ? `${auswahl.mengen} Mengenartikel` : null
+								]
+									.filter(Boolean)
+									.join(' · ')}
+							</p>
+						</div>
+					{/if}
+					{#if !auswahl.traeger.length && !auswahl.teile && !auswahl.mengen}
+						<p class="leise">{zustandText(gewaehlt)}</p>
+					{/if}
+				</div>
 				<div class="blatt-knoepfe">
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur Sprungmarke -->
 					{#if data.may.lagern && mitTraegern && auswahl.traeger.length}
@@ -553,12 +574,6 @@
 					</div>
 				{/if}
 			</section>
-		{:else}
-			<aside class="karte blatt-leer" aria-label="Hinweis">
-				<p class="leise">
-					Wähle ein {istBlock ? 'Fach' : 'Feld'}, um hier zu sehen, was darin steht.
-				</p>
-			</aside>
 		{/if}
 	</div>
 {/if}
@@ -798,22 +813,9 @@
 	}
 	.arbeit {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--abstand-4);
 		margin-bottom: var(--abstand-6);
-	}
-	@media (min-width: 1024px) {
-		.arbeit {
-			grid-template-columns: minmax(0, 1fr) 20rem;
-			align-items: start;
-		}
-		.blatt,
-		.blatt-leer {
-			position: sticky;
-			top: var(--abstand-4);
-		}
-		.schliessen {
-			display: none;
-		}
 	}
 	.schliessen {
 		display: inline-flex;
@@ -847,9 +849,6 @@
 		}
 		.blatt .knopf {
 			min-height: 48px;
-		}
-		.blatt-leer {
-			display: none;
 		}
 		/* Blatt von unten über der unteren Leiste; die Seite bekommt darunter Platz */
 		.blatt {
@@ -1127,7 +1126,7 @@
 	.feld-zeile.gewaehlt {
 		background: var(--akzent-hell);
 	}
-	/* Seitenleiste / Blatt */
+	/* Leiste / Blatt */
 	.blatt {
 		display: flex;
 		flex-direction: column;
@@ -1135,6 +1134,11 @@
 	}
 	.blatt p {
 		margin: 0;
+	}
+	.inhalte {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
 	}
 	.blatt-kopf {
 		display: flex;
@@ -1195,5 +1199,76 @@
 	}
 	#etiketten {
 		margin-bottom: var(--abstand-3);
+	}
+	/* Ab 1024 px (seit 0.68.0): Raster über die ganze Breite, Details als flache Leiste am unteren
+	   Fensterrand. Steht am Ende, damit es die allgemeinen Regeln für das Blatt überschreibt. */
+	@media (min-width: 1024px) {
+		:global(main#inhalt:has(.raster-pc)) {
+			max-width: none;
+		}
+		.blatt {
+			position: fixed;
+			left: 15rem; /* Breite der Seitenleiste (Layout) */
+			right: 0;
+			bottom: 0;
+			z-index: 25;
+			flex-direction: row;
+			align-items: center;
+			gap: var(--abstand-6);
+			padding: var(--abstand-3) calc(var(--ziel) + var(--abstand-8)) var(--abstand-3)
+				var(--abstand-12);
+			border-width: 1px 0 0;
+			border-radius: 0;
+			box-shadow: 0 -6px 20px rgb(0 0 0 / 0.16);
+			clip-path: inset(-26px 0 0 0); /* Schatten nur nach oben, nicht über die Seitenleiste */
+		}
+		.blatt-kopf {
+			flex: none;
+			flex-direction: column;
+			gap: var(--abstand-1);
+		}
+		.schliessen {
+			position: absolute;
+			top: var(--abstand-3);
+			right: var(--abstand-4);
+			margin: 0;
+		}
+		/* mehrere Inhalte nebeneinander; sehr viele scrollen in sich, die Leiste bleibt flach */
+		.inhalte {
+			flex: 0 1 auto;
+			min-width: 11rem;
+			flex-flow: row wrap;
+			gap: var(--abstand-2);
+			max-height: 30dvh;
+			overflow-y: auto;
+		}
+		.blatt .zuletzt {
+			flex: 1 1 14rem;
+			min-width: 0;
+			border-top: 0;
+			border-left: 1px solid var(--linie);
+			padding: 0 0 0 var(--abstand-6);
+		}
+		.blatt-knoepfe {
+			order: 1;
+			flex: none;
+			margin-left: auto;
+		}
+		.blatt-platz {
+			height: var(--leiste, 10rem);
+		}
+		/* Die Leiste verdeckt nie das gewählte oder fokussierte Fach (WCAG 2.4.11) */
+		:global(html:has(.blatt-platz)) {
+			scroll-padding-bottom: calc(var(--leiste, 10rem) + var(--abstand-4));
+		}
+		/* schwebende Meldungen bleiben über der Leiste sichtbar */
+		:global(html:has(.blatt-platz) .meldungen) {
+			bottom: calc(var(--leiste, 10rem) + var(--abstand-4));
+		}
+	}
+	@media (min-width: 1360px) {
+		.blatt-knoepfe {
+			flex-direction: row;
+		}
 	}
 </style>

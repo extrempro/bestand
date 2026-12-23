@@ -3,6 +3,7 @@ import { hasAnyRole, requireAnyRole } from '#lib/server/auth/access.ts';
 import { formText } from '#lib/server/bereich.ts';
 import {
 	getProject,
+	hasImported,
 	mergeProject,
 	mergeTargets,
 	updateManualProject
@@ -20,6 +21,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	return {
 		...data,
 		mayEdit,
+		mayMerge: mayEdit && (await hasImported(p.personId)),
 		ziel,
 		targets: mayEdit && ziel ? await mergeTargets(p.personId, ziel) : []
 	};

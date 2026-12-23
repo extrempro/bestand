@@ -186,4 +186,15 @@ test('Merkmal: Werte einzeln mit Vorschau wie beim Erfassen', async ({ page }, i
 	await expect(werte.getByLabel('Wert 1', { exact: true })).toHaveValue('zwei');
 	await expect(werte.getByLabel('Wert 2', { exact: true })).toHaveValue('eins');
 	await nichtZuBreit(page);
+	// Reihenfolge: das neue Merkmal steht am Ende und rückt mit ↑ vor (0.68.0)
+	await page.goto(`${A}/einstellungen/merkmale`);
+	const zeilen = page.locator('tbody tr');
+	const stelle = async () => (await zeilen.allInnerTexts()).findIndex((t) => t.includes(n));
+	const vorher = await stelle();
+	expect(vorher).toBe((await zeilen.count()) - 1);
+	await expect(page.getByRole('button', { name: `Merkmal ${n} nach unten` })).toBeDisabled();
+	await page.getByRole('button', { name: `Merkmal ${n} nach oben` }).click();
+	await expect.poll(stelle).toBe(vorher - 1);
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
 });

@@ -21,7 +21,7 @@ test.describe('Teile: Rechte', () => {
 		await expect(
 			page.getByRole('heading', { level: 1, name: 'TL-0001 · Teil Eins' })
 		).toBeVisible();
-		await expect(page.getByText('auf Träger WG-0001 in Fach 01 A 01')).toBeVisible();
+		await expect(page.getByText('auf Wagen groß WG-0001 in Fach 01 A 01')).toBeVisible();
 		await expect(page.getByText('Teil ändern')).toHaveCount(0);
 	});
 
@@ -64,7 +64,9 @@ test('Liste: Suche, Filter und „Weitere anzeigen“', async ({ page }) => {
 	await expect(page.locator('[data-eintrag]:visible a:focus')).toHaveCount(1);
 	// Suche wirkt beim Tippen, der Fokus bleibt im Feld, kein Knopf „Anzeigen“
 	await expect(page.getByRole('button', { name: 'Anzeigen' })).toBeHidden();
-	const suche = page.getByLabel('Suchen nach Kennung, Bezeichnung oder Träger');
+	const suche = page.getByLabel(
+		'Suchen nach Kennung, Bezeichnung, Art, Merkmal, Schlagwort oder Träger'
+	);
 	await suche.pressSequentially('wg 1', { delay: 30 });
 	await expect(page.getByText('1 Teil', { exact: true })).toBeVisible();
 	await expect(suche).toBeFocused();
@@ -72,6 +74,20 @@ test('Liste: Suche, Filter und „Weitere anzeigen“', async ({ page }) => {
 	await expect(page.locator('[data-eintrag]:visible').filter({ hasText: 'TL-0001' })).toBeVisible();
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
+});
+
+test('Suche findet Merkmal und Art, auch mehrere Wörter in beliebiger Reihenfolge (0.68.0)', async ({
+	page
+}) => {
+	await anmelden(page, 'ina');
+	for (const q of ['holz', 'eins holz teil']) {
+		await page.goto(`${A}/teile?q=${encodeURIComponent(q)}`);
+		await expect(
+			page.locator('[data-eintrag]:visible').filter({ hasText: 'TL-0001' })
+		).toBeVisible();
+	}
+	await page.goto(`${A}/teile?q=holz+gibtesnicht`);
+	await expect(page.locator('[data-eintrag]:visible')).toHaveCount(0);
 });
 
 test('Liste: Status-Chips, Reparatur, Sortierung, gesetzte Filter entfernen', async ({ page }) => {
@@ -106,7 +122,9 @@ test('Liste: Status-Chips, Reparatur, Sortierung, gesetzte Filter entfernen', as
 	await expect(page).toHaveURL(new RegExp(`${A}/teile$`));
 	// Tippen mit Pause: der Wert vom Server überschreibt das Feld nicht (Leerzeichen bleibt)
 	await page.goto(`${A}/teile`);
-	const suche = page.getByLabel('Suchen nach Kennung, Bezeichnung oder Träger');
+	const suche = page.getByLabel(
+		'Suchen nach Kennung, Bezeichnung, Art, Merkmal, Schlagwort oder Träger'
+	);
 	await suche.pressSequentially('wg ', { delay: 30 });
 	await expect(page).toHaveURL(/q=wg/);
 	await page.waitForTimeout(400);
@@ -150,7 +168,7 @@ test('Bearbeiten erfasst ein Teil mit Foto und lagert es um', async ({ page }, i
 	await page.getByRole('button', { name: 'Erfassen', exact: true }).click();
 	await expect(page.getByRole('heading', { level: 1, name: new RegExp(titel) })).toBeVisible();
 	await expect(page.getByText('Teil erfasst.')).toBeVisible();
-	await expect(page.getByText('auf Träger WG-0002')).toBeVisible();
+	await expect(page.getByText('auf Wagen groß WG-0002')).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Fotos' }).locator('figure')).toHaveCount(1);
 
 	await page.getByText('Teil ändern').click();

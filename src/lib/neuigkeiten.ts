@@ -38,6 +38,33 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.68.0',
+		datum: '2026-12-23',
+		kurz: 'Die Suche findet mehr.',
+		abschnitte: [
+			{
+				bereich: 'Bestand',
+				eintraege: [
+					'Die Suche findet jetzt auch Art, Schlagworte und Merkmale, zum Beispiel das Material.',
+					'Du kannst mehrere Wörter eingeben, die Reihenfolge ist egal.',
+					'Beim Ort steht jetzt genauer, worauf etwas liegt.'
+				]
+			},
+			{
+				bereich: 'Lager',
+				eintraege: [
+					'Am PC nutzt die Regalansicht die ganze Breite. Was in einem Fach steht, zeigt eine Leiste am unteren Rand.'
+				]
+			},
+			{
+				bereich: 'Für die Bereichsverwaltung',
+				eintraege: [
+					'Unter „Einstellungen › Merkmale“ legst du mit ↑ und ↓ die Reihenfolge fest. Sie gilt beim Erfassen und auf der Detailseite.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.67.0',
 		datum: '2026-12-23',
 		kurz: 'Nicht mehr gebrauchte Konten werden gelöscht.',

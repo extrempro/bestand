@@ -105,6 +105,7 @@ export function kapitel(
 			einleitung: `Unter „${T.mehr}“ findest du alle ${T.mehr} des Bereichs. Ein Klick auf eine Zeile öffnet die Detailseite.`,
 			schritte: [
 				'Tippe Kennung oder Bezeichnung ins Suchfeld; die Liste passt sich beim Tippen an.',
+				'Gesucht wird auch in Art, Schlagworten und Merkmalen. Mehrere Wörter grenzen weiter ein, die Reihenfolge ist egal.',
 				'Die Knöpfe darunter wählen den Status; die Zahl zeigt, wie viele es sind.',
 				'Art und Schlagwort wählst du direkt, weitere Merkmale unter „Filter“. ✕ entfernt einen Filter.',
 				'„Sortieren“ ordnet die Liste; unter „⋯“ daneben exportierst du sie als CSV.'
@@ -217,7 +218,7 @@ export function kapitel(
 					? `„Fach, ${Tr.ein} finden“ sucht nach Fach oder Kennung, auch nur nach der Nummer; der Handscanner schreibt direkt hinein.`
 					: 'Das Suchfeld findet ein Fach über seine Bezeichnung.',
 				'Ein Lagerblock zeigt jedes Fach als Kästchen, je Reihe eine Zeile; die Farbe zeigt den Zustand, die Legende erklärt sie.',
-				'Ein Klick auf ein Fach zeigt, was darin steht; „Fach öffnen“ zeigt alles.',
+				'Ein Klick auf ein Fach zeigt unten, was darin steht; „Fach öffnen“ zeigt alles, Esc oder ✕ schließt.',
 				'„Nur freie“, „Lose …“ oder „Gesperrt“ blenden die übrigen Fächer ab.',
 				...(f.carriers
 					? [`„${Tr.mehr} nach Typ“ zeigt je Typ, wie viele es gibt und wofür noch Platz ist.`]

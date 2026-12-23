@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { and, asc, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { featuresOf, itemCode, type SizeKind } from '../bereich.ts';
 import { cleanLabel, searchKey, validLookup } from '../lager.ts';
@@ -35,6 +35,7 @@ import {
 	areas,
 	attributeDefs,
 	carriers,
+	carrierTypes,
 	catalogEntries,
 	files,
 	itemEvents,
@@ -471,24 +472,60 @@ export function filterFromParams(sp: URLSearchParams) {
 		size: text('groesse', 10),
 		attr:
 			text('merkmal', 40) && text('wert')
-				? { id: text('merkmal', 40), value: text('wert') }
+				? { id: text('merkmal', 40), value: cleanLabel(text('wert'), 60) }
 				: undefined,
 		repair: sp.get('zustand') === 'reparatur'
 	};
 }
 
+/** Wörter einer Suche: höchstens so viele werden einzeln gesucht */
+const MAX_WORDS = 6;
+
+/**
+ * Suche (Spec Kap. 6.1): entweder die ganze Eingabe als Kennung (Teil: Anfang, Träger: genau)
+ * oder jedes Wort irgendwo in Bezeichnung, Art, Schlagworten oder Merkmalen (seit 0.68.0).
+ * Nur Angaben, die alle Rollen sehen, auch Gäste: keine Notiz, kein Ort.
+ */
+function searchWhere(areaId: string, raw: string, carriers: boolean): SQL | undefined {
+	const text = cleanLabel(raw, 60);
+	if (!text) return undefined;
+	const key = searchKey(text);
+	// more words than the limit: the rest is searched as one phrase, never ignored
+	const all = text.split(' ');
+	const words =
+		all.length > MAX_WORDS
+			? [...all.slice(0, MAX_WORDS - 1), all.slice(MAX_WORDS - 1).join(' ')]
+			: all;
+	const attrIds = (types: SQL) =>
+		sql`array(select d.id::text from attribute_def d where d.area_id = ${areaId} and d.active and ${types})`;
+	const word = (w: string) => {
+		const like = `%${w.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+		// numbers match exactly, otherwise “2” would find every item with a 2 in some measure
+		const number = /^-?\d+([.,]\d+)?$/.test(w)
+			? sql` or exists (select 1 from jsonb_each_text(${items.attributes}) v
+				where v.value = ${w.replace(',', '.')} and v.key = any (${attrIds(sql`d.type in ('number', 'measure')`)}))`
+			: sql``;
+		// types and tags are looked up once per query, not once per row
+		return sql`(h.text ilike ${like}
+			or ${items.itemTypeId} in (select t.id from item_type t where t.area_id = ${areaId} and t.name ilike ${like})
+			or ${items.tagIds} && array(select c.id from catalog_entry c where c.area_id = ${areaId} and c.catalog = 'tag' and c.active and c.label ilike ${like})${number})`;
+	};
+	// title and attribute texts are put together once per row, however many words there are
+	const haystack = sql`select concat_ws(chr(10), ${items.title}, (select string_agg(v.value, chr(10)) from jsonb_each_text(${items.attributes}) v
+		where v.key = any (${attrIds(sql`d.type in ('select', 'color', 'text')`)}))) as text offset 0`;
+	return or(
+		key ? sql`${items.searchKey} like ${`${key}%`}` : undefined,
+		key && carriers
+			? sql`exists (select 1 from carrier c where c.id = ${items.carrierId} and c.search_key = ${key})`
+			: undefined,
+		sql`exists (select 1 from (${haystack}) h where ${and(...words.map(word))})`
+	);
+}
+
 export function filterWhere(areaId: string, f: ItemFilter): SQL | undefined {
-	const key = f.q ? searchKey(f.q) : '';
-	const like = f.q ? `%${cleanLabel(f.q, 60).replace(/[\\%_]/g, (c) => `\\${c}`)}%` : '';
 	return and(
 		eq(items.areaId, areaId),
-		f.q
-			? key
-				? f.carriers === false
-					? sql`(${items.searchKey} like ${`${key}%`} or ${items.title} ilike ${like})`
-					: sql`(${items.searchKey} like ${`${key}%`} or ${items.title} ilike ${like} or exists (select 1 from carrier c where c.id = ${items.carrierId} and c.search_key = ${key}))`
-				: sql`${items.title} ilike ${like}`
-			: undefined,
+		f.q ? searchWhere(areaId, f.q, f.carriers !== false) : undefined,
 		f.typeId && isUuid(f.typeId) ? eq(items.itemTypeId, f.typeId) : undefined,
 		f.status && ITEM_STATUSES.includes(f.status as ItemStatus)
 			? eq(items.status, f.status as ItemStatus)
@@ -513,8 +550,13 @@ export function filterWhere(areaId: string, f: ItemFilter): SQL | undefined {
  * Zahlen für die Filter-Chips: je Status (ohne den Statusfilter) und „Reparatur nötig“
  * (ohne den Zustandsfilter), jeweils mit allen anderen Filtern.
  */
+/** Eine Suche hält höchstens so lange eine Verbindung zur Datenbank (Schutz vor teuren Eingaben) */
+const searchTimeout = (tx: ScopedTx) =>
+	tx.execute(sql`select set_config('statement_timeout', '8000', true)`);
+
 export async function countItems(personId: string, areaId: string, f: ItemFilter) {
 	return scoped(personId, async (tx) => {
+		await searchTimeout(tx);
 		const rows = await tx
 			.select({ status: items.status, n: count() })
 			.from(items)
@@ -555,6 +597,7 @@ export async function listItems(
 	sort: ItemSort = 'kennung'
 ) {
 	return scoped(personId, async (tx) => {
+		await searchTimeout(tx);
 		const where = filterWhere(areaId, f);
 		const slot = alias(locations, 'slot');
 		const carrierSlot = alias(locations, 'carrier_slot');
@@ -612,6 +655,7 @@ export async function getItem(personId: string, areaId: string, id: string) {
 				type: itemTypes.name,
 				sizeKind: itemTypes.sizeKind,
 				carrierCode: carriers.code,
+				carrierType: carrierTypes.name,
 				carrierSlotId: carriers.slotId,
 				carrierSlot: carrierSlot.label,
 				slotLabel: slot.label,
@@ -621,6 +665,7 @@ export async function getItem(personId: string, areaId: string, id: string) {
 			.from(items)
 			.innerJoin(itemTypes, eq(itemTypes.id, items.itemTypeId))
 			.leftJoin(carriers, eq(carriers.id, items.carrierId))
+			.leftJoin(carrierTypes, eq(carrierTypes.id, carriers.carrierTypeId))
 			.leftJoin(carrierSlot, eq(carrierSlot.id, carriers.slotId))
 			.leftJoin(slot, eq(slot.id, items.slotId))
 			.leftJoin(slotParent, eq(slotParent.id, slot.parentId))

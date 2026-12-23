@@ -91,47 +91,49 @@
 		</form>
 	</details>
 
-	<details class="abschnitt" open={!!data.ziel}>
-		<summary>Mit {der(B.projekt, 'dat')} aus dem Terminplan zusammenführen</summary>
-		<p class="hilfe">
-			Sobald {der(B.projekt)} im Terminplan steht: hier zusammenführen. {dies(B.projekt)} verschwindet
-			dann aus den Listen; Zuordnungen gehen auf {der(B.projekt, 'akk')} aus dem Terminplan über.
-		</p>
-		<form method="get" class="formular">
-			<div class="feld">
-				<label for="ziel-suche">Titel im Terminplan</label>
-				<input id="ziel-suche" name="ziel" value={data.ziel} maxlength="60" required />
-			</div>
-			<button class="knopf" type="submit">Suchen</button>
-		</form>
-		{#if data.ziel}
-			{#if data.targets.length === 0}
-				<p>{kein(B.projekt)} aus dem Terminplan zu „{data.ziel}“.</p>
-			{:else}
-				<ul class="zeilen">
-					{#each data.targets as t (t.id)}
-						<li class="ziel">
-							<span>
-								{t.title}{t.subtitle ? ` – ${t.subtitle}` : ''}{t.ended ? ' (beendet)' : ''}
-							</span>
-							<Rueckfrage
-								knopf="Zusammenführen"
-								titel={`${B.projekt.mehr} zusammenführen?`}
-								bestaetigen="Zusammenführen"
-								action="?/zusammenfuehren"
-								felder={{ ziel: t.id }}
-							>
-								<p>
-									„{p.title}“ wird mit „{t.title}“ aus dem Terminplan zusammengeführt. Das lässt
-									sich nicht rückgängig machen.
-								</p>
-							</Rueckfrage>
-						</li>
-					{/each}
-				</ul>
+	{#if data.mayMerge}
+		<details class="abschnitt" open={!!data.ziel}>
+			<summary>Mit {der(B.projekt, 'dat')} aus dem Terminplan zusammenführen</summary>
+			<p class="hilfe">
+				Sobald {der(B.projekt)} im Terminplan steht: hier zusammenführen. {dies(B.projekt)} verschwindet
+				dann aus den Listen; Zuordnungen gehen auf {der(B.projekt, 'akk')} aus dem Terminplan über.
+			</p>
+			<form method="get" class="formular">
+				<div class="feld">
+					<label for="ziel-suche">Titel im Terminplan</label>
+					<input id="ziel-suche" name="ziel" value={data.ziel} maxlength="60" required />
+				</div>
+				<button class="knopf" type="submit">Suchen</button>
+			</form>
+			{#if data.ziel}
+				{#if data.targets.length === 0}
+					<p>{kein(B.projekt)} aus dem Terminplan zu „{data.ziel}“.</p>
+				{:else}
+					<ul class="zeilen">
+						{#each data.targets as t (t.id)}
+							<li class="ziel">
+								<span>
+									{t.title}{t.subtitle ? ` – ${t.subtitle}` : ''}{t.ended ? ' (beendet)' : ''}
+								</span>
+								<Rueckfrage
+									knopf="Zusammenführen"
+									titel={`${B.projekt.mehr} zusammenführen?`}
+									bestaetigen="Zusammenführen"
+									action="?/zusammenfuehren"
+									felder={{ ziel: t.id }}
+								>
+									<p>
+										„{p.title}“ wird mit „{t.title}“ aus dem Terminplan zusammengeführt. Das lässt
+										sich nicht rückgängig machen.
+									</p>
+								</Rueckfrage>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 			{/if}
-		{/if}
-	</details>
+		</details>
+	{/if}
 {/if}
 
 <style>

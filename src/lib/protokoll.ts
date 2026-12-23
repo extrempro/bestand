@@ -134,6 +134,7 @@ const TEXTE: Record<string, string> = {
 	'settings.tag_group_added': 'Schlagwortgruppe angelegt',
 	'settings.tag_group_changed': 'Schlagwortgruppe geändert',
 	'settings.tag_group_deleted': 'Schlagwortgruppe gelöscht',
+	'settings.attribute_moved': 'Merkmal verschoben',
 	'settings.tag_group_moved': 'Schlagwortgruppe verschoben'
 };
 
