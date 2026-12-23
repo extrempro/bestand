@@ -103,7 +103,9 @@ describe.skipIf(!url)('Konten löschen', () => {
 			sql`insert into area_role_mapping (group_id, area_id, role) values (${GRUPPE}, ${AREA}, 'lesen')`
 		);
 		const p = await person(11, { gesperrtVor: '7 months' });
-		const fehlt = await person(12, { gesperrtVor: '7 months', fehltVor: '1 day' });
+		// fehlt erst kurz: in Entra noch wiederherstellbar, die Sperre bleibt nötig
+		const kurz = await person(12, { gesperrtVor: '7 months', fehltVor: '1 day' });
+		const lange = await person(14, { gesperrtVor: '1 day', fehltVor: '32 days' });
 		const gast = await person(13, { art: 'gast', gesperrtVor: '7 months', zugangVor: '1 day' });
 		expect(await K.kontoStand(p)).toMatchObject({
 			loeschbar: false,
@@ -111,8 +113,31 @@ describe.skipIf(!url)('Konten löschen', () => {
 			loeschungAb: null
 		});
 		expect((await K.kontoLoeschen(ada, p)).ok).toBe(false);
-		expect(await K.faelligeKontenLoeschen(true)).toBe(2);
-		expect([await da(p), await da(fehlt), await da(gast)]).toEqual([true, false, false]);
+		expect((await K.kontoLoeschen(ada, kurz)).ok).toBe(false);
+		expect(await K.faelligeKontenLoeschen(false)).toBe(1);
+		expect(await K.faelligeKontenLoeschen(true)).toBe(0);
+		expect([await da(p), await da(kurz), await da(gast)]).toEqual([true, true, false]);
+		expect((await K.kontoLoeschen(ada, lange)).ok).toBe(true);
+	});
+
+	it('gesperrte Gäste bleiben bis zur Frist der Sperre (keine neue Einladung daran vorbei)', async () => {
+		const g = await person(10, { art: 'gast', gesperrtVor: '2 months', zugangVor: '60 days' });
+		expect(await K.faelligeKontenLoeschen(true)).toBe(0);
+		expect(await da(g)).toBe(true);
+	});
+
+	it('gleichzeitig: gekreuzte Einträge ohne Verklemmung, jede Person genau einmal', async () => {
+		const paare = [10, 11, 12, 13, 14, 15];
+		for (const n of paare) await person(n, { gesperrtVor: '1 day' });
+		for (const x of paare)
+			for (const y of paare)
+				await dbm.db
+					.execute(sql`insert into audit_log (category, action, actor_id, entity_type, entity_id)
+					select 'security', 'role.granted', ${id(x)}, 'person', ${id(y)} from generate_series(1, 50)`);
+		const r = await Promise.all(
+			[...paare, ...paare].map((n) => K.kontoLoeschen(ada, id(n)).then((e) => e.ok))
+		);
+		expect(r.filter(Boolean)).toHaveLength(paare.length);
 	});
 
 	it('Platzhalter in Verlauf, Protokoll und Rückmeldungen; nichts bleibt verknüpfbar', async () => {
@@ -200,7 +225,8 @@ describe.skipIf(!url)('Konten löschen', () => {
 		const gast = await person(11, { art: 'gast', zugangVor: '-10 days' });
 		const notfall = await person(12, { art: 'local', gesperrtVor: '1 day' });
 		const alt = await person(13, { art: 'gast', zugangVor: '1 day' });
-		for (const p of [aktiv, gast, notfall, ADA, R.GELOESCHT_ID, id(77), 'kein-uuid'])
+		const fehlt = await person(14, { fehltVor: '5 months' });
+		for (const p of [fehlt, aktiv, gast, notfall, ADA, R.GELOESCHT_ID, id(77), 'kein-uuid'])
 			expect((await K.kontoLoeschen(ada, p)).ok, p).toBe(false);
 		expect(await da(aktiv)).toBe(true);
 		expect((await K.kontoLoeschen(ada, alt)).ok).toBe(true);
@@ -279,6 +305,13 @@ describe.skipIf(!url)('Konten löschen', () => {
 		expect(await K.entraAbgleich(async () => null)).toBeNull();
 		expect((await K.kontoStand(p))!.fehltInEntra).toBe(true);
 		await K.entraAbgleich(suche([]));
+		// meldet sich während des Abgleichs an: gilt nicht als fehlend
+		await K.entraAbgleich(async () => {
+			await dbm.db.execute(
+				sql`update person set last_login_at = now() + interval '1 second' where id = ${p}`
+			);
+			return new Set([p]);
+		});
 		expect((await K.kontoStand(p))!.fehltInEntra).toBe(false);
 		const [n] = await rows<{ n: number }>(
 			sql`select count(*)::int as n from audit_log where action = 'person.entra_missing'`

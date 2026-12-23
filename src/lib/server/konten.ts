@@ -11,7 +11,7 @@
  * Platzhalter („Gelöschte Person“, ohne Nummer), damit sie sich nicht mehr zuordnen lassen.
  * Alles über die Besitzer-Verbindung; das Recht prüft die Route.
  */
-import { and, eq, isNotNull, sql, type SQL } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { ipPrefix } from './net.ts';
 import { audit } from './audit.ts';
@@ -41,26 +41,34 @@ export const GELOESCHT_NAME = 'Gelöschte Person';
 
 export type Grund = 'gast' | 'gesperrt' | 'entra';
 
+/** Gelöschte Konten lassen sich in Entra 30 Tage lang mit derselben Objekt-ID wiederherstellen. */
+export const ENTRA_ENDGUELTIG_TAGE = 31;
+
+const KEINE_GRUPPEN = sql`not exists (select 1 from ${areaRoleMappings})`;
+
 /**
  * Mit dem Konto fällt auch die Sperre weg. Solange Rollen noch aus Entra-Gruppen kommen,
  * könnte sich eine gesperrte Person danach neu anmelden; dann bleibt ihr Konto stehen.
  */
-const SPERRE_ENTBEHRLICH = sql`(${persons.authSource}::text = 'gast' or ${persons.entraMissingSince} is not null
-	or not exists (select 1 from ${areaRoleMappings}))`;
+const SPERRE_ENTBEHRLICH = sql`(${persons.authSource}::text = 'gast' or ${KEINE_GRUPPEN})`;
 
 /** Nie löschen: Notfallzugang und der Platzhalter selbst */
 const LOESCHBAR = sql`${persons.authSource}::text <> 'local' and ${persons.id} <> ${GELOESCHT_ID}`;
 
 const FAELLIG: Record<Grund, SQL> = {
-	gast: sql`(${persons.authSource}::text = 'gast' and ${persons.accessUntil} < now() - make_interval(days => ${GAST_TAGE}))`,
+	// gesperrte Gäste erst mit der Sperre (sonst könnte sie jede Bereichsverwaltung neu einladen)
+	gast: sql`(${persons.authSource}::text = 'gast' and ${persons.status} = 'active' and ${persons.accessUntil} < now() - make_interval(days => ${GAST_TAGE}))`,
 	gesperrt: sql`(${persons.status} = 'disabled' and ${persons.disabledAt} < now() - make_interval(months => ${KONTO_MONATE}) and ${SPERRE_ENTBEHRLICH})`,
 	entra: sql`(${persons.authSource}::text = 'entra' and ${persons.entraMissingSince} < now() - make_interval(months => ${KONTO_MONATE}))`
 };
 
-/** Von Hand: Zugang schon beendet (gesperrt, Gast abgelaufen, in Entra nicht mehr da) */
+/**
+ * Von Hand: Gast mit beendetem Zugang oder gesperrte Person, deren Sperre entbehrlich ist.
+ * „Fehlt in Entra“ allein genügt nicht (eine falsche Antwort träfe sonst Aktive).
+ */
 const VON_HAND = sql`((${persons.authSource}::text = 'gast' and ${persons.accessUntil} <= now())
-	or ${persons.entraMissingSince} is not null
-	or (${persons.status} = 'disabled' and ${SPERRE_ENTBEHRLICH}))`;
+	or (${persons.status} = 'disabled' and (${SPERRE_ENTBEHRLICH}
+		or ${persons.entraMissingSince} < now() - make_interval(days => ${ENTRA_ENDGUELTIG_TAGE}))))`;
 
 /**
  * Ein Konto löschen. `bedingung` wird unter Sperre der Zeile noch einmal geprüft (sonst träfe
@@ -72,6 +80,8 @@ async function loeschen(
 	protokoll: { grund: Grund | 'hand'; who?: Who }
 ): Promise<boolean> {
 	return db.transaction(async (tx) => {
+		// nacheinander: gekreuzte Einträge zweier Personen verklemmten sich sonst
+		await tx.execute(sql`select pg_advisory_xact_lock(hashtext('konto-loeschen'))`);
 		const [p] = await tx
 			.select({ mail: persons.email })
 			.from(persons)
@@ -158,7 +168,7 @@ export async function kontoLoeschen(who: Who, personId: string): Promise<Ergebni
 	return {
 		ok: false,
 		fehler: stand.sperreNoetig
-			? 'Das Konto lässt sich erst löschen, wenn keine Rollen mehr aus Entra-Gruppen kommen. Sonst könnte sich die Person danach wieder anmelden.'
+			? `Das Konto lässt sich erst löschen, wenn keine Rollen mehr aus Entra-Gruppen kommen oder es seit ${ENTRA_ENDGUELTIG_TAGE} Tagen in Entra fehlt. Sonst könnte sich die Person danach wieder anmelden.`
 			: 'Löschen geht erst, wenn die Person gesperrt ist oder ihr Zugang beendet ist.'
 	};
 }
@@ -179,11 +189,11 @@ export async function kontoStand(personId: string): Promise<KontoStand | null> {
 	if (!uuidOk(personId)) return null;
 	const [r] = await db
 		.select({
-			loeschbar: sql<boolean>`(${LOESCHBAR} and ${VON_HAND})`,
+			loeschbar: sql<boolean>`coalesce(${LOESCHBAR} and ${VON_HAND}, false)`,
 			sperreNoetig: sql<boolean>`(${persons.authSource}::text = 'entra' and ${persons.status} = 'disabled' and not ${SPERRE_ENTBEHRLICH})`,
 			fehltInEntra: sql<boolean>`(${persons.entraMissingSince} is not null)`,
 			loeschungAb: sql<string | null>`case when ${LOESCHBAR} then least(
-				case when ${persons.authSource}::text = 'gast' and ${persons.accessUntil} <= now()
+				case when ${persons.authSource}::text = 'gast' and ${persons.status} = 'active' and ${persons.accessUntil} <= now()
 					then ${persons.accessUntil} + make_interval(days => ${GAST_TAGE}) end,
 				case when ${persons.status} = 'disabled' and ${SPERRE_ENTBEHRLICH}
 					then ${persons.disabledAt} + make_interval(months => ${KONTO_MONATE}) end,
@@ -201,6 +211,7 @@ export async function kontoStand(personId: string): Promise<KontoStand | null> {
 export async function entraAbgleich(
 	suche: (oids: string[]) => Promise<Set<string> | null> = fehlendeKonten
 ): Promise<{ geprueft: number; fehlen: number } | null> {
+	const beginn = new Date();
 	const rows = await db
 		.select({ id: persons.id, oid: persons.entraOid, seit: persons.entraMissingSince })
 		.from(persons)
@@ -213,11 +224,18 @@ export async function entraAbgleich(
 	for (const r of rows) {
 		const fehlt = fehlen.has(r.oid!);
 		if (fehlt === (r.seit !== null)) continue;
-		await db
+		const [geaendert] = await db
 			.update(persons)
 			.set({ entraMissingSince: fehlt ? new Date() : null })
-			.where(eq(persons.id, r.id));
-		if (fehlt)
+			.where(
+				and(
+					eq(persons.id, r.id),
+					// während des Abgleichs angemeldet: das Konto gibt es
+					fehlt ? or(isNull(persons.lastLoginAt), lt(persons.lastLoginAt, beginn)) : undefined
+				)
+			)
+			.returning({ id: persons.id });
+		if (fehlt && geaendert)
 			await audit({
 				category: 'security',
 				action: 'person.entra_missing',
@@ -235,12 +253,22 @@ export async function entraAbgleich(
 export async function faelligeKontenLoeschen(entraGeprueft: boolean): Promise<number> {
 	const gruende: Grund[] = entraGeprueft ? ['gast', 'gesperrt', 'entra'] : ['gast', 'gesperrt'];
 	let n = 0;
+	let fehler = 0;
 	for (const grund of gruende) {
 		const rows = await db
 			.select({ id: persons.id })
 			.from(persons)
 			.where(and(LOESCHBAR, FAELLIG[grund]));
-		for (const r of rows) if (await loeschen(r.id, FAELLIG[grund], { grund })) n++;
+		for (const r of rows) {
+			// ein Konto, das sich nicht löschen lässt, hält die übrigen nicht auf
+			try {
+				if (await loeschen(r.id, FAELLIG[grund], { grund })) n++;
+			} catch (e) {
+				fehler++;
+				console.error('Konto löschen fehlgeschlagen:', e instanceof Error ? e.name : '');
+			}
+		}
 	}
+	if (fehler) throw new Error(`${fehler} Konten nicht gelöscht`);
 	return n;
 }

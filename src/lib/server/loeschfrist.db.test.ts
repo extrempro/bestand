@@ -131,6 +131,24 @@ describe.skipIf(!url)('Löschfrist im Verlauf', () => {
 		]);
 	});
 
+	it('offener Transport ohne Namen: Zurückziehen bleibt auch in der Datenbank verboten', async () => {
+		const { db, scoped } = dbm;
+		const T = '00000000-0000-4000-8000-0000000000c2';
+		await db.execute(
+			sql`insert into person (id, email, display_name, auth_source) values (${T}, 't@example.com', 'Tom Muster', 'entra')`
+		);
+		await db.execute(
+			sql`insert into person_area_role (person_id, area_id, role, group_id, granted_at) values (${T}, ${A}, 'transport', 'app', now())`
+		);
+		const fehler = await scoped(T, (tx) =>
+			tx.execute(sql`update transport set status = 'withdrawn' where number = 3`)
+		).then(
+			() => null,
+			(e: { cause?: { code?: string } }) => e.cause?.code
+		);
+		expect(fehler).toBe('42501');
+	});
+
 	it('Grenzen: genau am Stichtag bleibt der Name; spät abgeschlossene Transporte zählen ab Abschluss; kein neuer Verlauf', async () => {
 		const { db } = dbm;
 		await db.execute(

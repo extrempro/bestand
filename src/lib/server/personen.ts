@@ -439,26 +439,33 @@ export async function rolleGeben(
 			)
 		);
 
-	await db
-		.insert(personAreaRoles)
-		.values({
-			personId,
-			areaId: area.id,
-			role,
-			groupId: APP_GRANT,
-			grantedBy: who.personId,
-			grantedAt: new Date(),
-			validUntil: bis
-		})
-		.onConflictDoUpdate({
-			target: [
-				personAreaRoles.personId,
-				personAreaRoles.areaId,
-				personAreaRoles.role,
-				personAreaRoles.groupId
-			],
-			set: { grantedBy: who.personId, grantedAt: new Date(), validUntil: bis }
-		});
+	try {
+		await db
+			.insert(personAreaRoles)
+			.values({
+				personId,
+				areaId: area.id,
+				role,
+				groupId: APP_GRANT,
+				grantedBy: who.personId,
+				grantedAt: new Date(),
+				validUntil: bis
+			})
+			.onConflictDoUpdate({
+				target: [
+					personAreaRoles.personId,
+					personAreaRoles.areaId,
+					personAreaRoles.role,
+					personAreaRoles.groupId
+				],
+				set: { grantedBy: who.personId, grantedAt: new Date(), validUntil: bis }
+			});
+	} catch (e) {
+		// Konto gerade gelöscht (Fremdschlüssel)
+		if ((e as { cause?: { code?: string } }).cause?.code === '23503')
+			return { ok: false, fehler: 'Diese Person gibt es nicht mehr.' };
+		throw e;
+	}
 	if (neuAngelegt)
 		await audit({
 			category: 'security',

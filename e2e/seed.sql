@@ -183,9 +183,9 @@ insert into catalog_entry (area_id, catalog, label) values
 insert into person (id, entra_oid, email, display_name, auth_source) values
 	('00000000-0000-4000-8000-0000000000cf', '00000000-0000-4000-8000-0000000000ef', 'maximiliane.beispielhafte-langnamenstraegerin@example.com', 'Maximiliane Beispielhafte-Langnamensträgerin', 'entra');
 
--- Konten löschen (0.67.0): Lea und Leo gibt es in Entra nicht mehr; Leo wird im Test gelöscht
-insert into person (id, entra_oid, email, display_name, auth_source, guided_at, entra_missing_since) values
-	('00000000-0000-4000-8000-0000000000d3', '00000000-0000-4000-8000-0000000000f8', 'lea@example.com', 'Lea Beispiel', 'entra', now(), now() - interval '1 month'),
-	('00000000-0000-4000-8000-0000000000d4', '00000000-0000-4000-8000-0000000000f9', 'leo@example.com', 'Leo Beispiel', 'entra', now(), now() - interval '1 month');
+-- Konten löschen (0.67.0): Lea und Leo sind gesperrt und fehlen in Entra; Leo wird im Test gelöscht
+insert into person (id, entra_oid, email, display_name, auth_source, guided_at, status, disabled_at, entra_missing_since) values
+	('00000000-0000-4000-8000-0000000000d3', '00000000-0000-4000-8000-0000000000f8', 'lea@example.com', 'Lea Beispiel', 'entra', now(), 'disabled', now() - interval '1 month', now() - interval '2 months'),
+	('00000000-0000-4000-8000-0000000000d4', '00000000-0000-4000-8000-0000000000f9', 'leo@example.com', 'Leo Beispiel', 'entra', now(), 'disabled', now() - interval '1 month', now() - interval '2 months');
 insert into audit_log (category, action, actor_id, entity_type, entity_id) values
 	('security', 'role.revoked', '00000000-0000-4000-8000-0000000000d4', 'person', '00000000-0000-4000-8000-0000000000d3');

@@ -8,7 +8,7 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ### Neu
 
-- Konten löschen: Der Worker löscht Gäste 30 Tage nach dem Ende ihres Zugangs, gesperrte Personen und Personen, die es in Entra nicht mehr gibt, nach 6 Monaten. System-Admins können solche Konten auf der Seite der Person früher löschen.
+- Konten löschen: Der Worker löscht Gäste 30 Tage nach dem Ende ihres Zugangs, gesperrte Personen und Personen, die es in Entra nicht mehr gibt, nach 6 Monaten. System-Admins können gesperrte Personen und Gäste mit beendetem Zugang früher löschen.
 - Täglicher Abgleich mit Entra, ob Konten noch bestehen (mit dem vorhandenen Leserecht).
 - Platzhalter „Gelöschte Person“ in Verlauf, Protokoll und Rückmeldungen.
 
@@ -19,7 +19,7 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ### Datenbank
 
-- Migration 0035: `person.disabled_at`, `person.entra_missing_since`. Bei schon gesperrten Personen beginnt die Frist mit dem Sperren laut Protokoll, sonst mit dem Update.
+- Migration 0035: `person.disabled_at`, `person.entra_missing_since`. Bei schon gesperrten Personen beginnt die Frist mit dem Sperren laut Protokoll, sonst mit dem Update. Schon fällige Konten löscht der Worker beim ersten täglichen Aufräumen nach dem Update.
 
 ## [0.66.6] – 2026-12-22
 

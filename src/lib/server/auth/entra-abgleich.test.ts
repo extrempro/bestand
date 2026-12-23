@@ -62,13 +62,24 @@ describe('fehlende Konten in Entra', () => {
 			() => new Response('', { status: 404 }),
 			() => Response.json({ error: { code: 'ResourceNotFound' } }, { status: 404 }),
 			() => Response.json({ error: { code: 'Request_ResourceNotFound' } }, { status: 403 }),
-			() => new Response('', { status: 429 }),
+			() => new Response('', { status: 429, headers: { 'retry-after': '0' } }),
 			() => new Response('', { status: 503 }),
 			() => Response.json({ id: WEG })
 		]) {
 			antworten(antwort);
 			await expect(E.fehlendeKonten([DA])).rejects.toThrow();
 		}
+	});
+
+	it('gedrosselt: wartet und fragt noch einmal', async () => {
+		let n = 0;
+		antworten(() =>
+			n++ === 0
+				? new Response('', { status: 429, headers: { 'retry-after': '0' } })
+				: Response.json({ id: DA })
+		);
+		expect(await E.fehlendeKonten([DA])).toEqual(new Set());
+		expect(n).toBe(2);
 	});
 
 	it('ungültige Kennungen gelangen nicht in die Adresse', async () => {

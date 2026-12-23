@@ -57,7 +57,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
 				bereich: 'Für System-Admins',
 				eintraege: [
 					'Gesperrte Personen und Personen, die es in Entra nicht mehr gibt, werden nach 6 Monaten gelöscht. Auf der Seite der Person steht, ab wann.',
-					'Mit „Konto löschen“ geht das auch früher, sobald der Zugang beendet ist.'
+					'Mit „Konto löschen“ geht das auch früher, sobald die Person gesperrt oder der Gastzugang beendet ist.'
 				]
 			}
 		]
