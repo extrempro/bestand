@@ -5,7 +5,7 @@
  * prüft vorher die Tätigkeit (requireArea).
  */
 import { ohneNamen } from './anfrage.ts';
-import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
 	acceptsCarriers,
@@ -695,16 +695,25 @@ export async function getSlot(personId: string, areaId: string, id: string) {
 }
 
 /**
- * Inhalt eines Fachs für die Seitenleiste der Regalansicht: Gegenstände je Träger,
- * lose Gegenstände und Mengenartikel im Fach. Nur Zahlen, ohne Ausgemusterte.
+ * Inhalt eines Fachs für die Leiste der Regalansicht: Gegenstände je Träger, lose Gegenstände
+ * und Mengenartikel im Fach, ohne Ausgesonderte. Dazu die ersten MAX_LISTED je Träger bzw.
+ * lose mit Kennung und Bezeichnung (seit 0.72.0), damit niemand erst den Träger öffnen muss.
  */
+export const MAX_LISTED = 30;
+export interface Listed {
+	id: string;
+	code: string;
+	title: string;
+}
+
 export async function slotContents(
 	personId: string,
 	areaId: string,
 	slotId: string,
 	carrierIds: string[]
 ) {
-	if (!isUuid(slotId)) return { jeTraeger: {}, teile: 0, mengen: 0 };
+	if (!isUuid(slotId))
+		return { jeTraeger: {}, teile: 0, mengen: 0, listen: {} as Record<string, Listed[]> };
 	const ids = carrierIds.filter(isUuid);
 	return scoped(personId, async (tx) => {
 		// nur Träger, die wirklich in diesem Fach stehen
@@ -735,7 +744,41 @@ export async function slotContents(
 			.where(
 				and(eq(stockLevels.areaId, areaId), eq(stockLevels.slotId, slotId), gt(stockLevels.qty, 0))
 			);
+		// je Träger bzw. lose (Schlüssel „lose“) nach Kennung, höchstens MAX_LISTED
+		const ranked = tx
+			.select({
+				id: items.id,
+				code: items.code,
+				title: items.title,
+				carrierId: items.carrierId,
+				rank: sql<number>`row_number() over (partition by ${items.carrierId} order by ${items.code})`.as(
+					'rank'
+				)
+			})
+			.from(items)
+			.leftJoin(carriers, eq(carriers.id, items.carrierId))
+			.where(
+				and(
+					eq(items.areaId, areaId),
+					ne(items.status, 'retired'),
+					ids.length
+						? or(
+								eq(items.slotId, slotId),
+								and(inArray(items.carrierId, ids), eq(carriers.slotId, slotId))
+							)
+						: eq(items.slotId, slotId)
+				)
+			)
+			.as('ranked');
+		const listen: Record<string, Listed[]> = {};
+		for (const { carrierId, id, code, title } of await tx
+			.select()
+			.from(ranked)
+			.where(lte(ranked.rank, MAX_LISTED))
+			.orderBy(asc(ranked.code)))
+			(listen[carrierId ?? 'lose'] ??= []).push({ id, code, title });
 		return {
+			listen,
 			jeTraeger: Object.fromEntries(jeTraeger.map((r) => [r.id!, r.n])) as Record<string, number>,
 			teile: lose?.n ?? 0,
 			mengen: mengen?.n ?? 0

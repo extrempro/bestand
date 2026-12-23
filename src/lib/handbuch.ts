@@ -223,7 +223,7 @@ export function kapitel(
 					? `„Fach, ${Tr.ein} finden“ sucht nach Fach oder Kennung, auch nur nach der Nummer; der Handscanner schreibt direkt hinein.`
 					: 'Das Suchfeld findet ein Fach über seine Bezeichnung.',
 				'Ein Lagerblock zeigt jedes Fach als Kästchen, je Reihe eine Zeile; die Farbe zeigt den Zustand, die Legende erklärt sie.',
-				'Ein Klick auf ein Fach zeigt unten, was darin steht; „Fach öffnen“ zeigt alles, Esc oder ✕ schließt.',
+				'Ein Klick auf ein Fach zeigt unten, was darin steht und liegt; „Fach öffnen“ zeigt alles, Esc oder ✕ schließt.',
 				'„Nur freie“, „Lose …“ oder „Gesperrt“ blenden die übrigen Fächer ab.',
 				...(f.carriers
 					? [`„${Tr.mehr} nach Typ“ zeigt je Typ, wie viele es gibt und wofür noch Platz ist.`]

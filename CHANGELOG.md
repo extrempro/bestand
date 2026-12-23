@@ -4,6 +4,19 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.72.0] – 2026-12-23
+
+### Neu
+
+- Regalansicht: Ein Klick auf ein Fach listet unten gleich auf, was auf dem Träger bzw. lose im Fach liegt (Kennung und Bezeichnung, höchstens 30, dann „und N weitere“).
+- Regalansicht: Summe der freien Plätze unter der Spalte „frei“.
+
+### Behoben
+
+- Einstellungen › Merkmale: Die Knöpfe für die Reihenfolge waren bei schmalem Fenster oder vielen Werten abgeschnitten.
+
+
+
 ## [0.71.0] – 2026-12-23
 
 ### Neu

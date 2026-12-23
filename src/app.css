@@ -923,6 +923,19 @@ details.abschnitt[open] {
 .tabelle tbody tr {
 	position: relative;
 }
+/* Spalte mit Knöpfen bleibt sichtbar, auch wenn die Tabelle seitlich scrollt */
+:where(.tabelle tbody tr) {
+	background: var(--flaeche);
+}
+.tabelle .fest {
+	position: sticky;
+	right: 0;
+	z-index: 1;
+	background: inherit;
+}
+.tabelle th.fest {
+	background: var(--flaeche);
+}
 /* Zebrazeilen erst ab fünf Zeilen; bei wenigen wären sie nur Unruhe */
 .tabelle tbody:has(> tr:nth-child(5)) > tr:nth-child(even) {
 	background: var(--flaeche-zebra);

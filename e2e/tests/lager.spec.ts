@@ -111,6 +111,29 @@ test.describe('Lager: Rechte und Bereichstrennung', () => {
 		await expect(page.getByRole('status')).toContainText('Nichts gefunden');
 	});
 
+	test('Regalansicht: Klick auf ein belegtes Fach listet den Inhalt gleich auf', async ({
+		page
+	}) => {
+		await anmelden(page, 'ina');
+		// Teil Eins steht auf WG-0001; das Fach über den Träger finden
+		await page.goto(`${A}/teile/00000000-0000-4000-8000-000000000211`);
+		const fach = await page.locator('main a[href*="/lager/fach/"]').first().getAttribute('href');
+		await page.goto(`${A}/lager`);
+		await page
+			.getByRole('region', { name: 'Lagerorte' })
+			.getByRole('link', { name: /Block 1/ })
+			.click();
+		await page.waitForURL(/\/lager\/[0-9a-f-]{36}$/);
+		await page.goto(`${page.url().split('?')[0]}?fach=${fach!.split('/').pop()}`);
+		const auswahl = page.getByRole('region', { name: /^\d\d [A-Z] \d\d$/ });
+		await expect(auswahl.getByRole('link', { name: 'TL-0001' })).toBeVisible();
+		await expect(auswahl).toContainText('Teil Eins');
+		await keineA11yFehler(page);
+		await nichtZuBreit(page);
+		await auswahl.getByRole('link', { name: 'TL-0001' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'Teil Eins' })).toBeVisible();
+	});
+
 	test('Regalansicht: ?fach= zeigt nur Fächer dieses Lagerorts', async ({ page }) => {
 		await anmelden(page, 'eva');
 		await page.goto(`${A}/lager`);

@@ -600,15 +600,24 @@ describe.skipIf(!url)('Lagermodell', () => {
 				(${A}, ${typ}, 'UE-5', 'UE5', 'Ausgesondert', ${traeger.id}, 'retired')`);
 		expect(await L.slotContents(P.leserA, A, traeger.slot_id, [traeger.id])).toEqual({
 			jeTraeger: { [traeger.id]: 1 },
+			listen: { [traeger.id]: [{ id: expect.any(String), code: 'UE-4', title: 'Vier' }] },
 			teile: 0,
 			mengen: 0
 		});
 		// Träger, der nicht in diesem Fach steht, zählt nicht; ausgesonderte lose nicht
 		expect(await L.slotContents(P.leserA, A, feld, [traeger.id])).toEqual({
 			jeTraeger: {},
+			listen: { lose: [expect.any(Object), expect.any(Object)] },
 			teile: 2,
 			mengen: 0
 		});
+		// höchstens MAX_LISTED je Träger, die Zahl bleibt vollständig
+		await db.execute(sql`insert into item (area_id, item_type_id, code, search_key, title, carrier_id)
+			select ${A}, ${typ}, 'UL-' || n, 'UL' || n, 'Viele', ${traeger.id} from generate_series(100, 139) n`);
+		const viele = await L.slotContents(P.leserA, A, traeger.slot_id, [traeger.id]);
+		expect(viele.jeTraeger[traeger.id]).toBe(41);
+		expect(viele.listen[traeger.id]).toHaveLength(L.MAX_LISTED);
+		await db.execute(sql`delete from item where code like 'UL-1%'`);
 		expect((await L.slotContents(P.leserA, A, vorrat, [])).mengen).toBe(1);
 		// Bestand 0 zählt nicht
 		await db.execute(sql`update stock_level set qty = 0 where slot_id = ${vorrat}`);
@@ -617,11 +626,13 @@ describe.skipIf(!url)('Lagermodell', () => {
 		// fremder Bereich: nichts, auch mit fremden Kennungen
 		expect(await L.slotContents(P.verwaltungB, A, feld, [traeger.id])).toEqual({
 			jeTraeger: {},
+			listen: {},
 			teile: 0,
 			mengen: 0
 		});
 		expect(await L.slotContents(P.leserA, A, 'kein-uuid', ['x'])).toEqual({
 			jeTraeger: {},
+			listen: {},
 			teile: 0,
 			mengen: 0
 		});

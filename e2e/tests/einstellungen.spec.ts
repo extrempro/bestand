@@ -198,6 +198,12 @@ test('Merkmal: Werte einzeln mit Vorschau wie beim Erfassen', async ({ page }, i
 	await expect(page.getByRole('button', { name: `Merkmal ${n} nach unten` })).toBeDisabled();
 	await page.getByRole('button', { name: `Merkmal ${n} nach oben` }).click();
 	await expect.poll(stelle).toBe(vorher - 1);
+	// Knöpfe bleiben ganz sichtbar, auch wenn die Tabelle seitlich scrollt (0.72.0)
+	const rahmen = (await page.locator('.tabelle').first().boundingBox())!;
+	const knopf = (await page
+		.getByRole('button', { name: `Merkmal ${n} nach unten` })
+		.boundingBox())!;
+	expect(knopf.x + knopf.width).toBeLessThanOrEqual(rahmen.x + rahmen.width);
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
 });
