@@ -242,7 +242,7 @@ test('Empfänger: Bereichsverwaltung pflegt die Liste, Wahl beim Anlegen, „Fer
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
 	// Postfach: ohne eingerichteten Mailversand Meldung am Feld, Eingaben bleiben
-	await page.getByLabel('Bezeichnung').fill('Lager');
+	await page.getByRole('textbox', { name: 'Bezeichnung' }).fill('Lager');
 	await page.getByLabel('Mailadresse').fill('lager@example.com');
 	await page.getByRole('button', { name: 'Postfach hinzufügen' }).click();
 	await expect(page.locator('#adresse')).toHaveAttribute('aria-invalid', 'true');

@@ -188,6 +188,9 @@
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
 		align-items: start;
 	}
+	.zeilen {
+		margin-top: var(--abstand-3);
+	}
 	.zeilen li {
 		display: flex;
 		flex-wrap: wrap;
