@@ -54,10 +54,12 @@ async function auswahl(
 		traeger: inSlot.map((c) => ({
 			...c,
 			teile: inhalt.jeTraeger[c.id] ?? 0,
+			liste: inhalt.listen[c.id] ?? [],
 			eingelagert:
 				slot.moves.find((m) => m.toSlotId === fachId && m.code === c.code)?.at.toISOString() ?? null
 		})),
 		teile: inhalt.teile,
+		lose: inhalt.listen.lose ?? [],
 		mengen: inhalt.mengen,
 		moves: slot.moves.slice(0, 3).map((m) => ({
 			at: m.at.toISOString(),

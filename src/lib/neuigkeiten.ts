@@ -38,6 +38,20 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.72.0',
+		datum: '2026-12-23',
+		kurz: 'Im Lager siehst du sofort, was in einem Fach liegt.',
+		abschnitte: [
+			{
+				bereich: 'Lager',
+				eintraege: [
+					'Klickst du auf ein belegtes Fach, steht unten gleich die Liste mit dem Inhalt.',
+					'Unter der Übersicht der Fächer steht die Summe aller freien Plätze.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.71.0',
 		datum: '2026-12-23',
 		kurz: 'Was zusammengehört, bleibt beim Transport zusammen.',

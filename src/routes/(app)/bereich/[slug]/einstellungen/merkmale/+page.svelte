@@ -171,7 +171,7 @@
 						<th scope="col">Art</th>
 						<th scope="col">Werte</th>
 						<th scope="col">gesetzt bei</th>
-						<th scope="col">Reihenfolge</th>
+						<th scope="col" class="fest">Reihenfolge</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -203,7 +203,7 @@
 								{:else}<span class="leise">–</span>{/if}
 							</td>
 							<td>{m.uses}</td>
-							<td>
+							<td class="fest">
 								<form method="post" action="?/merkmal_schieben" use:enhance class="schieben">
 									<input type="hidden" name="id" value={m.id} />
 									<button

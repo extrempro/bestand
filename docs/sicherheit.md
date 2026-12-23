@@ -401,6 +401,16 @@ Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Ver
 
 Auf Auftrag aufgenommen: `src/lib/server/aenderungen.ts` (Änderungsscheine mit Fotos und Markierungen) und `src/lib/server/belege.ts` (Belege als PDF). Beide waren schon in den Nachprüfungen der Etappen 4c und 4d enthalten; künftige Änderungen daran brauchen ebenfalls eine Nachprüfung. Keine Änderung am Code.
 
+## Nachprüfung Inhalt in der Regalansicht (0.72.0, 23.12.2026)
+
+Neu: Liste der Teile zum gewählten Fach (`src/lib/server/lager.ts`, `src/routes/(app)/bereich/**`), Summe der freien Plätze, feste Spalte bei den Merkmalen. Unabhängiger Prüfer nur mit laufender Instanz, Testpersonen und Code: keine Sicherheitsfunde.
+
+| # | Fund (unabhängiger Prüfer) | Schwere | Stand |
+|---|---|---|---|
+| Y1 | Am Handy lagen „Auslagern“ und „Fach öffnen“ bei langen Listen weit unten | Info (Bedienung) | behoben: Knöpfe bleiben im Blatt sichtbar |
+
+Ohne Fund: Rechte je Rolle, Gäste, fremde Bereiche, Lagerorte und Fächer, HTML in Bezeichnungen, Ausgesonderte, Zahlen über 30 Teile, Dauer mit 5000 Teilen auf einem Träger, Bereich ohne Träger.
+
 ## Nachprüfung Zusammenstellungen (0.71.0, 23.12.2026)
 
 Neu: Zusammenstellungen (`src/lib/server/zusammenstellungen.ts`, `src/routes/(app)/bereich/**`), Nummer in Liste und Detailseite (`src/lib/server/teile.ts`), Hinweis beim Transport (`src/lib/server/transporte.ts`), Tabellen `item_group` und `item_group_member` (`src/lib/server/db/**`, Migrationen 0042 und 0043). Unabhängiger Prüfer nur mit laufender Instanz, Testpersonen und Code.

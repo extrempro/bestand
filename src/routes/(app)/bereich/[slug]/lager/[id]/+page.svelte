@@ -411,6 +411,11 @@
 							<span class="rechts zahl">{mitTraegern ? halves(r.frei) : ''}</span>
 						</div>
 					{/each}
+					{#if mitTraegern}
+						<p class="r-summe">
+							Freie Plätze gesamt <strong class="zahl">{halves(st.usage.free)}</strong>
+						</p>
+					{/if}
 					<p class="leise klein" id="raster-hilfe">
 						Ein Kästchen ist ein Fach. Ein Klick zeigt unten, was darin steht; Pfeiltasten wechseln
 						das Fach, Enter zeigt es, Esc schließt.
@@ -520,6 +525,11 @@
 								</a>
 							</p>
 							<p>{anzahl(c.teile, B.teil)}</p>
+							{@render inhaltsliste(
+								c.liste,
+								c.teile,
+								resolve('/(app)/bereich/[slug]/traeger/[id]', { slug, id: c.id })
+							)}
 							{#if c.eingelagert}
 								<p class="leise klein">
 									eingelagert {tage(c.eingelagert) === 0
@@ -542,6 +552,7 @@
 									.filter(Boolean)
 									.join(' · ')}
 							</p>
+							{@render inhaltsliste(auswahl.lose, auswahl.teile, fachSeite(gewaehlt.id))}
 						</div>
 					{/if}
 					{#if !auswahl.traeger.length && !auswahl.teile && !auswahl.mengen}
@@ -577,6 +588,29 @@
 		{/if}
 	</div>
 {/if}
+
+{#snippet inhaltsliste(
+	liste: { id: string; code: string; title: string }[],
+	gesamt: number,
+	weiter: string
+)}
+	{#if liste.length}
+		<ul class="inhaltsliste">
+			{#each liste as t (t.id)}
+				<li>
+					<a href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: t.id })}>{t.code}</a>
+					{t.title}
+				</li>
+			{/each}
+			{#if gesamt > liste.length}
+				<li>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Aufrufer übergibt resolve() -->
+					<a href={weiter}>und {gesamt - liste.length} weitere</a>
+				</li>
+			{/if}
+		</ul>
+	{/if}
+{/snippet}
 
 {#snippet zelle(s: Slot, row: number | null, i: number)}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur ?fach= -->
@@ -846,6 +880,11 @@
 			display: grid;
 			grid-auto-flow: column;
 			grid-auto-columns: minmax(0, 1fr);
+			/* bleibt bei langen Listen sichtbar */
+			position: sticky;
+			bottom: calc(-1 * var(--abstand-1));
+			padding: var(--abstand-2) 0;
+			background: var(--flaeche);
 		}
 		.blatt .knopf {
 			min-height: 48px;
@@ -859,6 +898,7 @@
 			z-index: 25;
 			max-height: 55dvh;
 			overflow-y: auto;
+			scroll-padding-bottom: 72px; /* Höhe der festen Knöpfe */
 			border-radius: var(--rund-karte) var(--rund-karte) 0 0;
 			box-shadow: 0 -4px 16px rgb(0 0 0 / 0.15);
 		}
@@ -1161,6 +1201,30 @@
 		flex-direction: column;
 		gap: 2px; /* abstand: dichte Regalansicht */
 	}
+	.inhaltsliste {
+		list-style: none;
+		margin: var(--abstand-1) 0 0;
+		padding: 0;
+		font-size: var(--text-s);
+	}
+	.inhaltsliste li {
+		padding: 2px 0; /* abstand: dichte Regalansicht */
+		overflow-wrap: anywhere;
+	}
+	/* Trefferfläche der Links mindestens 24 px hoch (WCAG 2.5.8) */
+	.inhaltsliste a {
+		display: inline-block;
+		min-height: 24px;
+		font-weight: 600;
+	}
+	.r-summe {
+		display: flex;
+		justify-content: flex-end;
+		gap: var(--abstand-3);
+		margin: 0;
+		padding: var(--abstand-2) 0;
+		border-top: 1px solid var(--linie);
+	}
 	.blatt-knoepfe {
 		display: flex;
 		flex-direction: column;
@@ -1235,15 +1299,24 @@
 		}
 		/* mehrere Inhalte nebeneinander; sehr viele scrollen in sich, die Leiste bleibt flach */
 		.inhalte {
-			flex: 0 1 auto;
+			flex: 1 1 auto;
 			min-width: 11rem;
 			flex-flow: row wrap;
 			gap: var(--abstand-2);
 			max-height: 30dvh;
 			overflow-y: auto;
 		}
+		/* lange Listen in Spalten, damit möglichst viel ohne Scrollen zu sehen ist */
+		.inhalt:has(.inhaltsliste li:nth-child(4)) {
+			flex: 1 1 100%;
+		}
+		.inhalt:has(li:nth-child(4)) .inhaltsliste {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+			column-gap: var(--abstand-4);
+		}
 		.blatt .zuletzt {
-			flex: 1 1 14rem;
+			flex: 0 1 14rem;
 			min-width: 0;
 			border-top: 0;
 			border-left: 1px solid var(--linie);
