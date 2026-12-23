@@ -21,7 +21,7 @@ test.describe('Teile: Rechte', () => {
 		await expect(
 			page.getByRole('heading', { level: 1, name: 'TL-0001 · Teil Eins' })
 		).toBeVisible();
-		await expect(page.getByText('auf Träger WG-0001 in Fach 01 A 01')).toBeVisible();
+		await expect(page.getByText('auf Wagen groß WG-0001 in Fach 01 A 01')).toBeVisible();
 		await expect(page.getByText('Teil ändern')).toHaveCount(0);
 	});
 
@@ -168,7 +168,7 @@ test('Bearbeiten erfasst ein Teil mit Foto und lagert es um', async ({ page }, i
 	await page.getByRole('button', { name: 'Erfassen', exact: true }).click();
 	await expect(page.getByRole('heading', { level: 1, name: new RegExp(titel) })).toBeVisible();
 	await expect(page.getByText('Teil erfasst.')).toBeVisible();
-	await expect(page.getByText('auf Träger WG-0002')).toBeVisible();
+	await expect(page.getByText('auf Wagen groß WG-0002')).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Fotos' }).locator('figure')).toHaveCount(1);
 
 	await page.getByText('Teil ändern').click();
