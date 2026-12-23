@@ -18,6 +18,7 @@ const ANDERS: Begriffe = {
 	teil: { ein: 'Stück', mehr: 'Stücke', genus: 'n' },
 	traeger: { ein: 'Kiste', mehr: 'Kisten', genus: 'f' },
 	aenderung: { ein: 'Auftrag', mehr: 'Aufträge', genus: 'm' },
+	gruppe: { ein: 'Satz', mehr: 'Sätze', genus: 'm' },
 	projekt: { ein: 'Vorhaben', mehr: 'Vorhaben', genus: 'n' }
 };
 

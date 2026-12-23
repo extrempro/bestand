@@ -1,6 +1,6 @@
 /**
  * Begriffe je Bereich (Spec Kap. 6.10, docs/design.md „Begriffe“): Die
- * Bereichsverwaltung benennt Teil, Träger und Änderungsschein um, die
+ * Bereichsverwaltung benennt Teil, Träger, Änderungsschein und Zusammenstellung um, die
  * System-Verwaltung das Projekt (gilt für alle Bereiche). Gespeichert werden
  * Einzahl, Mehrzahl und Geschlecht, damit Artikel und Endungen passen.
  *
@@ -19,7 +19,7 @@ export interface Begriff {
 	datum?: string;
 }
 
-export const BEREICHS_BEGRIFFE = ['teil', 'traeger', 'aenderung'] as const;
+export const BEREICHS_BEGRIFFE = ['teil', 'traeger', 'aenderung', 'gruppe'] as const;
 export type BereichsBegriff = (typeof BEREICHS_BEGRIFFE)[number];
 export type Begriffe = Record<BereichsBegriff | 'projekt', Begriff>;
 
@@ -27,6 +27,7 @@ export const STANDARD: Begriffe = {
 	teil: { ein: 'Teil', mehr: 'Teile', genus: 'n' },
 	traeger: { ein: 'Träger', mehr: 'Träger', genus: 'm' },
 	aenderung: { ein: 'Änderungsschein', mehr: 'Änderungsscheine', genus: 'm' },
+	gruppe: { ein: 'Zusammenstellung', mehr: 'Zusammenstellungen', genus: 'f' },
 	projekt: { ein: 'Projekt', mehr: 'Projekte', genus: 'n' }
 };
 
@@ -34,6 +35,7 @@ export const BEGRIFF_TITEL: Record<keyof Begriffe, string> = {
 	teil: 'Teil',
 	traeger: 'Träger',
 	aenderung: 'Änderungsschein',
+	gruppe: 'Zusammenstellung',
 	projekt: 'Projekt'
 };
 

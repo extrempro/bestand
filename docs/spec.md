@@ -20,7 +20,7 @@ Die Fachbegriffe eines Bereichs (Name, Arten, Merkmale, Ladungsträger, Orte) st
 |---|---|
 | Bereich | abgegrenzter Bestand mit eigenen Arten, Merkmalen, Rollen und Lagerorten (Beispiele: „Bereich A“ bis „Bereich C“) |
 | Bereichsprofil | Satz von Funktionen, die ein Bereich nutzt (Kap. 6.10) |
-| Bezeichnungen | wie Teil, Träger, Änderungsschein (je Bereich) und Projekt (für alle) in der Oberfläche heißen (Kap. 6.11); die Spec nutzt die Standardwörter |
+| Bezeichnungen | wie Teil, Träger, Änderungsschein, Zusammenstellung (je Bereich) und Projekt (für alle) in der Oberfläche heißen (Kap. 6.11); die Spec nutzt die Standardwörter |
 | Teil | Einzelstück mit eigener Kennung |
 | Mengenartikel | Ware ohne Einzelkennung mit Bestand und Mindestbestand, optional je Größe |
 | Zusammenstellung | Gruppe von Teilen, die zusammen verwendet wird (Baugruppe, Set) |
@@ -112,6 +112,8 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/bereich/[slug]/merklisten` (Seite, `?/anlegen`, `?/merken`) | → Anmeldung | jede Rolle im Bereich außer Gast | nur mit Rolle | 404 |
 | `…/merklisten/[id]` (Seite; `?/umbenennen`, `?/teilen`, `?/entfernen`, `?/loeschen`) | → Anmeldung | Besitzerin; geteilte Listen lesen alle Rollen des Bereichs | nur mit Rolle | 404 (nicht sichtbar), 403 (ändern ohne Besitz) |
 | `…/merklisten/[id]/beleg` (POST, PDF) | → Anmeldung | Bereichsverwaltung, Bearbeiten (Liste sichtbar) | nur mit Rolle | 403 (fremder Bereich bzw. Liste 404) |
+| `/bereich/[slug]/zusammenstellungen`, `…/zusammenstellungen/[id]` (ansehen, seit 0.71.0) | → Anmeldung | jede Rolle im Bereich außer Gast (403) | nur mit Rolle | 404 |
+| `…/zusammenstellungen?/anlegen`, `…/zusammenstellungen/[id]?/hinzufuegen`, `?/entfernen`, `?/schieben`, `?/umbenennen`, `?/aufloesen` | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich bzw. fremde Zusammenstellung 404) |
 | `/bereich/[slug]/aenderungen`, `…/aenderungen/[id]` (ansehen) | → Anmeldung | jede Rolle im Bereich außer Gast | nur mit Rolle | 404 |
 | `…/aenderungen/neu` (Seite und `?/anlegen`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/aenderungen/[id]?/status` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Werkstatt | nur mit Rolle | 403 (fremder Bereich 404) |
@@ -167,6 +169,8 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 - **Muss** Liste bzw. Galerie mit Suche (Kennung, Bezeichnung, Träger, Merkmale) und Filtern nach Projekt, Zusammenstellung, Schlagwort, Status, Art und bereichseigenen Merkmalen. Farbmerkmale als Farbfelder.
 - **Umgesetzt (0.68.0): Suche.** Die ganze Eingabe als Kennung (Teil: Anfang, Träger: genau) oder jedes Wort (höchstens sechs, der Rest zählt als ein Ausdruck) irgendwo in Bezeichnung, Art, Schlagworten oder angebotenen Merkmalen; Zahlen und Maße nur genau. Abgeschaltete Schlagworte und Merkmale zählen nicht. Notiz und Ort werden nicht durchsucht (Gäste sehen den Ort nicht). Suche und Zählen brechen nach 8 Sekunden ab.
 - **Umgesetzt (0.69.0): Projekte am Teil** (`item_project`, höchstens 20 je Teil). Wahl beim Erfassen und Ändern aus den offenen Projekten; beendete bleiben, wenn sie schon zugeordnet sind. Filter `projekt=` in Liste und Export, Suche nach Titel und genauem Kürzel, Kürzel in der Liste. Gäste sehen und finden die Zuordnung nicht (RLS).
+- **Umgesetzt (0.71.0): Zusammenstellungen** (`/bereich/[slug]/zusammenstellungen`). Name je Bereich eindeutig (1–80 Zeichen), höchstens 50 Teile und 1000 je Bereich. Ein Teil gehört höchstens zu einer. Die Nummer „1/8“ folgt aus der Reihenfolge und der Zahl der nicht ausgesonderten Teile; sie steht in Liste und Detailseite, nicht auf dem Etikett, weil sie sich ändern kann. Hinzufügen über Kennungen (alles oder nichts), Reihenfolge mit ↑ ↓, Auflösen mit Rückfrage; die Teile bleiben. Gäste sehen nichts davon (RLS). Änderungen im Audit-Log (`group.*`).
+- **Zurückgestellt:** Projekt und Verwendung an der Zusammenstellung (Projekte stehen seit 0.69.0 am Teil), Filter nach Zusammenstellung in der Liste.
 - **Muss** Größenfilter richtet sich nach der Größenart der gewählten Art (Konfektion ± 1 Größe, Kopfumfang ± 1 cm).
 - **Muss** 20 Einträge, dann „Weitere N anzeigen“ (Galerie: 24).
 - **Umgesetzt (0.54.0): Detailseite Teil** nach dem Muster der Detailseiten (design.md Regel 17): Kopf mit Kennung, Titel, Status, Art und „zuletzt geändert“; Aktionen oben (Merken, Transport anfragen, Etikett). Links die Fotos (eines groß, Vorschauen zum Wechseln, „＋“ zum Hinzufügen), daneben – ab 44rem Breite der Hauptspalte – die Karten „Wo“ (Ort mit Links zu Träger und Fach), „Eigenschaften“ (Art, Größe, Merkmale, Schlagworte als Links `?tag=` mit Gruppe, Zustand, Prüfstatus) und „Weitere Angaben“ (Wert, Ursprungsland, Gewicht, Notiz), je mit „Ändern“ zum passenden Feld; rechts Änderungsscheine und Verlauf.
@@ -179,7 +183,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
   - **Fotos:** bis 8 je Teil (auch bei gleichzeitigen Uploads), je Person ein Upload gleichzeitig und 60 in 10 Minuten, JPEG, PNG oder WebP (am Inhalt geprüft), höchstens 15 MB; der Worker kodiert neu als WebP (1600 und 400 Pixel, Ausrichtung übernommen), entfernt alle Metadaten und löscht das Original. Auslieferung nur nach Anmeldung und Rechteprüfung. Entfernte Fotos löscht der Worker nach einem Tag.
   - **Fotos wählen (0.38.0):** überall derselbe Baustein (docs/design.md, Regel 13): „Foto aufnehmen“ (Kamera, nur bei Touchbedienung), „Foto wählen“ (Galerie bzw. Dateien), am PC Ziehen und Ablegen; Vorschau, „Anderes Foto“, „Entfernen“; Typ und Größe schon auf dem Gerät geprüft. Die Kamera wird nicht mehr erzwungen.
   - **Mengenartikel:** Liste seit 0.50.0 nach dem Listen-Muster: Suche beim Tippen (Kennung am Anfang oder Bezeichnung), Chips „Alle“ und „Unter Mindestbestand“ mit Zahl (`unter=1`, auch im Export), Bestand mit Balken und Strich beim Mindestbestand, Status-Pille und Ort (ein Fach mit Namen, sonst „an N Orten“), CSV-Export unter „⋯“. Kennung aus der Art, Einheit, Mindestbestand; Bestand je Fach (nur Fächer „Mengenartikel“ oder „gemischt“), Zu- und Abgang mit Verlauf, nie unter 0; Bestand und Buchung nur gemeinsam über die Funktion `bestand_book_stock`. Buchen auch Transport. Wert höchstens 20 Mio. Euro, Gewicht höchstens 100 t, Ursprungsland nach ISO 3166.
-  - Galerie und Zusammenstellungen mit dem Profil Textil.
+  - Galerie mit dem Profil Textil; Zusammenstellungen seit 0.71.0 in jedem Bereich.
 - Umgesetzt in 2c (0.8.0):
   - **Leistung der Bereichstrennung (0.49.0):** Die Lese-Richtlinien der Bereichstabellen prüfen `area_id = ANY ((SELECT bestand_read_areas())::uuid[])`: die lesbaren Bereiche einmal je Abfrage statt `bestand_may_read(area_id)` je Zeile (bei 20 000 Teilen Liste 1,1 s → 0,15 s). Gleiche Regel (aktive Person, aktiver Bereich, eine Rolle); Richtlinien mit Zusatzbedingungen und alle Schreib-Richtlinien unverändert.
   - **Export:** Teile, Mengenartikel (eine Zeile je Fach) und Träger als CSV für Excel (UTF-8 mit BOM, Semikolon), mit den Filtern der Liste; alle Rollen des Bereichs; höchstens 50 000 Zeilen, darüber Hinweis zum Filtern; Teile als Stream in Blöcken zu 1000; je Person ein Export gleichzeitig und 30 in 10 Minuten, insgesamt höchstens 2 gleichzeitig, Abbruch nach 2 Minuten; jeder Export im Protokoll. Zellen, die mit `=`, `+`, `-`, `@` beginnen, bekommen ein führendes `'` (Schutz vor Formeln).
@@ -277,6 +281,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
   - **Anfragende Person:** Vorschlag annehmen (Termin wird übernommen), zurückziehen mit Rückfrage; zurückziehen auch die Bereichsverwaltung. Abgeschlossene Transporte (erledigt, zurückgezogen) ändern sich nicht mehr. Die Übergänge prüft zusätzlich ein Trigger in der Datenbank (wer und von welchem Status in welchen); Nummer und Verlauf schreibt die Datenbank selbst, Zeilen nur beim Anlegen.
   - **Liste** (offen, abgeschlossen, alle; nur meine) und **Woche** (blätterbar, ab 1024 px sieben Spalten, darunter Tage untereinander; Zeiträume an jedem Tag, Vorschläge am vorgeschlagenen Tag).
   - **Namen:** die anfragende und antwortende Person sehen nur Rollen, die mit Transporten arbeiten (Bearbeiten, Transport, Bereichsverwaltung); „Nur lesen“ sieht keine Namen.
+- **Umgesetzt (0.71.0): Hinweis auf unvollständige Zusammenstellungen.** Steht beim Anfragen nur ein Teil einer Zusammenstellung in der Liste, erscheint ein Hinweis mit „n von m dabei“, den fehlenden Kennungen und „Fehlende hinzufügen“. Ein Teil zählt auch, wenn sein Träger in der Liste steht. Hinweis statt Sperre.
 - **Umgesetzt (0.48.0): Transporte überarbeitet**
   - **Liste:** oben „Wartet auf dich“ (für die Rolle „Transport“ neue Anfragen, für die anfragende Person Vorschläge zu eigenen Anfragen, höchstens sechs); Ansicht „Liste | Woche“ und Filter „Offen“, „Wartet auf Antwort“ (angefragt oder Vorschlag offen), „Bestätigt“ (auch unter Vorbehalt), „Abgeschlossen“ mit Zahl sowie „nur meine Anfragen“ als Links (wirken sofort, stehen in der Adresse, kein „Anzeigen“). Transporte nach Tagen gruppiert: Überfällig (offen, Ende vor heute), Heute, Morgen, die nächsten Tage, Später (ab einer Woche). Je Zeile Uhrzeit, Nummer mit anfragender Person, Herkunft → Ziel, die ersten drei Kennungen als Links (+N), Status mit nächstem Schritt („Antwort nötig“, „Vorschlag: …“).
   - **Woche:** ab 1024 px sieben Spalten mit Blöcken (Farbe nach Status, Vorschläge gestrichelt, Abgeschlossene grau); darunter Tagstreifen mit Punkten je Transport und nur der gewählte Tag (`?tag=`; heute, sonst Montag). Blättern als Links.
@@ -382,7 +387,7 @@ Profil **Pflege** im Einzelnen:
 
 ### 6.11 Bezeichnungen je Bereich
 
-- **Umgesetzt (0.22.0):** Die Bereichsverwaltung benennt unter „Einstellungen › Begriffe“ Teil, Träger und Änderungsschein ihres Bereichs (Einzahl, Mehrzahl, Artikel der/die/das). Der System-Admin benennt unter „Verwaltung › Begriffe“ Projekt für alle Bereiche, weil Projekte bereichsübergreifend sind.
+- **Umgesetzt (0.22.0):** Die Bereichsverwaltung benennt unter „Einstellungen › Begriffe“ Teil, Träger, Änderungsschein und (seit 0.71.0) Zusammenstellung ihres Bereichs (Einzahl, Mehrzahl, Artikel der/die/das). Der System-Admin benennt unter „Verwaltung › Begriffe“ Projekt für alle Bereiche, weil Projekte bereichsübergreifend sind.
 - Die Wörter gelten überall im Bereich: Navigation, Überschriften, Knöpfe, Hinweise, Meldungen des Servers, Benachrichtigungen, Spaltenköpfe der Exporte und des Notfall-Exports, Positionen der Belege. Ohne Eintrag gelten die Standardwörter.
 - Ein Wort hat 2–30 Zeichen (Buchstaben, Ziffern, Leerzeichen, Bindestrich), keine doppelten Leerzeichen. Texte kommen ohne Genitiv aus; der Artikel bestimmt die Endungen in Nominativ, Akkusativ und Dativ.
 - Gespeichert in `area_document.terms` (RLS: ändern nur Bereichsverwaltung) bzw. `app_setting` (`begriffe.projekt`, Besitzer-Verbindung); beides im Audit-Log (`area.terms`, `settings.project_term`).
@@ -462,7 +467,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | `stock_item` | Mengenartikel: Art, Kennung, Bezeichnung, Einheit, Mindestbestand |
 | `stock_level` | Bestand je Mengenartikel und Fach (nie unter 0) |
 | `stock_event` | Zu- und Abgänge (nur anfügen): Fach, Menge, Notiz, Person, Zeit |
-| `group` | Zusammenstellung: Projekt, Verwendung, Teile |
+| `item_group`, `item_group_member` | Zusammenstellung: Bereich, Name (je Bereich eindeutig); je Teil höchstens eine, mit Position |
 | `location` | Ortsbaum: Ort, Lagerblock (Reihen, Ebenen, Plätze, Nummernschema als Bausteine), Fläche, Fach bzw. Feld (Bezeichnung, Suchschlüssel ohne Trennzeichen, Fassung, Art, zulässige Trägertypen, aktiv) |
 | `location_alias` | frühere Bezeichnungen umbenannter Felder (90 Tage) |
 | `carrier_type` | Trägertyp je Bereich: Name, Größe in halben Plätzen, Maße, Tragfähigkeit |

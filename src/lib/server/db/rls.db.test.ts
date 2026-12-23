@@ -190,7 +190,7 @@ describe.skipIf(!url)('Row Level Security', () => {
 		const [{ k }] = await db.execute<{ k: number }>(
 			sql`select count(*)::int as k from pg_policies where qual like '%bestand_see_areas()%' and cmd = 'SELECT' and roles = '{bestand_app}'`
 		);
-		expect(k).toBe(23); // 18 je Bereich (0.69.0: item_project; 0.70.0: repair_recipient, repair_order_recipient), project, project_label, schedule_event; catalog_entry (Orte), file (nur Fotos von Teilen)
+		expect(k).toBe(25); // 20 je Bereich (0.69.0: item_project; 0.70.0: repair_recipient, repair_order_recipient; 0.71.0: item_group, item_group_member), project, project_label, schedule_event; catalog_entry (Orte), file (nur Fotos von Teilen)
 		// Schreiben mit RETURNING unter der neuen Leseregel: eigener Bereich ja, fremder nein
 		const [neu] = await mod.scoped(P.beide, (tx) =>
 			tx.execute<{ label: string }>(

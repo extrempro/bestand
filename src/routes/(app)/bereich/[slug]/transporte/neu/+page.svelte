@@ -5,6 +5,7 @@
 	import Kamera from '#lib/components/Kamera.svelte';
 	import Textfeld from '#lib/components/Textfeld.svelte';
 	import { kein } from '#lib/begriffe.ts';
+	import { incompleteGroups, type GroupHint } from '#lib/zusammenstellungen.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { MAX_LINES, splitCodes, transportLabel } from '#lib/transporte.ts';
@@ -40,6 +41,7 @@
 		wo?: string;
 		problem?: string | null;
 		auch?: { number: number; startsAt: string }[];
+		gruppen?: GroupHint[];
 	};
 	type Posten = {
 		/** laufende Nummer als Schlüssel der Liste (die Kennung kann sich nach der Prüfung ändern) */
@@ -182,6 +184,18 @@
 		}, 0);
 		return () => clearTimeout(t);
 	});
+
+	/** Zusammenstellungen, von denen nur ein Teil in der Anfrage steht: Hinweis, keine Sperre */
+	const unvollstaendig = $derived(
+		incompleteGroups(
+			posten.flatMap((p) => p.info?.gruppen ?? []),
+			posten.map((p) => p.code)
+		)
+	);
+	function ergaenzen(codes: string[]) {
+		hinzufuegen(codes.join('\n'));
+		feld?.focus();
+	}
 
 	const fehlen = $derived(posten.filter((p) => p.status === 'fehlt' || p.info?.problem));
 	const zahl = $derived.by(() => {
@@ -336,6 +350,20 @@
 							{/each}
 						</ul>
 					{/if}
+					{#each unvollstaendig as u (u.id)}
+						<div class="unvollstaendig">
+							<p>
+								<strong>„{u.name}“ ist nicht vollständig:</strong>
+								{u.present} von {u.total} dabei. Es fehlen {u.missing.slice(0, 10).join(', ')}{u
+									.missing.length > 10
+									? ` und ${u.missing.length - 10} weitere`
+									: ''}. Du kannst trotzdem anfragen.
+							</p>
+							<button class="knopf" type="button" onclick={() => ergaenzen(u.missing)}>
+								Fehlende hinzufügen<span class="unsichtbar">: {u.name}</span>
+							</button>
+						</div>
+					{/each}
 				{/if}
 				{#if e.kennungen}
 					<p class="fehlertext" id="kennungen-fehler">{e.kennungen}</p>
@@ -543,6 +571,9 @@
 				{#if projekt}<dt>{B.projekt.ein}</dt>
 					<dd>{data.projects.find((p) => p.id === projekt)?.title}</dd>{/if}
 			</dl>
+			{#if unvollstaendig.length}
+				<p class="warnhinweis">Nicht vollständig: {unvollstaendig.map((u) => u.name).join(', ')}</p>
+			{/if}
 			{#if fehlen.length}
 				<p class="warnhinweis">
 					{fehlen.length === 1 ? '1 Kennung geht' : `${fehlen.length} Kennungen gehen`} nicht – bitte
@@ -715,6 +746,19 @@
 	}
 	.zusammenfassung .kurzangaben {
 		padding: 0;
+	}
+	.unvollstaendig {
+		display: grid;
+		gap: var(--abstand-2);
+		justify-items: start;
+		padding: var(--abstand-3);
+		border-radius: 8px;
+		background: var(--pille-warn);
+		color: var(--pille-warn-text);
+		overflow-wrap: anywhere;
+	}
+	.unvollstaendig p {
+		margin: 0;
 	}
 	.warnhinweis {
 		margin: 0;

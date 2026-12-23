@@ -18,6 +18,7 @@ test.describe('Begriffe', () => {
 		await begriffSetzen(page, 'teil', 'n', 'Stück', 'Stücke');
 		await begriffSetzen(page, 'traeger', 'f', 'Kiste', 'Kisten');
 		await begriffSetzen(page, 'aenderung', 'f', 'Reparatur', 'Reparaturen');
+		await begriffSetzen(page, 'gruppe', 'f', 'Baugruppe', 'Baugruppen');
 		await page.getByRole('button', { name: 'Begriffe speichern' }).click();
 		await expect(page.getByRole('status')).toContainText('Gespeichert');
 
@@ -27,6 +28,8 @@ test.describe('Begriffe', () => {
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kisten');
 		await page.goto(`${B}/aenderungen`);
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Reparaturen');
+		await page.goto(`${B}/zusammenstellungen`);
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Baugruppen');
 		await keineA11yFehler(page);
 
 		// zurück auf die Standardbegriffe für die übrigen Tests
@@ -34,6 +37,7 @@ test.describe('Begriffe', () => {
 		await begriffSetzen(page, 'teil', 'n', 'Teil', 'Teile');
 		await begriffSetzen(page, 'traeger', 'm', 'Träger', 'Träger');
 		await begriffSetzen(page, 'aenderung', 'm', 'Änderungsschein', 'Änderungsscheine');
+		await begriffSetzen(page, 'gruppe', 'f', 'Zusammenstellung', 'Zusammenstellungen');
 		await page.getByRole('button', { name: 'Begriffe speichern' }).click();
 		await expect(page.getByRole('status')).toContainText('Gespeichert');
 	});

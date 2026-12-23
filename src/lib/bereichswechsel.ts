@@ -24,6 +24,7 @@ const LISTEN: Record<string, Bedingung> = {
 	lager: immer,
 	aenderungen: immer,
 	merklisten: immer,
+	zusammenstellungen: immer,
 	traeger: (f) => f.carriers,
 	transporte: (f) => f.transports,
 	scannen: (f, r) => rolesAllow(r, 'bearbeiten') || (rolesAllow(r, 'lagern') && f.carriers),
