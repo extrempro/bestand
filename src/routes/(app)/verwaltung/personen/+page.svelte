@@ -4,13 +4,14 @@
 	import PersonenZeilen from '#lib/components/PersonenZeilen.svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { meldung } from '#lib/meldungen.svelte.ts';
 	import { autoAbsenden, mitParametern } from '#lib/listen.ts';
 	import { AREA_ROLES, ROLE_LABELS } from '#lib/roles.ts';
 
 	let { data } = $props();
 	const basis = resolve('/(app)/verwaltung/personen');
 	const adresse = (neu: Record<string, string | null>) =>
-		mitParametern(basis, page.url.searchParams, neu);
+		mitParametern(basis, page.url.searchParams, { ...neu, geloescht: null });
 	const FILTER = [
 		['alle', 'Alle'],
 		['ohne', 'Ohne Rolle'],
@@ -27,6 +28,10 @@
 			aktiv: data.filter === k
 		}))
 	);
+	// nach dem Löschen eines Kontos hierher weitergeleitet
+	$effect(() => {
+		if (data.geloescht) meldung('Konto gelöscht.');
+	});
 	const link = (id: string) => resolve('/(app)/verwaltung/personen/[id]', { id });
 </script>
 

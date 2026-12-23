@@ -56,7 +56,10 @@ Diese Angaben werden nicht noch einmal angezeigt. Alte Sitzungen sind beendet.
 			console.error('Kennung nicht gefunden.');
 			return 1;
 		}
-		await db.update(persons).set({ status: 'disabled' }).where(eq(persons.id, cred.personId));
+		await db
+			.update(persons)
+			.set({ status: 'disabled', disabledAt: new Date() })
+			.where(eq(persons.id, cred.personId));
 		await db.delete(sessions).where(eq(sessions.personId, cred.personId));
 		await audit({
 			category: 'security',

@@ -26,6 +26,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		rolle,
 		filter,
 		limit,
+		geloescht: url.searchParams.get('geloescht') === '1',
 		selbst: p.personId,
 		bereiche: areas.map((a) => ({ id: a.id, name: a.name }))
 	};

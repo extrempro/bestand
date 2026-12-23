@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ORTE_SCHLUESSEL } from '#lib/geraet.ts';
 	import { appName } from '#lib/app-name.ts';
 	import Dateiwahl from '#lib/components/Dateiwahl.svelte';
 	import { enhance } from '$app/forms';
@@ -40,8 +41,8 @@
 	}
 	const tagLabel = (id: string) => data.ctx.tags.find((t) => t.id === id)?.label;
 
-	// zuletzt benutzte Orte: nur auf diesem Gerät (Bequemlichkeit, keine fachlichen Daten)
-	const schluessel = $derived(`bestand-zuletzt-ort:${slug}`);
+	// zuletzt benutzte Orte: nur auf diesem Gerät, bis zum Abmelden (geraet.ts)
+	const schluessel = $derived(`${ORTE_SCHLUESSEL}${slug}`);
 	let zuletzt = $state<string[]>([]);
 	function merkeOrt() {
 		const o = v.ort;

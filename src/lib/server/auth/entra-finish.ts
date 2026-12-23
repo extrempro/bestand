@@ -89,7 +89,12 @@ function savePerson(
 			personId = byOid.id;
 			await tx
 				.update(persons)
-				.set({ email: decision.email, displayName, systemAdmin: decision.systemAdmin })
+				.set({
+					email: decision.email,
+					displayName,
+					systemAdmin: decision.systemAdmin,
+					entraMissingSince: null
+				})
 				.where(eq(persons.id, personId));
 		} else {
 			// Gleiche Adresse, aber anderes Konto (z. B. Notfallzugang): nicht verknüpfen

@@ -47,6 +47,7 @@
 				>
 					aktiv
 				</span>{/if}
+			{#if data.konto?.fehltInEntra}<span class="pille warn">nicht mehr in Entra</span>{/if}
 			{#if p.vorgemerkt}<span class="pille warn">noch nicht angemeldet</span>{/if}
 		</p>
 	</div>
@@ -71,6 +72,7 @@
 				>
 					<p>
 						{p.name} wird sofort abgemeldet und kann sich nicht mehr anmelden. Die Rollen bleiben gespeichert.
+						Nach 6 Monaten wird das Konto gelöscht.
 					</p>
 				</Rueckfrage>
 			{:else}
@@ -78,12 +80,36 @@
 					<button class="knopf" type="submit">Entsperren</button>
 				</form>
 			{/if}
+			{#if data.konto?.loeschbar}
+				<Rueckfrage
+					knopf="Konto löschen"
+					titel="Konto löschen?"
+					bestaetigen="Endgültig löschen"
+					action="?/loeschen"
+				>
+					<p>
+						Name, Mail, Rollen und Merklisten von {p.name} werden gelöscht, auch geteilte Listen. In Verlauf
+						und Protokoll steht danach „Gelöschte Person“. Das lässt sich nicht rückgängig machen.
+					</p>
+				</Rueckfrage>
+			{/if}
 		</div>
 	{/if}
 </div>
 
 {#if form?.meldung}<p class="meldung ok" role="status">{form.meldung}</p>{/if}
 {#if form?.fehler}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}
+
+{#if data.konto?.loeschungAb}
+	<p class="meldung info">
+		Das Konto wird ab {datum(data.konto.loeschungAb)} automatisch gelöscht.
+	</p>
+{:else if data.konto?.sperreNoetig}
+	<p class="meldung info">
+		Das Konto bleibt gespeichert, solange Rollen noch aus Entra-Gruppen kommen. Ohne die Sperre
+		könnte sich die Person wieder anmelden.
+	</p>
+{/if}
 
 <section aria-labelledby="rollen-titel">
 	<h2 id="rollen-titel">Rollen</h2>

@@ -417,7 +417,7 @@ describe.skipIf(!url)('Änderungsscheine', () => {
 		expect(await T.fileForServe(P.les, d.markedFileId!)).not.toBeNull();
 	});
 
-	it('Löschfrist: erledigte Änderungsscheine verlieren nach Ablauf die Namen, offene nicht', async () => {
+	it('Löschfrist: Änderungsscheine verlieren nach Ablauf die Namen, auch offene; neue nicht', async () => {
 		expect(await R.setRepairStatus(who(P.werk), A, id, 'erledigt')).toEqual({ ok: true });
 		await dbm.db.execute(sql`update repair_order set updated_at = '2020-01-01' where id = ${id}`);
 		const L = await import('./loeschfrist.ts');
@@ -429,6 +429,14 @@ describe.skipIf(!url)('Änderungsscheine', () => {
 			sql`select created_by from repair_order where number = 2`
 		);
 		expect(offen.created_by).toBe(P.bearb);
+		const [vorher] = await rows<{ at: string }>(
+			sql`select updated_at::text as at from repair_order where number = 2`
+		);
+		await dbm.db.execute(sql`update repair_order set updated_at = '2020-01-01' where number = 2`);
+		expect((await L.anonymizeBefore(new Date('2024-01-01T00:00:00Z'))).repairs).toBe(1);
+		await dbm.db.execute(
+			sql`update repair_order set updated_at = ${vorher.at}, created_by = ${P.bearb} where number = 2`
+		);
 	});
 
 	it('Liste: Filter je Status, nur meine, Zahlen passen zu den Listen; fremder Bereich sieht nichts', async () => {

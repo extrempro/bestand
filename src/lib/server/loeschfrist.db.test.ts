@@ -89,14 +89,14 @@ describe.skipIf(!url)('Löschfrist im Verlauf', () => {
 		await dbm?.closeDb();
 	});
 
-	it('entfernt nur den Namen alter Einträge und abgeschlossener Transporte', async () => {
+	it('entfernt nur den Namen alter Einträge und lange unveränderter Transporte, auch offener', async () => {
 		const r = await L.anonymizeBefore(STICHTAG);
 		expect(r).toEqual({
 			carrierMovements: 1,
 			itemEvents: 1,
 			stockEvents: 1,
-			transports: 2,
-			transportEvents: 2,
+			transports: 3,
+			transportEvents: 3,
 			repairs: 0,
 			repairEvents: 0
 		});
@@ -113,7 +113,7 @@ describe.skipIf(!url)('Löschfrist im Verlauf', () => {
 		expect(tr.map((t) => [t.number, t.requested_by])).toEqual([
 			[1, null],
 			[2, null],
-			[3, P],
+			[3, null],
 			[4, P]
 		]);
 		// Abschlusszeit bleibt
@@ -126,7 +126,7 @@ describe.skipIf(!url)('Löschfrist im Verlauf', () => {
 		expect(ev.map((e) => [e.number, e.person_id])).toEqual([
 			[1, null],
 			[2, null],
-			[3, P],
+			[3, null],
 			[4, P]
 		]);
 	});

@@ -52,6 +52,8 @@ const TEXTE: Record<string, string> = {
 	'person.added': 'Person hinzugefügt',
 	'person.disabled': 'Person gesperrt',
 	'person.enabled': 'Person entsperrt',
+	'person.deleted': 'Konto gelöscht',
+	'person.entra_missing': 'Konto in Entra nicht mehr gefunden',
 	'role.granted': 'Rolle gegeben',
 	'role.revoked': 'Rolle entzogen',
 	'role.expired': 'Rolle abgelaufen',
@@ -135,6 +137,14 @@ const TEXTE: Record<string, string> = {
 	'settings.tag_group_moved': 'Schlagwortgruppe verschoben'
 };
 
+/** Warum ein Konto gelöscht wurde (konten.ts) */
+const GRUENDE: Record<string, string> = {
+	gast: 'Gastzugang beendet',
+	gesperrt: 'gesperrt, Frist abgelaufen',
+	entra: 'nicht mehr in Entra, Frist abgelaufen',
+	hand: 'von Hand'
+};
+
 const datum = (v: unknown) => {
 	if (typeof v !== 'string') return null;
 	const d = new Date(v);
@@ -158,9 +168,13 @@ export function textVon(
 	let t = TEXTE[action] ?? action;
 	const rolle = typeof d.role === 'string' && isAreaRole(d.role) ? ROLE_LABELS[d.role] : null;
 	if (rolle) t += `: ${rolle}`;
-	if (ziel && /^(role|person|guest)\./.test(action)) t += ` für ${ziel}`;
+	// beim gelöschten Konto steht nur der Platzhalter
+	if (ziel && action !== 'person.deleted' && /^(role|person|guest)\./.test(action))
+		t += ` für ${ziel}`;
 	const bis = datum(d.bis);
 	if (bis && /^role\.(granted)/.test(action)) t += `, bis ${bis}`;
+	if (action === 'person.deleted' && typeof d.grund === 'string' && Object.hasOwn(GRUENDE, d.grund))
+		t += ` (${GRUENDE[d.grund]})`;
 	if (d.quelle === 'gruppe') t += ' (aus Gruppe übernommen)';
 	if (action === 'roles.migrated' && typeof d.rollen === 'number') t += `: ${d.rollen} Rollen`;
 	if (typeof d.kennung === 'string' && /^(item|storage|stock)\./.test(action))

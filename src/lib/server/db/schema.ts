@@ -68,7 +68,11 @@ export const persons = pgTable(
 		createdAt: createdAt(),
 		lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
 		/** Nur Gastkonten: Zugang endet dann (höchstens 6 Monate ab Einladung, seit 0.62.0) */
-		accessUntil: timestamp('access_until', { withTimezone: true })
+		accessUntil: timestamp('access_until', { withTimezone: true }),
+		/** Gesperrt seit; ab hier läuft die Löschfrist (konten.ts, seit 0.67.0) */
+		disabledAt: timestamp('disabled_at', { withTimezone: true }),
+		/** In Entra nicht mehr gefunden seit (täglicher Abgleich, seit 0.67.0) */
+		entraMissingSince: timestamp('entra_missing_since', { withTimezone: true })
 	},
 	(t) => [
 		uniqueIndex('person_entra_oid_key').on(t.entraOid),

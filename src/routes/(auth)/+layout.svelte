@@ -4,11 +4,15 @@
   Unter 900 px steht die Fläche schmal oben.
 -->
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { orteVergessen } from '#lib/geraet.ts';
 	import Marke from '#lib/components/Marke.svelte';
 	import { appName } from '#lib/app-name.ts';
 
 	let { data, children } = $props();
+	// Abgemeldet oder Sitzung abgelaufen: auf geteilten Geräten nichts übrig lassen
+	onMount(() => orteVergessen());
 	// Regalraster als Schmuck: belegte und freie Fächer
 	const raster = ['1101101', '0110111', '1011010', '1110101', '0101111'];
 </script>

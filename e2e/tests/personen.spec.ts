@@ -75,6 +75,9 @@ test('Verwaltung: Rolle geben und entziehen, sperren und entsperren', async ({ p
 		page.locator('#inhalt').getByText('Gesperrt. Alle Sitzungen sind beendet.')
 	).toBeVisible();
 	await expect(page.locator('.seitenkopf')).toContainText('gesperrt');
+	// solange es Gruppen-Zuordnungen gibt, wird die Sperre gebraucht: kein Löschen
+	await expect(page.getByText(/solange Rollen noch aus Entra-Gruppen kommen/)).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Konto löschen' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Entsperren' }).click();
 	await expect(page.locator('#inhalt').getByText('Entsperrt.', { exact: true })).toBeVisible();
 	const verlauf = page.getByRole('region', { name: 'Verlauf der Rechte' });
@@ -182,4 +185,90 @@ test('Rechte: Personen nur für System-Admins bzw. die Bereichsverwaltung', asyn
 		}
 	);
 	expect(geben.status()).toBe(403);
+});
+
+const LEA = '/verwaltung/personen/00000000-0000-4000-8000-0000000000d3';
+const LEO = '/verwaltung/personen/00000000-0000-4000-8000-0000000000d4';
+
+test('Konto löschen (0.67.0): Hinweis, Rückfrage, Rechte', async ({ page, request }) => {
+	await anmelden(page, 'ada');
+	await page.goto(LEA);
+	await expect(page.getByText('nicht mehr in Entra')).toBeVisible();
+	await expect(
+		page.getByText(/Das Konto wird ab \d{2}\.\d{2}\.\d{4} automatisch gelöscht/)
+	).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	await page.getByRole('button', { name: 'Konto löschen' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Konto löschen?' });
+	await expect(dialog).toContainText('nicht rückgängig');
+	await keineA11yFehler(page);
+	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+	// aktive Person: kein Knopf
+	await page.goto('/verwaltung/personen/00000000-0000-4000-8000-0000000000c1');
+	await expect(page.getByRole('heading', { level: 1, name: 'Ina Beispiel' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Konto löschen' })).toHaveCount(0);
+	// ohne Recht 403; aktive Person auch als System-Admin nicht (400)
+	const loeschen = async (wer: Person, pfad: string) =>
+		(
+			await request.post(`${pfad}?/loeschen`, {
+				headers: {
+					cookie: `__Host-bestand-sitzung=${token(wer)}`,
+					origin: BASE.origin,
+					'content-type': 'application/x-www-form-urlencoded'
+				},
+				data: '',
+				maxRedirects: 0
+			})
+		).status();
+	expect(await loeschen('eva', LEA)).toBe(403);
+	expect(await loeschen('ina', LEA)).toBe(403);
+	expect(await loeschen('ada', '/verwaltung/personen/00000000-0000-4000-8000-0000000000c1')).toBe(
+		400
+	);
+	await page.goto(LEA);
+	await expect(page.getByRole('heading', { level: 1, name: 'Lea Beispiel' })).toBeVisible();
+});
+
+test('Konto löschen (0.67.0): danach Platzhalter im Protokoll', async ({ page }, info) => {
+	test.skip(info.project.name !== 'pc', 'verändert Daten');
+	await anmelden(page, 'ada');
+	await page.goto(LEO);
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('button', { name: 'Konto löschen' }).click();
+	await page
+		.getByRole('dialog', { name: 'Konto löschen?' })
+		.getByRole('button', { name: 'Endgültig löschen' })
+		.click();
+	await expect(page).toHaveURL(/\/verwaltung\/personen\?geloescht=1$/);
+	await expect(page.getByText('Konto gelöscht.')).toBeVisible();
+	await expect(page.locator('[data-eintrag]').filter({ hasText: 'Leo Beispiel' })).toHaveCount(0);
+	await expect(page.locator('[data-eintrag]').filter({ hasText: 'Gelöschte Person' })).toHaveCount(
+		0
+	);
+	expect((await page.goto(LEO))!.status()).toBe(404);
+	expect(
+		(await page.goto('/verwaltung/personen/00000000-0000-0000-0000-000000000001'))!.status()
+	).toBe(404);
+	await page.goto(LEA);
+	await expect(page.getByRole('region', { name: 'Verlauf der Rechte' })).toContainText(
+		'Gelöschte Person'
+	);
+	await page.goto('/verwaltung/protokoll?q=Gel%C3%B6schte');
+	await expect(page.locator('#inhalt')).toContainText('Konto gelöscht (von Hand)');
+	await expect(page.locator('#inhalt')).not.toContainText('Leo Beispiel');
+});
+
+test('Zuletzt genutzte Orte verschwinden auf der Anmeldeseite vom Gerät (0.67.0)', async ({
+	page
+}) => {
+	await page.goto('/anmelden');
+	await page.evaluate(() => {
+		localStorage.setItem('bestand-zuletzt-ort:bereich-a', '["Ort A"]');
+		localStorage.setItem('bestand.scanmodus', 'kamera');
+	});
+	await page.reload();
+	await page.waitForFunction(() => !localStorage.getItem('bestand-zuletzt-ort:bereich-a'));
+	expect(await page.evaluate(() => localStorage.getItem('bestand.scanmodus'))).toBe('kamera');
 });
