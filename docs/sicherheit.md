@@ -401,6 +401,26 @@ Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Ver
 
 Auf Auftrag aufgenommen: `src/lib/server/aenderungen.ts` (Änderungsscheine mit Fotos und Markierungen) und `src/lib/server/belege.ts` (Belege als PDF). Beide waren schon in den Nachprüfungen der Etappen 4c und 4d enthalten; künftige Änderungen daran brauchen ebenfalls eine Nachprüfung. Keine Änderung am Code.
 
+## Nachprüfung Konten löschen (0.67.0, 23.12.2026)
+
+Neu: Konten nach Frist und von Hand löschen, Platzhalter „Gelöschte Person“, täglicher Abgleich mit Entra, Frist auch für offene Transporte und Änderungsscheine, Orte im Browser-Speicher nach dem Abmelden löschen. Berührt: `src/lib/server/konten.ts` (neu), `src/lib/server/auth/entra.ts`, `entra-finish.ts`, `local.ts`, `src/lib/server/loeschfrist.ts`, `src/lib/server/db/schema.ts`, `drizzle/0035_konten_loeschen.sql`, `src/routes/(app)/verwaltung/personen/**`, `src/routes/(app)/bereich/[slug]/teile/neu`, `src/routes/(auth)/+layout.svelte`, `scripts/notfall-admin.ts`, `worker/aufgaben.ts`. Geprüft mit Produktions-Build, PostgreSQL 18 und den Rollen der Testdaten; unabhängiger Prüfer mit Instanz, Testzugängen und Code.
+
+| # | Fund (unabhängiger Prüfer) | Schwere | Stand |
+|---|---|---|---|
+| K1 | Fehlte ein gesperrtes Konto nur kurz in Entra, wurde es sofort löschbar, auch nach gescheitertem Abgleich; nach dem Wiederherstellen in Entra war die Sperre weg | mittel | behoben: von Hand erst, wenn es 31 Tage fehlt, automatisch nach 6 Monaten und nur bei gelungenem Abgleich (DB-Test) |
+| K2 | Trigger für Transporte ließ das Zurückziehen für alle zu, wenn die anfragende Person entfernt ist (nur Datenbankebene, die App prüft selbst) | mittel | behoben in Migration 0035 (Test über die App-Rolle) |
+| K3 | Zwei gleichzeitige Löschungen mit gekreuzten Einträgen verklemmten sich; ein Fehler hielt die übrigen Konten auf | niedrig | behoben: Löschungen nacheinander, Fehler je Konto (DB-Test) |
+| K4 | Einladen oder Rolle geben während der Löschung endete mit Fehler 500 | niedrig | behoben: Einladen wartet und legt neu an, Rolle geben meldet „gibt es nicht mehr“ |
+| K5 | Gesperrter Gast ließ sich nach der Löschung ohne System-Admin neu einladen | niedrig | behoben: gesperrte Gäste erst 6 Monate nach dem Sperren; danach akzeptiert |
+| K6 | Anmeldung während des Abgleichs wurde als „fehlt“ überschrieben | niedrig | behoben (DB-Test) |
+| K7 | „Fehlt in Entra“ allein erlaubte das Löschen von Hand trotz laufender Sitzung | niedrig | behoben: erst sperren (DB-Test) |
+| K8 | Schutz vor falschem Verzeichnis nur, wenn Entra kein einziges Konto kennt | Info | akzeptiert: 6 Monate Frist, jeder spätere richtige Lauf setzt zurück; eine Anteilsgrenze würde bei vielen alten Konten dauerhaft blockieren |
+| K9 | Erster Lauf nach dem Update löscht schon fällige Konten | Info | gewollt, steht in `CHANGELOG.md` |
+
+Ohne Fund: Rechte je Rolle (403, ohne Sitzung 401 bzw. Anmeldung), CSRF, unbekannte und ungültige Kennungen, Notfallzugang und eigenes Konto nicht löschbar, Platzhalter ohne Seite, Suche, Rolle oder Entsperren, Restdaten in allen Tabellen nach dem Löschen, Entsperren gleichzeitig mit dem Worker, Migration mit Altdaten, HTML im Namen.
+
+Nicht geprüft: echtes Entra (nur nachgebildete Antworten).
+
 ## Nachprüfung Löschfrist im Verlauf (0.14.0, 15.12.2026)
 
 Neu: `src/lib/server/loeschfrist.ts`, Aufräumen im Worker (`worker/aufgaben.ts`, `worker/index.ts`), `GESCHAEFTSJAHR_BEGINN` in `docker-compose.yml`, Teilindizes (`drizzle/0018_verlauf_frist_index.sql`). Unabhängiger Prüfer nur mit Code (ohne diese Datei) und Testdatenbank; Stichtag mit eigener Vergleichsrechnung geprüft, Rechte mit einer Besitzer-Rolle wie im Betrieb (ohne Superuser).
@@ -1470,13 +1490,13 @@ Berührt: nur Einleitungssätze und ein Hinweistext auf Seiten unter `bereich/`,
 - **Belege:** PDF entsteht synchron in der App (bis 1000 Positionen); bei Bedarf in den Worker verlegen.
 - **Mail:** App und Worker nutzen dieselbe App-Registrierung; zusätzlich in Exchange externe Empfänger für das Funktionspostfach sperren (Transportregel) oder dem Worker eine eigene Registrierung geben (P4a-7).
 - **Betrieb:** Der Reverse-Proxy setzt die Sicherheits-Header zusätzlich auch für statische Dateien (P10), `ADDRESS_HEADER`/`XFF_DEPTH` passend zum Proxy setzen.
-- **Abgleich mit Entra** (P11): Sperren wirken bisher erst nach höchstens 12 Stunden; ein Abgleich (z. B. nächtlich) kann das später verkürzen.
+- **Abgleich mit Entra** (P11): Sperren wirken bisher erst nach höchstens 12 Stunden; seit 0.67.0 prüft der Worker täglich, ob Konten noch bestehen, beendet aber keine Sitzungen.
 - **Basis-Images per Digest** festlegen und von Dependabot aktualisieren lassen.
 - **Update von Abhängigkeiten** (npm) per Workflow wie in den anderen Projekten.
 - **esbuild in drizzle-kit** (nur Entwicklung, mittel laut npm audit): Dependabot-Sicherheitsupdate ignoriert, weil es nur mit einer älteren drizzle-kit-Version ginge. Betrifft nur den Entwicklungsserver von drizzle-kit, nicht die laufende App. Wieder prüfen, sobald drizzle-kit esbuild aktualisiert.
 - **Abgewiesene Zugriffe protokollieren** (S7): 403/404 gezählt und gedrosselt als Sicherheitsereignis, zusammen mit dem Abgleich mit Entra planen.
 - **Häufige Passwörter für Gäste** (A2): eine Liste der häufigsten Passwörter (mindestens 3000) als Datei im Repo ergänzen; bisher nur Muster.
-- **Gastkonten löschen** gibt es noch nicht; nach dem Ende bleiben Name und Mail ohne Zugang.
+- **Sperre und Admin-Gruppe:** Nach dem Löschen eines gesperrten Kontos gibt es die Sperre nicht mehr. Wer die Person danach in Entra in die Admin-Gruppe aufnimmt oder ihr in der App eine Rolle gibt, lässt sie bewusst wieder zu.
 - **Bremsen hinter dem Proxy** (A9): `ADDRESS_HEADER`/`XFF_DEPTH` richtig setzen, sonst teilen sich alle Gäste ein Kontingent.
 - **Etiketten im Worker-Container** erzeugen, sobald es die Dateiablage gibt (Etappe 2).
 - **Verwechselbare Schriftzeichen** (S2): gemischte Schriften in einem Namen (z. B. lateinisch und kyrillisch) werden noch nicht abgelehnt; nur die Bereichsverwaltung kann solche Namen anlegen. Bei Bedarf Prüfung nach UTS #39.
