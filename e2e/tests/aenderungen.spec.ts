@@ -220,3 +220,81 @@ test('Änderungsschein: Fehler behält Foto und Markierungen; alles entfernen; H
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await keineA11yFehler(page);
 });
+
+test('Empfänger: Bereichsverwaltung pflegt die Liste, Wahl beim Anlegen, „Fertig bis“, Drucken', async ({
+	page
+}, info) => {
+	const einst = `${A}/einstellungen/belege`;
+	const zeile = page.getByRole('listitem').filter({ hasText: 'Uwe Beispiel' });
+	await anmelden(page, 'eva');
+	await page.goto(einst);
+	await expect(page.locator('html')).toHaveAttribute('data-bereit');
+	if (!(await zeile.count())) {
+		await page.getByLabel('Person mit Rolle in diesem Bereich').selectOption('Uwe Beispiel');
+		await page.getByLabel('beim Anlegen vorausgewählt').first().check();
+		await page.getByRole('button', { name: 'Person hinzufügen' }).click();
+	}
+	await expect(zeile.getByText('vorausgewählt', { exact: true })).toBeVisible();
+	// schon in der Liste: nicht noch einmal wählbar, Gäste nie
+	const wahl = await page.locator('#person option').allTextContents();
+	expect(wahl).not.toContain('Uwe Beispiel');
+	expect(wahl.join()).not.toMatch(/Gina/);
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	// Postfach: ohne eingerichteten Mailversand Meldung am Feld, Eingaben bleiben
+	await page.getByRole('textbox', { name: 'Bezeichnung' }).fill('Lager');
+	await page.getByLabel('Mailadresse').fill('lager@example.com');
+	await page.getByRole('button', { name: 'Postfach hinzufügen' }).click();
+	await expect(page.locator('#adresse')).toHaveAttribute('aria-invalid', 'true');
+	await expect(page.getByLabel('Mailadresse')).toHaveValue('lager@example.com');
+
+	// Anlegen: vorausgewählt, Frist, Empfänger auf dem Schein
+	const text = `Rolle tauschen (${info.project.name})`;
+	await anmelden(page, 'max');
+	await page.goto(`${A}/aenderungen/neu?teil=${TEIL}`);
+	await expect(page.locator('html')).toHaveAttribute('data-bereit');
+	await expect(page.getByText('Eilig: innerhalb einer Woche.', { exact: false })).toBeVisible();
+	await expect(page.getByLabel('Uwe Beispiel')).toBeChecked();
+	await page.getByLabel('Was ist zu tun?').fill(text);
+	const tag = new Date(Date.now() + 5 * 86_400_000).toLocaleDateString('sv-SE', {
+		timeZone: 'Europe/Berlin'
+	});
+	await page.getByLabel('Fertig bis').fill(tag);
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	await page.getByRole('button', { name: 'Anlegen und senden' }).click();
+	await expect(
+		page.getByRole('heading', { level: 1, name: /^Änderungsschein \d+$/ })
+	).toBeVisible();
+	const anzeige = `${tag.slice(8)}.${tag.slice(5, 7)}.${tag.slice(0, 4)}`;
+	const angaben = page.locator('dl.angaben');
+	await expect(angaben).toContainText(anzeige);
+	await expect(angaben).toContainText('Uwe Beispiel');
+	await expect(page.getByRole('button', { name: 'Drucken' })).toBeVisible();
+	await keineA11yFehler(page);
+	// Druck: Inhalt ja, Bedienung und Verlauf nein
+	await page.emulateMedia({ media: 'print' });
+	await expect(page.getByText(text)).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Verlauf' })).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Drucken' })).toBeHidden();
+	await page.emulateMedia({ media: null });
+	await page.goto(`${A}/aenderungen`);
+	await expect(
+		page
+			.locator('[data-eintrag]:visible')
+			.filter({ hasText: `fertig bis ${anzeige}` })
+			.first()
+	).toBeVisible();
+
+	// Entfernen mit Rückfrage; danach nicht mehr wählbar
+	await anmelden(page, 'eva');
+	await page.goto(einst);
+	await expect(page.locator('html')).toHaveAttribute('data-bereit');
+	await zeile.getByRole('button', { name: /^Nicht vorauswählen/ }).click();
+	await expect(zeile.getByText('vorausgewählt', { exact: true })).toHaveCount(0);
+	await zeile.getByRole('button', { name: 'Entfernen' }).click();
+	const frage = page.getByRole('dialog', { name: 'Uwe Beispiel entfernen?' });
+	await keineA11yFehler(page);
+	await frage.getByRole('button', { name: 'Entfernen' }).click();
+	await expect(zeile).toHaveCount(0);
+});

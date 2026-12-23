@@ -15,7 +15,7 @@
 		pruefstatus: e.entries.filter((x) => x.catalog === 'check').length,
 		orte: e.entries.filter((x) => x.catalog === 'place').length,
 		absender: !!e.absender?.trim(),
-		werkstatt: !!e.werkstatt?.trim(),
+		werkstatt: e.empfaenger.length > 0,
 		kennfarbe: !!data.area.farbe
 	});
 	const offen = $derived(new Set(einrichtung(stand).offen.map((p) => p.seite)));

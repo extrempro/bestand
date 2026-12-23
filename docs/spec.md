@@ -115,7 +115,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/bereich/[slug]/aenderungen`, `…/aenderungen/[id]` (ansehen) | → Anmeldung | jede Rolle im Bereich außer Gast | nur mit Rolle | 404 |
 | `…/aenderungen/neu` (Seite und `?/anlegen`) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/aenderungen/[id]?/status` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Werkstatt | nur mit Rolle | 403 (fremder Bereich 404) |
-| `…/einstellungen/belege?/werkstatt` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
+| `…/einstellungen/belege?/empfaenger_person`, `?/empfaenger_postfach`, `?/empfaenger_vorauswahl`, `?/empfaenger_entfernen` (seit 0.70.0) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `…/einstellungen/schlagworte` (Seite und Aktionen `gruppe_neu`, `gruppe_aendern`, `gruppe_schieben`, `gruppe_loeschen`, `schlagwort_neu`, `schlagwort_aendern`, `zusammenfuehren`) | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
 | `POST …/schlagworte` (Schlagwort vorschlagen bzw. anlegen) | 401 | Bearbeiten (Vorschlag), Bereichsverwaltung (anlegen) | nur mit Rolle, nur eigene Herkunft | 403 (fremder Bereich 404) |
 | `…/einstellungen/belege?/absender`, `…/einstellungen/bezeichnungen?/begriffe`, `…/einstellungen/bezeichnungen?/kennfarbe` | → Anmeldung | Bereichsverwaltung | nur mit Rolle | 403 (fremder Bereich 404) |
@@ -332,17 +332,22 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 ### 6.8 Änderungsscheine
 
 - **Muss** Beschreibung (Pflicht), Dringlichkeit, optional Foto mit Markierungen (Stift, Pfeil, Kreis, **Nummern per Tippen** als Alternative ohne Ziehen, Rot/Gelb, Rückgängig), Nummern mit eigener Beschreibung; Original und markierte Fassung werden gespeichert.
-- **Muss** Versand per Mail an die zuständige Werkstatt des Bereichs (einstellbar).
+- **Muss** Versand per Mail an die Empfänger, die beim Anlegen gewählt werden; Liste und Vorauswahl je Bereich einstellbar (seit 0.70.0, vorher ein Postfach).
 - **Muss** Werkzeugleiste unter dem Foto; am Handy Vollbild; erste Fassung ohne Zoom beim Zeichnen.
 - **Umgesetzt (0.18.0, Etappe 4d):**
   - Anlegen auf der Seite eines Teils (Bearbeiten, Bereichsverwaltung): Beschreibung (3–2000 Zeichen), Dringlichkeit (normal, eilig, sofort), optional ein Foto (JPEG, PNG, WebP bis 15 MB) mit Markierungen – Nummer per Tippen, Kreis, Pfeil, Stift, Rot/Gelb, Rückgängig, Vollbild – und einem Text je Nummer. Fortlaufende Nummer je Bereich.
   - Markierungen werden als Daten gespeichert (höchstens 200 mit zusammen 2000 Punkten, Koordinaten relativ zum Bild); die markierte Fassung zeichnet der Worker aus dem neu kodierten Original (nicht das Gerät). Beides wird wie andere Fotos ohne Metadaten abgelegt und nur nach Anmeldung mit Leserecht ausgeliefert.
   - Wer nicht zeichnen kann, beschreibt alles im Text; das Foto ist eine Ergänzung (Barrierefreiheit).
   - Status offen, in Arbeit, erledigt: setzen Bearbeiten, Bereichsverwaltung und die neue Rolle **Werkstatt**. Verlauf mit Person und Zeit schreibt die Datenbank; je Person höchstens 30 Statuswechsel in 15 Minuten, gleicher Status ändert nichts. Beschreibung, Foto und Markierungen ändern sich nach dem Anlegen nicht.
-  - Hinweis in der App an alle mit Rolle Werkstatt im Bereich; Mail an das Postfach der Werkstatt (Einstellungen › Belege und Werkstatt) – beides nur „Neuigkeiten zu Änderungsschein N“ mit Link. Statusänderungen: Hinweis an die anlegende Person.
+  - Hinweis in der App an alle mit Rolle Werkstatt im Bereich; bis 0.69 Mail an ein Postfach der Werkstatt, seit 0.70.0 an die gewählten Empfänger – beides nur „Neuigkeiten zu Änderungsschein N“ mit Link. Statusänderungen: Hinweis an die anlegende Person.
   - Liste „Änderungsscheine“ im Bereich (offene zuerst, nach Dringlichkeit) und je Teil. Seit 0.50.0 Status als Chips mit Zahl: „Nicht erledigt“ (offen und in Arbeit, Standard), „Offen“, „In Arbeit“, „Erledigt“, „Alle“ (`status=`), dazu „nur meine“ (`meine=1`, selbst angelegt). Zeile: Nummer mit dem Anfang der Beschreibung (80 Zeichen), Teil als Kennungs-Link, Status und Dringlichkeit als Pillen, Datum, Foto, „von dir“. Leer: was fehlt, und „Alle ansehen“.
   - **Aufbau nach Entwurf (0.39.0):** zuerst „1 · Foto“ (Baustein Dateiwahl ohne eigenes Vorschaubild), das Foto in einem festen 4:3-Rahmen auf dunklem Grund (auf schmalen Bildschirmen 3:4, weil Handyfotos meist hochkant sind; nicht lesbares Bild: Hinweis statt Werkzeugen), darunter Werkzeug als Segmentgruppe (Nummer, Kreis, Pfeil, Stift) mit Hilfetext je Werkzeug, Farben als runde Punkte (Rot, Gelb für dunkle Teile), „Rückgängig“, „Alles entfernen“ (Rückfrage) und „Vollbild“ (modaler Dialog über allem, „Fertig“ oder Esc, Fokus wird zurückgegeben); Texte je Nummer mit farbiger Marke und Platzhalter. Dann „2 · Beschreibung“ mit Dringlichkeit als Segmentgruppe und dem Hinweis, dass die Werkstatt benachrichtigt wird. Drei Dringlichkeiten und eigene Seite statt Dialog bleiben bewusst.
-  - **Zurückgestellt:** Zoom beim Zeichnen, Bearbeiten nach dem Anlegen, Status „In Änderung“ am Teil (kommt mit Lieferungen).
+  - **Umgesetzt (0.70.0): Empfänger, Datum, Druck.**
+    - Empfänger je Bereich (`repair_recipient`, höchstens 30): aktive Personen mit Rolle im Bereich (ohne Gäste) oder Bezeichnung mit Adresse einer erlaubten Domain (Postfach, Verteiler). Pflege und Vorauswahl nur durch die Bereichsverwaltung (Einstellungen › Absender und Empfänger). Beim Anlegen höchstens 10 aus dieser Liste, keine freien Adressen; Adressen sieht dort niemand. Wer keine Rolle im Bereich mehr hat, steht nicht mehr zur Wahl.
+    - Gewählte Empfänger bekommen die Mail mit Link, Personen zusätzlich den Hinweis in der App; die Rolle Werkstatt bekommt den Hinweis immer. Ist für jemanden keine Mail möglich (nicht eingerichtet, fremde Domain), steht das in der Liste und bei der Wahl. Höchstens 60 Mails je Person in 10 Minuten. Der Schein nennt die Empfänger. Wer aus der Liste genommen wird, verschwindet auch dort.
+    - „Fertig bis“ (`due_on`, freiwillig, heute bis zwei Jahre voraus); überfällig, wenn der Tag vorbei und der Schein nicht erledigt ist. Es ändert sich nach dem Anlegen nicht. Legende: Sofort heute, Eilig innerhalb einer Woche, Normal ohne Frist.
+    - Drucken über den Browser, wahlweise mit Foto, ohne Verlauf. Merklisten mit `fotos=1` zeigen und drucken das erste Foto je Teil. Die PDF-Belege (Lieferschein, Zoll-Warenliste) bleiben ohne Fotos.
+  - **Zurückgestellt:** Zoom beim Zeichnen, Frist „bis zur nächsten Serie“ aus dem Terminplan, Bearbeiten nach dem Anlegen, Status „In Änderung“ am Teil (kommt mit Lieferungen).
 
 ### 6.9 Merk- und Anprobe-Listen
 
@@ -392,7 +397,7 @@ Profil **Pflege** im Einzelnen:
 | Mindestbestand unterschritten | Bereichsverwaltung | App + Mail (umgesetzt 0.15.0) |
 | Lieferung überfällig | verantwortliche Person | App + Mail |
 | Überschneidung bei Reservierung | beide Reservierenden | App |
-| Änderungsschein | zuständige Werkstatt | Mail |
+| Änderungsschein | gewählte Empfänger (Mail), Rolle Werkstatt und gewählte Personen (App) | Mail, App |
 
 Benachrichtigungen enthalten keine fachlichen Inhalte und keine Namen anderer, nur „Es gibt Neuigkeiten zu T-0032“ mit Link.
 
@@ -420,7 +425,7 @@ Benachrichtigungen enthalten keine fachlichen Inhalte und keine Namen anderer, n
   - Vorschläge: „Bearbeiten“ legt beim Erfassen und Ändern ein fehlendes Schlagwort als Vorschlag an (gilt sofort, ohne Gruppe, höchstens 20 je Person und Stunde, Datenbank erlaubt nur eigene Vorschläge ohne Gruppe). Gibt es ein gleiches (ohne Groß-/Kleinschreibung, Akzente, Leer- und Bindestriche), wird dieses genommen. Die Bereichsverwaltung sieht Vorschläge oben auf der Seite und in den Einstellungen mit Zahl; „Übernehmen“ ordnet zu, „Zusammenführen“ ersetzt. Die Bereichsverwaltung legt neue Schlagworte direkt an.
   - Liste: ohne Gruppen ein Filter „Schlagwort“; mit Gruppen je Gruppe ein Filter, Schlagworte ohne Gruppe unter „Weitere Schlagworte“. Mehrere gewählte müssen alle zutreffen (`tag` mehrfach, höchstens 5, auch im Export).
 - **Muss** Adressbuch externer Empfänger (Name, Ansprechperson, Funktionsadresse), nur Bereichsverwaltung.
-- **Muss** Zuständige Werkstatt bzw. Postfach je Bereich für Änderungsscheine.
+- **Muss** Empfänger je Bereich für Änderungsscheine (seit 0.70.0 als Liste mit Vorauswahl).
 - **Muss** „Ansicht als …“ nach Baukasten.
 - **Muss** Terminplan (System-Admin): Stand (Projekte, Termine), letzte Abrufe mit Ergebnis und Grund, „Jetzt abrufen“, Feldzuordnung (Kap. 6.5).
 - **Muss** Verwaltung für System-Admins (seit 0.63.0 neu geordnet, design.md Regel 22 wie die Bereichseinstellungen):
@@ -466,6 +471,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | `slot_carrier_type` | zulässige Trägertypen je Fach (kein Eintrag = alle) |
 | `movement` | Verlauf: was, wer, wann, von, nach |
 | `project` | Herkunft (Terminplan oder von Hand), Kennung im Terminplan, Titel, Untertitel, Kategorie, beendet, zusammengeführt mit, zuletzt geliefert |
+| `repair_recipient`, `repair_order_recipient` | mögliche Empfänger von Änderungsscheinen je Bereich; gewählte je Schein (seit 0.70.0) |
 | `project_label` | Kürzel und Datum eines Projekts (seit 0.69.0, in der App gepflegt) |
 | `item_project` | Projekte eines Teils je Bereich (seit 0.69.0) |
 | `schedule_event` | Termine aus dem Terminplan: Projekt, Kennung, Beginn, Ende, Ort, Art (nur lesen) |

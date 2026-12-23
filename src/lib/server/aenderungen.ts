@@ -4,8 +4,8 @@
  * Nummern) und einem Text je Nummer. Anlegen Bearbeiten und Bereichsverwaltung;
  * den Status setzen zusätzlich die Werkstatt. Die markierte Fassung zeichnet
  * der Worker aus den Markierungen (nicht das Gerät). Die Werkstatt bekommt einen
- * Hinweis in der App und das Postfach der Werkstatt eine Mail – beides nur mit
- * Link, ohne Inhalte.
+ * Hinweis in der App, die gewählten Empfänger (empfaenger.ts) eine Mail – beides
+ * nur mit Link, ohne Inhalte.
  */
 import { appName } from './marke.ts';
 import { randomUUID } from 'node:crypto';
@@ -14,12 +14,12 @@ import { join } from 'node:path';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { MAX_UPLOAD_BYTES, sniffImage } from '../teile.ts';
 import { der } from '../begriffe.ts';
+import { parseTag } from '../projekte.ts';
 import { audit } from './audit.ts';
 import { begriffeFuerBereich } from './begriffe.ts';
 import { notify, peopleWithRole } from './benachrichtigungen.ts';
-import { db, scoped } from './db/index.ts';
+import { scoped } from './db/index.ts';
 import {
-	areaDocuments,
 	files,
 	items,
 	REPAIR_STATUSES,
@@ -28,8 +28,15 @@ import {
 	repairOrders,
 	type RepairMark
 } from './db/schema.ts';
+import {
+	chooseRecipients,
+	MAX_CHOSEN,
+	recipientNames,
+	saveChosen,
+	type Recipient
+} from './empfaenger.ts';
 import { isUuid, withNames, type Who } from './lager.ts';
-import { allowedAddress, describeMailConfig, queueMail } from './mail.ts';
+import { queueMail } from './mail.ts';
 import { AttemptLimiter } from './rate-limit.ts';
 import { filesDir } from './teile.ts';
 
@@ -45,6 +52,8 @@ export const URGENCY_LABELS: Record<RepairUrgency, string> = {
 	eilig: 'eilig',
 	sofort: 'sofort'
 };
+/** „Fertig bis“ höchstens so viele Tage im Voraus */
+export const MAX_DUE_DAYS = 730;
 export const MAX_MARKS = 200;
 /** passend zur Grenze der Datenbank (64 KB Markierungen) */
 export const MAX_POINTS = 2000;
@@ -55,6 +64,8 @@ export const MAX_NOTE = 300;
 
 /** Anlegen je Person: höchstens 30 in 10 Minuten (Uploads, Mails) */
 export const repairLimiter = new AttemptLimiter({ limit: 30, windowMs: 10 * 60_000 });
+/** Mails durch neue Scheine je Person: höchstens 60 in 10 Minuten (der Worker sendet 20 je Minute) */
+export const mailLimiter = new AttemptLimiter({ limit: 60, windowMs: 10 * 60_000 });
 /** Statuswechsel je Person: höchstens 30 in 15 Minuten */
 export const statusLimiter = new AttemptLimiter({ limit: 30, windowMs: 15 * 60_000 });
 const uploading = new Set<string>();
@@ -149,9 +160,25 @@ export interface RepairInput {
 	marks: string;
 	photo: File | null;
 	form: FormData;
+	/** JJJJ-MM-TT oder leer */
+	dueOn?: string;
+	/** gewählte Empfänger; ohne Angabe die Vorauswahl des Bereichs */
+	recipientIds?: string[];
 }
 
 type Errors = Record<string, string>;
+
+/** Heute in Deutschland als JJJJ-MM-TT */
+export const heute = (now = new Date()) =>
+	now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+
+/** „Fertig bis“ prüfen: '' = ohne, sonst von heute bis MAX_DUE_DAYS im Voraus; null = ungültig. */
+export function parseDue(raw: string, now = new Date()): string | null {
+	const v = parseTag(raw);
+	if (!v) return v;
+	const max = heute(new Date(now.getTime() + MAX_DUE_DAYS * 86_400_000));
+	return v >= heute(now) && v <= max ? v : null;
+}
 
 /** Änderungsschein anlegen (mit optionalem Foto). */
 export async function createRepair(
@@ -170,6 +197,11 @@ export async function createRepair(
 		? (input.urgency as RepairUrgency)
 		: null;
 	if (!urgency) errors.dringlichkeit = 'Bitte die Dringlichkeit wählen.';
+	const dueOn = parseDue(input.dueOn ?? '');
+	if (dueOn === null) errors.fertigBis = 'Bitte ein Datum ab heute, höchstens zwei Jahre voraus.';
+	const recipients = await chooseRecipients(who.personId, area.id, input.recipientIds);
+	if (!recipients)
+		errors.empfaenger = `Diese Auswahl ist nicht mehr möglich. Bitte neu wählen, höchstens ${MAX_CHOSEN}.`;
 	const photo = input.photo && input.photo.size > 0 ? input.photo : null;
 	let bytes: Uint8Array | null = null;
 	let kind: 'jpeg' | 'png' | 'webp' | null = null;
@@ -199,6 +231,14 @@ export async function createRepair(
 				form: `Zu viele ${(await begriffeFuerBereich(area.id)).aenderung.mehr} in kurzer Zeit. Bitte später noch einmal.`
 			}
 		};
+	for (const x of recipients!)
+		if (x.mail && mailLimiter.acquire(who.personId) > 0)
+			return {
+				ok: false,
+				errors: {
+					empfaenger: 'Zu viele Mails in kurzer Zeit. Bitte weniger Empfänger wählen oder später.'
+				}
+			};
 	uploading.add(who.personId);
 	const fileId = bytes ? randomUUID() : null;
 	const incoming = join(filesDir(), 'incoming');
@@ -229,9 +269,11 @@ export async function createRepair(
 					photoFileId: fileId,
 					marks: marks!,
 					notes,
+					dueOn: dueOn || null,
 					createdBy: who.personId
 				})
 				.returning({ id: repairOrders.id, number: repairOrders.number });
+			await saveChosen(tx, area.id, row.id, recipients!);
 			return row;
 		});
 		if (!r) {
@@ -250,10 +292,15 @@ export async function createRepair(
 			areaId: area.id,
 			entityType: 'repair',
 			entityId: r.id,
-			details: { number: r.number, photo: !!fileId, marks: marks!.length },
+			details: {
+				number: r.number,
+				photo: !!fileId,
+				marks: marks!.length,
+				recipients: recipients!.length
+			},
 			ip: who.ip
 		});
-		await announce(area, r, who.personId, origin);
+		await announce(area, r, who.personId, origin, recipients!);
 		return { ok: true, id: r.id, number: r.number };
 	} catch (e) {
 		if (tmp) await rm(tmp, { force: true });
@@ -261,6 +308,9 @@ export async function createRepair(
 		const code =
 			(e as { code?: string; cause?: { code?: string } }).cause?.code ??
 			(e as { code?: string }).code;
+		// Empfänger wurde gerade aus der Liste genommen
+		if (code === '23503')
+			return { ok: false, errors: { empfaenger: 'Bitte die Empfänger neu wählen.' } };
 		if (code === '23514')
 			return { ok: false, errors: { form: 'Die Angaben sind zu umfangreich. Bitte kürzen.' } };
 		throw e;
@@ -269,85 +319,30 @@ export async function createRepair(
 	}
 }
 
-/** Hinweis an die Werkstatt (App) und Mail an das Postfach der Werkstatt – nur mit Link. */
+/** Hinweis an die Werkstatt und gewählte Personen (App), Mail an die Empfänger – nur mit Link. */
 async function announce(
 	area: { id: string; slug: string },
 	r: { id: string; number: number },
 	actorId: string,
-	origin: string | undefined
+	origin: string | undefined,
+	recipients: Recipient[]
 ) {
 	const link = `/bereich/${area.slug}/aenderungen/${r.id}`;
 	const label = `Neuigkeiten zu ${await repairLabel(area.id, r.number)}`;
-	const people = await peopleWithRole(area.id, ['werkstatt']);
+	const people = [
+		...(await peopleWithRole(area.id, ['werkstatt'])),
+		...recipients.flatMap((x) => (x.personId ? [x.personId] : []))
+	];
 	await notify(people, { areaId: area.id, kind: 'repair.created', label, link }, actorId);
-	const [doc] = await db
-		.select({ mail: areaDocuments.workshopMail })
-		.from(areaDocuments)
-		.where(eq(areaDocuments.areaId, area.id));
-	if (!doc?.mail || !origin) return;
-	await queueMail([doc.mail], {
-		kind: 'repair.created',
-		subject: `${(await appName()).name}: ${label}`,
-		body: `Es gibt ${label}.\n\n${origin}${link}\n\nDiese Mail wurde automatisch versendet.`
-	});
-}
-
-/** Postfach der Werkstatt (Bereichsverwaltung); nur Adressen erlaubter Domains. */
-export async function saveWorkshopMail(who: Who, areaId: string, raw: string) {
-	const v = raw.trim();
-	let mail = '';
-	if (v) {
-		const cfg = describeMailConfig().cfg;
-		const a = allowedAddress(v, cfg?.domains ?? []);
-		if (!a)
-			return {
-				ok: false as const,
-				message: cfg
-					? 'Bitte eine Adresse einer erlaubten Domain (MAIL_ALLOWED_DOMAINS).'
-					: 'Mail ist nicht eingerichtet (siehe Inbetriebnahme).'
-			};
-		mail = a;
-	}
-	try {
-		const r = await scoped(who.personId, (tx) =>
-			tx
-				.insert(areaDocuments)
-				.values({ areaId, workshopMail: mail })
-				.onConflictDoUpdate({
-					target: areaDocuments.areaId,
-					set: { workshopMail: mail, updatedAt: new Date() }
-				})
-				.returning({ areaId: areaDocuments.areaId })
-		);
-		if (!r.length) return { ok: false as const, message: 'Kein Recht.' };
-		await audit({
-			category: 'admin',
-			action: 'area.workshop_mail',
-			actorId: who.personId,
-			areaId,
-			entityType: 'area',
-			entityId: areaId,
-			details: { domain: mail ? mail.split('@')[1] : null },
-			ip: who.ip
-		});
-		return { ok: true as const };
-	} catch (e) {
-		const code =
-			(e as { code?: string; cause?: { code?: string } }).cause?.code ??
-			(e as { code?: string }).code;
-		if (code === '42501') return { ok: false as const, message: 'Kein Recht.' };
-		throw e;
-	}
-}
-
-export async function loadWorkshopMail(personId: string, areaId: string) {
-	const [r] = await scoped(personId, (tx) =>
-		tx
-			.select({ mail: areaDocuments.workshopMail })
-			.from(areaDocuments)
-			.where(eq(areaDocuments.areaId, areaId))
+	if (!recipients.length || !origin) return;
+	await queueMail(
+		recipients.map((x) => x.address),
+		{
+			kind: 'repair.created',
+			subject: `${(await appName()).name}: ${label}`,
+			body: `Es gibt ${label}.\n\n${origin}${link}\n\nDiese Mail wurde automatisch versendet.`
+		}
 	);
-	return r?.mail ?? '';
 }
 
 /** Offene Änderungsscheine (offen, in Arbeit) für den Zähler in der Navigation. */
@@ -403,6 +398,7 @@ export async function listRepairs(
 				status: repairOrders.status,
 				urgency: repairOrders.urgency,
 				createdAt: repairOrders.createdAt,
+				dueOn: repairOrders.dueOn,
 				// Anfang der Beschreibung als Titel der Zeile
 				summary: sql<string>`left(split_part(${repairOrders.description}, E'\n', 1), 80)`,
 				mine: sql<boolean>`${repairOrders.createdBy} is not distinct from ${personId}::uuid`,
@@ -424,6 +420,7 @@ export async function listRepairs(
 			.orderBy(
 				sql`case ${repairOrders.status} when 'erledigt' then 1 else 0 end`,
 				sql`case ${repairOrders.urgency} when 'sofort' then 0 when 'eilig' then 1 else 2 end`,
+				sql`${repairOrders.dueOn} asc nulls last`,
 				desc(repairOrders.number)
 			)
 			.limit(300)
@@ -470,6 +467,7 @@ export async function getRepair(personId: string, areaId: string, id: string) {
 					string | null
 				>`(select f.status from file f where f.id = ${repairOrders.photoFileId})`,
 				createdAt: repairOrders.createdAt,
+				dueOn: repairOrders.dueOn,
 				itemId: items.id,
 				itemCode: items.code,
 				itemTitle: items.title
@@ -486,7 +484,11 @@ export async function getRepair(personId: string, areaId: string, id: string) {
 		return { o, events };
 	});
 	if (!r) return null;
-	return { ...r.o, events: await withNames(r.events) };
+	return {
+		...r.o,
+		events: await withNames(r.events),
+		recipients: await recipientNames(personId, areaId, id)
+	};
 }
 
 /** Status setzen: Bearbeiten, Bereichsverwaltung, Werkstatt (RLS). */

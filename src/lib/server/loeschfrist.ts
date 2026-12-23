@@ -15,7 +15,9 @@ import {
 	carrierMovements,
 	itemEvents,
 	repairEvents,
+	repairOrderRecipients,
 	repairOrders,
+	repairRecipients,
 	stockEvents,
 	transportEvents,
 	transports
@@ -112,6 +114,24 @@ export async function anonymizeBefore(before: Date): Promise<Anonymized> {
 				inArray(
 					repairEvents.repairId,
 					db.select({ id: repairOrders.id }).from(repairOrders).where(rAlt)
+				)
+			)
+		);
+	// gewählte Personen; Postfächer sind kein Personenbezug
+	await db
+		.delete(repairOrderRecipients)
+		.where(
+			and(
+				inArray(
+					repairOrderRecipients.repairId,
+					db.select({ id: repairOrders.id }).from(repairOrders).where(rAlt)
+				),
+				inArray(
+					repairOrderRecipients.recipientId,
+					db
+						.select({ id: repairRecipients.id })
+						.from(repairRecipients)
+						.where(isNotNull(repairRecipients.personId))
 				)
 			)
 		);

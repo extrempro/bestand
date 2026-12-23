@@ -3,11 +3,18 @@ import { resolve } from '$app/paths';
 import { areaFor, formText } from '#lib/server/bereich.ts';
 import { readForm } from '#lib/server/form.ts';
 import { MAX_POSITIONS, positions } from '#lib/server/belege.ts';
-import { deleteList, getList, ownerName, removeEntry, updateList } from '#lib/server/merklisten.ts';
+import {
+	deleteList,
+	getList,
+	listPhotos,
+	ownerName,
+	removeEntry,
+	updateList
+} from '#lib/server/merklisten.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Eine Merkliste: sehen alle Rollen des Bereichs, wenn geteilt; ändern nur die Besitzerin. */
-export const load: PageServerLoad = async ({ locals, params, parent }) => {
+export const load: PageServerLoad = async ({ locals, params, parent, url }) => {
 	const { area, who } = await areaFor(locals, params.slug, 'merken');
 	const l = await getList(who.personId, area.id, params.id);
 	if (!l) error(404, 'Nicht gefunden.');
@@ -18,7 +25,17 @@ export const load: PageServerLoad = async ({ locals, params, parent }) => {
 		may.bearbeiten && features.customs
 			? await positions(who.personId, area.id, l, 'warenliste')
 			: null;
+	const mitFotos = url.searchParams.get('fotos') === '1';
+	const fotos = mitFotos
+		? await listPhotos(
+				who.personId,
+				area.id,
+				l.entries.filter((e) => e.kind === 'teil').map((e) => e.targetId)
+			)
+		: null;
 	return {
+		mitFotos,
+		fotos: fotos ? Object.fromEntries(fotos) : {},
 		belege: may.bearbeiten,
 		liste: { ...rest, updatedAt: updatedAt.toISOString() },
 		owner: l.mine ? null : await ownerName(ownerId),

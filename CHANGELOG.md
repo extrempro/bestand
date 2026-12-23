@@ -4,6 +4,24 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.70.0] – 2026-12-23
+
+### Neu
+
+- Änderungsscheine: beim Anlegen wählbar, wer eine Mail bekommt (Personen mit Rolle im Bereich, Postfächer, Verteiler; höchstens 10). Die Liste und die Vorauswahl pflegt die Bereichsverwaltung unter Einstellungen › Absender und Empfänger. Die Mail enthält weiter nur einen Link.
+- Änderungsscheine: freiwilliges Datum „Fertig bis“, in der Liste und auf dem Schein, mit Hinweis „überfällig“. Legende zur Dringlichkeit: Sofort heute, Eilig innerhalb einer Woche, Normal ohne Frist.
+- Änderungsscheine drucken, wahlweise mit Foto (ohne Verlauf und ohne Namen daraus). Merklisten zeigen und drucken auf Wunsch das erste Foto je Teil.
+
+### Geändert
+
+- Liste der Änderungsscheine: bei gleicher Dringlichkeit zuerst, was früher fertig sein soll.
+
+### Datenbank
+
+- Migrationen 0040 und 0041: Tabellen `repair_recipient` und `repair_order_recipient` mit Richtlinien, Spalte `repair_order.due_on`. Das bisherige Postfach der Werkstatt wird als vorausgewählter Empfänger „Werkstatt“ übernommen und in der alten Spalte geleert.
+
+
+
 ## [0.69.0] – 2026-12-23
 
 ### Neu

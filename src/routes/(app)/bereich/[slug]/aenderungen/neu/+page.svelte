@@ -12,6 +12,11 @@
 	const B = $derived(data.begriffe);
 	const t = $derived(data.teil);
 	const e = $derived((form?.errors ?? {}) as Record<string, string>);
+	const gewaehlt = $derived(
+		new Set(
+			form?.werte?.empfaenger ?? data.empfaenger.filter((x) => x.preselected).map((x) => x.id)
+		)
+	);
 	let foto: File | null = $state(null);
 	let arbeitet = $state(false);
 </script>
@@ -40,6 +45,7 @@
 	}}
 >
 	<input type="hidden" name="teil" value={t.id} />
+	{#if e.form}<p class="fehlertext" role="alert">{e.form}</p>{/if}
 	{#if e.teil}<p class="fehlertext" role="alert">{e.teil}</p>{/if}
 	<p class="leise">Felder mit * sind Pflicht.</p>
 
@@ -91,18 +97,55 @@
 					</label>
 				{/each}
 			</div>
+			<p class="hilfe">Sofort: heute. Eilig: innerhalb einer Woche. Normal: ohne Frist.</p>
 			{#if e.dringlichkeit}<p class="fehlertext">{e.dringlichkeit}</p>{/if}
 		</fieldset>
-		<p class="hilfe">
-			Nach dem Anlegen bekommt die Werkstatt einen Hinweis in Bestand und, falls eingerichtet, eine
-			Mail – mit Link, ohne Inhalt.
+		<div class="feld datum">
+			<label for="fertig-bis">Fertig bis (optional)</label>
+			<input
+				id="fertig-bis"
+				name="fertig_bis"
+				type="date"
+				min={data.heute}
+				max={data.spaetestens}
+				value={form?.werte?.fertigBis ?? ''}
+				aria-invalid={e.fertigBis ? 'true' : undefined}
+				aria-describedby={e.fertigBis ? 'fertig-bis-fehler' : 'fertig-bis-hilfe'}
+			/>
+			<p class="hilfe" id="fertig-bis-hilfe">Nur, wenn es einen festen Tag gibt.</p>
+			{#if e.fertigBis}<p id="fertig-bis-fehler" class="fehlertext">{e.fertigBis}</p>{/if}
+		</div>
+	</section>
+
+	<section class="karte" aria-labelledby="empfaenger-titel">
+		<h2 id="empfaenger-titel">3 · Empfänger</h2>
+		{#if data.empfaenger.length}
+			<fieldset class="feld" aria-describedby="empfaenger-hilfe">
+				<legend>Wer soll davon erfahren?</legend>
+				<div class="empfaenger">
+					{#each data.empfaenger as x (x.id)}
+						<label class="ankreuzen">
+							<input type="checkbox" name="empfaenger" value={x.id} checked={gewaehlt.has(x.id)} />
+							<span>
+								{x.name}
+								{#if !x.mail}<span class="leise">(nur Hinweis in der App)</span>{/if}
+							</span>
+						</label>
+					{/each}
+				</div>
+				{#if e.empfaenger}<p class="fehlertext" role="alert">{e.empfaenger}</p>{/if}
+			</fieldset>
+		{/if}
+		<p class="hilfe" id="empfaenger-hilfe">
+			Die Gewählten bekommen eine Mail nur mit Link, Personen auch einen Hinweis in {appName()}.
+			{#if data.empfaenger.length}Höchstens {data.maxEmpfaenger}.{:else}Für diesen Bereich ist noch
+				niemand hinterlegt.{/if}
+			Die Rolle Werkstatt bekommt den Hinweis immer. Die Liste pflegt die Bereichsverwaltung in den Einstellungen.
 		</p>
 	</section>
 
 	<div class="aktionen">
-		<button class="knopf haupt" type="submit" disabled={arbeitet}>
-			Anlegen und an die Werkstatt senden
-		</button>
+		<button class="knopf haupt" type="submit" disabled={arbeitet}> Anlegen und senden </button>
 		<a class="knopf" href={resolve('/(app)/bereich/[slug]/teile/[id]', { slug, id: t.id })}>
 			Abbrechen
 		</a>
@@ -136,7 +179,27 @@
 		padding: 0;
 		margin: 0;
 	}
-	.dringlichkeit legend {
+	.datum input {
+		max-width: 14rem;
+	}
+	.empfaenger {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		column-gap: var(--abstand-4);
+	}
+	.ankreuzen {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: var(--ziel);
+		overflow-wrap: anywhere;
+	}
+	.ankreuzen input {
+		width: 1.25rem;
+		height: 1.25rem;
+		flex: none;
+	}
+	fieldset legend {
 		font-weight: 600;
 		margin-bottom: var(--abstand-1, 0.25rem);
 	}

@@ -401,6 +401,25 @@ Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Ver
 
 Auf Auftrag aufgenommen: `src/lib/server/aenderungen.ts` (Änderungsscheine mit Fotos und Markierungen) und `src/lib/server/belege.ts` (Belege als PDF). Beide waren schon in den Nachprüfungen der Etappen 4c und 4d enthalten; künftige Änderungen daran brauchen ebenfalls eine Nachprüfung. Keine Änderung am Code.
 
+## Nachprüfung Empfänger von Änderungsscheinen (0.70.0, 23.12.2026)
+
+Neu: Liste der Empfänger je Bereich (`src/lib/server/empfaenger.ts`, `src/lib/server/einstellungen-aktionen.ts`, `src/routes/(app)/bereich/**`), Wahl der Empfänger, „Fertig bis“ und Druck (`src/lib/server/aenderungen.ts`), Merkliste mit Fotos (`src/lib/server/merklisten.ts`), Löschfrist (`src/lib/server/loeschfrist.ts`), Migrationen 0040 und 0041. Unabhängiger Prüfer nur mit laufender Instanz, Testpersonen und Code; Mails geprüft bis zur Warteschlange.
+
+| # | Fund (unabhängiger Prüfer) | Schwere | Stand |
+|---|---|---|---|
+| W1 | Bis zu 300 Mails in 10 Minuten durch eine Person, mehr als der Worker sendet | niedrig | behoben: höchstens 60 je Person in 10 Minuten (DB-Test) |
+| W2 | Der Schein nannte Empfänger, an die keine Mail ging (fremde Domain, Mail nicht eingerichtet) | niedrig | behoben: Liste und Wahl sagen „nur Hinweis in der App“, Postfächer ohne erlaubte Adresse sind nicht wählbar (DB-Test) |
+| W3 | Die alte Adresse der Werkstatt blieb in der Datenbank stehen und war dort für Gäste lesbar (nicht über die App) | niedrig | behoben: Adresse zieht mit der Migration um |
+| W4 | Anlegende konnten in der Datenbank später Empfänger ergänzen (ohne Mail, nicht über die App) | Info | behoben: nur in derselben Transaktion (DB-Test) |
+| W5 | Protokoll nannte beim Entfernen weder Art noch Domain | Info | behoben |
+| W6 | Zu lange Eingabe im Datum wurde gekürzt statt abgelehnt | Info | behoben |
+
+Akzeptiert: In der Datenbank liest jede Rolle außer Gast auch die Adressen der Liste; Oberfläche und Seitendaten geben sie nur der Bereichsverwaltung.
+
+Ohne Fund: Rechte je Rolle und zwischen Bereichen, Gäste, freie oder fremde Empfänger, Einschleusen in Adresse, Betreff und Kopfzeilen, gefälschter Host, Spaltenrechte, HTML in Bezeichnungen, CSRF, gleichzeitiges Eintragen und Entfernen während des Anlegens, ungültige Eingaben, Migration mit vorhandenem Postfach, Löschfrist.
+
+Nicht geprüft: echter Versand, Ausdruck auf Papier.
+
 ## Nachprüfung Projekte an Teilen (0.69.0, 23.12.2026)
 
 Neu: Projekte an Teilen (`src/lib/server/projektzuordnung.ts`, `src/lib/server/teile.ts`, `src/routes/(app)/bereich/**`), Kürzel und Datum am Projekt (`src/lib/server/terminplan/projekte.ts`, `src/routes/(app)/projekte/**`), Kürzel auf dem Etikett (`src/lib/server/pdf/**`), Spalte im Export (`src/lib/server/export/**`), Name für das Datum (`src/routes/(app)/verwaltung/**`), Start der Datenbankrolle (`src/lib/server/db/migrate.ts`), Migrationen 0037 bis 0039. Unabhängiger Prüfer nur mit laufender Instanz, Testpersonen und Code.

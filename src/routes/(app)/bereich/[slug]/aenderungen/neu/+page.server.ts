@@ -1,7 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import { areaFor, formText } from '#lib/server/bereich.ts';
-import { createRepair } from '#lib/server/aenderungen.ts';
+import { createRepair, heute, MAX_DUE_DAYS } from '#lib/server/aenderungen.ts';
+import { listRecipients, MAX_CHOSEN } from '#lib/server/empfaenger.ts';
 import { readForm } from '#lib/server/form.ts';
 import { getItem } from '#lib/server/teile.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -11,7 +12,17 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { area, who } = await areaFor(locals, params.slug, 'bearbeiten');
 	const it = await getItem(who.personId, area.id, url.searchParams.get('teil') ?? '');
 	if (!it) error(404, 'Nicht gefunden.');
-	return { teil: { id: it.item.id, code: it.item.code, title: it.item.title } };
+	const jetzt = new Date();
+	return {
+		// ohne Adressen: die sieht nur die Bereichsverwaltung in den Einstellungen
+		empfaenger: (await listRecipients(who.personId, area.id))
+			.filter((r) => r.usable)
+			.map(({ id, name, preselected, mail }) => ({ id, name, preselected, mail })),
+		maxEmpfaenger: MAX_CHOSEN,
+		heute: heute(jetzt),
+		spaetestens: heute(new Date(jetzt.getTime() + MAX_DUE_DAYS * 86_400_000)),
+		teil: { id: it.item.id, code: it.item.code, title: it.item.title }
+	};
 };
 
 export const actions: Actions = {
@@ -19,6 +30,10 @@ export const actions: Actions = {
 		const { area, who } = await areaFor(locals, params.slug, 'bearbeiten', getClientAddress());
 		const f = await readForm(request);
 		const foto = f.get('foto');
+		const empfaenger = f
+			.getAll('empfaenger')
+			.filter((v) => typeof v === 'string')
+			.slice(0, 50);
 		const r = await createRepair(
 			who,
 			area,
@@ -28,7 +43,9 @@ export const actions: Actions = {
 				urgency: formText(f, 'dringlichkeit', 10),
 				marks: formText(f, 'markierungen', 200_000),
 				photo: foto instanceof File ? foto : null,
-				form: f
+				form: f,
+				dueOn: formText(f, 'fertig_bis', 20),
+				recipientIds: empfaenger
 			},
 			process.env.ORIGIN?.trim() || url.origin
 		);
@@ -37,7 +54,9 @@ export const actions: Actions = {
 				errors: r.errors,
 				werte: {
 					beschreibung: formText(f, 'beschreibung', 2000),
-					dringlichkeit: formText(f, 'dringlichkeit', 10)
+					dringlichkeit: formText(f, 'dringlichkeit', 10),
+					fertigBis: formText(f, 'fertig_bis', 20),
+					empfaenger
 				}
 			});
 		redirect(

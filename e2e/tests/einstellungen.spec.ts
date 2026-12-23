@@ -49,7 +49,10 @@ test.describe('Einstellungen: Rechte', () => {
 			'orte?/neu',
 			'orte?/aendern',
 			'belege?/absender',
-			'belege?/werkstatt',
+			'belege?/empfaenger_person',
+			'belege?/empfaenger_postfach',
+			'belege?/empfaenger_vorauswahl',
+			'belege?/empfaenger_entfernen',
 			'bezeichnungen?/begriffe',
 			'bezeichnungen?/kennfarbe'
 		];

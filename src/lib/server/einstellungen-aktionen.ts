@@ -4,10 +4,10 @@
  * die Aktionen, die sie brauchen.
  */
 import { fail, type RequestEvent } from '@sveltejs/kit';
-import { loadWorkshopMail, saveWorkshopMail } from './aenderungen.ts';
 import { saveBegriffe } from './begriffe.ts';
 import { loadSender, saveSender } from './belege.ts';
 import { areaFor, formInt, formText } from './bereich.ts';
+import { addRecipient, listRecipients, preselectRecipient, removeRecipient } from './empfaenger.ts';
 import {
 	addCatalogEntries,
 	createAttribute,
@@ -58,17 +58,25 @@ export async function nurVerwaltung(e: Pick<Ev, 'locals' | 'params'>) {
 /** Alles, was Übersicht und Unterseiten anzeigen (eine Abfrage-Runde je Seitenaufruf) */
 export async function loadEinstellungen(e: Pick<Ev, 'locals' | 'params'>) {
 	const { area, who } = await areaFor(e.locals, e.params.slug, 'einrichten');
-	const [s, absender, werkstatt, usage] = await Promise.all([
+	const [s, absender, empfaenger, usage] = await Promise.all([
 		loadSettings(who.personId, area.id),
 		loadSender(who.personId, area.id),
-		loadWorkshopMail(who.personId, area.id),
+		listRecipients(who.personId, area.id),
 		loadUsage(who.personId, area.id)
 	]);
 	const [{ n: personen }] = await personenImBereich(area.id);
 	return {
 		personen,
 		absender,
-		werkstatt,
+		empfaenger: empfaenger.map(({ id, kind, name, address, preselected, usable, mail }) => ({
+			id,
+			kind,
+			name,
+			address,
+			preselected,
+			usable,
+			mail
+		})),
 		types: s.types.map((t) => ({
 			id: t.id,
 			name: t.name,
@@ -132,16 +140,46 @@ export async function absender(e: Ev) {
 	return { bereich: 'belege', meldung: 'Gespeichert.' };
 }
 
-/** Postfach der Werkstatt (Mail nur mit Link) */
-export async function werkstatt(e: Ev) {
+/** Empfänger von Änderungsscheinen: Person mit Rolle oder Postfach bzw. Verteiler */
+export async function empfaengerPerson(e: Ev) {
 	const { area, who } = await bereich(e);
-	const r = await saveWorkshopMail(
-		who,
-		area.id,
-		formText(await readForm(e.request), 'werkstatt', 300)
-	);
-	if (!r.ok) return fehler('werkstatt', { werkstatt: r.message });
-	return { bereich: 'werkstatt', meldung: 'Gespeichert.' };
+	const f = await readForm(e.request);
+	const r = await addRecipient(who, area.id, {
+		personId: formText(f, 'person', 40),
+		preselected: formText(f, 'vorauswahl', 2) === '1'
+	});
+	if (!r.ok) return fehler('empfaenger_person', { person: r.message });
+	return { bereich: 'empfaenger', meldung: 'Empfänger hinzugefügt.' };
+}
+
+export async function empfaengerPostfach(e: Ev) {
+	const { area, who } = await bereich(e);
+	const f = await readForm(e.request);
+	const eingabe = {
+		label: formText(f, 'bezeichnung', 100),
+		address: formText(f, 'adresse', 300),
+		preselected: formText(f, 'vorauswahl', 2) === '1'
+	};
+	const r = await addRecipient(who, area.id, eingabe);
+	if (!r.ok)
+		return fail(400, { bereich: 'empfaenger_postfach', fehler: r.message, werte: eingabe });
+	return { bereich: 'empfaenger', meldung: 'Empfänger hinzugefügt.' };
+}
+
+export async function empfaengerVorauswahl(e: Ev) {
+	const { area, who } = await bereich(e);
+	const f = await readForm(e.request);
+	const an = formText(f, 'an', 1) === '1';
+	if (!(await preselectRecipient(who, area.id, formText(f, 'id', 40), an)))
+		return fehler('empfaenger', { id: 'Der Empfänger steht nicht mehr in der Liste.' });
+	return { bereich: 'empfaenger', meldung: an ? 'Vorausgewählt.' : 'Nicht mehr vorausgewählt.' };
+}
+
+export async function empfaengerEntfernen(e: Ev) {
+	const { area, who } = await bereich(e);
+	if (!(await removeRecipient(who, area.id, formText(await readForm(e.request), 'id', 40))))
+		return fehler('empfaenger', { id: 'Der Empfänger steht nicht mehr in der Liste.' });
+	return { bereich: 'empfaenger', meldung: 'Empfänger entfernt.' };
 }
 
 export async function artNeu(e: Ev) {

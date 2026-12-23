@@ -53,6 +53,14 @@ test('Merkliste: anlegen, merken, teilen, Transport anfragen, Rechte, löschen',
 	await expect(page.getByRole('button', { name: 'Drucken' })).toBeVisible();
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
+	// mit Fotos ansehen und drucken, wieder zurück
+	await page.getByRole('button', { name: 'Mit Fotos' }).click();
+	await expect(page).toHaveURL(/fotos=1/);
+	await expect(page.getByRole('cell', { name: 'TL-0001', exact: true }).first()).toBeVisible();
+	await keineA11yFehler(page);
+	await nichtZuBreit(page);
+	await page.getByRole('button', { name: 'Ohne Fotos' }).click();
+	await expect(page).not.toHaveURL(/fotos=1/);
 
 	// Nicht geteilt: andere bekommen 404
 	const max = await (await browser.newContext()).newPage();

@@ -43,7 +43,7 @@ const seiten: { wer: Person; pfad: string; titel: string | RegExp }[] = [
 	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen/schlagworte', titel: 'Schlagworte' },
 	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen/pruefstatus', titel: 'Prüfstatus' },
 	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen/orte', titel: 'Orte außerhalb' },
-	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen/belege', titel: 'Absender und Werkstatt' },
+	{ wer: 'eva', pfad: '/bereich/bereich-a/einstellungen/belege', titel: 'Absender und Empfänger' },
 	{
 		wer: 'eva',
 		pfad: '/bereich/bereich-a/einstellungen/bezeichnungen',
