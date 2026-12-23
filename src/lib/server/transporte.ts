@@ -21,7 +21,9 @@ import {
 	type TransportStatus
 } from '../transporte.ts';
 import { ein, neu } from '../begriffe.ts';
+import type { GroupHint } from '../zusammenstellungen.ts';
 import { audit } from './audit.ts';
+import { groupsFor } from './zusammenstellungen.ts';
 import { begriffeFuerBereich } from './begriffe.ts';
 import { AttemptLimiter } from './rate-limit.ts';
 import { notify, peopleWithRole } from './benachrichtigungen.ts';
@@ -732,6 +734,8 @@ export interface Kennung {
 	problem: string | null;
 	/** weitere offene Transporte mit diesem Posten */
 	auch: { number: number; startsAt: string }[];
+	/** Zusammenstellungen des Teils bzw. der Ladung, für den Hinweis auf Fehlendes (seit 0.71.0) */
+	gruppen: GroupHint[];
 }
 
 /** Eine Kennung für die Anfrage prüfen (Träger oder Teil im Bereich); null, wenn unbekannt. */
@@ -774,7 +778,8 @@ export async function lookupCode(
 				titel: `${c.typ ?? ''}${c.typ ? ' · ' : ''}${c.teile} ${c.teile === 1 ? 'Teil' : 'Teile'}`,
 				wo: c.slot ? `Fach ${c.slot}` : (c.outside ?? 'Ort offen'),
 				problem: c.active ? null : 'ausgemustert',
-				auch: [...(await auch('carrier_id', c.id))]
+				auch: [...(await auch('carrier_id', c.id))],
+				gruppen: await groupsFor(tx, areaId, { carrierId: c.id })
 			};
 		}
 		const itemCarrier = alias(carriers, 'item_carrier');
@@ -798,7 +803,8 @@ export async function lookupCode(
 			titel: i.title,
 			wo: i.carrier ? `auf ${i.carrier}` : i.slot ? `Fach ${i.slot}` : 'ohne Ort',
 			problem: i.status === 'retired' ? 'ausgesondert' : null,
-			auch: [...(await auch('item_id', i.id))]
+			auch: [...(await auch('item_id', i.id))],
+			gruppen: await groupsFor(tx, areaId, { itemId: i.id })
 		};
 	});
 }

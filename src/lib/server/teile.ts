@@ -45,6 +45,7 @@ import {
 	locations,
 	tagGroups
 } from './db/schema.ts';
+import { groupNumber, groupOfItem } from './zusammenstellungen.ts';
 import { ProjectError, projectsOfItem, setItemProjects } from './projektzuordnung.ts';
 import { isUuid, withNames, type Errors, type Result, type Who } from './lager.ts';
 
@@ -650,6 +651,8 @@ export async function listItems(
 				projects: sql<
 					string | null
 				>`(select string_agg(l.short_code, ', ' order by l.short_code) from item_project ip join project_label l on l.project_id = ip.project_id where ip.item_id = ${items.id})`,
+				/** Nummer in der Zusammenstellung, z. B. „1/8“ (Gäste: null, RLS) */
+				number: groupNumber,
 				outside: sql<string | null>`coalesce(${place.label}, ${carriers.outsideNote})`,
 				photo: sql<
 					string | null
@@ -730,7 +733,13 @@ export async function getItem(personId: string, areaId: string, id: string) {
 			.where(eq(itemEvents.itemId, id))
 			.orderBy(desc(itemEvents.id))
 			.limit(50);
-		return { ...it, photos, events, projects: await projectsOfItem(tx, id) };
+		return {
+			...it,
+			photos,
+			events,
+			projects: await projectsOfItem(tx, id),
+			group: await groupOfItem(tx, id)
+		};
 	});
 	if (!data) return null;
 	return { ...data, events: await withNames(data.events) };

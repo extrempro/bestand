@@ -28,7 +28,10 @@ const gueltig = {
 	'traeger-genus': 'm',
 	'aenderung-ein': 'Reparatur',
 	'aenderung-mehr': 'Reparaturen',
-	'aenderung-genus': 'f'
+	'aenderung-genus': 'f',
+	'gruppe-ein': 'Satz',
+	'gruppe-mehr': 'Sätze',
+	'gruppe-genus': 'm'
 };
 
 describe.skipIf(!url)('Begriffe', () => {

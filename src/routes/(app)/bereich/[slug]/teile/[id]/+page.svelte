@@ -192,6 +192,14 @@
 			<span class="leise">
 				{t.type}{#if data.may.einsehen}&nbsp;· zuletzt geändert {geaendert}{/if}
 			</span>
+			{#if t.group}
+				<a
+					class="gruppe"
+					href={resolve('/(app)/bereich/[slug]/zusammenstellungen/[id]', { slug, id: t.group.id })}
+				>
+					{t.group.number ? `${t.group.number} · ` : ''}{t.group.name}
+				</a>
+			{/if}
 		</p>
 	</div>
 	<div class="aktionen">

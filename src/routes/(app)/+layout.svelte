@@ -53,9 +53,10 @@
 			const slug = aktuell.slug;
 			const teile = resolve('/(app)/bereich/[slug]/teile', { slug });
 			const mengen = resolve('/(app)/bereich/[slug]/mengen', { slug });
+			const gruppen = resolve('/(app)/bereich/[slug]/zusammenstellungen', { slug });
 			add(
 				{ id: 'bestand', href: teile, label: 'Bestand', symbol: 'bestand' },
-				p.startsWith(teile) || p.startsWith(mengen)
+				p.startsWith(teile) || p.startsWith(mengen) || p.startsWith(gruppen)
 			);
 			const lager = resolve('/(app)/bereich/[slug]/lager', { slug });
 			if (may?.einsehen)

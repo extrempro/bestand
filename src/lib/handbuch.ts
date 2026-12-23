@@ -65,6 +65,7 @@ export function kapitel(
 	const T = B.teil;
 	const Tr = B.traeger;
 	const A = B.aenderung;
+	const G = B.gruppe;
 	const P = B.projekt;
 	return [
 		{
@@ -108,7 +109,8 @@ export function kapitel(
 				'Gesucht wird auch in Art, Schlagworten und Merkmalen. Mehrere Wörter grenzen weiter ein, die Reihenfolge ist egal.',
 				'Die Knöpfe darunter wählen den Status; die Zahl zeigt, wie viele es sind.',
 				`Art und Schlagwort wählst du direkt, ${P.ein} und weitere Merkmale unter „Filter“. ✕ entfernt einen Filter.`,
-				'„Sortieren“ ordnet die Liste; unter „⋯“ daneben exportierst du sie als CSV.'
+				'„Sortieren“ ordnet die Liste; unter „⋯“ daneben exportierst du sie als CSV.',
+				`„${G.mehr}“ oben zeigt, was zusammengehört, mit Nummer wie „1/8“. Mit der Rolle Bearbeiten legst du sie dort an.`
 			],
 			begriffe: [
 				{ wort: 'Kennung', text: 'Die Nummer, die auch auf dem Etikett steht.' },
@@ -306,6 +308,7 @@ export function kapitel(
 			],
 			gutZuWissen: [
 				'**Du bekommst einen Hinweis,** sobald der Transport antwortet.',
+				`**Fehlt etwas aus ${ein(G, 'dat')}?** Dann erscheint ein Hinweis; „Fehlende hinzufügen“ ergänzt den Rest. Anfragen geht auch so.`,
 				'**„Anfrage zurückziehen“** geht, solange der Transport nicht erledigt ist.'
 			],
 			siehe: ['transport-antworten']

@@ -174,6 +174,9 @@
 	<div class="seitenkopf-aktionen">
 		{#if data.may.einsehen}
 			<a class="knopf" href={resolve('/(app)/bereich/[slug]/mengen', { slug })}>Mengenartikel</a>
+			<a class="knopf" href={resolve('/(app)/bereich/[slug]/zusammenstellungen', { slug })}>
+				{B.gruppe.mehr}
+			</a>
 		{/if}
 		{#if data.may.bearbeiten}
 			<a class="knopf haupt" href={resolve('/(app)/bereich/[slug]/teile/neu', { slug })}>
@@ -431,9 +434,9 @@
 										{r.title}
 									</a>
 									<span class="unterzeile">
-										<span class="kennung">{r.code}</span> · {r.type}{r.projects
-											? ` · ${r.projects}`
-											: ''}
+										<span class="kennung">{r.code}</span> · {r.type}{r.number
+											? ` · ${r.number}`
+											: ''}{r.projects ? ` · ${r.projects}` : ''}
 									</span>
 								</span>
 							</span>
@@ -466,9 +469,9 @@
 					<span class="text">
 						<strong>{r.title}</strong>
 						<span class="unterzeile">
-							<span class="kennung">{r.code}</span> · {mitOrt ? ortText(r) : r.type}{r.projects
-								? ` · ${r.projects}`
-								: ''}
+							<span class="kennung">{r.code}</span> · {mitOrt ? ortText(r) : r.type}{r.number
+								? ` · ${r.number}`
+								: ''}{r.projects ? ` · ${r.projects}` : ''}
 						</span>
 						{@render status(r)}
 					</span>

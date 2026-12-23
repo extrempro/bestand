@@ -38,6 +38,31 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.71.0',
+		datum: '2026-12-23',
+		kurz: 'Was zusammengehört, bleibt beim Transport zusammen.',
+		abschnitte: [
+			{
+				bereich: 'Bestand',
+				eintraege: [
+					'Unter „Zusammenstellungen“ fasst du zusammen, was zusammengehört. Jedes Stück bekommt eine Nummer wie „1/8“.'
+				]
+			},
+			{
+				bereich: 'Transporte',
+				eintraege: [
+					'Fehlt beim Anfragen etwas aus einer Zusammenstellung, siehst du einen Hinweis und fügst das Fehlende mit einem Klick hinzu.'
+				]
+			},
+			{
+				bereich: 'Für die Bereichsverwaltung',
+				eintraege: [
+					'Unter „Einstellungen › Begriffe“ gibst du „Zusammenstellung“ einen eigenen Namen.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.70.0',
 		datum: '2026-12-23',
 		kurz: 'Du wählst selbst, wer von einer Änderung erfährt.',

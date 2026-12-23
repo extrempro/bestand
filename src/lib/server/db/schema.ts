@@ -1488,3 +1488,48 @@ export const repairEvents = pgTable(
 		index('repair_event_repair_idx').on(t.repairId)
 	]
 );
+
+/**
+ * Zusammenstellungen (Spec Kap. 6.1, seit 0.71.0): Teile, die zusammengehören und nummeriert
+ * sind („1/8“). Ein Teil gehört höchstens zu einer; die Zahl ergibt sich aus der Reihenfolge
+ * der nicht ausgesonderten Teile.
+ */
+export const itemGroups = pgTable(
+	'item_group',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		unique('item_group_id_area_key').on(t.id, t.areaId),
+		uniqueIndex('item_group_name_key').on(t.areaId, sql`lower(${t.name})`),
+		check('item_group_name_len', sql`char_length(${t.name}) between 1 and 80`)
+	]
+);
+
+export const itemGroupMembers = pgTable(
+	'item_group_member',
+	{
+		itemId: uuid('item_id').primaryKey(),
+		groupId: uuid('group_id').notNull(),
+		areaId: uuid('area_id').notNull(),
+		position: integer('position').notNull()
+	},
+	(t) => [
+		foreignKey({
+			name: 'item_group_member_item_fk',
+			columns: [t.itemId, t.areaId],
+			foreignColumns: [items.id, items.areaId]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'item_group_member_group_fk',
+			columns: [t.groupId, t.areaId],
+			foreignColumns: [itemGroups.id, itemGroups.areaId]
+		}).onDelete('cascade'),
+		index('item_group_member_group_idx').on(t.groupId, t.position)
+	]
+);

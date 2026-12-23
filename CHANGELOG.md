@@ -4,6 +4,20 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ## Unveröffentlicht
 
+## [0.71.0] – 2026-12-23
+
+### Neu
+
+- Zusammenstellungen: Teile, die zusammengehören, mit Nummer wie „1/8“ in Liste und Detailseite. Anlegen, ordnen, umbenennen und auflösen über „Zusammenstellungen“ auf der Seite der Teile (Rolle Bearbeiten und Bereichsverwaltung). Ein Teil gehört höchstens zu einer; ausgesonderte Teile zählen nicht mit.
+- Transport anfragen: Hinweis, wenn von einer Zusammenstellung etwas fehlt, mit „Fehlende hinzufügen“. Die Anfrage bleibt trotzdem möglich.
+- Das Wort „Zusammenstellung“ lässt sich je Bereich unter Einstellungen › Begriffe umbenennen.
+
+### Datenbank
+
+- Migrationen 0042 und 0043: Tabellen `item_group` und `item_group_member` mit Richtlinien.
+
+
+
 ## [0.70.0] – 2026-12-23
 
 ### Neu

@@ -43,7 +43,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 				slotParent: null,
 				slotParentId: null,
 				events: [],
-				projects: []
+				projects: [],
+				group: null
 			};
 	return {
 		teil,
