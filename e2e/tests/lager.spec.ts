@@ -123,6 +123,7 @@ test.describe('Lager: Rechte und Bereichstrennung', () => {
 			.getByRole('region', { name: 'Lagerorte' })
 			.getByRole('link', { name: /Block 1/ })
 			.click();
+		await page.waitForURL(/\/lager\/[0-9a-f-]{36}$/);
 		await page.goto(`${page.url().split('?')[0]}?fach=${fach!.split('/').pop()}`);
 		const auswahl = page.getByRole('region', { name: /^\d\d [A-Z] \d\d$/ });
 		await expect(auswahl.getByRole('link', { name: 'TL-0001' })).toBeVisible();

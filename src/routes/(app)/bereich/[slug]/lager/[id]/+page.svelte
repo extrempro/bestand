@@ -882,8 +882,9 @@
 			grid-auto-columns: minmax(0, 1fr);
 			/* bleibt bei langen Listen sichtbar */
 			position: sticky;
-			bottom: calc(-1 * var(--abstand-1));
-			padding: var(--abstand-2) 0;
+			bottom: calc(-1 * var(--abstand-4));
+			margin-bottom: calc(-1 * var(--abstand-4));
+			padding: var(--abstand-2) 0 var(--abstand-4);
 			background: var(--flaeche);
 		}
 		.blatt .knopf {
