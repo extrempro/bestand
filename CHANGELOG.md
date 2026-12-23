@@ -18,7 +18,7 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ### Datenbank
 
-- Migrationen 0040 und 0041: Tabellen `repair_recipient` und `repair_order_recipient` mit Richtlinien, Spalte `repair_order.due_on`. Das bisherige Postfach der Werkstatt wird als vorausgewählter Empfänger „Werkstatt“ übernommen; die alte Spalte bleibt ungenutzt stehen.
+- Migrationen 0040 und 0041: Tabellen `repair_recipient` und `repair_order_recipient` mit Richtlinien, Spalte `repair_order.due_on`. Das bisherige Postfach der Werkstatt wird als vorausgewählter Empfänger „Werkstatt“ übernommen und in der alten Spalte geleert.
 
 
 

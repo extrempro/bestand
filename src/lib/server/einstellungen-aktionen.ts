@@ -68,13 +68,14 @@ export async function loadEinstellungen(e: Pick<Ev, 'locals' | 'params'>) {
 	return {
 		personen,
 		absender,
-		empfaenger: empfaenger.map(({ id, kind, name, address, preselected, usable }) => ({
+		empfaenger: empfaenger.map(({ id, kind, name, address, preselected, usable, mail }) => ({
 			id,
 			kind,
 			name,
 			address,
 			preselected,
-			usable
+			usable,
+			mail
 		})),
 		types: s.types.map((t) => ({
 			id: t.id,

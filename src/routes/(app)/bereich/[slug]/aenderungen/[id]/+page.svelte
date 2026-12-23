@@ -50,7 +50,7 @@
 		</dd>
 	{/if}
 	{#if s.recipients.length}
-		<dt>Mail an</dt>
+		<dt>Geht an</dt>
 		<dd>{s.recipients.join(', ')}</dd>
 	{/if}
 	<dt>Angelegt</dt>

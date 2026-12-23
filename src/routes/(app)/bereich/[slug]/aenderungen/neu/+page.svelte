@@ -121,12 +121,15 @@
 		<h2 id="empfaenger-titel">3 · Empfänger</h2>
 		{#if data.empfaenger.length}
 			<fieldset class="feld" aria-describedby="empfaenger-hilfe">
-				<legend>Wer bekommt eine Mail?</legend>
+				<legend>Wer soll davon erfahren?</legend>
 				<div class="empfaenger">
 					{#each data.empfaenger as x (x.id)}
 						<label class="ankreuzen">
 							<input type="checkbox" name="empfaenger" value={x.id} checked={gewaehlt.has(x.id)} />
-							{x.name}
+							<span>
+								{x.name}
+								{#if !x.mail}<span class="leise">(nur Hinweis in der App)</span>{/if}
+							</span>
 						</label>
 					{/each}
 				</div>
@@ -134,11 +137,10 @@
 			</fieldset>
 		{/if}
 		<p class="hilfe" id="empfaenger-hilfe">
-			Die Mail enthält nur einen Link, keine Inhalte.
+			Die Gewählten bekommen eine Mail nur mit Link, Personen auch einen Hinweis in {appName()}.
 			{#if data.empfaenger.length}Höchstens {data.maxEmpfaenger}.{:else}Für diesen Bereich ist noch
 				niemand hinterlegt.{/if}
-			Die Rolle Werkstatt bekommt immer einen Hinweis in {appName()}. Die Liste pflegt die
-			Bereichsverwaltung in den Einstellungen.
+			Die Rolle Werkstatt bekommt den Hinweis immer. Die Liste pflegt die Bereichsverwaltung in den Einstellungen.
 		</p>
 	</section>
 

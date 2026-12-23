@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		// ohne Adressen: die sieht nur die Bereichsverwaltung in den Einstellungen
 		empfaenger: (await listRecipients(who.personId, area.id))
 			.filter((r) => r.usable)
-			.map(({ id, kind, name, preselected }) => ({ id, kind, name, preselected })),
+			.map(({ id, name, preselected, mail }) => ({ id, name, preselected, mail })),
 		maxEmpfaenger: MAX_CHOSEN,
 		heute: heute(jetzt),
 		spaetestens: heute(new Date(jetzt.getTime() + MAX_DUE_DAYS * 86_400_000)),
@@ -44,7 +44,7 @@ export const actions: Actions = {
 				marks: formText(f, 'markierungen', 200_000),
 				photo: foto instanceof File ? foto : null,
 				form: f,
-				dueOn: formText(f, 'fertig_bis', 10),
+				dueOn: formText(f, 'fertig_bis', 20),
 				recipientIds: empfaenger
 			},
 			process.env.ORIGIN?.trim() || url.origin
@@ -55,7 +55,7 @@ export const actions: Actions = {
 				werte: {
 					beschreibung: formText(f, 'beschreibung', 2000),
 					dringlichkeit: formText(f, 'dringlichkeit', 10),
-					fertigBis: formText(f, 'fertig_bis', 10),
+					fertigBis: formText(f, 'fertig_bis', 20),
 					empfaenger
 				}
 			});

@@ -525,6 +525,17 @@ describe.skipIf(!url)('Änderungsscheine', () => {
 			const f = await anlegen({ dueOn });
 			expect(f.ok ? [] : Object.keys(f.errors), dueOn).toEqual(['fertigBis']);
 		}
+		// Adresse einer fremden Domain: Hinweis in der App, keine Mail; Liste sagt es
+		await db.execute(sql`update person set email = 'ina@fremd.example' where id = ${P.les}`);
+		expect(
+			(await E.listRecipients(P.verw, A.id)).find((x) => x.name === 'Ina Beispiel')
+		).toMatchObject({ usable: true, mail: false });
+		await db.execute(sql`update person set email = 'ina@example.com' where id = ${P.les}`);
+		// viele Mails in kurzer Zeit: abgelehnt, nichts angelegt
+		while (R.mailLimiter.acquire(P.bearb) === 0);
+		const viel = await anlegen({ recipientIds: [id('Lager')] });
+		expect(viel.ok ? [] : Object.keys(viel.errors)).toEqual(['empfaenger']);
+		R.mailLimiter.reset(P.bearb);
 		// ohne Rolle im Bereich: nicht mehr wählbar, keine Mail mehr
 		await db.execute(sql`delete from person_area_role where person_id = ${P.les}`);
 		expect((await anlegen({ recipientIds: [id('Ina Beispiel')] })).ok).toBe(false);
@@ -545,6 +556,8 @@ describe.skipIf(!url)('Änderungsscheine', () => {
 		await expect(direkt(P.verw, id('Werkstatt'))).rejects.toThrow();
 		await expect(direkt(P.les, id('Werkstatt'))).rejects.toThrow();
 		await expect(direkt(P.bearb, b.id)).rejects.toThrow();
+		// nachträglich auch am eigenen Schein nicht
+		await expect(direkt(P.bearb, id('Werkstatt'))).rejects.toThrow();
 		await expect(
 			dbm.scoped(P.verw, (tx) => tx.execute(sql`delete from repair_order_recipient`))
 		).rejects.toThrow();

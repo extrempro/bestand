@@ -30,8 +30,10 @@ export interface Recipient {
 	name: string;
 	address: string;
 	preselected: boolean;
-	/** false: Person hat im Bereich keine Rolle mehr (oder nur Gast), Adresse nicht mehr erlaubt */
+	/** false: Person hat im Bereich keine Rolle mehr (oder nur Gast), Postfach ohne erlaubte Adresse */
 	usable: boolean;
+	/** false: keine Mail möglich (nicht eingerichtet, fremde Domain); Personen bekommen den Hinweis in der App */
+	mail: boolean;
 	personId: string | null;
 }
 
@@ -61,17 +63,20 @@ export async function listRecipients(personId: string, areaId: string): Promise<
 	);
 	const ids = rows.flatMap((r) => (r.personId ? [r.personId] : []));
 	const members = new Map((await membersOf(areaId, ids)).map((m) => [m.id, m]));
-	const domains = describeMailConfig().cfg?.domains;
+	const domains = describeMailConfig().cfg?.domains ?? [];
 	return rows
 		.map((r): Recipient => {
 			const m = r.personId ? members.get(r.personId) : undefined;
+			const address = r.personId ? (m?.email ?? '') : r.address!;
+			const mail = !!allowedAddress(address, domains);
 			return {
 				id: r.id,
 				kind: r.personId ? 'person' : 'postfach',
 				name: r.personId ? (m?.name ?? 'Person ohne Rolle im Bereich') : r.label!,
-				address: r.personId ? (m?.email ?? '') : r.address!,
+				address,
 				preselected: r.preselected,
-				usable: r.personId ? !!m : !domains || !!allowedAddress(r.address, domains),
+				usable: r.personId ? !!m : mail,
+				mail,
 				personId: r.personId
 			};
 		})
@@ -173,9 +178,16 @@ export async function removeRecipient(who: Who, areaId: string, id: string) {
 		tx
 			.delete(repairRecipients)
 			.where(and(eq(repairRecipients.id, id), eq(repairRecipients.areaId, areaId)))
-			.returning({ id: repairRecipients.id })
+			.returning({ address: repairRecipients.address })
 	);
-	if (r.length) await log(who, areaId, 'repair.recipient_removed', id, {});
+	if (r.length)
+		await log(
+			who,
+			areaId,
+			'repair.recipient_removed',
+			id,
+			r[0].address ? { kind: 'postfach', domain: r[0].address.split('@')[1] } : { kind: 'person' }
+		);
 	return r.length > 0;
 }
 

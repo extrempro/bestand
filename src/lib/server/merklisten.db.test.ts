@@ -89,6 +89,18 @@ describe.skipIf(!url)('Merklisten', () => {
 		).toMatchObject({ ok: false });
 	});
 
+	it('Fotos zur Liste: das erste fertige je Teil, nur aus dem eigenen Bereich', async () => {
+		const f = (n: number) => `00000000-0000-4000-8000-0000000000f${n}`;
+		await dbm.db.execute(sql`insert into file (id, area_id, mime, size, status, sha256) values
+			(${f(1)}, ${A}, 'image/webp', 1, 'pending', null), (${f(2)}, ${A}, 'image/webp', 1, 'ready', ${'a'.repeat(64)}),
+			(${f(3)}, ${A}, 'image/webp', 1, 'ready', ${'b'.repeat(64)}), (${f(4)}, ${B}, 'image/webp', 1, 'ready', ${'c'.repeat(64)})`);
+		await dbm.db.execute(sql`insert into item_photo (area_id, item_id, file_id, sort) values
+			(${A}, ${ITEM}, ${f(1)}, 0), (${A}, ${ITEM}, ${f(3)}, 2), (${A}, ${ITEM}, ${f(2)}, 1), (${B}, ${ITEM_B}, ${f(4)}, 0)`);
+		expect([...(await L.listPhotos(P.ina, A, [ITEM, ITEM_B]))]).toEqual([[ITEM, f(2)]]);
+		expect((await L.listPhotos(P.fremd, A, [ITEM])).size).toBe(0);
+		expect((await L.listPhotos(P.ina, A, [])).size).toBe(0);
+	});
+
 	it('nicht geteilt: nur die Besitzerin; geteilt: alle Rollen des Bereichs lesen, ändern nur die Besitzerin', async () => {
 		expect(await L.getList(P.max, A, liste)).toBeNull();
 		expect((await L.listLists(P.max, A)).shared).toEqual([]);

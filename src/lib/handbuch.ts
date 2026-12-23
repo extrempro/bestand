@@ -359,12 +359,10 @@ export function kapitel(
 				'Auf Wunsch ein Foto dazu und darauf Nummern, Kreise oder Pfeile setzen; „Vollbild“ hilft am Handy.',
 				'Unter „Was ist zu tun?“ beschreiben und die Dringlichkeit wählen: „Sofort“ heißt heute, „Eilig“ innerhalb einer Woche, „Normal“ ohne Frist. Mit „Fertig bis“ nennst du auf Wunsch einen Tag.',
 				'Unter „Empfänger“ wählen, wer eine Mail bekommt, dann „Anlegen und senden“.',
-				'„In Arbeit“ und „Erledigt“ setzen Werkstatt, Bearbeiten und Bereichsverwaltung.'
+				'„In Arbeit“ und „Erledigt“ setzen Werkstatt, Bearbeiten und Bereichsverwaltung. „Drucken“ geht mit oder ohne Foto.'
 			],
 			gutZuWissen: [
-				'**Die Rolle Werkstatt bekommt immer einen Hinweis** in der App. Die Mail an die Empfänger enthält nur einen Link.',
-				'**Es fehlt jemand bei den Empfängern?** Die Liste pflegt die Bereichsverwaltung in den Einstellungen.',
-				'**„Drucken“** gibt es auf der Seite, mit oder ohne Foto.',
+				'**Die Rolle Werkstatt bekommt immer einen Hinweis** in der App. Empfänger bekommen eine Mail mit Link; die Liste pflegt die Bereichsverwaltung.',
 				`**Wer ${der(A, 'akk')} angelegt hat,** erfährt jede Statusänderung.`,
 				'**Zeichnen geht auch ohne Ziehen:** die Texte zu den Nummern genügen.'
 			]

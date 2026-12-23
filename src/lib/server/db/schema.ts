@@ -1322,7 +1322,7 @@ export const areaDocuments = pgTable(
 			.primaryKey()
 			.references(() => areas.id, { onDelete: 'cascade' }),
 		sender: text('sender').notNull().default(''),
-		/** bis 0.69: Postfach der Werkstatt; seit 0.70.0 in repair_recipient übernommen, wird nicht mehr gelesen */
+		/** bis 0.69: Postfach der Werkstatt; seit 0.70.0 nach repair_recipient umgezogen, hier leer */
 		workshopMail: text('workshop_mail').notNull().default(''),
 		/** Eigene Begriffe des Bereichs (Teil, Träger, Änderungsschein), siehe lib/begriffe.ts */
 		terms: jsonb('terms').notNull().default({}),

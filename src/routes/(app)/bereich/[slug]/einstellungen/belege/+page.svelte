@@ -73,7 +73,8 @@
 						<div class="wer">
 							<strong>{x.name}</strong>
 							{#if x.preselected}<span class="pille info">vorausgewählt</span>{/if}
-							{#if !x.usable}<span class="pille warn">bekommt nichts</span>{/if}
+							{#if !x.usable}<span class="pille warn">bekommt nichts</span>
+							{:else if !x.mail}<span class="pille warn">nur Hinweis in der App</span>{/if}
 							<span class="unterzeile">
 								{x.kind === 'person' ? 'Person' : 'Postfach oder Verteiler'}{x.address
 									? ` · ${x.address}`
@@ -87,7 +88,7 @@
 								<button
 									class="knopf"
 									type="submit"
-									aria-label={`${x.name}: ${x.preselected ? 'nicht mehr vorauswählen' : 'vorauswählen'}`}
+									aria-label={`${x.preselected ? 'Nicht vorauswählen' : 'Vorauswählen'}: ${x.name}`}
 								>
 									{x.preselected ? 'Nicht vorauswählen' : 'Vorauswählen'}
 								</button>

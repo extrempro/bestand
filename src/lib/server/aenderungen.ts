@@ -64,6 +64,8 @@ export const MAX_NOTE = 300;
 
 /** Anlegen je Person: höchstens 30 in 10 Minuten (Uploads, Mails) */
 export const repairLimiter = new AttemptLimiter({ limit: 30, windowMs: 10 * 60_000 });
+/** Mails durch neue Scheine je Person: höchstens 60 in 10 Minuten (der Worker sendet 20 je Minute) */
+export const mailLimiter = new AttemptLimiter({ limit: 60, windowMs: 10 * 60_000 });
 /** Statuswechsel je Person: höchstens 30 in 15 Minuten */
 export const statusLimiter = new AttemptLimiter({ limit: 30, windowMs: 15 * 60_000 });
 const uploading = new Set<string>();
@@ -229,6 +231,14 @@ export async function createRepair(
 				form: `Zu viele ${(await begriffeFuerBereich(area.id)).aenderung.mehr} in kurzer Zeit. Bitte später noch einmal.`
 			}
 		};
+	for (const x of recipients!)
+		if (x.mail && mailLimiter.acquire(who.personId) > 0)
+			return {
+				ok: false,
+				errors: {
+					empfaenger: 'Zu viele Mails in kurzer Zeit. Bitte weniger Empfänger wählen oder später.'
+				}
+			};
 	uploading.add(who.personId);
 	const fileId = bytes ? randomUUID() : null;
 	const incoming = join(filesDir(), 'incoming');
