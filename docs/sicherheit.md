@@ -401,6 +401,24 @@ Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Ver
 
 Auf Auftrag aufgenommen: `src/lib/server/aenderungen.ts` (Änderungsscheine mit Fotos und Markierungen) und `src/lib/server/belege.ts` (Belege als PDF). Beide waren schon in den Nachprüfungen der Etappen 4c und 4d enthalten; künftige Änderungen daran brauchen ebenfalls eine Nachprüfung. Keine Änderung am Code.
 
+## Nachprüfung Zusammenstellungen (0.71.0, 23.12.2026)
+
+Neu: Zusammenstellungen (`src/lib/server/zusammenstellungen.ts`, `src/routes/(app)/bereich/**`), Nummer in Liste und Detailseite (`src/lib/server/teile.ts`), Hinweis beim Transport (`src/lib/server/transporte.ts`), Tabellen `item_group` und `item_group_member` (`src/lib/server/db/**`, Migrationen 0042 und 0043). Unabhängiger Prüfer nur mit laufender Instanz, Testpersonen und Code.
+
+| # | Fund (unabhängiger Prüfer) | Schwere | Stand |
+|---|---|---|---|
+| X1 | Dieselben Teile gleichzeitig in zwei Zusammenstellungen: selten Fehler 500 durch gegenseitiges Sperren (gespeichert wurde nichts) | niedrig | behoben: eine Sperre je Bereich (DB-Test) |
+| X2 | Höchstzahl 50 über die Schreibweise der ID und gleichzeitige Anfragen umgehbar (nur Bearbeiten im eigenen Bereich) | niedrig | behoben: eine Sperre je Bereich (DB-Test) |
+| X3 | Bei einem Träger mit sehr vielen Zusammenstellungen fehlten Hinweise beim Transport | niedrig | behoben: nur ganze Zusammenstellungen, bis 200 (DB-Test) |
+| X4 | Verschieben, Entfernen und Auflösen ohne Begrenzung | niedrig | behoben: zusammen 200 Änderungen je Person in 10 Minuten (DB-Test) |
+| X5 | Hinweis beim Transport auch bei einem ausgesonderten Teil | niedrig | behoben (DB-Test) |
+| X6 | Protokoll nannte weder Name noch Kennungen | niedrig | behoben: Name sowie hinzugefügte, entfernte und verschobene Kennungen |
+| X7 | Irreführende Meldungen nach gleichzeitigem Auflösen und beim Verschieben am Rand | Info | behoben |
+
+Ohne Fund: Rechte je Rolle und zwischen Bereichen, Gäste (Liste, Detailseite, Daten der Seiten), App-Rolle direkt in der Datenbank (fremde Zeilen, Umhängen, Teil und Zusammenstellung aus verschiedenen Bereichen), HTML in Namen, Injection, CSRF, Eingabegrenzen, gleicher Name gleichzeitig, Dauer der Listen mit vielen Teilen.
+
+Nicht geprüft: Obergrenze von 1000 Zusammenstellungen je Bereich unter Last.
+
 ## Nachprüfung Empfänger von Änderungsscheinen (0.70.0, 23.12.2026)
 
 Neu: Liste der Empfänger je Bereich (`src/lib/server/empfaenger.ts`, `src/lib/server/einstellungen-aktionen.ts`, `src/routes/(app)/bereich/**`), Wahl der Empfänger, „Fertig bis“ und Druck (`src/lib/server/aenderungen.ts`), Merkliste mit Fotos (`src/lib/server/merklisten.ts`), Löschfrist (`src/lib/server/loeschfrist.ts`), Migrationen 0040 und 0041. Unabhängiger Prüfer nur mit laufender Instanz, Testpersonen und Code; Mails geprüft bis zur Warteschlange.

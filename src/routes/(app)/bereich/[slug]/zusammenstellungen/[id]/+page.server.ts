@@ -26,7 +26,7 @@ async function guard(locals: App.Locals, slug: string, id: string, ip: string) {
 	if (!(await getGroup(ctx.who.personId, ctx.area.id, id))) error(404, 'Nicht gefunden.');
 	return ctx;
 }
-const weg = () => fail(404, { message: 'Steht nicht mehr in der Liste. Bitte neu laden.' });
+const nein = (r: { message: string }) => fail(400, { errors: { form: r.message } });
 
 export const actions: Actions = {
 	hinzufuegen: async ({ request, locals, params, getClientAddress }) => {
@@ -39,19 +39,21 @@ export const actions: Actions = {
 	entfernen: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await guard(locals, params.slug, params.id, getClientAddress());
 		const teil = formText(await readForm(request), 'teil', 40);
-		return (await removeMember(who, area.id, params.id, teil)) ? { message: 'Entfernt.' } : weg();
+		const r = await removeMember(who, area.id, params.id, teil);
+		return r.ok ? { message: 'Entfernt.' } : nein(r);
 	},
 	schieben: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await guard(locals, params.slug, params.id, getClientAddress());
 		const f = await readForm(request);
-		const ok = await moveMember(
+		const r = await moveMember(
 			who,
 			area.id,
 			params.id,
 			formText(f, 'teil', 40),
 			formText(f, 'richtung', 10)
 		);
-		return ok ? { message: 'Reihenfolge geändert.' } : weg();
+		if (!r.ok) return nein(r);
+		return r.changed ? { message: 'Reihenfolge geändert.' } : {};
 	},
 	umbenennen: async ({ request, locals, params, getClientAddress }) => {
 		const { area, who } = await guard(locals, params.slug, params.id, getClientAddress());
@@ -62,7 +64,8 @@ export const actions: Actions = {
 	},
 	aufloesen: async ({ locals, params, getClientAddress }) => {
 		const { area, who } = await guard(locals, params.slug, params.id, getClientAddress());
-		await dissolveGroup(who, area.id, params.id);
+		const r = await dissolveGroup(who, area.id, params.id);
+		if (!r.ok) return nein(r);
 		redirect(303, resolve('/(app)/bereich/[slug]/zusammenstellungen', { slug: params.slug }));
 	}
 };

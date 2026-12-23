@@ -28,7 +28,7 @@
 
 {#if data.gruppen.length === 0}
 	<p class="leer karte">
-		Noch {kein(B.gruppe, 'akk')}.{#if data.may.bearbeiten}{' '}Lege unten die erste an.{/if}
+		Noch {kein(B.gruppe, 'akk')}. {data.may.bearbeiten ? 'Lege unten die erste an.' : ''}
 	</p>
 {:else}
 	<ul class="karten">

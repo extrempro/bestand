@@ -53,7 +53,7 @@ test('Zusammenstellung: anlegen, ordnen, Hinweis beim Transport, auflösen', asy
 	await expect(page.locator('.unvollstaendig')).toContainText('1 von 3 dabei');
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
-	await page.getByRole('button', { name: `Fehlende hinzufügen: ${name}` }).click();
+	await page.getByRole('button', { name: /^Fehlende hinzufügen/ }).click();
 	await expect(page.getByRole('list', { name: 'Gewählt' }).getByRole('listitem')).toHaveCount(3);
 	await expect(hinweis).toHaveCount(0);
 

@@ -77,7 +77,7 @@ describe.skipIf(!url)('Zusammenstellungen', () => {
 			expect(await neu('Fremd', p)).toMatch(/Kein Recht/);
 			expect((await Z.addMembers(who(p), A, g, ['TA-0001'])).ok, p).toBe(false);
 			expect((await Z.renameGroup(who(p), A, g, 'Neu')).ok).toBe(false);
-			expect(await Z.dissolveGroup(who(p), A, g)).toBe(false);
+			expect((await Z.dissolveGroup(who(p), A, g)).ok).toBe(false);
 		}
 		expect((await Z.getGroup(P.edit, A, g))!.name).toBe('Set eins');
 	});
@@ -114,18 +114,24 @@ describe.skipIf(!url)('Zusammenstellungen', () => {
 			Z.addMembers(who(P.edit), A, g, ['TA-0004'])
 		]);
 		expect([x.ok, y.ok].filter(Boolean)).toHaveLength(1);
-		expect(await Z.dissolveGroup(who(P.edit), A, zwei)).toBe(true);
+		expect(await Z.dissolveGroup(who(P.edit), A, zwei)).toEqual({ ok: true });
 		await Z.removeMember(who(P.edit), A, g, T(4));
 	});
 
 	it('Verschieben und Entfernen; Unbekanntes ändert nichts', async () => {
-		expect(await Z.moveMember(who(P.edit), A, g, T(3), 'hoch')).toBe(true);
+		expect(await Z.moveMember(who(P.edit), A, g, T(3), 'hoch')).toEqual({
+			ok: true,
+			changed: true
+		});
 		expect(await nummern()).toEqual(['TA-0001 1/3', 'TA-0003 2/3', 'TA-0002 3/3']);
-		expect(await Z.moveMember(who(P.edit), A, g, T(1), 'hoch')).toBe(true);
-		expect(await Z.moveMember(who(P.edit), A, g, T(5), 'hoch')).toBe(false);
-		expect(await Z.moveMember(who(P.edit), A, g, T(1), 'quer')).toBe(false);
-		expect(await Z.moveMember(who(P.leser), A, g, T(3), 'runter')).toBe(false);
-		expect(await Z.removeMember(who(P.leser), A, g, T(3))).toBe(false);
+		expect(await Z.moveMember(who(P.edit), A, g, T(1), 'hoch')).toEqual({
+			ok: true,
+			changed: false
+		});
+		expect((await Z.moveMember(who(P.edit), A, g, T(5), 'hoch')).ok).toBe(false);
+		expect((await Z.moveMember(who(P.edit), A, g, T(1), 'quer')).ok).toBe(false);
+		expect((await Z.moveMember(who(P.leser), A, g, T(3), 'runter')).ok).toBe(false);
+		expect((await Z.removeMember(who(P.leser), A, g, T(3))).ok).toBe(false);
 		expect(await nummern()).toHaveLength(3);
 	});
 
@@ -134,6 +140,8 @@ describe.skipIf(!url)('Zusammenstellungen', () => {
 		expect(await nummern()).toEqual(['TA-0001 1/2', 'TA-0003 null', 'TA-0002 2/2']);
 		expect((await Z.listGroups(P.leser, A))[0]).toMatchObject({ name: 'Set eins', members: 2 });
 		expect(await Z.addMembers(who(P.edit), A, g, ['TA-0005'])).toMatchObject({ ok: false });
+		// das ausgesonderte Teil selbst löst keinen Hinweis aus
+		expect((await Tr.lookupCode(P.edit, A, 'TA-0003'))?.gruppen ?? []).toEqual([]);
 		await dbm.db.execute(sql`update item set status = 'stock' where id in (${T(3)}, ${T(5)})`);
 	});
 
@@ -162,6 +170,58 @@ describe.skipIf(!url)('Zusammenstellungen', () => {
 		expect((await Tr.lookupCode(P.edit, A, 'TA-0004'))!.gruppen).toEqual([]);
 	});
 
+	it('gleichzeitig: kein Deadlock, Höchstzahl und Positionen halten, auch mit ID in Großbuchstaben', async () => {
+		await dbm.db.execute(sql`insert into item (area_id, item_type_id, code, search_key, title)
+			select ${A}, ${id('d1')}, 'TA-' || n, 'TA' || n, 'Teil' from generate_series(2000, 2089) n`);
+		const codes = Array.from({ length: 90 }, (_, i) => `TA-${2000 + i}`);
+		const [x, y] = [await neu('Lauf eins'), await neu('Lauf zwei')];
+		const r = await Promise.all([
+			Z.addMembers(who(P.edit), A, x, codes.slice(0, 45)),
+			Z.addMembers(who(P.edit), A, x.toUpperCase(), codes.slice(45)),
+			Z.addMembers(who(P.edit), A, y, codes.slice(0, 45).reverse())
+		]);
+		expect(r.filter((e) => e.ok).length).toBeGreaterThan(0);
+		const rows = (await dbm.db.execute(
+			sql`select count(*)::int as n, count(distinct position)::int as p from item_group_member where group_id in (${x}, ${y}) group by group_id`
+		)) as unknown as { n: number; p: number }[];
+		for (const row of rows) {
+			expect(row.n).toBeLessThanOrEqual(50);
+			expect(row.p).toBe(row.n);
+		}
+		for (const s of [x, y]) await Z.dissolveGroup(who(P.edit), A, s);
+		await dbm.db.execute(sql`delete from item where code like 'TA-20%'`);
+	});
+
+	it('Träger mit sehr vielen: Zusammenstellungen kommen vollständig, nicht abgeschnitten', async () => {
+		await dbm.db
+			.execute(sql`insert into item (area_id, item_type_id, code, search_key, title, carrier_id)
+			select ${A}, ${id('d1')}, 'TA-' || n, 'TA' || n, 'Teil', case when n % 50 = 0 then ${id('d4')}::uuid end
+			from generate_series(3000, 4249) n`);
+		await dbm.db.execute(
+			sql`insert into item_group (area_id, name) select ${A}, 'Viele ' || n from generate_series(60, 84) n`
+		);
+		await dbm.db.execute(sql`insert into item_group_member (item_id, group_id, area_id, position)
+			select i.id, g.id, ${A}, 1 + substr(i.code, 4)::int % 50 from item i
+			join item_group g on g.area_id = ${A} and g.name = 'Viele ' || (substr(i.code, 4)::int / 50)
+			where i.code ~ '^TA-(3|4)[0-9]{3}$'`);
+		const viele = (await Tr.lookupCode(P.edit, A, 'WG-0001'))!.gruppen.filter((h) =>
+			h.name.startsWith('Viele')
+		);
+		expect(viele).toHaveLength(25);
+		expect(viele.every((h) => h.members.length === 50)).toBe(true);
+		await dbm.db.execute(sql`delete from item_group where name like 'Viele %'`);
+		await dbm.db.execute(sql`delete from item where code ~ '^TA-(3|4)[0-9]{3}$'`);
+	});
+
+	it('Begrenzung gilt für alle Änderungen', async () => {
+		const mover = { ...who(P.verwB), personId: P.verwB };
+		let last: { ok: boolean; message?: string } = { ok: true };
+		for (let i = 0; i < 201; i++) last = await Z.moveMember(mover, B, g, T(9), 'hoch');
+		expect(last.message).toMatch(/Zu viele/);
+		expect((await Z.removeMember(mover, B, g, T(9))) as object).toMatchObject(last);
+		expect(await Z.dissolveGroup(mover, B, g)).toMatchObject(last);
+	});
+
 	it('höchstens 50 Teile, auch bei mehreren Aufrufen; Auflösen lässt die Teile stehen', async () => {
 		await dbm.db.execute(sql`insert into item (area_id, item_type_id, code, search_key, title)
 			select ${A}, ${id('d1')}, 'TA-' || n, 'TA' || n, 'Teil' from generate_series(1000, 1049) n`);
@@ -170,7 +230,7 @@ describe.skipIf(!url)('Zusammenstellungen', () => {
 		expect(await Z.addMembers(who(P.edit), A, g, codes.slice(0, 47))).toMatchObject({ added: 47 });
 		expect(await Z.addMembers(who(P.edit), A, g, codes.slice(47))).toMatchObject({ ok: false });
 		expect(await Z.renameGroup(who(P.edit), A, g, 'Set neu')).toEqual({ ok: true });
-		expect(await Z.dissolveGroup(who(P.edit), A, g)).toBe(true);
+		expect(await Z.dissolveGroup(who(P.edit), A, g)).toEqual({ ok: true });
 		const [{ n }] = (await dbm.db.execute(
 			sql`select count(*)::int as n from item where area_id = ${A}`
 		)) as unknown as { n: number }[];
