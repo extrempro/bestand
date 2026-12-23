@@ -260,6 +260,27 @@
       "when": 1798024456524,
       "tag": "0036_merkmale_sortieren",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798026070486,
+      "tag": "0037_projekt_am_teil",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798026072216,
+      "tag": "0038_projekt_am_teil_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798027385745,
+      "tag": "0039_projekt_datum",
+      "breakpoints": true
     }
   ]
 }

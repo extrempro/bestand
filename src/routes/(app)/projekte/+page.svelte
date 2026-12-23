@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { appName } from '#lib/app-name.ts';
-	import { der } from '#lib/begriffe.ts';
+	import { datumWort, der } from '#lib/begriffe.ts';
+	import ProjektKennzeichen from '#lib/components/ProjektKennzeichen.svelte';
+	import { formatTag } from '#lib/projekte.ts';
 	import Chips from '#lib/components/Chips.svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -49,7 +51,7 @@
 
 <div class="listen-kopf">
 	<form id="liste-filter" method="get" class="listenfilter" role="search" use:autoAbsenden>
-		<label class="unsichtbar" for="q">Titel</label>
+		<label class="unsichtbar" for="q">Titel oder Kürzel</label>
 		<input
 			id="q"
 			class="suche"
@@ -59,7 +61,7 @@
 			maxlength="60"
 			autocomplete="off"
 			data-sofort
-			placeholder="Titel oder Untertitel …"
+			placeholder="Titel, Untertitel oder Kürzel …"
 		/>
 		{#if data.ended}<input type="hidden" name="beendet" value="1" />{/if}
 		<button class="knopf ohne-js" type="submit">Suchen</button>
@@ -94,7 +96,14 @@
 					<span class="text">
 						<strong>{p.title}</strong>
 						<span class="leise">
-							{[p.subtitle, p.category].filter(Boolean).join(' · ')}
+							{[
+								p.code,
+								p.subtitle,
+								p.category,
+								p.startsOn ? `${datumWort(B.projekt)} ${formatTag(p.startsOn)}` : null
+							]
+								.filter(Boolean)
+								.join(' · ')}
 						</span>
 					</span>
 					<span class="rechts">
@@ -137,6 +146,12 @@
 				<label for="kategorie">Kategorie (optional)</label>
 				<input id="kategorie" name="kategorie" maxlength="60" value={form?.category ?? ''} />
 			</div>
+			<ProjektKennzeichen
+				code={form?.code ?? ''}
+				startsOn={form?.startsOn ?? ''}
+				datum={datumWort(B.projekt)}
+				fehler={form?.errors}
+			/>
 			<button class="knopf haupt" type="submit">Anlegen</button>
 		</form>
 	</details>

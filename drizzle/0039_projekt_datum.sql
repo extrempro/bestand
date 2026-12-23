@@ -1,0 +1,1 @@
+ALTER TABLE "project_label" ADD CONSTRAINT "project_label_date" CHECK ("project_label"."starts_on" between '1900-01-01' and '2199-12-31');

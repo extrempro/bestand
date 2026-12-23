@@ -45,6 +45,7 @@ import {
 	locations,
 	tagGroups
 } from './db/schema.ts';
+import { ProjectError, projectsOfItem, setItemProjects } from './projektzuordnung.ts';
 import { isUuid, withNames, type Errors, type Result, type Who } from './lager.ts';
 
 /** Ablage der Dateien (Volume, Spec Kap. 9). */
@@ -133,6 +134,8 @@ export interface ItemInput {
 	origin: string;
 	weight: string;
 	tagIds: string[];
+	/** Projekte (seit 0.69.0); ohne Angabe bleibt die Zuordnung, wie sie ist */
+	projectIds?: string[];
 	checkId: string;
 	/** Träger oder Fach (Kennung bzw. Bezeichnung, wie getippt oder gescannt) */
 	place: string;
@@ -262,6 +265,10 @@ function isUniqueViolation(err: unknown): boolean {
 	return e?.code === '23505' || e?.cause?.code === '23505';
 }
 
+const projektFehler = async (areaId: string): Promise<Errors> => ({
+	projects: `${(await begriffeFuerBereich(areaId)).projekt.ein}: Die Auswahl ist nicht mehr möglich (beendet, zusammengeführt oder zu viele). Bitte neu wählen.`
+});
+
 /** Teil erfassen; Kennung aus der Art oder ein vorhandenes Etikett. */
 export async function createItem(
 	who: Who,
@@ -337,8 +344,11 @@ export async function createItem(
 			toSlotId: place.slotId,
 			personId: who.personId
 		});
+		// zuletzt: scheitert es, wird die ganze Erfassung zurückgenommen
+		await setItemProjects(tx, areaId, row.id, input.projectIds ?? []);
 		return { id: row.id, code };
-	}).catch((err) => {
+	}).catch(async (err) => {
+		if (err instanceof ProjectError) return { errors: await projektFehler(areaId) };
 		if (isUniqueViolation(err)) {
 			return {
 				errors: (own
@@ -371,6 +381,7 @@ export async function updateItem(
 ): Promise<Result> {
 	if (!isUuid(id)) return { ok: false, errors: { title: await nichtGefunden(areaId) } };
 	const ctx = await formContext(who.personId, areaId);
+	let zuordnung = { added: [] as string[], removed: [] as string[] };
 	const res = await scoped(who.personId, async (tx) => {
 		const [cur] = await tx
 			.select({
@@ -393,6 +404,7 @@ export async function updateItem(
 		if (!c.values) return { errors: c.errors };
 		const place = await resolvePlace(tx, areaId, input.place);
 		if (typeof place === 'string') return { errors: { place } as Errors };
+		if (input.projectIds) zuordnung = await setItemProjects(tx, areaId, id, input.projectIds);
 		await tx
 			.update(items)
 			.set({ ...c.values, ...place, updatedAt: sql`now()` })
@@ -423,6 +435,9 @@ export async function updateItem(
 			.insert(itemEvents)
 			.values({ areaId, itemId: id, kind: 'edited', personId: who.personId });
 		return {};
+	}).catch(async (err) => {
+		if (err instanceof ProjectError) return { errors: await projektFehler(areaId) };
+		throw err;
 	});
 	if ('errors' in res && res.errors) return { ok: false, errors: res.errors };
 	await audit({
@@ -432,6 +447,10 @@ export async function updateItem(
 		areaId,
 		entityType: 'item',
 		entityId: id,
+		details:
+			zuordnung.added.length || zuordnung.removed.length
+				? { projectsAdded: zuordnung.added, projectsRemoved: zuordnung.removed }
+				: undefined,
 		ip: who.ip
 	});
 	return { ok: true };
@@ -443,6 +462,8 @@ export interface ItemFilter {
 	status?: string;
 	/** Schlagworte: Teile mit allen gewählten (höchstens 5) */
 	tagIds?: string[];
+	/** nur Teile dieses Projekts (seit 0.69.0) */
+	projectId?: string;
 	size?: string;
 	attr?: { id: string; value: string };
 	/** nur Teile, die repariert werden müssen oder defekt sind */
@@ -469,6 +490,7 @@ export function filterFromParams(sp: URLSearchParams) {
 		tagIds: [...new Set(sp.getAll('tag').map((t) => t.slice(0, 40)))]
 			.filter((t) => isUuid(t))
 			.slice(0, 5),
+		projectId: isUuid(text('projekt', 40)) ? text('projekt', 40) : '',
 		size: text('groesse', 10),
 		attr:
 			text('merkmal', 40) && text('wert')
@@ -484,7 +506,8 @@ const MAX_WORDS = 6;
 /**
  * Suche (Spec Kap. 6.1): entweder die ganze Eingabe als Kennung (Teil: Anfang, Träger: genau)
  * oder jedes Wort irgendwo in Bezeichnung, Art, Schlagworten oder Merkmalen (seit 0.68.0).
- * Nur Angaben, die alle Rollen sehen, auch Gäste: keine Notiz, kein Ort.
+ * Nur Angaben, die alle Rollen sehen: keine Notiz, kein Ort. Projekte (Titel oder genaues Kürzel,
+ * seit 0.69.0) finden Gäste nicht, weil die Datenbank ihnen die Zuordnung nicht zeigt.
  */
 function searchWhere(areaId: string, raw: string, carriers: boolean): SQL | undefined {
 	const text = cleanLabel(raw, 60);
@@ -508,7 +531,9 @@ function searchWhere(areaId: string, raw: string, carriers: boolean): SQL | unde
 		// types and tags are looked up once per query, not once per row
 		return sql`(h.text ilike ${like}
 			or ${items.itemTypeId} in (select t.id from item_type t where t.area_id = ${areaId} and t.name ilike ${like})
-			or ${items.tagIds} && array(select c.id from catalog_entry c where c.area_id = ${areaId} and c.catalog = 'tag' and c.active and c.label ilike ${like})${number})`;
+			or ${items.tagIds} && array(select c.id from catalog_entry c where c.area_id = ${areaId} and c.catalog = 'tag' and c.active and c.label ilike ${like})
+			or ${items.id} in (select ip.item_id from item_project ip join project p on p.id = ip.project_id left join project_label l on l.project_id = p.id
+				where ip.area_id = ${areaId} and (p.title ilike ${like} or l.short_code = ${w.toUpperCase()}))${number})`;
 	};
 	// title and attribute texts are put together once per row, however many words there are
 	const haystack = sql`select concat_ws(chr(10), ${items.title}, (select string_agg(v.value, chr(10)) from jsonb_each_text(${items.attributes}) v
@@ -526,6 +551,9 @@ export function filterWhere(areaId: string, f: ItemFilter): SQL | undefined {
 	return and(
 		eq(items.areaId, areaId),
 		f.q ? searchWhere(areaId, f.q, f.carriers !== false) : undefined,
+		f.projectId && isUuid(f.projectId)
+			? sql`${items.id} in (select ip.item_id from item_project ip where ip.area_id = ${areaId} and ip.project_id = ${f.projectId})`
+			: undefined,
 		f.typeId && isUuid(f.typeId) ? eq(items.itemTypeId, f.typeId) : undefined,
 		f.status && ITEM_STATUSES.includes(f.status as ItemStatus)
 			? eq(items.status, f.status as ItemStatus)
@@ -618,6 +646,10 @@ export async function listItems(
 				slot: slot.label,
 				slotId: slot.id,
 				// außerhalb: Ort aus dem Katalog, sonst die Notiz
+				/** Kürzel der Projekte (Gäste: null, RLS) */
+				projects: sql<
+					string | null
+				>`(select string_agg(l.short_code, ', ' order by l.short_code) from item_project ip join project_label l on l.project_id = ip.project_id where ip.item_id = ${items.id})`,
 				outside: sql<string | null>`coalesce(${place.label}, ${carriers.outsideNote})`,
 				photo: sql<
 					string | null
@@ -698,7 +730,7 @@ export async function getItem(personId: string, areaId: string, id: string) {
 			.where(eq(itemEvents.itemId, id))
 			.orderBy(desc(itemEvents.id))
 			.limit(50);
-		return { ...it, photos, events };
+		return { ...it, photos, events, projects: await projectsOfItem(tx, id) };
 	});
 	if (!data) return null;
 	return { ...data, events: await withNames(data.events) };

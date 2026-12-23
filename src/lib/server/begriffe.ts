@@ -10,6 +10,7 @@ import {
 	begriffe,
 	GENERA,
 	parseBegriff,
+	parseDatumWort,
 	type Begriff,
 	type Begriffe
 } from '../begriffe.ts';
@@ -126,8 +127,17 @@ export async function saveBegriffe(
 
 /** Globalen Projektbegriff speichern (nur System-Admin; die Route prüft). */
 export async function saveProjektBegriff(who: Who, f: FormData): Promise<BegriffeErgebnis> {
-	const b = begriffAusFormular(f, 'projekt');
-	if (!b) return { ok: false, errors: { projekt: FEHLER } };
+	const wort = begriffAusFormular(f, 'projekt');
+	if (!wort) return { ok: false, errors: { projekt: FEHLER } };
+	const datum = parseDatumWort(String(f.get('projekt-datum') ?? '').slice(0, 60));
+	if (datum === null)
+		return {
+			ok: false,
+			errors: {
+				datum: 'Bitte 2–30 Zeichen (Buchstaben, Ziffern, Leerzeichen, Bindestrich) oder leer.'
+			}
+		};
+	const b: Begriff = datum ? { ...wort, datum } : wort;
 	await db
 		.insert(appSettings)
 		.values({ key: PROJEKT_KEY, value: b, updatedBy: who.personId })

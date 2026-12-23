@@ -53,7 +53,7 @@ function attrCell(v: AttributeValue | undefined): Cell {
 
 export const ITEM_BATCH = 1000;
 
-const itemHeader = (traeger: string) => [
+const itemHeader = (traeger: string, projekte: string) => [
 	'Kennung',
 	'Bezeichnung',
 	'Art',
@@ -66,6 +66,7 @@ const itemHeader = (traeger: string) => [
 	'Ursprungsland',
 	'Gewicht (kg)',
 	'Schlagworte',
+	projekte,
 	'Prüfstatus'
 ];
 
@@ -95,7 +96,7 @@ export async function itemExportPlan(personId: string, areaId: string, f: ItemFi
 			defs,
 			ids,
 			total: ids.length,
-			header: [...itemHeader(B.traeger.ein), ...defs.map((d) => d.name), 'Notiz']
+			header: [...itemHeader(B.traeger.ein, B.projekt.mehr), ...defs.map((d) => d.name), 'Notiz']
 		};
 	});
 }
@@ -134,6 +135,9 @@ export async function itemExportBatch(
 				tags: sql<
 					string | null
 				>`(select string_agg(t.label, ', ' order by t.label) from catalog_entry t where t.area_id = ${items.areaId} and t.id = any(${items.tagIds}))`,
+				projects: sql<
+					string | null
+				>`(select string_agg(p.title, ', ' order by p.title) from item_project ip join project p on p.id = ip.project_id where ip.item_id = ${items.id})`,
 				check: check.label,
 				attributes: sql<
 					Record<string, AttributeValue>
@@ -161,6 +165,7 @@ export async function itemExportBatch(
 			r.origin,
 			r.weight === null ? null : r.weight / 1000,
 			r.tags,
+			r.projects,
 			r.check,
 			...defs.map((d) => attrCell(r.attributes[d.id])),
 			r.note

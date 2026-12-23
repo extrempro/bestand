@@ -29,7 +29,9 @@ export const actions: Actions = {
 		const input = {
 			title: formText(f, 'titel', 200),
 			subtitle: formText(f, 'untertitel', 300),
-			category: formText(f, 'kategorie', 100)
+			category: formText(f, 'kategorie', 100),
+			code: formText(f, 'kuerzel', 20),
+			startsOn: formText(f, 'datum', 20)
 		};
 		const r = await createManualProject({ personId: p.personId, ip: getClientAddress() }, input);
 		if (!r.ok) return fail(400, { ...input, errors: r.errors });

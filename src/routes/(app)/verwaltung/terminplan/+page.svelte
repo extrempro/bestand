@@ -7,6 +7,7 @@
 
 	let { data, form } = $props();
 	const B = $derived(data.begriffe);
+	const datumFehler = $derived(form && 'datumFehler' in form ? form.datumFehler : undefined);
 	const s = $derived(data.stand.terminplan);
 	const zeit = new Intl.DateTimeFormat('de-DE', {
 		timeZone: 'Europe/Berlin',
@@ -116,6 +117,21 @@
 					wert={data.begriffe.projekt}
 					fehler={form && 'begriffFehler' in form ? form.begriffFehler : undefined}
 				/>
+				<div class="feld">
+					<label for="projekt-datum">Name für das Datum (optional)</label>
+					<input
+						id="projekt-datum"
+						name="projekt-datum"
+						maxlength="30"
+						value={B.projekt.datum ?? ''}
+						aria-invalid={datumFehler ? 'true' : undefined}
+						aria-describedby={datumFehler ? 'projekt-datum-fehler' : 'projekt-datum-hilfe'}
+					/>
+					{#if datumFehler}<p class="hilfe fehlertext" id="projekt-datum-fehler">{datumFehler}</p>
+					{:else}<p class="hilfe" id="projekt-datum-hilfe">
+							Wie das wichtigste Datum heißt; leer: „Beginn“.
+						</p>{/if}
+				</div>
 				<button class="knopf haupt" type="submit">Speichern</button>
 			</form>
 		</section>

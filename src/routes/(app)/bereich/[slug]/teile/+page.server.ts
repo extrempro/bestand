@@ -8,6 +8,7 @@ import {
 	listItems,
 	sortFromParams
 } from '#lib/server/teile.ts';
+import { usedProjects } from '#lib/server/projektzuordnung.ts';
 import { PAGE_SIZE } from '#lib/teile.ts';
 import type { PageServerLoad } from './$types';
 
@@ -24,10 +25,11 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			? 'kennung'
 			: gewaehlt;
 	const f = { ...filter, q: filter.q || undefined, carriers: featuresOf(area.profiles).carriers };
-	const [ctx, list, zahlen] = await Promise.all([
+	const [ctx, list, zahlen, projekte] = await Promise.all([
 		formContext(who.personId, area.id),
 		listItems(who.personId, area.id, f, n, sort),
-		countItems(who.personId, area.id, f)
+		countItems(who.personId, area.id, f),
+		usedProjects(who.personId, area.id)
 	]);
-	return { filter, sort, n, ctx, zahlen, ...list };
+	return { projekte, filter, sort, n, ctx, zahlen, ...list };
 };

@@ -13,6 +13,7 @@ import {
 	bigserial,
 	boolean,
 	check,
+	date,
 	foreignKey,
 	index,
 	integer,
@@ -586,6 +587,30 @@ export const projects = pgTable(
 	]
 );
 
+/**
+ * Kürzel und Stichtag eines Projekts (seit 0.69.0). Eigene Tabelle: gilt auch für gelieferte
+ * Projekte, deren Zeile nur der Worker schreibt; ein Abruf überschreibt nichts davon.
+ */
+export const projectLabels = pgTable(
+	'project_label',
+	{
+		projectId: uuid('project_id')
+			.primaryKey()
+			.references(() => projects.id, { onDelete: 'cascade' }),
+		shortCode: text('short_code'),
+		startsOn: date('starts_on', { mode: 'string' }),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		uniqueIndex('project_label_code_key').on(t.shortCode),
+		check(
+			'project_label_code',
+			sql`${t.shortCode} is null or ${t.shortCode} ~ '^[A-ZÄÖÜ0-9]{1,8}$'`
+		),
+		check('project_label_date', sql`${t.startsOn} between '1900-01-01' and '2199-12-31'`)
+	]
+);
+
 /** Termine eines Projekts aus der Schnittstelle (nur lesen). */
 export const scheduleEvents = pgTable(
 	'schedule_event',
@@ -708,6 +733,28 @@ export const items = pgTable(
 		check('item_tags', sql`cardinality(${t.tagIds}) <= 20`),
 		// Filter nach Schlagworten (enthält alle gewählten)
 		index('item_tag_ids_gin').using('gin', t.tagIds)
+	]
+);
+
+/** Projekte eines Teils (mehrere möglich, seit 0.69.0). Eigene Tabelle, weil Gäste sie nicht sehen. */
+export const itemProjects = pgTable(
+	'item_project',
+	{
+		itemId: uuid('item_id').notNull(),
+		projectId: uuid('project_id')
+			.notNull()
+			.references(() => projects.id, { onDelete: 'cascade' }),
+		areaId: uuid('area_id').notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		primaryKey({ columns: [t.itemId, t.projectId] }),
+		index('item_project_project_idx').on(t.projectId, t.areaId),
+		foreignKey({
+			name: 'item_project_item_fk',
+			columns: [t.itemId, t.areaId],
+			foreignColumns: [items.id, items.areaId]
+		}).onDelete('cascade')
 	]
 );
 

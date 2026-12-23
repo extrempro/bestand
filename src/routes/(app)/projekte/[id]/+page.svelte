@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { appName } from '#lib/app-name.ts';
-	import { der, dies, kein } from '#lib/begriffe.ts';
+	import { anzahl, datumWort, der, dies, kein } from '#lib/begriffe.ts';
+	import ProjektKennzeichen from '#lib/components/ProjektKennzeichen.svelte';
+	import { formatTag } from '#lib/projekte.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Rueckfrage from '#lib/components/Rueckfrage.svelte';
 
-	let { data } = $props();
+	let { data, form } = $props();
+	const kennzeichen = $derived(form && 'kennzeichen' in form ? form.kennzeichen : undefined);
 	const p = $derived(data.project);
 	const B = $derived(data.begriffe);
 	const zeit = new Intl.DateTimeFormat('de-DE', {
@@ -31,6 +34,10 @@
 <dl class="angaben">
 	<dt>Herkunft</dt>
 	<dd>{p.source === 'import' ? 'Terminplan' : 'von Hand angelegt'}</dd>
+	{#if p.code}<dt>Kürzel</dt>
+		<dd>{p.code}</dd>{/if}
+	{#if p.startsOn}<dt>{datumWort(B.projekt)}</dt>
+		<dd>{formatTag(p.startsOn)}</dd>{/if}
 	{#if p.category}<dt>Kategorie</dt>
 		<dd>{p.category}</dd>{/if}
 	<dt>Stand</dt>
@@ -45,6 +52,27 @@
 		<dd>{tag.format(new Date(p.lastSeenAt))}</dd>
 	{/if}
 </dl>
+
+<h2>{B.teil.mehr}</h2>
+{#if data.teile.length === 0}
+	<p>Noch keine {B.teil.mehr} zugeordnet.</p>
+{:else}
+	<ul class="zeilen">
+		{#each data.teile as a (a.slug)}
+			<li>
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur ?projekt= -->
+				<a
+					class="zeile"
+					href={`${resolve('/(app)/bereich/[slug]/teile', { slug: a.slug })}?projekt=${p.id}`}
+				>
+					<strong>{a.name}</strong>
+					<span class="leise">{anzahl(a.n, B.teil)}</span>
+				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			</li>
+		{/each}
+	</ul>
+{/if}
 
 <h2>Kommende Termine</h2>
 {#if data.upcoming.length === 0}
@@ -66,6 +94,21 @@
 			new Date(data.last)
 		)}.
 	</p>
+{/if}
+
+{#if data.mayLabel}
+	<details class="abschnitt" open={!!kennzeichen}>
+		<summary>Kürzel und {datumWort(B.projekt)} ändern</summary>
+		<form method="post" action="?/kennzeichnen" use:enhance class="formular">
+			<ProjektKennzeichen
+				code={kennzeichen?.code ?? p.code ?? ''}
+				startsOn={kennzeichen?.startsOn ?? p.startsOn ?? ''}
+				datum={datumWort(B.projekt)}
+				fehler={kennzeichen?.errors}
+			/>
+			<button class="knopf haupt" type="submit">Speichern</button>
+		</form>
+	</details>
 {/if}
 
 {#if data.mayEdit}
@@ -123,8 +166,9 @@
 									felder={{ ziel: t.id }}
 								>
 									<p>
-										„{p.title}“ wird mit „{t.title}“ aus dem Terminplan zusammengeführt. Das lässt
-										sich nicht rückgängig machen.
+										„{p.title}“ wird mit „{t.title}“ aus dem Terminplan zusammengeführt. Die
+										Zuordnungen aller Bereiche gehen über, auch aus Bereichen, die du nicht siehst.
+										Das lässt sich nicht rückgängig machen.
 									</p>
 								</Rueckfrage>
 							</li>

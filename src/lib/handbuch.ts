@@ -7,7 +7,7 @@
  * selbst benennt. Fachbegriffe eines Betreibers stehen nie hier (CLAUDE.md, Projektregel).
  * Knöpfe und Menüpunkte wörtlich und in „Anführungszeichen“.
  */
-import { der, ein, gross, type Begriffe } from './begriffe.ts';
+import { datumWort, der, ein, gross, type Begriffe } from './begriffe.ts';
 import type { Feature } from './bereich.ts';
 import type { AreaRole } from './roles.ts';
 
@@ -107,7 +107,7 @@ export function kapitel(
 				'Tippe Kennung oder Bezeichnung ins Suchfeld; die Liste passt sich beim Tippen an.',
 				'Gesucht wird auch in Art, Schlagworten und Merkmalen. Mehrere Wörter grenzen weiter ein, die Reihenfolge ist egal.',
 				'Die Knöpfe darunter wählen den Status; die Zahl zeigt, wie viele es sind.',
-				'Art und Schlagwort wählst du direkt, weitere Merkmale unter „Filter“. ✕ entfernt einen Filter.',
+				`Art und Schlagwort wählst du direkt, ${P.ein} und weitere Merkmale unter „Filter“. ✕ entfernt einen Filter.`,
 				'„Sortieren“ ordnet die Liste; unter „⋯“ daneben exportierst du sie als CSV.'
 			],
 			begriffe: [
@@ -151,8 +151,9 @@ export function kapitel(
 			schritte: [
 				'„Etikett und Foto“: Nummer eines vorhandenen Etiketts eintragen oder scannen, sonst vergibt das System die nächste Kennung. Auf Wunsch ein Foto dazu.',
 				'„Was ist es?“: Art wählen, Bezeichnung und Merkmale eintragen. Schlagworte übernimmst du aus den Vorschlägen.',
+				`Unter „${P.ein}“ wählst du, wofür es gedacht ist; mehrere sind möglich.`,
 				'„Wo steht es?“: Ort eintragen oder scannen; „Zuletzt“ zeigt die letzten Orte.',
-				'„Erfassen“ speichert; „Erfassen und nächstes“ behält Art, Ort und Schlagworte für das nächste.'
+				`„Erfassen“ speichert; „Erfassen und nächstes“ behält Art, Ort, Schlagworte und ${P.mehr} für das nächste.`
 			],
 			gutZuWissen: [
 				'**Fotografiere nur den Gegenstand,** keine Personen. Ortsangaben und andere Metadaten werden entfernt.',
@@ -201,7 +202,9 @@ export function kapitel(
 			fuer: OHNE_GAST,
 			einleitung: `${P.mehr} kommen aus dem Terminplan. Unter „${P.mehr}“ siehst du sie mit ihren nächsten Terminen.`,
 			schritte: [
-				'Suche nach Titel; „Mit beendeten“ zeigt auch ältere.',
+				'Suche nach Titel oder Kürzel; „Mit beendeten“ zeigt auch ältere.',
+				`Die Seite zeigt je Bereich, wie viele ${T.mehr} dazugehören; ein Klick öffnet die Liste.`,
+				`Die Bereichsverwaltung legt dort „Kürzel und ${datumWort(P)}“ fest. Das Kürzel steht in Listen und auf Etiketten.`,
 				`Fehlt etwas im Terminplan, legt die Bereichsverwaltung es mit „${P.ein} von Hand anlegen“ an und führt es später mit „Zusammenführen“ zusammen.`
 			]
 		},

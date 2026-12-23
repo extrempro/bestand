@@ -9,6 +9,7 @@
 	import { STANDARD } from '#lib/begriffe.ts';
 	import type { SizeKind } from '#lib/bereich.ts';
 	import ChipWahl from '#lib/components/ChipWahl.svelte';
+	import ProjektWahl from '#lib/components/ProjektWahl.svelte';
 	import ScanKnopf from '#lib/components/ScanKnopf.svelte';
 	import SchlagwortWahl from '#lib/components/SchlagwortWahl.svelte';
 	import type { Schlagwort } from '#lib/schlagworte.ts';
@@ -23,6 +24,7 @@
 	let {
 		attrs,
 		tags,
+		projekte = [],
 		checks,
 		sizeKind,
 		werte = {},
@@ -36,6 +38,8 @@
 	}: {
 		attrs: AttributeDef[];
 		tags: Schlagwort[];
+		/** Projekte zur Wahl (offene und schon zugeordnete) */
+		projekte?: { id: string; title: string; code: string | null; ended: boolean }[];
 		checks: { id: string; label: string }[];
 		sizeKind: SizeKind;
 		werte?: Record<string, string | string[] | boolean>;
@@ -55,6 +59,7 @@
 
 	const w = (k: string) => (typeof werte[k] === 'string' ? (werte[k] as string) : '');
 	const gewaehlt = $derived(Array.isArray(werte.tags) ? (werte.tags as string[]) : []);
+	const projektIds = $derived(Array.isArray(werte.projekte) ? (werte.projekte as string[]) : []);
 	const groesseHilfe: Record<SizeKind, string> = {
 		none: '',
 		clothing: 'z. B. 48 oder XL',
@@ -187,6 +192,9 @@
 
 	{#if tags.length || anlegen}
 		<SchlagwortWahl alle={tags} {gewaehlt} fehler={fehler.tags} {anlegen} />
+	{/if}
+	{#if projekte.length}
+		<ProjektWahl alle={projekte} gewaehlt={projektIds} fehler={fehler.projekte} />
 	{/if}
 </section>
 
