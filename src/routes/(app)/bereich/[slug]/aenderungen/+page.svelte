@@ -128,7 +128,7 @@
 							<span class="unterzeile">
 								{#if r.dueOn}<span class:ueberfaellig={r.ueberfaellig}>
 										fertig bis {formatTag(r.dueOn)}{r.ueberfaellig ? ' (überfällig)' : ''}
-									</span>{' · '}{/if}{datum.format(new Date(r.createdAt))}{r.photo
+									</span>{/if}{r.dueOn ? ' · ' : ''}{datum.format(new Date(r.createdAt))}{r.photo
 									? ' · mit Foto'
 									: ''}{r.mine ? ' · von dir' : ''}
 							</span>
