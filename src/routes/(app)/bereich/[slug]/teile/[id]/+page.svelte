@@ -63,7 +63,7 @@
 	const ort = $derived(
 		t.carrierCode
 			? {
-					text: `auf ${B.traeger.ein} ${t.carrierCode}${t.carrierSlot ? ` in Fach ${t.carrierSlot}` : ''}`
+					text: `auf ${t.carrierType ?? B.traeger.ein} ${t.carrierCode}${t.carrierSlot ? ` in Fach ${t.carrierSlot}` : ''}`
 				}
 			: t.slotLabel
 				? { text: `Fach ${t.slotLabel}${t.slotParent ? ` (${t.slotParent})` : ''}` }
@@ -314,7 +314,7 @@
 								<dt>Ort</dt>
 								<dd>
 									{#if t.carrierCode && traegerLink}
-										auf {B.traeger.ein}&nbsp;<a href={traegerLink}>
+										auf {t.carrierType ?? B.traeger.ein}&nbsp;<a href={traegerLink}>
 											{t.carrierCode}
 										</a>{#if t.carrierSlot}&nbsp;in Fach&nbsp;{#if fachLink}<a href={fachLink}>
 													{t.carrierSlot}

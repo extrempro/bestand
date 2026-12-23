@@ -56,6 +56,11 @@ Filter und Ansicht sind Links mit `aria-current`, der Wochentag im Streifen mit 
 
 Die Suche hat eine Beschriftung („Suchen nach …“) und behält beim Tippen den Fokus; die Anzahl steht in einer Statusmeldung. Status-Chips sind Links in einer Navigation „Status“ mit `aria-current`. Gesetzte Filter sind Links mit dem zugänglichen Namen „… – Filter entfernen“ in einer Liste „Gesetzte Filter“. „Sortieren“ ist am Handy nur sichtbar versteckt, nicht für Screenreader. „⋯“ hat den Namen „Weitere Aktionen“ und schließt mit Escape (Fokus zurück). Nach „Weitere anzeigen“ springt der Fokus auf den ersten neuen Eintrag. Kennungs-Links im Ort liegen über dem gestreckten Zeilenlink und sind einzeln erreichbar.
 
+## Leiste in der Regalansicht, Merkmale sortieren (0.68.0)
+
+- Ab 1024 px stehen die Details in einer Leiste am unteren Fensterrand. Sie verdeckt weder das gewählte noch das fokussierte Fach (WCAG 2.4.11): Platz unter der Seite und `scroll-padding-bottom` in ihrer gemessenen Höhe, schwebende Meldungen stehen darüber. Esc aus Raster oder Leiste und „Schließen“ geben den Fokus an das Fach zurück. Mit axe geprüft bei 1024 × 420, hell und dunkel.
+- Merkmale sortieren mit Knöpfen „… nach oben“ und „… nach unten“, ohne Ziehen (WCAG 2.5.7).
+
 ## Listen-Muster für Träger, Mengenartikel, Änderungsscheine, Projekte (0.50.0)
 
 Wie bei den Teilen: Chip-Gruppen als Navigation mit Namen („Wo“, „Bestand“, „Status“, „Angelegt von“, „Zeitraum“) und `aria-current`; „nur meine“ ist ein Link mit Haken-Zeichen, das aktive Wort steht in `aria-current`. Die Typ-Karten der Träger sind Links in einer Liste „Typen“, der gewählte Typ mit `aria-current`; die Balken sind `aria-hidden`, die Zahlen stehen als Legende im Text. Der Bestandsbalken der Mengenartikel ist ebenfalls nur Zierde, Bestand, Mindestbestand und Status stehen als Text. Ungültige Suche bei den Trägern: Feld mit `aria-invalid` und Meldung als `role="alert"`.

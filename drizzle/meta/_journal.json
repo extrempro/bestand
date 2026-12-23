@@ -253,6 +253,13 @@
       "when": 1798022540029,
       "tag": "0035_konten_loeschen",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798024456524,
+      "tag": "0036_merkmale_sortieren",
+      "breakpoints": true
     }
   ]
 }

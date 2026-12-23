@@ -200,6 +200,14 @@ export async function updateManualProject(
 	return { ok: true };
 }
 
+/** Gibt es überhaupt gelieferte Projekte? Sonst ist Zusammenführen sinnlos (seit 0.68.0). */
+export async function hasImported(personId: string) {
+	const rows = await scoped(personId, (tx) =>
+		tx.select({ id: projects.id }).from(projects).where(eq(projects.source, 'import')).limit(1)
+	);
+	return rows.length > 0;
+}
+
 /** Gelieferte Projekte als Ziel einer Zusammenführung. */
 export function mergeTargets(personId: string, q: string) {
 	return scoped(personId, (tx) =>

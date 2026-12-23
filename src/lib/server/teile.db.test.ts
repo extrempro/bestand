@@ -472,6 +472,60 @@ describe.skipIf(!url)('Teile', () => {
 		expect(await M.listStock(P.leser, A, '_')).toEqual([]);
 	});
 
+	it('Suche (0.68.0): Art, Schlagwort, Merkmal, mehrere Wörter; versteckte Merkmale nicht', async () => {
+		const maß = '00000000-0000-4000-8000-0000000000e8';
+		const { db } = dbm;
+		await db.execute(sql`insert into item_type (area_id, id, name, size_kind, code_prefix) values
+			(${A}, '00000000-0000-4000-8000-0000000000d8', 'Sonderart', 'none', 'SA')`);
+		await db.execute(
+			sql`insert into attribute_def (id, area_id, name, type) values (${maß}, ${A}, 'Breite', 'measure')`
+		);
+		const r = await T.createItem(
+			who(P.bearbeiten),
+			A,
+			'00000000-0000-4000-8000-0000000000d8',
+			'',
+			input(
+				{ title: 'Suchprobe rund', tagIds: [TAG], note: 'Geheimnotiz' },
+				{ [MAT]: 'Metall', [maß]: '120,5' }
+			)
+		);
+		expect(r.ok).toBe(true);
+		const id = r.ok ? r.id : '';
+		const findet = async (q: string, wer = P.leser) =>
+			(await T.listItems(wer, A, { q }, 500)).rows.some((x) => x.id === id);
+		for (const q of [
+			'sonderart',
+			'SONDER',
+			'metall',
+			'Tag 1',
+			'rund suchprobe',
+			'metall sonderart rund',
+			'120,5',
+			'120.5',
+			'SA-0001',
+			'sa1',
+			'a b c d e f g h' // more words than the limit: must not match everything
+		])
+			expect(await findet(q), q).toBe(!q.startsWith('a b'));
+		// jedes Wort muss passen; Maße nur genau; Notiz und Platzhalter nicht
+		for (const q of ['metall holz', 'rund blau', '120', '20,5', 'geheimnotiz', 'me%all', 'me_all'])
+			expect(await findet(q), q).toBe(false);
+		// fremder Bereich sieht nichts
+		expect(await findet('sonderart', P.fremd)).toBe(false);
+		// abgeschaltetes Schlagwort zählt nicht mehr (die Detailseite zeigt es auch nicht)
+		await db.execute(sql`update catalog_entry set active = false where id = ${TAG}`);
+		expect(await findet('Tag 1')).toBe(false);
+		await db.execute(sql`update catalog_entry set active = true where id = ${TAG}`);
+		// Nullzeichen im Merkmalfilter führt nicht zu einem Fehler
+		const f = T.filterFromParams(new URLSearchParams({ merkmal: MAT, wert: '\0Metall' }));
+		expect((await T.listItems(P.leser, A, f, 500)).rows.some((x) => x.id === id)).toBe(true);
+		// nicht mehr angebotenes Merkmal zählt nicht mehr
+		await db.execute(sql`update attribute_def set active = false where id = ${MAT}`);
+		expect(await findet('metall')).toBe(false);
+		await db.execute(sql`update attribute_def set active = true where id = ${MAT}`);
+	});
+
 	it('Ohne Profil „Träger“: Ort nur Fach, Kennung eines Trägers wird nicht angenommen', async () => {
 		const auf = await T.createItem(
 			who(P.bearbeiten),

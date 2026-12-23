@@ -34,6 +34,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 					updatedAt: it.item.createdAt
 				},
 				carrierCode: null,
+				carrierType: null,
 				carrierSlotId: null,
 				carrierSlot: null,
 				slotLabel: null,

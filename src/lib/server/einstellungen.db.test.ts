@@ -208,6 +208,38 @@ describe.skipIf(!url)('Bereichseinstellungen', () => {
 		expect(after).toMatchObject({ name: 'Werkstoff', type: 'select', active: false });
 	});
 
+	it('Merkmale: neue ans Ende, verschieben nur Bereichsverwaltung im eigenen Bereich', async () => {
+		const w = who(P.verwaltungA);
+		const namen = async () => (await E.loadSettings(P.leserA, A)).attrs.map((a) => a.name);
+		for (const name of ['Höhe', 'Breite'])
+			expect(
+				(await E.createAttribute(w, A, { name, type: 'measure', choices: '', required: false })).ok
+			).toBe(true);
+		const start = await namen();
+		expect(start.slice(-2)).toEqual(['Höhe', 'Breite']);
+		const id = (await E.loadSettings(P.leserA, A)).attrs.find((a) => a.name === 'Breite')!.id;
+		expect((await E.moveAttribute(w, A, id, 'hoch')).ok).toBe(true);
+		expect((await namen()).slice(-2)).toEqual(['Breite', 'Höhe']);
+		// am Rand passiert nichts
+		for (let i = 0; i < start.length; i++) await E.moveAttribute(w, A, id, 'hoch');
+		expect((await namen())[0]).toBe('Breite');
+		expect((await E.moveAttribute(w, A, id, 'hoch')).ok).toBe(true);
+		// ohne Recht, aus einem anderen Bereich, unbekannt
+		const vorher = await namen();
+		expect(
+			(await E.moveAttribute(who(P.leserA), A, id, 'runter').catch(() => ({ ok: false }))).ok
+		).toBe(false);
+		expect((await E.moveAttribute(who(P.verwaltungB), B, id, 'runter')).ok).toBe(false);
+		expect((await E.moveAttribute(who(P.verwaltungB), A, id, 'runter')).ok).toBe(false);
+		expect((await E.moveAttribute(w, A, 'kaputt', 'runter')).ok).toBe(false);
+		expect(await namen()).toEqual(vorher);
+		// gleichzeitig: keine doppelte Reihenfolge, kein Deadlock
+		const ids = (await E.loadSettings(P.leserA, A)).attrs.map((a) => a.id);
+		await Promise.all(ids.map((x, i) => E.moveAttribute(w, A, x, i % 2 ? 'hoch' : 'runter')));
+		const sorts = (await E.loadSettings(P.leserA, A)).attrs.map((a) => a.sort);
+		expect(new Set(sorts).size).toBe(sorts.length);
+	});
+
 	it('Kataloge: mehrere Einträge, Doppelte übersprungen, unsichtbare Zeichen entfernt', async () => {
 		const r = await E.addCatalogEntries(
 			who(P.verwaltungA),

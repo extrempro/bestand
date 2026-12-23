@@ -401,6 +401,22 @@ Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Ver
 
 Auf Auftrag aufgenommen: `src/lib/server/aenderungen.ts` (Änderungsscheine mit Fotos und Markierungen) und `src/lib/server/belege.ts` (Belege als PDF). Beide waren schon in den Nachprüfungen der Etappen 4c und 4d enthalten; künftige Änderungen daran brauchen ebenfalls eine Nachprüfung. Keine Änderung am Code.
 
+## Nachprüfung Suche, Merkmale sortieren, Regalansicht (0.68.0, 23.12.2026)
+
+Neu: Suche in Art, Schlagworten und Merkmalen (`src/lib/server/teile.ts`), Reihenfolge der Merkmale (`src/lib/server/einstellungen.ts`, Aktion `merkmal_schieben`, `drizzle/0036_merkmale_sortieren.sql`), Trägertyp auf der Detailseite, Abschnitt „zusammenführen“ nur bei gelieferten Projekten (`src/routes/(app)/projekte/**`), Leiste in der Regalansicht (`src/routes/(app)/bereich/**`). Unabhängiger Prüfer nur mit laufender Instanz, Testpersonen und Code.
+
+| # | Fund (unabhängiger Prüfer) | Schwere | Stand |
+|---|---|---|---|
+| U1 | Suche mit vielen Wörtern teuer: gleichzeitige Suchen einer Person bremsten andere aus | mittel | behoben: Texte je Zeile nur einmal zusammengestellt, Suche und Zählen brechen nach 8 Sekunden ab. Gemessen mit 5000 Teilen und 15 Merkmalen: sechs Wörter 0,4 s, zwölf Suchen gleichzeitig höchstens 2 s. Bei sehr großem Bestand vorberechnete Suchspalte prüfen |
+| U2 | Suche fand Teile über abgeschaltete Schlagworte, die die Seite nicht zeigt (auch für Gäste) | niedrig | behoben (DB-Test) |
+| U3 | Nullzeichen im Merkmalfilter führte zu Fehler 500 (vorher schon so) | niedrig | behoben (DB-Test) |
+| U4 | Verschieben am Rand der Liste wurde protokolliert, obwohl sich nichts änderte | Info | behoben: Protokoll nur bei Änderung |
+| U5 | Unbekannte Richtung galt als „runter“ | Info | behoben: wird abgelehnt |
+
+Ohne Fund: Rechte je Rolle und zwischen Bereichen, Rechte der App-Rolle direkt in der Datenbank (nur `sort` neu, nur Bereichsverwaltung), Suche als Gast ohne Träger, Ort, Notiz, Wert und fremde Bereiche, Platzhalter und Injection, HTML in allen neuen Anzeigen, CSRF, 40 gleichzeitige Verschiebungen.
+
+Nicht geprüft: Last mit mehr als 5000 Teilen über die Oberfläche.
+
 ## Nachprüfung Konten löschen (0.67.0, 23.12.2026)
 
 Neu: Konten nach Frist und von Hand löschen, Platzhalter „Gelöschte Person“, täglicher Abgleich mit Entra, Frist auch für offene Transporte und Änderungsscheine, Orte im Browser-Speicher nach dem Abmelden löschen. Berührt: `src/lib/server/konten.ts` (neu), `src/lib/server/auth/entra.ts`, `entra-finish.ts`, `local.ts`, `src/lib/server/loeschfrist.ts`, `src/lib/server/db/schema.ts`, `drizzle/0035_konten_loeschen.sql`, `src/routes/(app)/verwaltung/personen/**`, `src/routes/(app)/bereich/[slug]/teile/neu`, `src/routes/(auth)/+layout.svelte`, `scripts/notfall-admin.ts`, `worker/aufgaben.ts`. Geprüft mit Produktions-Build, PostgreSQL 18 und den Rollen der Testdaten; unabhängiger Prüfer mit Instanz, Testzugängen und Code.

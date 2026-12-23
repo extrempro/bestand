@@ -64,7 +64,9 @@ test('Liste: Suche, Filter und „Weitere anzeigen“', async ({ page }) => {
 	await expect(page.locator('[data-eintrag]:visible a:focus')).toHaveCount(1);
 	// Suche wirkt beim Tippen, der Fokus bleibt im Feld, kein Knopf „Anzeigen“
 	await expect(page.getByRole('button', { name: 'Anzeigen' })).toBeHidden();
-	const suche = page.getByLabel('Suchen nach Kennung, Bezeichnung oder Träger');
+	const suche = page.getByLabel(
+		'Suchen nach Kennung, Bezeichnung, Art, Merkmal, Schlagwort oder Träger'
+	);
 	await suche.pressSequentially('wg 1', { delay: 30 });
 	await expect(page.getByText('1 Teil', { exact: true })).toBeVisible();
 	await expect(suche).toBeFocused();
@@ -72,6 +74,20 @@ test('Liste: Suche, Filter und „Weitere anzeigen“', async ({ page }) => {
 	await expect(page.locator('[data-eintrag]:visible').filter({ hasText: 'TL-0001' })).toBeVisible();
 	await keineA11yFehler(page);
 	await nichtZuBreit(page);
+});
+
+test('Suche findet Merkmal und Art, auch mehrere Wörter in beliebiger Reihenfolge (0.68.0)', async ({
+	page
+}) => {
+	await anmelden(page, 'ina');
+	for (const q of ['holz', 'eins holz teil']) {
+		await page.goto(`${A}/teile?q=${encodeURIComponent(q)}`);
+		await expect(
+			page.locator('[data-eintrag]:visible').filter({ hasText: 'TL-0001' })
+		).toBeVisible();
+	}
+	await page.goto(`${A}/teile?q=holz+gibtesnicht`);
+	await expect(page.locator('[data-eintrag]:visible')).toHaveCount(0);
 });
 
 test('Liste: Status-Chips, Reparatur, Sortierung, gesetzte Filter entfernen', async ({ page }) => {
@@ -106,7 +122,9 @@ test('Liste: Status-Chips, Reparatur, Sortierung, gesetzte Filter entfernen', as
 	await expect(page).toHaveURL(new RegExp(`${A}/teile$`));
 	// Tippen mit Pause: der Wert vom Server überschreibt das Feld nicht (Leerzeichen bleibt)
 	await page.goto(`${A}/teile`);
-	const suche = page.getByLabel('Suchen nach Kennung, Bezeichnung oder Träger');
+	const suche = page.getByLabel(
+		'Suchen nach Kennung, Bezeichnung, Art, Merkmal, Schlagwort oder Träger'
+	);
 	await suche.pressSequentially('wg ', { delay: 30 });
 	await expect(page).toHaveURL(/q=wg/);
 	await page.waitForTimeout(400);

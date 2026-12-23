@@ -45,8 +45,8 @@
 	<div>
 		<h1>Merkmale</h1>
 		<p class="untertitel">
-			Eigenschaften mit einem Wert je {B.teil.ein}, z. B. Material oder Farbe. Reihenfolge wie beim
-			Erfassen.
+			Eigenschaften mit einem Wert je {B.teil.ein}, z. B. Material oder Farbe. Mit ↑ und ↓ legst du
+			die Reihenfolge beim Erfassen und auf der Detailseite fest.
 		</p>
 	</div>
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur ?neu -->
@@ -171,10 +171,11 @@
 						<th scope="col">Art</th>
 						<th scope="col">Werte</th>
 						<th scope="col">gesetzt bei</th>
+						<th scope="col">Reihenfolge</th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each merkmale as m (m.id)}
+					{#each merkmale as m, mi (m.id)}
 						<tr aria-current={gewaehlt?.id === m.id ? 'true' : undefined}>
 							<td>
 								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad über resolve(), dazu nur ?merkmal= -->
@@ -202,6 +203,29 @@
 								{:else}<span class="leise">–</span>{/if}
 							</td>
 							<td>{m.uses}</td>
+							<td>
+								<form method="post" action="?/merkmal_schieben" use:enhance class="schieben">
+									<input type="hidden" name="id" value={m.id} />
+									<button
+										class="knopf klein"
+										name="richtung"
+										value="hoch"
+										disabled={mi === 0}
+										aria-label={`${m.name} nach oben`}
+									>
+										↑
+									</button>
+									<button
+										class="knopf klein"
+										name="richtung"
+										value="runter"
+										disabled={mi === merkmale.length - 1}
+										aria-label={`${m.name} nach unten`}
+									>
+										↓
+									</button>
+								</form>
+							</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -242,6 +266,13 @@
 	td .pille {
 		position: relative;
 		margin-left: var(--abstand-2);
+	}
+	/* über dem Link der ganzen Zeile */
+	.schieben {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		gap: var(--abstand-1);
 	}
 	.werte {
 		list-style: none;
