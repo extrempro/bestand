@@ -9,7 +9,7 @@
  *
  * Keine letzte Anmeldung, keine Aktivität: Die Seiten zeigen nur Rechte.
  */
-import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { AREA_ROLES, isAreaRole, ROLE_LABELS, type AreaRole } from '../roles.ts';
 import { audit } from './audit.ts';
 import { sucheImVerzeichnis, verzeichnisSuchtext } from './auth/entra.ts';
@@ -24,6 +24,12 @@ export type Who = { personId: string; ip: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const uuidOk = (v: string) => UUID.test(v);
+
+/**
+ * Platzhalter für gelöschte Konten (konten.ts, seit 0.67.0): eine Zeile für alle, damit sich
+ * Einträge nicht mehr zuordnen lassen. Gesperrt, ohne Anmeldung, erscheint in keiner Liste.
+ */
+export const GELOESCHT_ID = '00000000-0000-0000-0000-000000000001';
 
 /** Gültig: ohne Ablauf oder Ablauf in der Zukunft */
 const gueltig = or(isNull(personAreaRoles.validUntil), gt(personAreaRoles.validUntil, sql`now()`));
@@ -137,6 +143,7 @@ export async function listPersonen(opts: {
 		}
 	};
 	const basis = and(
+		ne(persons.id, GELOESCHT_ID),
 		like
 			? sql`(lower(${persons.displayName}) like ${like} or lower(${persons.email}) like ${like})`
 			: undefined,
@@ -191,7 +198,7 @@ export async function listPersonen(opts: {
 }
 
 export async function personDetail(id: string) {
-	if (!uuidOk(id)) return null;
+	if (!uuidOk(id) || id === GELOESCHT_ID) return null;
 	const { personen } = await listPersonenNachId([id]);
 	const p = personen[0];
 	if (!p) return null;
@@ -432,26 +439,33 @@ export async function rolleGeben(
 			)
 		);
 
-	await db
-		.insert(personAreaRoles)
-		.values({
-			personId,
-			areaId: area.id,
-			role,
-			groupId: APP_GRANT,
-			grantedBy: who.personId,
-			grantedAt: new Date(),
-			validUntil: bis
-		})
-		.onConflictDoUpdate({
-			target: [
-				personAreaRoles.personId,
-				personAreaRoles.areaId,
-				personAreaRoles.role,
-				personAreaRoles.groupId
-			],
-			set: { grantedBy: who.personId, grantedAt: new Date(), validUntil: bis }
-		});
+	try {
+		await db
+			.insert(personAreaRoles)
+			.values({
+				personId,
+				areaId: area.id,
+				role,
+				groupId: APP_GRANT,
+				grantedBy: who.personId,
+				grantedAt: new Date(),
+				validUntil: bis
+			})
+			.onConflictDoUpdate({
+				target: [
+					personAreaRoles.personId,
+					personAreaRoles.areaId,
+					personAreaRoles.role,
+					personAreaRoles.groupId
+				],
+				set: { grantedBy: who.personId, grantedAt: new Date(), validUntil: bis }
+			});
+	} catch (e) {
+		// Konto gerade gelöscht (Fremdschlüssel)
+		if ((e as { cause?: { code?: string } }).cause?.code === '23503')
+			return { ok: false, fehler: 'Diese Person gibt es nicht mehr.' };
+		throw e;
+	}
 	if (neuAngelegt)
 		await audit({
 			category: 'security',
@@ -644,7 +658,8 @@ export async function rolleEntziehen(
 
 /** Sperren oder entsperren (nur System-Admins). Sperren beendet alle Sitzungen. */
 export async function sperren(who: Who, personId: string, gesperrt: boolean): Promise<Ergebnis> {
-	if (!uuidOk(personId)) return { ok: false, fehler: 'Diese Person gibt es nicht.' };
+	if (!uuidOk(personId) || personId === GELOESCHT_ID)
+		return { ok: false, fehler: 'Diese Person gibt es nicht.' };
 	if (personId === who.personId)
 		return { ok: false, fehler: 'Dich selbst kannst du nicht sperren.' };
 	if (gesperrt && (await istSystemAdmin(personId)))
@@ -652,7 +667,11 @@ export async function sperren(who: Who, personId: string, gesperrt: boolean): Pr
 		return { ok: false, fehler: 'System-Admins und den Notfallzugang sperrst du hier nicht.' };
 	const [p] = await db
 		.update(persons)
-		.set({ status: gesperrt ? 'disabled' : 'active' })
+		.set({
+			status: gesperrt ? 'disabled' : 'active',
+			// schon gesperrt: die Löschfrist beginnt nicht neu
+			disabledAt: gesperrt ? sql`coalesce(${persons.disabledAt}, now())` : null
+		})
 		.where(eq(persons.id, personId))
 		.returning({ id: persons.id });
 	if (!p) return { ok: false, fehler: 'Diese Person gibt es nicht.' };

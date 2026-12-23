@@ -210,3 +210,49 @@ export async function sucheImVerzeichnis(q: string): Promise<Verzeichniseintrag[
 			.slice(0, 10)
 	);
 }
+
+/** Höchstens so viele Konten je Abgleich (ein Aufruf je Konto) */
+const ABGLEICH_MAX = 20_000;
+
+/**
+ * Welche dieser Objekt-IDs gibt es im Verzeichnis nicht mehr (seit 0.67.0)? Mit demselben
+ * Leserecht wie die Suche. Nur die eindeutige Antwort „Request_ResourceNotFound“ zählt als
+ * fehlend; jeder andere Fehler bricht ab. Nur deaktivierte Konten erkennt das Basisprofil
+ * nicht, sie gelten als vorhanden. null = Entra nicht eingerichtet.
+ */
+export async function fehlendeKonten(oids: string[]): Promise<Set<string> | null> {
+	const entra = getEntraConfig();
+	if (!entra) return null;
+	if (oids.length > ABGLEICH_MAX) throw new Error('Zu viele Konten für den Abgleich');
+	const fehlen = new Set<string>();
+	for (const oid of oids) {
+		if (!guidOrNull(oid)) throw new Error('Ungültige Objekt-ID');
+		const abruf = async () =>
+			fetch(`${GRAPH}/users/${oid}?$select=id`, {
+				headers: {
+					Authorization: `Bearer ${await appAccessToken(entra)}`,
+					Accept: 'application/json'
+				},
+				signal: AbortSignal.timeout(10_000),
+				redirect: 'error'
+			});
+		let res = await abruf();
+		// gedrosselt: höchstens dreimal warten, dann bricht der Abgleich ab
+		for (let i = 0; res.status === 429 && i < 3; i++) {
+			const s = Number(res.headers.get('retry-after') ?? 5);
+			await new Promise((r) => setTimeout(r, Math.min(Number.isFinite(s) ? s : 5, 60) * 1000));
+			res = await abruf();
+		}
+		const body = (await res.json().catch(() => null)) as {
+			id?: unknown;
+			error?: { code?: unknown };
+		} | null;
+		if (res.ok && String(body?.id).toLowerCase() === oid.toLowerCase()) continue;
+		if (res.status === 404 && body?.error?.code === 'Request_ResourceNotFound') {
+			fehlen.add(oid);
+			continue;
+		}
+		throw new Error(`Graph antwortet mit ${res.status}`);
+	}
+	return fehlen;
+}

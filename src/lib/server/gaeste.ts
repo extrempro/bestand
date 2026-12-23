@@ -117,7 +117,9 @@ export async function gastEinladen(
 					accessUntil: persons.accessUntil
 				})
 				.from(persons)
-				.where(sql`lower(${persons.email}) = ${mail}`);
+				.where(sql`lower(${persons.email}) = ${mail}`)
+				// wartet auf ein laufendes Löschen des Kontos; danach entsteht ein neues
+				.for('update');
 			// Eine Meldung für alles, was hier nicht geht: verrät nicht, ob und wo es das Konto gibt
 			const nichtHier: EinladenErgebnis = {
 				ok: false,

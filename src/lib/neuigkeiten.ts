@@ -38,6 +38,31 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.67.0',
+		datum: '2026-12-23',
+		kurz: 'Nicht mehr gebrauchte Konten werden gelöscht.',
+		abschnitte: [
+			{
+				bereich: 'Für alle',
+				eintraege: [
+					'Im Verlauf steht „Gelöschte Person“, wenn das Konto dazu nicht mehr besteht. Der Eintrag selbst bleibt.',
+					'Die zuletzt genutzten Orte beim Erfassen verschwinden nach dem Abmelden vom Gerät.'
+				]
+			},
+			{
+				bereich: 'Für die Bereichsverwaltung',
+				eintraege: ['Gastkonten werden 30 Tage nach dem Ende ihres Zugangs gelöscht.']
+			},
+			{
+				bereich: 'Für System-Admins',
+				eintraege: [
+					'Gesperrte Personen und Personen, die es in Entra nicht mehr gibt, werden nach 6 Monaten gelöscht. Auf der Seite der Person steht, ab wann.',
+					'Mit „Konto löschen“ geht das auch früher, sobald die Person gesperrt oder der Gastzugang beendet ist.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.66.6',
 		datum: '2026-12-22',
 		kurz: 'Kürzere Filterzeilen, aufgeräumte Darstellung.',

@@ -34,7 +34,7 @@ Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
    ```
 
    Ablaufdatum im Kalender vormerken; ein abgelaufenes Zertifikat lehnt die App ab.
-3. API-Berechtigungen (delegiert): `openid`, `profile`, `email`, `User.Read`, `GroupMember.Read.All` mit Administratorzustimmung. Seit 0.60.0 zusätzlich eine Anwendungsberechtigung: `User.ReadBasic.All` mit Administratorzustimmung, für die Suche beim Hinzufügen von Personen (liest nur Name, Mail und Foto aller Konten; die App fragt nur Name und Mail ab). Ohne diese Berechtigung findet die Suche nur Personen, die die App schon kennt.
+3. API-Berechtigungen (delegiert): `openid`, `profile`, `email`, `User.Read`, `GroupMember.Read.All` mit Administratorzustimmung. Seit 0.60.0 zusätzlich eine Anwendungsberechtigung: `User.ReadBasic.All` mit Administratorzustimmung, für die Suche beim Hinzufügen von Personen und seit 0.67.0 für den täglichen Abgleich, ob Konten noch bestehen (liest nur Name, Mail und Foto aller Konten; die App fragt nur Name und Mail ab). Ohne diese Berechtigung findet die Suche nur Personen, die die App schon kennt.
 4. Gruppen: eine Admin-Gruppe (`ENTRA_ADMIN_GROUP_ID`) für System-Admins. Gruppen je Bereich und Rolle braucht es seit 0.61.0 nicht mehr; nach dem Umstieg können sie in Entra gelöscht werden.
 5. `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_ADMIN_GROUP_ID`, `ENTRA_CLIENT_CERT_PATH` in `.env` setzen.
 
@@ -74,8 +74,16 @@ Seit 0.15.0 sendet der Worker Mails (zuerst: Mindestbestand) aus einem Funktions
 ## Löschfrist im Verlauf
 
 - In `.env` `GESCHAEFTSJAHR_BEGINN` auf den Beginn des Geschäftsjahres setzen (MM-TT, z. B. `01-01`; der 29.02. ist nicht erlaubt). Ein falscher Wert lässt den Worker beim Start abbrechen.
-- Der Worker entfernt beim täglichen Aufräumen (03:17 Uhr) die Namen aus dem Verlauf, wenn nach dem Geschäftsjahr des Eintrags zwei volle Geschäftsjahre vorbei sind; Zahl und Stichtag stehen im Log (`history`, `stichtag`), beim Start nennt der Worker den Beginn des Geschäftsjahres – fehlt `GESCHAEFTSJAHR_BEGINN`, gilt der 1. Januar.
+- Der Worker entfernt beim täglichen Aufräumen (03:17 Uhr) die Namen aus dem Verlauf, wenn nach dem Geschäftsjahr des Eintrags zwei volle Geschäftsjahre vorbei sind (Transporte und Änderungsscheine: ab der letzten Änderung, auch offene); Zahl und Stichtag stehen im Log (`history`, `stichtag`), beim Start nennt der Worker den Beginn des Geschäftsjahres – fehlt `GESCHAEFTSJAHR_BEGINN`, gilt der 1. Januar.
 - Sicherungen enthalten die Namen weiter, bis sie nach ihrer eigenen Frist gelöscht werden.
+
+## Konten löschen
+
+- Der Worker löscht beim täglichen Aufräumen Gäste 30 Tage nach dem Ende ihres Zugangs sowie gesperrte und in Entra nicht mehr vorhandene Personen nach 6 Monaten; die Zahl steht im Log (`konten`). Das lässt sich nicht rückgängig machen.
+- Vorher fragt er Entra, welche Konten es noch gibt. Dafür braucht es die Anwendungsberechtigung `User.ReadBasic.All` und `ENTRA_*` im Worker. Schlägt der Abgleich fehl, meldet „Betrieb“ das Aufräumen als gestört, und niemand wird wegen eines fehlenden Kontos gelöscht.
+- In Entra nur deaktivierte Personen erkennt die App nicht: in der App unter „Verwaltung › Personen“ zusätzlich sperren.
+- Solange es noch Zuordnungen von Entra-Gruppen gibt, bleiben gesperrte Konten stehen (siehe „Umstieg von Gruppen“).
+- Nach dem Zurückspielen einer Sicherung sind gelöschte Konten wieder da, bis der Worker sie erneut löscht; von Hand gelöschte noch einmal löschen.
 
 ## Web-Push
 

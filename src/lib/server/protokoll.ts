@@ -5,6 +5,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { ARTEN, type Art } from '../protokoll.ts';
 import { db } from './db/index.ts';
+import { GELOESCHT_ID } from './personen.ts';
 
 export const ZEITRAEUME = {
 	heute: 'Heute',
@@ -131,9 +132,10 @@ export async function protokoll(f: ProtokollFilter) {
 		action: r.action,
 		art: r.art,
 		wer: r.wer,
-		werId: r.wer_id,
+		// der Platzhalter hat keine Seite
+		werId: r.wer_id === GELOESCHT_ID ? null : r.wer_id,
 		ziel: r.ziel,
-		zielId: r.ziel_id,
+		zielId: r.ziel_id === GELOESCHT_ID ? null : r.ziel_id,
 		bereich: r.bereich,
 		details: r.details,
 		ipPrefix: r.ip_prefix

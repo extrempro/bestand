@@ -175,7 +175,7 @@ export async function setupEmergencyAdmin(input: {
 				.where(eq(localCredentials.personId, id));
 			await tx
 				.update(persons)
-				.set({ status: 'active', systemAdmin: true })
+				.set({ status: 'active', disabledAt: null, systemAdmin: true })
 				.where(eq(persons.id, id));
 			await tx.delete(sessions).where(eq(sessions.personId, id));
 		}

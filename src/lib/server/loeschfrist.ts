@@ -2,11 +2,12 @@
  * Löschfrist für den Personenbezug im Verlauf (Spec Kap. 11, docs/datenschutz.md):
  * Nach dem Geschäftsjahr eines Eintrags und zwei weiteren vollen Geschäftsjahren
  * wird die Person entfernt; der Eintrag selbst bleibt (Anzeige „–“). Betrifft
- * Bewegungen der Träger, Verlauf der Teile und Mengenartikel sowie abgeschlossene
- * Transporte (erledigt, zurückgezogen) mit ihrem Verlauf. Läuft im Worker über
+ * Bewegungen der Träger, Verlauf der Teile und Mengenartikel sowie Transporte und
+ * Änderungsscheine mit ihrem Verlauf; bei beiden zählt die letzte Änderung, auch wenn sie
+ * nie abgeschlossen wurden (seit 0.67.0). Läuft im Worker über
  * die Besitzer-Verbindung.
  */
-import { and, eq, inArray, isNotNull, lt } from 'drizzle-orm';
+import { and, inArray, isNotNull, lt } from 'drizzle-orm';
 import { berlinToUtc } from '../terminplan.ts';
 import { audit } from './audit.ts';
 import { db } from './db/index.ts';
@@ -81,12 +82,9 @@ export async function anonymizeBefore(before: Date): Promise<Anonymized> {
 		.update(stockEvents)
 		.set({ personId: null })
 		.where(and(isNotNull(stockEvents.personId), lt(stockEvents.at, before)));
-	// Transporte: es zählt der Abschluss (erledigt, zurückgezogen), nicht das
-	// einzelne Ereignis; offene Transporte behalten alle Namen.
-	const closed = and(
-		inArray(transports.status, ['done', 'withdrawn']),
-		lt(transports.updatedAt, before)
-	);
+	// Transporte: es zählt die letzte Änderung (bei abgeschlossenen der Abschluss), nicht
+	// das einzelne Ereignis; offene nach derselben Frist
+	const tAlt = lt(transports.updatedAt, before);
 	const te = await db
 		.update(transportEvents)
 		.set({ personId: null })
@@ -95,16 +93,16 @@ export async function anonymizeBefore(before: Date): Promise<Anonymized> {
 				isNotNull(transportEvents.personId),
 				inArray(
 					transportEvents.transportId,
-					db.select({ id: transports.id }).from(transports).where(closed)
+					db.select({ id: transports.id }).from(transports).where(tAlt)
 				)
 			)
 		);
 	const tr = await db
 		.update(transports)
 		.set({ requestedBy: null })
-		.where(and(isNotNull(transports.requestedBy), closed));
-	// Änderungsscheine: erledigte, nach dem Abschluss wie Transporte
-	const done = and(eq(repairOrders.status, 'erledigt'), lt(repairOrders.updatedAt, before));
+		.where(and(isNotNull(transports.requestedBy), tAlt));
+	// Änderungsscheine: wie Transporte
+	const rAlt = lt(repairOrders.updatedAt, before);
 	const re = await db
 		.update(repairEvents)
 		.set({ personId: null })
@@ -113,14 +111,14 @@ export async function anonymizeBefore(before: Date): Promise<Anonymized> {
 				isNotNull(repairEvents.personId),
 				inArray(
 					repairEvents.repairId,
-					db.select({ id: repairOrders.id }).from(repairOrders).where(done)
+					db.select({ id: repairOrders.id }).from(repairOrders).where(rAlt)
 				)
 			)
 		);
 	const ro = await db
 		.update(repairOrders)
 		.set({ createdBy: null })
-		.where(and(isNotNull(repairOrders.createdBy), done));
+		.where(and(isNotNull(repairOrders.createdBy), rAlt));
 	return {
 		repairs: count(ro),
 		repairEvents: count(re),

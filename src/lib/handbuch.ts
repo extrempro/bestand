@@ -422,12 +422,13 @@ export function kapitel(
 			schritte: [
 				'Die Übersicht zeigt je Seite den Stand und oben unter „Zu tun“, was Aufmerksamkeit braucht.',
 				'„Bereiche“: anlegen, Profile wählen, aktiv schalten; die Tabelle zeigt, wer die Bereichsverwaltung hat.',
-				'„Personen“: wer wo welche Rolle hat; Person hinzufügen, Rolle geben oder entziehen, sperren, Sitzungen beenden.',
+				'„Personen“: wer wo welche Rolle hat; Person hinzufügen, Rolle geben oder entziehen, sperren, Sitzungen beenden, Konto löschen.',
 				`„${P.mehr} und Terminplan“: wie ${P.mehr} überall heißen, Abrufe, Feldzuordnung mit Probeabruf.`,
 				'„Darstellung“: Reiter für Name, Farbe, Logo und Anmeldeseite; die Anmeldeseite zeigt beim Tippen eine Vorschau.'
 			],
 			gutZuWissen: [
 				'**Jede Änderung an Rechten und an der Darstellung steht im Protokoll.**',
+				'**Konten:** Gäste löscht die App 30 Tage nach Ende des Zugangs, Gesperrte und in Entra Gelöschte nach 6 Monaten. In Entra nur Deaktivierte sperrst du hier.',
 				'**Der Notfallzugang** wird auf dem Server eingerichtet; der Link erscheint nur, wenn Microsoft nicht geht.',
 				'**Umstieg von Gruppen:** „Rollen übernehmen“ macht Rollen aus Entra-Gruppen einmalig zu Rollen in der App. System-Admins bleiben in der Admin-Gruppe.'
 			]

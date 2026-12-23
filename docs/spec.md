@@ -123,7 +123,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/benachrichtigungen` (Seite, `?/oeffnen`, `?/gelesen`, `?/push_an`, `?/push_status`, `?/push_aus`, `?/push_alle_aus`, `?/push_test`) | → Anmeldung | jede angemeldete Person, nur eigene Hinweise und Geräte | ja | fremde ID 404; fremdes Gerät ohne Wirkung; unbekannter Push-Dienst 400; 10 Anmeldungen bzw. Testhinweise in 15 Minuten |
 | `/rueckmeldung` (Seite, `?/senden`) | → Anmeldung | jede angemeldete Person | ja | 10 Rückmeldungen je Stunde; Rücksprungziel nur eigener Pfad; seit 0.57.0 optional ein Bild (PNG/JPEG/WebP, höchstens 10 MB, am Inhalt geprüft) und technische Angaben (feste Felder, höchstens 8 KB) |
 | `/verwaltung/rueckmeldungen` (Seite, `?/erledigt`, `?/offen`, `?/loeschen`) | → Anmeldung | System-Admins | ja | 403 (unbekannte Rückmeldung 404) |
-| `/verwaltung/personen` (Seite, `?q=&bereich=&rolle=&filter=&n=`), `/verwaltung/personen/hinzufuegen` (`?q=`, `?/geben`), `/verwaltung/personen/[id]` (`?/geben`, `?/entziehen`, `?/sperren`, `?/entsperren`, `?/sitzungen`), seit 0.60.0 | → Anmeldung | System-Admins | ja | 403; unbekannte Person 404; sich selbst sperren abgelehnt |
+| `/verwaltung/personen` (Seite, `?q=&bereich=&rolle=&filter=&n=`), `/verwaltung/personen/hinzufuegen` (`?q=`, `?/geben`), `/verwaltung/personen/[id]` (`?/geben`, `?/entziehen`, `?/sperren`, `?/entsperren`, `?/sitzungen`, `?/loeschen` seit 0.67.0), seit 0.60.0 | → Anmeldung | System-Admins | ja | 403; unbekannte Person 404; sich selbst sperren oder löschen abgelehnt; Konto löschen nur nach beendetem Zugang |
 | `…/einstellungen/personen` (Seite, `?/entziehen`), `…/einstellungen/personen/hinzufuegen` (`?q=`, `?/geben`), seit 0.60.0; `…/einstellungen/personen/gast` (Seite, Standardaktion), seit 0.62.0 | → Anmeldung | Bereichsverwaltung (nur der eigene Bereich, Bereich aus der Adresse) | nur mit Rolle | 403 (fremder Bereich 404); eigene und letzte Bereichsverwaltung nicht entziehbar |
 | `/verwaltung/rueckmeldungen/bild/[id]` (GET, seit 0.57.0) | → Anmeldung | System-Admins | – | 403; unbekannt oder noch nicht aufbereitet 404; nur das neu kodierte WebP |
 | `/fuehrung` (POST) | → 401 | jede angemeldete Person, nur die eigene Führung | ja | – |
@@ -436,7 +436,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 
 | Tabelle | Wichtige Felder |
 |---|---|
-| `person` | Entra-Objekt-ID, Mail, Anzeigename, Herkunft (Entra/lokal), Status, System-Admin, letzte Anmeldung |
+| `person` | Entra-Objekt-ID, Mail, Anzeigename, Herkunft (Entra/lokal), Status, System-Admin, letzte Anmeldung, gesperrt seit, in Entra nicht mehr gefunden seit |
 | `local_credential` | Notfallzugang: Kennung, Passwort-Hash (Argon2id), TOTP-Schlüssel verschlüsselt, Fehlversuche |
 | `session` | Hash des Tokens, Person, Art, Aktivität, Ablauf, gekürzte IP |
 | `area_role_mapping` | Entra-Gruppe → Rolle in einem Bereich (seit 0.61.0 nur noch bis zum Umstieg) |
@@ -485,9 +485,10 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 
 | Daten | Zweck | Frist (Standard) |
 |---|---|---|
-| Wer hat was gebucht, gepackt, beantwortet | Nachvollziehbarkeit | Personenbezug im Verlauf nach 2 Geschäftsjahren entfernen – **umgesetzt (0.14.0):** wenn nach dem Geschäftsjahr des Eintrags zwei weitere volle Geschäftsjahre vorbei sind; Beginn per `GESCHAEFTSJAHR_BEGINN`; abgeschlossene Transporte, offene behalten die anfragende Person |
+| Wer hat was gebucht, gepackt, beantwortet | Nachvollziehbarkeit | Personenbezug im Verlauf nach 2 Geschäftsjahren entfernen – **umgesetzt (0.14.0):** wenn nach dem Geschäftsjahr des Eintrags zwei weitere volle Geschäftsjahre vorbei sind; Beginn per `GESCHAEFTSJAHR_BEGINN`; Transporte und Änderungsscheine zählen ab der letzten Änderung, seit 0.67.0 auch offene |
 | Unterschrift der Übergabe (Name + Bild) | Nachweis gegenüber Externen | mit Abschluss der Lieferung + 1 Jahr |
 | Adressbuch extern (Ansprechperson, Mail) | Versand | bis Widerruf bzw. 2 Jahre ohne Nutzung |
+| Konten (Name, Mail) | Anmeldung, Rechte | Gäste 30 Tage nach Ende des Zugangs; gesperrte und in Entra nicht mehr vorhandene Personen nach 6 Monaten – **umgesetzt (0.67.0)**, siehe „Rollen in der App“ |
 | Fotos | Teile erkennen, Schäden, Pflege | mit dem Teil; Hinweis „nur das Teil fotografieren“ |
 
 - **Muss** keine Auswertung pro Person.
@@ -571,7 +572,9 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 - **Gültig bis:** optional, Ende des Tages in Berlin, höchstens 5 Jahre. Danach gilt die Rolle sofort nicht mehr (Anmeldung, Rechte, RLS-Funktionen); der Worker löscht sie täglich und protokolliert `role.expired`.
 - **Sicherungen:** die eigene Bereichsverwaltung und die letzte aktive eines Bereichs lassen sich nicht entziehen. Wer nicht System-Admin ist, ändert keine eigenen Rollen, gibt Rollen nur Personen mit Microsoft-Anmeldung und vergibt „Bereichsverwaltung“ mit befristeter eigener Rolle höchstens bis zu deren Ablauf. Wer „Bereichsverwaltung“ bekommt, meldet die App allen System-Admins (Hinweis ohne Namen). Rollen aus Gruppen lassen sich in der App nicht entziehen.
 - **System-Admins zusätzlich:** Person sperren und entsperren (sperren beendet alle Sitzungen; nicht sich selbst, keine System-Admins und nicht den Notfallzugang), alle Sitzungen beenden.
-- **Protokoll:** `person.added`, `role.granted`, `role.revoked`, `role.expired`, `person.disabled`, `person.enabled`, `sessions.ended`; die Seite einer Person zeigt die letzten 20 davon als „Verlauf der Rechte“.
+- **Konten löschen (seit 0.67.0):** Der Worker löscht täglich gesperrte Personen 6 Monate nach dem Sperren, Personen, die es in Entra nicht mehr gibt, 6 Monate nachdem das auffiel, und Gäste 30 Tage nach dem Ende ihres Zugangs (gesperrte Gäste erst 6 Monate nach dem Sperren, sonst könnte sie jede Bereichsverwaltung gleich wieder einladen). System-Admins löschen gesperrte Personen und Gäste mit beendetem Zugang auf der Seite der Person früher (Rückfrage, nicht umkehrbar); nicht sich selbst, nicht den Notfallzugang und keine Personen mit laufendem Zugang. Mit dem Konto verschwinden Rollen, Sitzungen, Push, Benachrichtigungen, Merklisten (auch geteilte) und wartende Mails. Verlauf, Protokoll und Rückmeldungen bleiben und zeigen für alle denselben Platzhalter „Gelöschte Person“ ohne Nummer. Mit dem Konto fällt auch die Sperre weg: Solange es Zuordnungen von Entra-Gruppen gibt, bleibt ein gesperrtes Konto stehen. Fehlt es in Entra, geht das Löschen von Hand nach 31 Tagen (so lange lässt es sich dort wiederherstellen) und automatisch nach 6 Monaten. Die Seite der Person nennt den Stand.
+- **Abgleich mit Entra (seit 0.67.0):** Der Worker fragt täglich je Konto, ob es die Objekt-ID noch gibt (vorhandenes Recht `User.ReadBasic.All`, nur die Kennung). Nur die eindeutige Antwort „nicht gefunden“ zählt; bei Fehlern oder wenn Entra kein einziges Konto kennt, ändert sich nichts und es wird niemand deswegen gelöscht. In Entra nur deaktivierte Konten erkennt der Abgleich nicht, sie werden in der App gesperrt.
+- **Protokoll:** `person.added`, `role.granted`, `role.revoked`, `role.expired`, `person.disabled`, `person.enabled`, `person.entra_missing`, `person.deleted` (nur Grund, ohne Angabe wer), `sessions.ended`; die Seite einer Person zeigt die letzten 20 davon als „Verlauf der Rechte“.
 - **Bewusst nicht:** letzte Anmeldung, Aktivität je Person, Export der Personenliste.
 
 #### Gäste (seit 0.62.0)
@@ -582,7 +585,7 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 - **Einrichten:** Passwort (12–200 Zeichen, zweimal, nicht die Mailadresse, nicht leicht zu erraten: Wiederholungen, nur Ziffern, häufige Bausteine) und Authenticator-App (TOTP, QR-Code mit bwip-js, Schlüssel zum Abtippen, `otpauth`-Link). Der Schlüssel entsteht beim ersten Öffnen des Links und bleibt beim Neuladen gleich. Ein Code bestätigt die Verbindung. Danach gilt der Link nicht mehr. Ungültige Links sehen alle gleich aus. Bremse 30 Aufrufe je Adressbereich in 15 Minuten.
 - **Anmelden:** `/anmelden/gast` mit Mail, Passwort und Code in einem Schritt; höchstens 5 Versuche je Mail und Adressbereich und 20 je Adressbereich in 15 Minuten, gezählt vor der Prüfung; eine Meldung für alle Fehler. Nur aktive Gastkonten mit Zugang und mindestens einer gültigen Rolle. Sitzung 2 Stunden ohne Aktivität, höchstens 12 Stunden, endet sofort mit dem Zugang.
 - **Passwort ändern:** `/zugang` nur für Gast-Sitzungen (sonst 404), mit altem Passwort und Code; danach enden die anderen Sitzungen.
-- **Ende:** Mit „Zugang bis“ enden Rolle und Zugang; der Worker beendet Sitzungen solcher Gäste täglich und löscht Einladungen 30 Tage nach Ablauf oder Nutzung. System-Admins können Gäste sperren.
+- **Ende:** Mit „Zugang bis“ enden Rolle und Zugang; der Worker beendet Sitzungen solcher Gäste täglich und löscht Einladungen 30 Tage nach Ablauf oder Nutzung und seit 0.67.0 das Gastkonto 30 Tage nach dem Ende des Zugangs. System-Admins können Gäste sperren.
 - **Protokoll:** `person.added` (`quelle: gast`), `role.granted`, `guest.invited`, `guest.reset`, `guest.setup`, `guest.setup.failed`, `guest.setup.throttled`, `guest.setup.invalid`, `guest.password.changed`, `guest.password.failed`, `login.guest.success`, `login.guest.failed` und `login.guest.throttled` (Mail nur, wenn sie gültig aussieht). Die Einrichtungsseite sendet `Referrer-Policy: no-referrer`; Fehler-Logs kürzen den Link.
 
 #### Umstieg von Gruppen (seit 0.61.0)

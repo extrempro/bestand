@@ -3,6 +3,7 @@
  * Ohne Bezug zu SvelteKit, damit der Worker ohne Build läuft.
  */
 import { gaesteAufraeumen } from '../src/lib/server/gaeste.ts';
+import { entraAbgleich, faelligeKontenLoeschen } from '../src/lib/server/konten.ts';
 import { lt, sql } from 'drizzle-orm';
 import { deleteExpiredSessions } from '../src/lib/server/auth/session.ts';
 import { deleteOldNotifications } from '../src/lib/server/benachrichtigungen.ts';
@@ -42,6 +43,7 @@ export async function aufraeumen(): Promise<{
 	sessions: number;
 	rollen: number;
 	gaeste: number;
+	konten: number;
 	audit: number;
 	files: number;
 	notifications: number;
@@ -68,6 +70,10 @@ export async function aufraeumen(): Promise<{
 		},
 		0
 	);
+	// Konten löschen (seit 0.67.0): erst der Abgleich mit Entra, dann die fälligen. Misslingt
+	// er, bleiben Konten stehen, die nur wegen Entra fällig wären.
+	const entra = await schritt('entra', () => entraAbgleich(), null);
+	const konten = await schritt('konten', () => faelligeKontenLoeschen(entra !== null), 0);
 	const audit = await schritt(
 		'audit',
 		async () =>
@@ -102,6 +108,7 @@ export async function aufraeumen(): Promise<{
 		sessions,
 		rollen,
 		gaeste,
+		konten,
 		audit,
 		files,
 		logo,

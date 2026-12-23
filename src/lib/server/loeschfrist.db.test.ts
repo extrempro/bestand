@@ -89,14 +89,14 @@ describe.skipIf(!url)('Löschfrist im Verlauf', () => {
 		await dbm?.closeDb();
 	});
 
-	it('entfernt nur den Namen alter Einträge und abgeschlossener Transporte', async () => {
+	it('entfernt nur den Namen alter Einträge und lange unveränderter Transporte, auch offener', async () => {
 		const r = await L.anonymizeBefore(STICHTAG);
 		expect(r).toEqual({
 			carrierMovements: 1,
 			itemEvents: 1,
 			stockEvents: 1,
-			transports: 2,
-			transportEvents: 2,
+			transports: 3,
+			transportEvents: 3,
 			repairs: 0,
 			repairEvents: 0
 		});
@@ -113,7 +113,7 @@ describe.skipIf(!url)('Löschfrist im Verlauf', () => {
 		expect(tr.map((t) => [t.number, t.requested_by])).toEqual([
 			[1, null],
 			[2, null],
-			[3, P],
+			[3, null],
 			[4, P]
 		]);
 		// Abschlusszeit bleibt
@@ -126,9 +126,27 @@ describe.skipIf(!url)('Löschfrist im Verlauf', () => {
 		expect(ev.map((e) => [e.number, e.person_id])).toEqual([
 			[1, null],
 			[2, null],
-			[3, P],
+			[3, null],
 			[4, P]
 		]);
+	});
+
+	it('offener Transport ohne Namen: Zurückziehen bleibt auch in der Datenbank verboten', async () => {
+		const { db, scoped } = dbm;
+		const T = '00000000-0000-4000-8000-0000000000c2';
+		await db.execute(
+			sql`insert into person (id, email, display_name, auth_source) values (${T}, 't@example.com', 'Tom Muster', 'entra')`
+		);
+		await db.execute(
+			sql`insert into person_area_role (person_id, area_id, role, group_id, granted_at) values (${T}, ${A}, 'transport', 'app', now())`
+		);
+		const fehler = await scoped(T, (tx) =>
+			tx.execute(sql`update transport set status = 'withdrawn' where number = 3`)
+		).then(
+			() => null,
+			(e: { cause?: { code?: string } }) => e.cause?.code
+		);
+		expect(fehler).toBe('42501');
 	});
 
 	it('Grenzen: genau am Stichtag bleibt der Name; spät abgeschlossene Transporte zählen ab Abschluss; kein neuer Verlauf', async () => {

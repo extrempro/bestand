@@ -1,8 +1,9 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { requireSystemAdmin } from '#lib/server/auth/access.ts';
 import { formText } from '#lib/server/bereich.ts';
 import { readForm } from '#lib/server/form.ts';
 import { entziehen } from '#lib/server/personen-aktionen.ts';
+import { kontoLoeschen, kontoStand } from '#lib/server/konten.ts';
 import { personDetail, rolleGeben, sitzungenBeenden, sperren } from '#lib/server/personen.ts';
 import { listAreas } from '#lib/server/verwaltung.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -12,8 +13,13 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const p = requireSystemAdmin(locals);
 	const person = await personDetail(params.id);
 	if (!person) error(404, 'Nicht gefunden.');
-	const areas = await listAreas();
-	return { person, selbst: p.personId, bereiche: areas.map((a) => ({ id: a.id, name: a.name })) };
+	const [areas, konto] = await Promise.all([listAreas(), kontoStand(params.id)]);
+	return {
+		person,
+		konto,
+		selbst: p.personId,
+		bereiche: areas.map((a) => ({ id: a.id, name: a.name }))
+	};
 };
 
 const wer = (locals: App.Locals, ip: string) => ({
@@ -45,6 +51,11 @@ export const actions: Actions = {
 		const r = await sperren(wer(locals, getClientAddress()), params.id, false);
 		if (!r.ok) return fail(400, { fehler: r.fehler });
 		return { meldung: 'Entsperrt.' };
+	},
+	loeschen: async ({ locals, params, getClientAddress }) => {
+		const r = await kontoLoeschen(wer(locals, getClientAddress()), params.id);
+		if (!r.ok) return fail(400, { fehler: r.fehler });
+		redirect(303, '/verwaltung/personen?geloescht=1');
 	},
 	sitzungen: async ({ locals, params, getClientAddress }) => {
 		const r = await sitzungenBeenden(wer(locals, getClientAddress()), params.id);
