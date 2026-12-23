@@ -85,7 +85,7 @@ export async function carrierLabels(
 	});
 }
 
-/** Ein Teil (Etikett mit Kennung, Hinweis: Art). */
+/** Ein Teil (Etikett mit Kennung; Hinweis: Kürzel der Projekte seit 0.69.0, dann Art). */
 export async function itemLabels(
 	personId: string,
 	areaId: string,
@@ -94,11 +94,17 @@ export async function itemLabels(
 	if (!isUuid(id)) return null;
 	return scoped(personId, async (tx) => {
 		const [r] = await tx
-			.select({ code: items.code, type: itemTypes.name })
+			.select({
+				code: items.code,
+				type: itemTypes.name,
+				projects: sql<
+					string | null
+				>`(select string_agg(l.short_code, ', ' order by l.short_code) from item_project ip join project_label l on l.project_id = ip.project_id where ip.item_id = ${items.id})`
+			})
 			.from(items)
 			.innerJoin(itemTypes, eq(itemTypes.id, items.itemTypeId))
 			.where(and(eq(items.id, id), eq(items.areaId, areaId)));
-		return r ? [{ text: r.code, note: r.type }] : null;
+		return r ? [{ text: r.code, note: [r.projects, r.type].filter(Boolean).join(' · ') }] : null;
 	});
 }
 

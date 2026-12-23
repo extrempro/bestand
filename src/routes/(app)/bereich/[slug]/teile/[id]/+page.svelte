@@ -2,6 +2,7 @@
 	import { appName } from '#lib/app-name.ts';
 	import Dateiwahl from '#lib/components/Dateiwahl.svelte';
 	import { der } from '#lib/begriffe.ts';
+	import { projektName } from '#lib/projekte.ts';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -86,6 +87,7 @@
 		ort: t.carrierCode ?? t.slotLabel ?? '',
 		pruefung: it.checkId ?? '',
 		tags: it.tagIds,
+		projekte: t.projects.map((p) => p.id),
 		wert: it.valueCents === null ? '' : (it.valueCents / 100).toFixed(2).replace('.', ','),
 		herkunft: it.originCountry ?? '',
 		gewicht: it.weightGrams === null ? '' : String(it.weightGrams / 1000).replace('.', ','),
@@ -350,6 +352,20 @@
 								<dt>Größe</dt>
 								<dd>{it.size}</dd>
 							</div>{/if}
+						{#if t.projects.length}<div>
+								<dt>{t.projects.length === 1 ? B.projekt.ein : B.projekt.mehr}</dt>
+								<dd>
+									<ul class="schlagworte" aria-label={B.projekt.mehr}>
+										{#each t.projects as p (p.id)}
+											<li>
+												<a class="schlagwort" href={resolve('/(app)/projekte/[id]', { id: p.id })}>
+													{projektName(p)}
+												</a>
+											</li>
+										{/each}
+									</ul>
+								</dd>
+							</div>{/if}
 						{#each merkmale as m (m.name)}
 							<div>
 								<dt>{m.name}</dt>
@@ -446,6 +462,7 @@
 							mitTraegern={data.features.carriers}
 							attrs={data.ctx.attrs}
 							tags={data.ctx.tags}
+							projekte={data.projekte}
 							checks={data.ctx.checks}
 							sizeKind={t.sizeKind}
 							werte={form?.bereich === 'aendern' && form.werte ? form.werte : werte}

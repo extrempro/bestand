@@ -153,6 +153,7 @@
 						mitTraegern={data.features.carriers}
 						attrs={data.ctx.attrs}
 						tags={data.ctx.tags}
+						projekte={data.projekte}
 						checks={data.ctx.checks}
 						sizeKind={typ?.sizeKind ?? 'none'}
 						{werte}
@@ -182,7 +183,9 @@
 					<button class="knopf" type="submit" name="weiter" value="1" disabled={senden}>
 						Erfassen und nächstes
 					</button>
-					<span class="hilfe">„und nächstes“ behält Art, Ort und Schlagworte.</span>
+					<span class="hilfe">
+						„und nächstes“ behält Art, Ort, Schlagworte und {B.projekt.mehr}.
+					</span>
 				</div>
 			</form>
 		{/key}

@@ -3,6 +3,7 @@ import { error, fail } from '@sveltejs/kit';
 import { areaFor, formText } from '#lib/server/bereich.ts';
 import { myLists } from '#lib/server/merklisten.ts';
 import { listRepairs } from '#lib/server/aenderungen.ts';
+import { openProjects } from '#lib/server/projektzuordnung.ts';
 import { addPhoto, formContext, getItem, removePhoto, updateItem } from '#lib/server/teile.ts';
 import { formEcho, formErrors, readItemForm } from '#lib/server/teile-form.ts';
 import { isUuid } from '#lib/server/lager.ts';
@@ -14,11 +15,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	if (!isUuid(params.id)) error(404, 'Nicht gefunden.');
 	// Gäste: kein Ort, kein Verlauf, keine Änderungsscheine (seit 0.66.0; die Datenbank sperrt sie auch)
 	const einsehen = mayInArea(locals.principal, area.id, 'einsehen');
-	const [it, ctx, merklisten, aenderungen] = await Promise.all([
+	const [it, ctx, merklisten, aenderungen, offene] = await Promise.all([
 		getItem(who.personId, area.id, params.id),
 		formContext(who.personId, area.id),
 		mayInArea(locals.principal, area.id, 'merken') ? myLists(who.personId, area.id) : [],
-		einsehen ? listRepairs(who.personId, area.id, { itemId: params.id }) : []
+		einsehen ? listRepairs(who.personId, area.id, { itemId: params.id }) : [],
+		mayInArea(locals.principal, area.id, 'bearbeiten') ? openProjects(who.personId) : []
 	]);
 	if (!it) error(404, 'Nicht gefunden.');
 	const teil = einsehen
@@ -40,11 +42,17 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 				slotLabel: null,
 				slotParent: null,
 				slotParentId: null,
-				events: []
+				events: [],
+				projects: []
 			};
 	return {
 		teil,
 		ctx,
+		// zur Wahl: offene, dazu die schon zugeordneten (auch beendete)
+		projekte: [
+			...teil.projects,
+			...offene.filter((p) => !teil.projects.some((x) => x.id === p.id))
+		],
 		merklisten,
 		aenderungen: aenderungen.map((r) => ({ id: r.id, number: r.number, status: r.status })),
 		neu: url.searchParams.get('neu') === '1',

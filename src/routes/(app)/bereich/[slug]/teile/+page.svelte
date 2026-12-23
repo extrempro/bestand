@@ -8,6 +8,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { anzahl } from '#lib/begriffe.ts';
+	import { projektName } from '#lib/projekte.ts';
 	import { autoAbsenden, mitParametern } from '#lib/listen.ts';
 	import {
 		CONDITION_LABELS,
@@ -77,9 +78,11 @@
 		const s = q.toString();
 		return s ? `${basis}?${s}` : basis;
 	}
+	const projektGesetzt = $derived(data.projekte.find((p) => p.id === f.projectId));
 	/** seltene Filter (im Blatt) und alle (am Handy) */
 	const selten = $derived(
-		[f.size, f.attr?.id].filter((x) => x).length + (data.ctx.groups.length ? tagsGesetzt.length : 0)
+		[f.size, f.attr?.id, projektGesetzt].filter((x) => x).length +
+			(data.ctx.groups.length ? tagsGesetzt.length : 0)
 	);
 	const alleGesetzt = $derived(
 		selten + [typName].filter((x) => x).length + (data.ctx.groups.length ? 0 : tagsGesetzt.length)
@@ -117,6 +120,10 @@
 				text: t.gruppe ? `${t.gruppe}: ${t.label}` : `Schlagwort: ${t.label}`,
 				href: ohneTag(t.id)
 			})),
+			projektGesetzt && {
+				text: `${B.projekt.ein}: ${projektName(projektGesetzt)}`,
+				href: adresse({ projekt: null })
+			},
 			f.size && { text: `Größe ${f.size} ± 1`, href: adresse({ groesse: null }) },
 			f.attr && {
 				text: `${auswahl.find((a) => a.id === f.attr!.id)?.name ?? 'Merkmal'}: ${f.attr.value}`,
@@ -125,7 +132,7 @@
 		].filter((x): x is { text: string; href: string } => !!x)
 	);
 	const zuruecksetzen = $derived(
-		adresse({ art: null, tag: null, groesse: null, merkmal: null, wert: null })
+		adresse({ art: null, tag: null, projekt: null, groesse: null, merkmal: null, wert: null })
 	);
 
 	type Zeile = (typeof data.rows)[number];
@@ -240,6 +247,17 @@
 						</label>
 					{/each}
 				{/if}
+				{#if data.projekte.length}
+					<label>
+						{B.projekt.ein}
+						<select name="projekt" data-sofort>
+							<option value="">alle</option>
+							{#each data.projekte as p (p.id)}<option value={p.id} selected={f.projectId === p.id}>
+									{projektName(p)}{p.ended ? ' (beendet)' : ''}
+								</option>{/each}
+						</select>
+					</label>
+				{/if}
 				<label>
 					Größe (Zahlen ± 1)
 					<input class="feld-klein" name="groesse" value={f.size} maxlength="10" size="8" />
@@ -312,6 +330,7 @@
 						art: f.typeId,
 						status: f.status,
 						tag: f.tagIds,
+						projekt: f.projectId || undefined,
 						groesse: f.size,
 						merkmal: f.attr?.id,
 						wert: f.attr?.value,
@@ -411,7 +430,11 @@
 									>
 										{r.title}
 									</a>
-									<span class="unterzeile"><span class="kennung">{r.code}</span> · {r.type}</span>
+									<span class="unterzeile">
+										<span class="kennung">{r.code}</span> · {r.type}{r.projects
+											? ` · ${r.projects}`
+											: ''}
+									</span>
 								</span>
 							</span>
 						</td>
@@ -443,7 +466,9 @@
 					<span class="text">
 						<strong>{r.title}</strong>
 						<span class="unterzeile">
-							<span class="kennung">{r.code}</span> · {mitOrt ? ortText(r) : r.type}
+							<span class="kennung">{r.code}</span> · {mitOrt ? ortText(r) : r.type}{r.projects
+								? ` · ${r.projects}`
+								: ''}
 						</span>
 						{@render status(r)}
 					</span>

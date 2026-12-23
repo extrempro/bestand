@@ -100,6 +100,7 @@ const TEXTE: Record<string, string> = {
 	'transport.withdrawn': 'Transport zurückgezogen',
 	'project.created': 'Von Hand angelegt (Terminplan)',
 	'project.changed': 'Von Hand geändert (Terminplan)',
+	'project.labelled': 'Kürzel und Datum geändert (Projekt)',
 	'project.merged': 'Zusammengeführt (Terminplan)',
 	'beleg.created': 'Beleg erstellt',
 	'export.list': 'Liste exportiert',

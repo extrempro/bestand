@@ -15,6 +15,12 @@ export function readItemForm(f: FormData): ItemInput {
 			.getAll('tags')
 			.slice(0, 30)
 			.map((v) => String(v).slice(0, 40)),
+		// die leere Zeile der Auswahlliste zählt nicht
+		projectIds: f
+			.getAll('projekte')
+			.map((v) => String(v).slice(0, 40))
+			.filter(Boolean)
+			.slice(0, 30),
 		checkId: formText(f, 'pruefung', 40),
 		place: formText(f, 'ort', 60),
 		note: formText(f, 'notiz', 1000),
@@ -27,11 +33,11 @@ export function formEcho(f: FormData): Record<string, string | string[]> {
 	const out: Record<string, string | string[]> = {};
 	for (const [k, v] of f.entries()) {
 		if (typeof v !== 'string' || k.length > 60) continue;
-		if (k === 'tags') {
+		if (k === 'tags' || k === 'projekte') {
 			// doppelte nicht zurückgeben (Schlüssel in der Anzeige)
 			const t = v.slice(0, 40);
-			const bisher = (out.tags as string[]) ?? [];
-			if (!bisher.includes(t) && bisher.length < 20) out.tags = [...bisher, t];
+			const bisher = (out[k] as string[]) ?? [];
+			if (t && !bisher.includes(t) && bisher.length < 20) out[k] = [...bisher, t];
 		} else out[k] = v.slice(0, 500);
 	}
 	return out;
@@ -47,7 +53,8 @@ const FIELD: Record<string, string> = {
 	check: 'pruefung',
 	code: 'kennung',
 	type: 'art',
-	photo: 'foto'
+	photo: 'foto',
+	projects: 'projekte'
 };
 
 /** Fehler des Servers auf die Feldnamen des Formulars abbilden. */

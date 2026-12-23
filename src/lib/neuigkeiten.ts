@@ -38,6 +38,27 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.69.0',
+		datum: '2026-12-23',
+		kurz: 'Im Bestand steht jetzt, wofür etwas gehört.',
+		abschnitte: [
+			{
+				bereich: 'Bestand',
+				eintraege: [
+					'Beim Erfassen und Ändern wählst du, für welche Vorhaben etwas gehört. Mehrere sind möglich.',
+					'Du kannst danach filtern und suchen, auch mit dem Kürzel. Das Kürzel steht in der Liste und auf dem Etikett.'
+				]
+			},
+			{
+				bereich: 'Für die Bereichsverwaltung',
+				eintraege: [
+					'Auf der Seite eines Vorhabens legst du Kürzel und Datum fest.',
+					'Beim Zusammenführen gehen die Zuordnungen mit über.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.68.0',
 		datum: '2026-12-23',
 		kurz: 'Die Suche findet mehr.',

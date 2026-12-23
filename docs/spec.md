@@ -135,6 +135,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 | `/dateien/[id]/[groesse]` (Fotos) | → Anmeldung | jede Rolle im Bereich des Teils | nur mit Rolle | 404 |
 | `/marke/[sha]` (eigenes Logo) | → Anmeldung | jede angemeldete Person, nur das aktuelle Logo | ja | 404 |
 | `/projekte`, `/projekte/[id]` (ansehen, suchen) | → Anmeldung | jede Rolle außer Gast in irgendeinem Bereich (seit 0.66.0) | nur mit Rolle | 403 (unbekanntes Projekt 404) |
+| `/projekte/[id]?/kennzeichnen` (Kürzel und Datum, auch gelieferte; seit 0.69.0) | → Anmeldung | Bereichsverwaltung in irgendeinem Bereich | nur mit Rolle | 403 (zusammengeführt oder unbekannt: 400) |
 | `/projekte?/anlegen`, `/projekte/[id]?/aendern`, `?/zusammenfuehren` (nur Projekte von Hand) | → Anmeldung | Bereichsverwaltung in irgendeinem Bereich | nur mit Rolle | 403 (geliefertes Projekt: 400) |
 | `/bereich/[slug]/etiketten` (GET, PDF) | → Anmeldung | Bereichsverwaltung, Bearbeiten | nur mit Rolle | 403 (fremder Bereich bzw. fremdes Fach 404) |
 | `…/lager/fach/[id]?/einlagern`, `?/auslagern`, `…/traeger/[id]?/einlagern`, `?/auslagern`, `?/bereit` | → Anmeldung | Bereichsverwaltung, Bearbeiten, Transport | nur mit Rolle | 403 (fremder Bereich 404) |
@@ -165,6 +166,7 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
 
 - **Muss** Liste bzw. Galerie mit Suche (Kennung, Bezeichnung, Träger, Merkmale) und Filtern nach Projekt, Zusammenstellung, Schlagwort, Status, Art und bereichseigenen Merkmalen. Farbmerkmale als Farbfelder.
 - **Umgesetzt (0.68.0): Suche.** Die ganze Eingabe als Kennung (Teil: Anfang, Träger: genau) oder jedes Wort (höchstens sechs, der Rest zählt als ein Ausdruck) irgendwo in Bezeichnung, Art, Schlagworten oder angebotenen Merkmalen; Zahlen und Maße nur genau. Abgeschaltete Schlagworte und Merkmale zählen nicht. Notiz und Ort werden nicht durchsucht (Gäste sehen den Ort nicht). Suche und Zählen brechen nach 8 Sekunden ab.
+- **Umgesetzt (0.69.0): Projekte am Teil** (`item_project`, höchstens 20 je Teil). Wahl beim Erfassen und Ändern aus den offenen Projekten; beendete bleiben, wenn sie schon zugeordnet sind. Filter `projekt=` in Liste und Export, Suche nach Titel und genauem Kürzel, Kürzel in der Liste. Gäste sehen und finden die Zuordnung nicht (RLS).
 - **Muss** Größenfilter richtet sich nach der Größenart der gewählten Art (Konfektion ± 1 Größe, Kopfumfang ± 1 cm).
 - **Muss** 20 Einträge, dann „Weitere N anzeigen“ (Galerie: 24).
 - **Umgesetzt (0.54.0): Detailseite Teil** nach dem Muster der Detailseiten (design.md Regel 17): Kopf mit Kennung, Titel, Status, Art und „zuletzt geändert“; Aktionen oben (Merken, Transport anfragen, Etikett). Links die Fotos (eines groß, Vorschauen zum Wechseln, „＋“ zum Hinzufügen), daneben – ab 44rem Breite der Hauptspalte – die Karten „Wo“ (Ort mit Links zu Träger und Fach), „Eigenschaften“ (Art, Größe, Merkmale, Schlagworte als Links `?tag=` mit Gruppe, Zustand, Prüfstatus) und „Weitere Angaben“ (Wert, Ursprungsland, Gewicht, Notiz), je mit „Ändern“ zum passenden Feld; rechts Änderungsscheine und Verlauf.
@@ -294,6 +296,8 @@ Rollen gelten **je Bereich** (Entra-Gruppe → Rolle je Bereich).
   - Abruf durch den Worker alle 5 Minuten oder auf Anforderung; keine Projekte, weniger als die Hälfte der aktiven gelieferten Projekte oder weniger als die Hälfte der Termine des letzten guten Abrufs → alter Stand bleibt (mit Grund in der Verwaltung). Nicht mehr gelieferte Projekte bleiben als **beendet** (mit ihren Terminen); tauchen sie wieder auf, sind sie wieder aktiv. Termine gelieferter Projekte werden durch den neuen Stand ersetzt; fehlt bei einem Projekt die Terminliste, bleiben seine Termine unverändert.
   - Termine mit ungültigem Datum (kein Kalendertag, Jahr außerhalb 2000–2100) werden übersprungen und gezählt. Antwort höchstens 10 MB.
   - **Projekte von Hand:** für Vorhaben, die noch nicht im Terminplan stehen; anlegen und ändern darf die Bereichsverwaltung (eines beliebigen Bereichs). Steht das Projekt später im Terminplan, wird es mit dem gelieferten **zusammengeführt** (Rückfrage, nicht umkehrbar): es verschwindet aus den Listen und verweist auf das gelieferte; Zuordnungen von Teilen (ab Etappe 2) gehen mit über. Seit 0.68.0 nur angeboten, wenn es gelieferte Projekte gibt.
+  - **Umgesetzt (0.69.0): Kürzel und Datum.** Eigene Angaben der App (`project_label`), auch an gelieferten Projekten; ein Abruf überschreibt sie nicht. Kürzel: 1 bis 8 Buchstaben oder Ziffern, eindeutig, in Großbuchstaben gespeichert; es steht in Listen und auf Etiketten, **nicht in der Kennung** (die Suche nach Kennungen ignoriert Trennzeichen und führende Nullen, ein Kürzel mit Ziffer am Ende wäre mehrdeutig). Wie das Datum heißt, legt der System-Admin beim Begriff fest (Vorgabe „Beginn“). Beim Zusammenführen gehen beide über, wenn das gelieferte Projekt keine hat.
+  - **Umgesetzt (0.69.0): Teile eines Projekts.** Die Projektseite nennt je Bereich, den die Person sieht, die Zahl der Teile (ohne ausgesonderte) mit Link zur gefilterten Liste.
   - Projekte gelten für alle Bereiche; lesen darf jede Person mit einer Rolle in einem Bereich.
   - **Feldzuordnung** als Einstellung der IT (Verwaltung › Terminplan): welches Feld der Antwort Kennung, Titel, Termine usw. ist. Die Feldnamen der echten Schnittstelle stehen nicht im Repository. Adresse und Zugang nur in der Konfiguration des Servers (`TERMINPLAN_URL`, `TERMINPLAN_TOKEN`), nur https, keine Weiterleitungen, höchstens 20 MB und 30 s.
 - **Muss** Projektseite: Träger, Teile nach Zusammenstellung, Mengenartikel, Gesamtzahl.
@@ -462,6 +466,8 @@ Neutrale Namen; fachliche Namen kommen aus der Konfiguration.
 | `slot_carrier_type` | zulässige Trägertypen je Fach (kein Eintrag = alle) |
 | `movement` | Verlauf: was, wer, wann, von, nach |
 | `project` | Herkunft (Terminplan oder von Hand), Kennung im Terminplan, Titel, Untertitel, Kategorie, beendet, zusammengeführt mit, zuletzt geliefert |
+| `project_label` | Kürzel und Datum eines Projekts (seit 0.69.0, in der App gepflegt) |
+| `item_project` | Projekte eines Teils je Bereich (seit 0.69.0) |
 | `schedule_event` | Termine aus dem Terminplan: Projekt, Kennung, Beginn, Ende, Ort, Art (nur lesen) |
 | `app_setting` | Einstellungen der Anwendung (z. B. Feldzuordnung des Terminplans), nur Besitzer-Verbindung |
 | `import_run` | Abrufe des Terminplans: Zeit, Ergebnis, Anzahlen, Grund |

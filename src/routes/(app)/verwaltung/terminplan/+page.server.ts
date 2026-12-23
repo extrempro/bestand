@@ -77,7 +77,12 @@ export const actions: Actions = {
 			await readForm(request)
 		);
 		if (!r.ok)
-			return fail(400, { begriffFehler: r.errors.projekt ?? r.message ?? 'Bitte prüfen.' });
+			return fail(400, {
+				begriffFehler: r.errors.datum
+					? undefined
+					: (r.errors.projekt ?? r.message ?? 'Bitte prüfen.'),
+				datumFehler: r.errors.datum
+			});
 		return { meldung: 'Begriff gespeichert.' };
 	}
 };

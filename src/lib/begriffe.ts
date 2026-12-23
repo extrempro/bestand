@@ -15,6 +15,8 @@ export interface Begriff {
 	ein: string;
 	mehr: string;
 	genus: Genus;
+	/** nur Projekt: wie der Stichtag heißt (seit 0.69.0), sonst „Beginn“ */
+	datum?: string;
 }
 
 export const BEREICHS_BEGRIFFE = ['teil', 'traeger', 'aenderung'] as const;
@@ -51,6 +53,14 @@ export function parseBegriff(v: unknown): Begriff | null {
 	return { ein, mehr, genus: genus as Genus };
 }
 
+/** Wort für den Stichtag eines Projekts; '' bei leer, null bei ungültig */
+export function parseDatumWort(v: unknown): string | null {
+	const s = typeof v === 'string' ? v.normalize('NFC').trim() : '';
+	return s === '' || validWort(s) ? s : null;
+}
+/** Wort für den Stichtag, Vorgabe „Beginn“ */
+export const datumWort = (b: Begriff) => b.datum || 'Beginn';
+
 /**
  * Gespeicherte Begriffe eines Bereichs (JSON) und der globale Projektbegriff,
  * ungültige oder fehlende Einträge fallen auf die Vorgabe zurück.
@@ -64,6 +74,8 @@ export function begriffe(bereich: unknown, projekt?: unknown): Begriffe {
 	}
 	const p = parseBegriff(projekt);
 	if (p) r.projekt = p;
+	const datum = parseDatumWort((projekt as { datum?: unknown } | null)?.datum);
+	if (datum) r.projekt = { ...r.projekt, datum };
 	return r;
 }
 
