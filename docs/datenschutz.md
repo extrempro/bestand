@@ -41,7 +41,8 @@ Gelöscht wird, wo nicht anders angegeben, durch den Worker beim täglichen Aufr
 | Fotos von Teilen und Änderungsscheinen | Erkennen, Schäden, Pflege | Fotos von Teilen alle Rollen und Gäste; Änderungsscheine alle Rollen | entfernte Fotos von Teilen nach einem Tag; sonst solange Teil oder Schein bestehen (Begründung in Abschnitt 8) |
 | Merklisten: Besitzerin, Name der Liste, gemerkte Einträge | Planung | die Besitzerin; geteilte Listen alle Rollen mit Namen der Besitzerin | bis zum Löschen, spätestens 12 Monate nach der letzten Änderung oder mit dem Konto |
 | Belege: Empfänger und Zweck als freier Text | Lieferschein, Zoll-Warenliste | wer den Beleg erstellt | nicht gespeichert, nur im erzeugten PDF |
-| Absender für Belege, Postfach der Werkstatt | Belege, Hinweis an die Werkstatt | Bereichsverwaltung; der Absender steht auf jedem Beleg | bis zur Änderung; hier Funktionsangaben statt Personen eintragen |
+| Absender für Belege | Belege | Bereichsverwaltung; der Absender steht auf jedem Beleg | bis zur Änderung; hier Funktionsangaben statt Personen eintragen |
+| Empfänger von Änderungsscheinen (seit 0.70.0): Personen mit Rolle im Bereich, Postfächer und Verteiler mit Adresse | Auftrag an die Zuständigen; Mail nur mit Link | Namen und Bezeichnungen: alle Rollen außer Gästen; Adressen in der Oberfläche nur Bereichsverwaltung | in der Liste, bis die Bereichsverwaltung sie entfernt oder das Konto gelöscht wird; am Schein fallen Personen nach Abschnitt 4 weg. Postfächer: Funktionsadressen statt persönlicher eintragen |
 | Freie Texte (Notizen, Bemerkungen, Beschreibungen) | fachliche Angaben | wer den Eintrag sieht; Notizen an Teilen auch Gäste | mit dem Eintrag; die App prüft sie nicht auf Namen, deshalb dort keine Namen eintragen |
 | Projekte und Termine aus dem Terminplan (Titel, Untertitel, Kategorie, Zeiten, Ort, Art) | Zuordnung | alle Rollen | Projekte bleiben als „beendet“ erhalten; keine Felder mit Personennamen zuordnen (Abschnitt 6) |
 

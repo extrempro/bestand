@@ -9,6 +9,7 @@
 	const slug = $derived(data.area.slug);
 	const B = $derived(data.begriffe);
 	const l = $derived(data.liste);
+	const fotos = $derived(data.fotos as Record<string, string>);
 	const err = $derived((form?.errors ?? {}) as Record<string, string>);
 	// Transport nur für Träger und Teile (höchstens 50 je Anfrage)
 	const transportCodes = $derived(
@@ -48,6 +49,12 @@
 
 <div class="aktionen nicht-drucken">
 	<button class="knopf" type="button" onclick={() => window.print()}>Drucken</button>
+	{#if l.entries.some((e) => e.kind === 'teil')}
+		<form method="get">
+			{#if !data.mitFotos}<input type="hidden" name="fotos" value="1" />{/if}
+			<button class="knopf" type="submit">{data.mitFotos ? 'Ohne Fotos' : 'Mit Fotos'}</button>
+		</form>
+	{/if}
 	{#if data.may.bearbeiten && data.features.transports && transportCodes.length}
 		<form method="get" action={resolve('/(app)/bereich/[slug]/transporte/neu', { slug })}>
 			{#each transportCodes as k (k)}<input type="hidden" name="k" value={k} />{/each}
@@ -65,6 +72,7 @@
 	<table>
 		<thead>
 			<tr>
+				{#if data.mitFotos}<th scope="col">Foto</th>{/if}
 				<th scope="col">Kennung</th>
 				<th scope="col">Art</th>
 				<th scope="col">Bezeichnung</th>
@@ -77,7 +85,20 @@
 		<tbody>
 			{#each l.entries as e (e.id)}
 				<tr>
-					<td><a href={ziel(e)}>{e.code}</a></td>
+					{#if data.mitFotos}
+						<td class="bild">
+							{#if fotos[e.targetId]}
+								<img
+									src={resolve('/(app)/dateien/[id]/[groesse]', {
+										id: fotos[e.targetId],
+										groesse: 'klein'
+									})}
+									alt={`Foto von ${e.code}`}
+								/>
+							{/if}
+						</td>
+					{/if}
+					<td class="kennung"><a href={ziel(e)}>{e.code}</a></td>
 					<td>{ART[e.kind]}</td>
 					<td>{e.title}</td>
 					<td>{e.place}</td>
@@ -199,6 +220,11 @@
 	table {
 		margin-bottom: var(--abstand-4);
 	}
+	.bild img {
+		display: block;
+		max-width: 9rem;
+		max-height: 7rem;
+	}
 	td form {
 		margin: 0;
 	}
@@ -238,11 +264,17 @@
 			border: 0;
 			padding: var(--abstand-1) 0;
 		}
-		td:first-child {
+		td.bild:empty {
+			display: none;
+		}
+		td.kennung {
 			font-weight: 600;
 		}
 	}
 	@media print {
+		tr {
+			break-inside: avoid;
+		}
 		.nicht-drucken {
 			display: none !important;
 		}

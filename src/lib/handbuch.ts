@@ -357,11 +357,14 @@ export function kapitel(
 			schritte: [
 				`Öffne ${der(T, 'akk')} und wähle „${A.ein} anlegen“ (Rolle Bearbeiten).`,
 				'Auf Wunsch ein Foto dazu und darauf Nummern, Kreise oder Pfeile setzen; „Vollbild“ hilft am Handy.',
-				'Unter „Was ist zu tun?“ beschreiben, Dringlichkeit wählen, „Anlegen und an die Werkstatt senden“.',
+				'Unter „Was ist zu tun?“ beschreiben und die Dringlichkeit wählen: „Sofort“ heißt heute, „Eilig“ innerhalb einer Woche, „Normal“ ohne Frist. Mit „Fertig bis“ nennst du auf Wunsch einen Tag.',
+				'Unter „Empfänger“ wählen, wer eine Mail bekommt, dann „Anlegen und senden“.',
 				'„In Arbeit“ und „Erledigt“ setzen Werkstatt, Bearbeiten und Bereichsverwaltung.'
 			],
 			gutZuWissen: [
-				'**Die Werkstatt bekommt einen Hinweis** und, wenn hinterlegt, eine Mail.',
+				'**Die Rolle Werkstatt bekommt immer einen Hinweis** in der App. Die Mail an die Empfänger enthält nur einen Link.',
+				'**Es fehlt jemand bei den Empfängern?** Die Liste pflegt die Bereichsverwaltung in den Einstellungen.',
+				'**„Drucken“** gibt es auf der Seite, mit oder ohne Foto.',
 				`**Wer ${der(A, 'akk')} angelegt hat,** erfährt jede Statusänderung.`,
 				'**Zeichnen geht auch ohne Ziehen:** die Texte zu den Nummern genügen.'
 			]
@@ -405,7 +408,7 @@ export function kapitel(
 				'Unter „Einstellungen“ legst du fest, was man beim Erfassen auswählt, wohin Dinge gehen und wie sie heißen. Oben steht, was noch fehlt.',
 			schritte: [
 				'„Erfassen“: Arten mit Kennung, Merkmale mit Werten, Schlagworte und Prüfstatus.',
-				'„Wohin es geht“: Orte außerhalb. „Belege und Mails“: Absender und Postfach der Werkstatt.',
+				'„Wohin es geht“: Orte außerhalb. „Belege und Mails“: Absender und wer bei neuen Aufträgen an die Werkstatt eine Mail bekommt.',
 				`„Bezeichnungen“: wie ${T.mehr}, ${Tr.mehr} und ${A.mehr} hier heißen, dazu die Kennfarbe.`,
 				'„Personen und Rollen“: Person suchen, Rolle geben, auf Wunsch mit „Gültig bis“; „Entziehen“ nach Rückfrage.',
 				`„Gast einladen“: für Personen ohne Microsoft-Konto; sie sehen nur ${T.mehr} ohne Ort, höchstens 6 Monate. Den Link gibst du selbst weiter.`

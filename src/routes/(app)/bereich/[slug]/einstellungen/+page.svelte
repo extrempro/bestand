@@ -23,7 +23,7 @@
 			pruefstatus: checks.length,
 			orte: places.length,
 			absender: !!e.absender?.trim(),
-			werkstatt: !!e.werkstatt?.trim(),
+			werkstatt: e.empfaenger.length > 0,
 			kennfarbe: !!data.area.farbe
 		})
 	);
@@ -87,9 +87,9 @@
 			knopf: places.length ? 'Öffnen' : 'Anlegen'
 		},
 		belege: {
-			text: `${e.absender?.trim() ? `Absender: ${e.absender.trim().split('\n')[0]}` : 'Noch kein Absender für Belege.'} · Werkstatt-Mail bei neuen ${mehrDativ(B.aenderung)}${e.werkstatt ? ` an ${e.werkstatt}` : ': keine'}`,
+			text: `${e.absender?.trim() ? `Absender: ${e.absender.trim().split('\n')[0]}` : 'Noch kein Absender für Belege.'} · Empfänger bei neuen ${mehrDativ(B.aenderung)}: ${e.empfaenger.length ? liste(e.empfaenger) : 'keine'}`,
 			hinweis:
-				e.absender?.trim() && e.werkstatt?.trim()
+				e.absender?.trim() && e.empfaenger.length
 					? undefined
 					: { text: 'unvollständig', art: 'info' },
 			knopf: 'Öffnen'

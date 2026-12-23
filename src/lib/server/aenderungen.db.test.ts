@@ -16,7 +16,9 @@ const P = {
 	bearb: '00000000-0000-4000-8000-0000000000c1',
 	werk: '00000000-0000-4000-8000-0000000000c2',
 	les: '00000000-0000-4000-8000-0000000000c3',
-	fremd: '00000000-0000-4000-8000-0000000000c4'
+	fremd: '00000000-0000-4000-8000-0000000000c4',
+	verw: '00000000-0000-4000-8000-0000000000c5',
+	gast: '00000000-0000-4000-8000-0000000000c6'
 };
 const TYP = '00000000-0000-4000-8000-0000000000d1';
 const ITEM = '00000000-0000-4000-8000-0000000000e1';
@@ -118,10 +120,12 @@ describe.skipIf(!url)('Änderungsscheine', () => {
 		);
 		await db.execute(sql`insert into person (id, email, display_name, auth_source) values
 			(${P.bearb}, 'max@example.com', 'Max Muster', 'entra'), (${P.werk}, 'tom@example.com', 'Tom Muster', 'entra'),
-			(${P.les}, 'ina@example.com', 'Ina Beispiel', 'entra'), (${P.fremd}, 'ben@example.com', 'Ben Beispiel', 'entra')`);
+			(${P.les}, 'ina@example.com', 'Ina Beispiel', 'entra'), (${P.fremd}, 'ben@example.com', 'Ben Beispiel', 'entra'),
+			(${P.verw}, 'eva@example.com', 'Eva Beispiel', 'entra'), (${P.gast}, 'gina@example.com', 'Gina Gast', 'entra')`);
 		await db.execute(sql`insert into person_area_role (person_id, area_id, role, group_id) values
 			(${P.bearb}, ${A.id}, 'bearbeiten', 'g1'), (${P.werk}, ${A.id}, 'werkstatt', 'g2'),
-			(${P.les}, ${A.id}, 'lesen', 'g3'), (${P.fremd}, ${B.id}, 'werkstatt', 'g4')`);
+			(${P.les}, ${A.id}, 'lesen', 'g3'), (${P.fremd}, ${B.id}, 'werkstatt', 'g4'),
+			(${P.verw}, ${A.id}, 'verwaltung', 'g5'), (${P.gast}, ${A.id}, 'gast', 'g6')`);
 		await db.execute(
 			sql`insert into item_type (id, area_id, name, size_kind, code_prefix) values (${TYP}, ${A.id}, 'Teil', 'none', 'TL')`
 		);
@@ -129,7 +133,7 @@ describe.skipIf(!url)('Änderungsscheine', () => {
 			sql`insert into item (id, area_id, item_type_id, code, search_key, title) values (${ITEM}, ${A.id}, ${TYP}, 'TL-0001', 'TL1', 'Podest')`
 		);
 		await db.execute(
-			sql`insert into area_document (area_id, workshop_mail) values (${A.id}, 'werkstatt@example.com')`
+			sql`insert into repair_recipient (area_id, label, address, preselected) values (${A.id}, 'Werkstatt', 'werkstatt@example.com', true)`
 		);
 		process.env.ENTRA_TENANT_ID = '00000000-0000-4000-8000-000000000001';
 		process.env.ENTRA_CLIENT_ID = '00000000-0000-4000-8000-000000000002';
@@ -415,6 +419,142 @@ describe.skipIf(!url)('Änderungsscheine', () => {
 		const { removeOrphans } = await import('../../../worker/bilder.ts');
 		await removeOrphans();
 		expect(await T.fileForServe(P.les, d.markedFileId!)).not.toBeNull();
+	});
+
+	it('Empfänger: pflegen nur die Bereichsverwaltung, nur Personen mit Rolle und erlaubte Adressen', async () => {
+		const E = await import('./empfaenger.ts');
+		const add = (p: string, area: string, x: Parameters<typeof E.addRecipient>[2]) =>
+			E.addRecipient(who(p), area, x).then((r) => r.ok);
+		const postfach = { label: 'Lager', address: 'Lager@example.com', preselected: false };
+		for (const p of [P.bearb, P.les, P.werk, P.gast, P.fremd])
+			expect(await add(p, A.id, postfach), p).toBe(false);
+		expect(await add(P.verw, B.id, postfach)).toBe(false);
+		expect(await add(P.verw, A.id, postfach)).toBe(true);
+		expect(await add(P.verw, A.id, postfach)).toBe(false);
+		for (const address of ['x@fremd.example', 'kaputt', ''])
+			expect(await add(P.verw, A.id, { ...postfach, address })).toBe(false);
+		expect(await add(P.verw, A.id, { ...postfach, label: ' ', address: 'a@example.com' })).toBe(
+			false
+		);
+		// Personen: nur mit Rolle im Bereich, keine Gäste
+		for (const personId of [P.gast, P.fremd, 'kaputt'])
+			expect(await add(P.verw, A.id, { personId, preselected: false })).toBe(false);
+		expect(await add(P.verw, A.id, { personId: P.les, preselected: false })).toBe(true);
+		const liste = await E.listRecipients(P.les, A.id);
+		expect(liste.map((r) => [r.name, r.address, r.preselected])).toEqual([
+			['Ina Beispiel', 'ina@example.com', false],
+			['Lager', 'lager@example.com', false],
+			['Werkstatt', 'werkstatt@example.com', true]
+		]);
+		expect(await E.listRecipients(P.gast, A.id)).toEqual([]);
+		expect(await E.listRecipients(P.fremd, A.id)).toEqual([]);
+		const frei = (await E.addablePersons(A.id, liste)).map((p) => p.name);
+		expect(frei).toEqual(['Eva Beispiel', 'Max Muster', 'Tom Muster']);
+		// Vorauswahl und Entfernen: weder Bearbeiten noch die Verwaltung über einen anderen Bereich
+		const lager = liste[1].id;
+		expect(await E.preselectRecipient(who(P.bearb), A.id, lager, true)).toBe(false);
+		expect(await E.removeRecipient(who(P.bearb), A.id, lager)).toBe(false);
+		expect(await E.removeRecipient(who(P.verw), B.id, lager)).toBe(false);
+		expect(await E.preselectRecipient(who(P.verw), A.id, lager, true)).toBe(true);
+		expect(await E.preselectRecipient(who(P.verw), A.id, lager, false)).toBe(true);
+		await expect(
+			dbm.scoped(P.verw, (tx) =>
+				tx.execute(sql`update repair_recipient set address = 'neu@example.com'`)
+			)
+		).rejects.toThrow();
+	});
+
+	it('Anlegen: gewählte Empfänger bekommen die Mail, Personen auch den Hinweis; fremde Auswahl abgelehnt', async () => {
+		const E = await import('./empfaenger.ts');
+		const { db } = dbm;
+		const anlegen = (over: object) =>
+			R.createRepair(
+				who(P.bearb),
+				A,
+				{
+					itemId: ITEM,
+					description: 'Schloss tauschen',
+					urgency: 'normal',
+					marks: '',
+					photo: null,
+					form: form(),
+					...over
+				},
+				ORIGIN
+			);
+		const liste = await E.listRecipients(P.bearb, A.id);
+		const id = (n: string) => liste.find((r) => r.name === n)!.id;
+		await db.execute(sql`delete from mail_outbox`);
+		await db.execute(sql`delete from notification`);
+		const [b] = await rows<{ id: string }>(
+			sql`insert into repair_recipient (area_id, label, address) values (${B.id}, 'Fremd', 'b@example.com') returning id`
+		);
+		for (const recipientIds of [[b.id], ['kaputt'], [id('Lager'), b.id]]) {
+			const r = await anlegen({ recipientIds });
+			expect(r.ok ? [] : Object.keys(r.errors)).toEqual(['empfaenger']);
+		}
+		const morgen = R.heute(new Date(Date.now() + 86_400_000));
+		const r = await anlegen({
+			recipientIds: [id('Lager'), id('Ina Beispiel').toUpperCase()],
+			dueOn: morgen
+		});
+		if (!r.ok) throw new Error(JSON.stringify(r.errors));
+		const an = async () =>
+			(await rows<{ to_address: string }>(sql`select to_address from mail_outbox order by 1`)).map(
+				(m) => m.to_address
+			);
+		expect(await an()).toEqual(['ina@example.com', 'lager@example.com']);
+		expect(
+			(await rows<{ p: string }>(sql`select person_id as p from notification order by 1`)).map(
+				(n) => n.p
+			)
+		).toEqual([P.werk, P.les]);
+		const d = (await R.getRepair(P.les, A.id, r.id))!;
+		expect([d.dueOn, d.recipients]).toEqual([morgen, ['Ina Beispiel', 'Lager']]);
+		// niemand gewählt: keine Mail
+		await db.execute(sql`delete from mail_outbox`);
+		expect((await anlegen({ recipientIds: [] })).ok).toBe(true);
+		expect(await an()).toEqual([]);
+		// Datum: nicht gestern, nicht zu weit, nur gültige Tage
+		for (const dueOn of [
+			R.heute(new Date(Date.now() - 2 * 86_400_000)),
+			'2199-01-01',
+			'2027-02-30',
+			'x'
+		]) {
+			const f = await anlegen({ dueOn });
+			expect(f.ok ? [] : Object.keys(f.errors), dueOn).toEqual(['fertigBis']);
+		}
+		// ohne Rolle im Bereich: nicht mehr wählbar, keine Mail mehr
+		await db.execute(sql`delete from person_area_role where person_id = ${P.les}`);
+		expect((await anlegen({ recipientIds: [id('Ina Beispiel')] })).ok).toBe(false);
+		expect((await R.getRepair(P.bearb, A.id, r.id))!.recipients).toEqual([
+			'Lager',
+			'Person ohne Rolle im Bereich'
+		]);
+		await db.execute(
+			sql`insert into person_area_role (person_id, area_id, role, group_id) values (${P.les}, ${A.id}, 'lesen', 'g3')`
+		);
+		// Datenbank: Empfänger nur an eigenen Scheinen und aus demselben Bereich, nichts löschen
+		const direkt = (p: string, recipient: string) =>
+			dbm.scoped(p, (tx) =>
+				tx.execute(
+					sql`insert into repair_order_recipient (repair_id, recipient_id, area_id) values (${r.id}, ${recipient}, ${A.id})`
+				)
+			);
+		await expect(direkt(P.verw, id('Werkstatt'))).rejects.toThrow();
+		await expect(direkt(P.les, id('Werkstatt'))).rejects.toThrow();
+		await expect(direkt(P.bearb, b.id)).rejects.toThrow();
+		await expect(
+			dbm.scoped(P.verw, (tx) => tx.execute(sql`delete from repair_order_recipient`))
+		).rejects.toThrow();
+		// Löschfrist: Personen fallen weg, Postfächer bleiben
+		await db.execute(sql`update repair_order set updated_at = '2019-05-01' where id = ${r.id}`);
+		await (await import('./loeschfrist.ts')).anonymizeBefore(new Date('2020-01-01'));
+		expect((await R.getRepair(P.verw, A.id, r.id))!.recipients).toEqual(['Lager']);
+		// aus der Liste genommen: verschwindet auch am Schein
+		expect(await E.removeRecipient(who(P.verw), A.id, id('Lager'))).toBe(true);
+		expect((await R.getRepair(P.verw, A.id, r.id))!.recipients).toEqual([]);
 	});
 
 	it('Löschfrist: Änderungsscheine verlieren nach Ablauf die Namen, auch offene; neue nicht', async () => {

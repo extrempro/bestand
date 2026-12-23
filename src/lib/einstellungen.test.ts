@@ -19,6 +19,6 @@ describe('Einstellungen: Gliederung', () => {
 			kennfarbe: true
 		});
 		expect(r.erledigt).toBe(5);
-		expect(r.offen.map((p) => p.text)).toEqual(['Schlagworte', 'Prüfstatus', 'Werkstatt']);
+		expect(r.offen.map((p) => p.text)).toEqual(['Schlagworte', 'Prüfstatus', 'Empfänger']);
 	});
 });

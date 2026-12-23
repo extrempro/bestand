@@ -1322,7 +1322,7 @@ export const areaDocuments = pgTable(
 			.primaryKey()
 			.references(() => areas.id, { onDelete: 'cascade' }),
 		sender: text('sender').notNull().default(''),
-		/** Postfach der zuständigen Werkstatt für Änderungsscheine (nur ein Link in der Mail) */
+		/** bis 0.69: Postfach der Werkstatt; seit 0.70.0 in repair_recipient übernommen, wird nicht mehr gelesen */
 		workshopMail: text('workshop_mail').notNull().default(''),
 		/** Eigene Begriffe des Bereichs (Teil, Träger, Änderungsschein), siehe lib/begriffe.ts */
 		terms: jsonb('terms').notNull().default({}),
@@ -1380,11 +1380,14 @@ export const repairOrders = pgTable(
 		notes: jsonb('notes').$type<{ n: number; text: string }[]>().notNull().default([]),
 		/** markierte Fassung muss (neu) gezeichnet werden */
 		renderPending: boolean('render_pending').notNull().default(false),
+		/** Fertig bis (freiwillig, seit 0.70.0) */
+		dueOn: date('due_on', { mode: 'string' }),
 		createdBy: uuid('created_by').references(() => persons.id, { onDelete: 'set null' }),
 		createdAt: createdAt(),
 		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 	},
 	(t) => [
+		check('repair_order_due', sql`${t.dueOn} between '2000-01-01' and '2199-12-31'`),
 		unique('repair_order_id_area_key').on(t.id, t.areaId),
 		uniqueIndex('repair_order_number_key').on(t.areaId, t.number),
 		foreignKey({
@@ -1409,6 +1412,59 @@ export const repairOrders = pgTable(
 		check('repair_order_description_len', sql`char_length(${t.description}) between 3 and 2000`),
 		check('repair_order_marks_size', sql`pg_column_size(${t.marks}) <= 65536`),
 		check('repair_order_notes_size', sql`pg_column_size(${t.notes}) <= 16384`)
+	]
+);
+
+/**
+ * Mögliche Empfänger von Änderungsscheinen je Bereich (seit 0.70.0): eine Person mit Rolle im
+ * Bereich oder ein Postfach bzw. Verteiler mit Bezeichnung. Pflegt die Bereichsverwaltung.
+ */
+export const repairRecipients = pgTable(
+	'repair_recipient',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		areaId: uuid('area_id')
+			.notNull()
+			.references(() => areas.id, { onDelete: 'cascade' }),
+		personId: uuid('person_id').references(() => persons.id, { onDelete: 'cascade' }),
+		label: text('label'),
+		address: text('address'),
+		/** beim Anlegen vorausgewählt */
+		preselected: boolean('preselected').notNull().default(false),
+		createdAt: createdAt()
+	},
+	(t) => [
+		unique('repair_recipient_id_area_key').on(t.id, t.areaId),
+		uniqueIndex('repair_recipient_person_key').on(t.areaId, t.personId),
+		uniqueIndex('repair_recipient_address_key').on(t.areaId, t.address),
+		check(
+			'repair_recipient_kind',
+			sql`(${t.personId} is not null and ${t.label} is null and ${t.address} is null) or (${t.personId} is null and ${t.label} is not null and ${t.address} is not null and char_length(${t.label}) between 1 and 60 and char_length(${t.address}) between 3 and 254)`
+		)
+	]
+);
+
+/** Gewählte Empfänger eines Änderungsscheins (seit 0.70.0). */
+export const repairOrderRecipients = pgTable(
+	'repair_order_recipient',
+	{
+		repairId: uuid('repair_id').notNull(),
+		recipientId: uuid('recipient_id').notNull(),
+		areaId: uuid('area_id').notNull()
+	},
+	(t) => [
+		primaryKey({ columns: [t.repairId, t.recipientId] }),
+		foreignKey({
+			name: 'repair_order_recipient_repair_fk',
+			columns: [t.repairId, t.areaId],
+			foreignColumns: [repairOrders.id, repairOrders.areaId]
+		}).onDelete('cascade'),
+		foreignKey({
+			name: 'repair_order_recipient_recipient_fk',
+			columns: [t.recipientId, t.areaId],
+			foreignColumns: [repairRecipients.id, repairRecipients.areaId]
+		}).onDelete('cascade'),
+		index('repair_order_recipient_idx').on(t.recipientId)
 	]
 );
 

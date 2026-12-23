@@ -1,6 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { areaFor, formText } from '#lib/server/bereich.ts';
-import { getRepair, setRepairStatus } from '#lib/server/aenderungen.ts';
+import { getRepair, heute, setRepairStatus } from '#lib/server/aenderungen.ts';
 import { readForm } from '#lib/server/form.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -10,6 +10,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const r = await getRepair(who.personId, area.id, params.id);
 	if (!r) error(404, 'Nicht gefunden.');
 	return {
+		ueberfaellig: !!r.dueOn && r.status !== 'erledigt' && r.dueOn < heute(),
 		schein: {
 			...r,
 			createdAt: r.createdAt.toISOString(),

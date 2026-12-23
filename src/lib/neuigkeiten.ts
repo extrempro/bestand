@@ -38,6 +38,31 @@ export interface Neuigkeit {
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
 	{
+		version: '0.70.0',
+		datum: '2026-12-23',
+		kurz: 'Du wählst selbst, wer von einer Änderung erfährt.',
+		abschnitte: [
+			{
+				bereich: 'Änderungen',
+				eintraege: [
+					'Beim Anlegen wählst du, wer eine Mail bekommt. Die Mail enthält nur einen Link.',
+					'Auf Wunsch gibst du an, bis wann etwas fertig sein soll. Überfälliges ist in der Liste markiert.',
+					'Neu ist auch „Drucken“, mit oder ohne Foto.'
+				]
+			},
+			{
+				bereich: 'Merklisten',
+				eintraege: ['„Mit Fotos“ zeigt und druckt zu jedem Eintrag ein Bild, wenn es eins gibt.']
+			},
+			{
+				bereich: 'Für die Bereichsverwaltung',
+				eintraege: [
+					'Unter „Einstellungen › Absender und Empfänger“ legst du fest, wer zur Wahl steht und wer vorausgewählt ist.'
+				]
+			}
+		]
+	},
+	{
 		version: '0.69.0',
 		datum: '2026-12-23',
 		kurz: 'Im Bestand steht jetzt, wofür etwas gehört.',

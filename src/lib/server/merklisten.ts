@@ -14,6 +14,8 @@ import { begriffeFuerBereich } from './begriffe.ts';
 import {
 	carriers,
 	catalogEntries,
+	files,
+	itemPhotos,
 	items,
 	locations,
 	persons,
@@ -387,4 +389,21 @@ export async function deleteStaleLists(): Promise<number> {
 		.delete(watchlists)
 		.where(lt(watchlists.updatedAt, sql`now() - ${`${KEEP_MONTHS} months`}::interval`));
 	return (r as unknown as { count?: number }).count ?? 0;
+}
+
+/** Erstes fertiges Foto je Teil, für die Liste mit Fotos (RLS: nur lesbare Teile). */
+export async function listPhotos(personId: string, areaId: string, itemIds: string[]) {
+	if (!itemIds.length) return new Map<string, string>();
+	const rows = await scoped(personId, (tx) =>
+		tx
+			.selectDistinctOn([itemPhotos.itemId], {
+				itemId: itemPhotos.itemId,
+				fileId: itemPhotos.fileId
+			})
+			.from(itemPhotos)
+			.innerJoin(files, and(eq(files.id, itemPhotos.fileId), eq(files.status, 'ready')))
+			.where(and(eq(itemPhotos.areaId, areaId), inArray(itemPhotos.itemId, itemIds)))
+			.orderBy(itemPhotos.itemId, asc(itemPhotos.sort), asc(itemPhotos.createdAt))
+	);
+	return new Map(rows.map((r) => [r.itemId, r.fileId]));
 }

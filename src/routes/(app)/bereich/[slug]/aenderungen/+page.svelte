@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { mitParametern } from '#lib/listen.ts';
+	import { formatTag } from '#lib/projekte.ts';
 
 	let { data } = $props();
 	const slug = $derived(data.area.slug);
@@ -125,7 +126,10 @@
 									</span>{/if}
 							</span>
 							<span class="unterzeile">
-								{datum.format(new Date(r.createdAt))}{r.photo ? ' · mit Foto' : ''}{r.mine
+								{#if r.dueOn}<span class:ueberfaellig={r.ueberfaellig}>
+										fertig bis {formatTag(r.dueOn)}{r.ueberfaellig ? ' (überfällig)' : ''}
+									</span> ·
+								{/if}{datum.format(new Date(r.createdAt))}{r.photo ? ' · mit Foto' : ''}{r.mine
 									? ' · von dir'
 									: ''}
 							</span>
@@ -144,6 +148,11 @@
 						<span class="unterzeile">
 							<span class="kennung">{r.itemCode}</span> · {datum.format(new Date(r.createdAt))}
 						</span>
+						{#if r.dueOn}
+							<span class="unterzeile" class:ueberfaellig={r.ueberfaellig}>
+								fertig bis {formatTag(r.dueOn)}{r.ueberfaellig ? ' (überfällig)' : ''}
+							</span>
+						{/if}
 					</span>
 					<span class="pille {STATUS_PILLE[r.status]}">{STATUS[r.status]}</span>
 				</a>
@@ -157,6 +166,10 @@
 		display: block;
 		color: var(--text-leise);
 		font-size: 0.8125rem;
+	}
+	.ueberfaellig {
+		color: var(--fehler);
+		font-weight: 600;
 	}
 	.pillen {
 		display: inline-flex;

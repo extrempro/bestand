@@ -28,7 +28,7 @@ export const EINST_TITEL: Record<EinstSeite, string> = {
 	schlagworte: 'Schlagworte',
 	pruefstatus: 'Prüfstatus',
 	orte: 'Orte außerhalb',
-	belege: 'Absender und Werkstatt',
+	belege: 'Absender und Empfänger',
 	bezeichnungen: 'Begriffe und Kennfarbe',
 	personen: 'Personen und Rollen'
 };
@@ -45,7 +45,7 @@ export interface EinstStand {
 	kennfarbe: boolean;
 }
 
-/** Einrichtung: was schon da ist. Prüfstatus, Werkstatt und Kennfarbe sind freiwillig. */
+/** Einrichtung: was schon da ist. Prüfstatus, Empfänger und Kennfarbe sind freiwillig. */
 export function einrichtung(s: EinstStand) {
 	const punkte: { seite: EinstSeite; text: string; erledigt: boolean }[] = [
 		{ seite: 'arten', text: 'Arten', erledigt: s.arten > 0 },
@@ -54,7 +54,7 @@ export function einrichtung(s: EinstStand) {
 		{ seite: 'pruefstatus', text: 'Prüfstatus', erledigt: s.pruefstatus > 0 },
 		{ seite: 'orte', text: 'Orte außerhalb', erledigt: s.orte > 0 },
 		{ seite: 'belege', text: 'Absender', erledigt: s.absender },
-		{ seite: 'belege', text: 'Werkstatt', erledigt: s.werkstatt },
+		{ seite: 'belege', text: 'Empfänger', erledigt: s.werkstatt },
 		{ seite: 'bezeichnungen', text: 'Kennfarbe', erledigt: s.kennfarbe }
 	];
 	return {

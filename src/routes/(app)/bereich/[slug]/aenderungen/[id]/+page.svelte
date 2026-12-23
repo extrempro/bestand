@@ -2,6 +2,7 @@
 	import { appName } from '#lib/app-name.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { formatTag } from '#lib/projekte.ts';
 
 	let { data } = $props();
 	const slug = $derived(data.area.slug);
@@ -14,6 +15,7 @@
 		timeStyle: 'short'
 	});
 	let original = $state(false);
+	let fotoDrucken = $state(true);
 	const bild = $derived(
 		original || !s.markedFileId
 			? s.photoStatus === 'ready'
@@ -25,7 +27,7 @@
 
 <svelte:head><title>{B.aenderung.ein} {s.number} · {appName()}</title></svelte:head>
 
-<nav aria-label="Pfad" class="pfad">
+<nav aria-label="Pfad" class="pfad nicht-drucken">
 	<a href={resolve('/(app)/bereich/[slug]/aenderungen', { slug })}>{B.aenderung.mehr}</a> ›
 	<span>Nr. {s.number}</span>
 </nav>
@@ -40,14 +42,33 @@
 	<dd>{STATUS[s.status]}</dd>
 	<dt>Dringlichkeit</dt>
 	<dd>{s.urgency}</dd>
+	{#if s.dueOn}
+		<dt>Fertig bis</dt>
+		<dd>
+			{formatTag(s.dueOn)}
+			{#if data.ueberfaellig}<span class="pille fehler">überfällig</span>{/if}
+		</dd>
+	{/if}
+	{#if s.recipients.length}
+		<dt>Mail an</dt>
+		<dd>{s.recipients.join(', ')}</dd>
+	{/if}
 	<dt>Angelegt</dt>
 	<dd>{zeit.format(new Date(s.createdAt))}</dd>
 </dl>
+<div class="drucken nicht-drucken">
+	<button class="knopf" type="button" onclick={() => window.print()}>Drucken</button>
+	{#if bild}
+		<label class="ankreuzen">
+			<input type="checkbox" bind:checked={fotoDrucken} /> Foto mitdrucken
+		</label>
+	{/if}
+</div>
 <h2>Was ist zu tun?</h2>
 <p class="text">{s.description}</p>
 
 {#if data.may.werkstatt}
-	<form method="post" action="?/status" use:enhance class="status" data-ohne-schutz>
+	<form method="post" action="?/status" use:enhance class="status nicht-drucken" data-ohne-schutz>
 		{#each Object.entries(STATUS) as [v, l] (v)}
 			<button class="knopf" type="submit" name="status" value={v} disabled={s.status === v}>
 				{l}
@@ -57,23 +78,25 @@
 {/if}
 
 {#if s.photoFileId}
-	<h2>Foto</h2>
-	{#if bild}
-		<img
-			class="foto"
-			src={resolve('/(app)/dateien/[id]/[groesse]', { id: bild, groesse: 'gross' })}
-			alt={original || !s.markedFileId ? 'Foto (Original)' : 'Foto mit Markierungen'}
-		/>
-		{#if s.markedFileId}
-			<button class="knopf" type="button" onclick={() => (original = !original)}>
-				{original ? 'Markierungen zeigen' : 'Original zeigen'}
-			</button>
-		{:else if s.renderPending}
-			<p class="leise">Die markierte Fassung wird gerade erstellt. Seite später neu laden.</p>
+	<section class:nicht-drucken={!fotoDrucken || !bild}>
+		<h2>Foto</h2>
+		{#if bild}
+			<img
+				class="foto"
+				src={resolve('/(app)/dateien/[id]/[groesse]', { id: bild, groesse: 'gross' })}
+				alt={original || !s.markedFileId ? 'Foto (Original)' : 'Foto mit Markierungen'}
+			/>
+			{#if s.markedFileId}
+				<button class="knopf nicht-drucken" type="button" onclick={() => (original = !original)}>
+					{original ? 'Markierungen zeigen' : 'Original zeigen'}
+				</button>
+			{:else if s.renderPending}
+				<p class="leise">Die markierte Fassung wird gerade erstellt. Seite später neu laden.</p>
+			{/if}
+		{:else}
+			<p class="leise">Das Foto wird verarbeitet. Seite später neu laden.</p>
 		{/if}
-	{:else}
-		<p class="leise">Das Foto wird verarbeitet. Seite später neu laden.</p>
-	{/if}
+	</section>
 {/if}
 
 {#if s.notes.length}
@@ -83,8 +106,8 @@
 	</ol>
 {/if}
 
-<h2>Verlauf</h2>
-<ul class="zeilen">
+<h2 class="nicht-drucken">Verlauf</h2>
+<ul class="zeilen nicht-drucken">
 	{#each s.events as e, i (i)}
 		<li class="zeile-text">
 			{zeit.format(new Date(e.at))} · {i === 0 ? 'angelegt' : STATUS[e.status]} · {e.person}
@@ -119,6 +142,29 @@
 		max-width: 100%;
 		max-height: 70vh;
 		margin-bottom: var(--abstand-2);
+	}
+	.drucken {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2) var(--abstand-4);
+		margin: var(--abstand-4) 0;
+	}
+	.ankreuzen {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: var(--ziel);
+	}
+	.ankreuzen input {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+	@media print {
+		.foto {
+			max-height: 14cm;
+			break-inside: avoid;
+		}
 	}
 	.zeile-text {
 		padding: var(--abstand-2) var(--abstand-1);
