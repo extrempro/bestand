@@ -401,6 +401,24 @@ Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Ver
 
 Auf Auftrag aufgenommen: `src/lib/server/aenderungen.ts` (Änderungsscheine mit Fotos und Markierungen) und `src/lib/server/belege.ts` (Belege als PDF). Beide waren schon in den Nachprüfungen der Etappen 4c und 4d enthalten; künftige Änderungen daran brauchen ebenfalls eine Nachprüfung. Keine Änderung am Code.
 
+## Nachprüfung Projekte an Teilen (0.69.0, 23.12.2026)
+
+Neu: Projekte an Teilen (`src/lib/server/projektzuordnung.ts`, `src/lib/server/teile.ts`, `src/routes/(app)/bereich/**`), Kürzel und Datum am Projekt (`src/lib/server/terminplan/projekte.ts`, `src/routes/(app)/projekte/**`), Kürzel auf dem Etikett (`src/lib/server/pdf/**`), Spalte im Export (`src/lib/server/export/**`), Name für das Datum (`src/routes/(app)/verwaltung/**`), Start der Datenbankrolle (`src/lib/server/db/migrate.ts`), Migrationen 0037 bis 0039. Unabhängiger Prüfer nur mit laufender Instanz, Testpersonen und Code.
+
+| # | Fund (unabhängiger Prüfer) | Schwere | Stand |
+|---|---|---|---|
+| V1 | Wurde ein Projekt genau während des Zuordnens zusammengeführt, kam Fehler 500 (gespeichert wurde nichts) | niedrig | behoben: Meldung am Feld (DB-Test mit gleichzeitiger Zusammenführung) |
+| V2 | Eine Projekt-ID in Großbuchstaben (nur mit selbst gebauter Anfrage) entfernte die vorhandene Zuordnung | niedrig | behoben (DB-Test) |
+| V3 | Ab zwei langen Kürzeln lief das kleine Etikett auf eine zweite Seite über | niedrig | behoben: höchstens drei Kürzel und „+n“, zu lange Zeilen gekürzt (Test: eine Seite je Etikett) |
+| V4 | Protokoll nannte Zuordnungen nicht | Info | behoben: Einträge zum Ändern nennen hinzugefügte und entfernte Projekte (DB-Test) |
+| V5 | Datum am Projekt in der Datenbank unbegrenzt | Info | behoben: Prüfung in Migration 0039 (DB-Test) |
+
+Akzeptiert: Projekte gelten bereichsübergreifend. Die Bereichsverwaltung jedes Bereichs pflegt deshalb Kürzel und Datum aller Projekte und verschiebt beim Zusammenführen auch Zuordnungen anderer Bereiche; die Rückfrage sagt das vorher.
+
+Ohne Fund: Rechte je Rolle und zwischen Bereichen, Gäste (Seiten, Daten der Seiten, Filter, Suche, Export, Etikett), App-Rolle direkt in der Datenbank samt den neuen Trigger-Funktionen, Injection, HTML in Titel, Kategorie und Name des Datums, Formeln im CSV, CSRF, gleiches Kürzel gleichzeitig, Migration mit Altdaten.
+
+Nicht geprüft: Zusammenspiel mit einem echten Abruf des Terminplans, Migration mit großen Datenmengen.
+
 ## Nachprüfung Suche, Merkmale sortieren, Regalansicht (0.68.0, 23.12.2026)
 
 Neu: Suche in Art, Schlagworten und Merkmalen (`src/lib/server/teile.ts`), Reihenfolge der Merkmale (`src/lib/server/einstellungen.ts`, Aktion `merkmal_schieben`, `drizzle/0036_merkmale_sortieren.sql`), Trägertyp auf der Detailseite, Abschnitt „zusammenführen“ nur bei gelieferten Projekten (`src/routes/(app)/projekte/**`), Leiste in der Regalansicht (`src/routes/(app)/bereich/**`). Unabhängiger Prüfer nur mit laufender Instanz, Testpersonen und Code.

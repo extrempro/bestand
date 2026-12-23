@@ -93,6 +93,9 @@ describe.skipIf(!url)('Projekte an Teilen', () => {
 			(await T.updateItem(who(P.edit), A, teilA, input({ projectIds: [ALT, HAND, HAND] }))).ok
 		).toBe(true);
 		expect(await projekte(teilA)).toEqual([HAND, ALT]);
+		// Großbuchstaben in der ID: dieselbe Zuordnung, nichts geht verloren
+		await T.updateItem(who(P.edit), A, teilA, input({ projectIds: [ALT, HAND.toUpperCase()] }));
+		expect(await projekte(teilA)).toEqual([HAND, ALT]);
 		// ungültig, unbekannt, zu viele: nichts ändert sich, beim Erfassen entsteht kein Teil
 		const vorher = (await T.countItems(P.leser, A, {})).alle;
 		for (const projectIds of [
@@ -185,6 +188,40 @@ describe.skipIf(!url)('Projekte an Teilen', () => {
 		).rejects.toThrow();
 	});
 
+	it('Etikett: höchstens drei Kürzel, Rest als Zahl; Protokoll nennt die Zuordnung', async () => {
+		const { itemLabels } = await import('./pdf/index.ts');
+		const t = await T.createItem(who(P.edit), A, id('d1'), '', input());
+		if (!t.ok) throw new Error('Testdaten');
+		expect((await itemLabels(P.leser, A, t.id))![0].note).toBe('Art A');
+		const ids: string[] = [];
+		for (const code of ['K1', 'K2', 'K3', 'K4', 'K5']) {
+			const n = await Pr.createManualProject(who(P.verwA), {
+				title: `Etikett ${code}`,
+				subtitle: '',
+				category: '',
+				code
+			});
+			if (!n.ok) throw new Error('Testdaten');
+			ids.push(n.id);
+		}
+		await T.updateItem(who(P.edit), A, t.id, input({ projectIds: ids.slice(0, 2) }));
+		expect((await itemLabels(P.leser, A, t.id))![0].note).toBe('K1, K2 · Art A');
+		await T.updateItem(who(P.edit), A, t.id, input({ projectIds: ids }));
+		expect((await itemLabels(P.leser, A, t.id))![0].note).toBe('K1, K2, K3 +2 · Art A');
+		const [log] = (await dbm.db.execute(
+			sql`select details from audit_log where entity_id = ${t.id} and action = 'item.changed' order by id desc limit 1`
+		)) as unknown as { details: { projectsAdded: string[] } }[];
+		expect(log.details.projectsAdded).toHaveLength(3);
+	});
+
+	it('Datum in der Datenbank begrenzt', async () => {
+		await expect(
+			dbm.scoped(P.verwA, (tx) =>
+				tx.execute(sql`update project_label set starts_on = 'infinity' where project_id = ${HAND}`)
+			)
+		).rejects.toThrow();
+	});
+
 	it('Zusammenführen nimmt Zuordnungen aller Bereiche, Kürzel und Datum mit', async () => {
 		// Teil A hat das Ziel schon: keine doppelte Zuordnung
 		await dbm.db.execute(sql`insert into item_project values (${teilA}, ${PLAN}, ${A})`);
@@ -222,13 +259,14 @@ describe.skipIf(!url)('Projekte an Teilen', () => {
 		});
 		await new Promise((r) => setTimeout(r, 100));
 		const zuordnen = T.updateItem(who(P.edit), A, teilA, input({ projectIds: [neu.id] })).then(
-			(r) => r.ok,
-			() => false
+			(r) => (r.ok ? {} : r.errors),
+			() => 'Fehlerseite'
 		);
 		await new Promise((r) => setTimeout(r, 200));
 		weiter();
 		await zusammen;
-		expect(await zuordnen).toBe(false);
+		// verständliche Meldung statt Fehlerseite
+		expect(await zuordnen).toHaveProperty('projects');
 		expect(await projekte(teilA)).not.toContain(neu.id);
 	});
 });

@@ -8,8 +8,16 @@ import { scoped, type ScopedTx } from './db/index.ts';
 import { areas, itemProjects, items, projectLabels, projects } from './db/schema.ts';
 import { isUuid } from './lager.ts';
 
+/** Auswahl nicht (mehr) möglich; nimmt die ganze Änderung am Teil zurück */
+export class ProjectError extends Error {}
+
 /** So viele Projekte darf ein Teil haben */
 export const MAX_ITEM_PROJECTS = 20;
+
+const dbCode = (err: unknown) => {
+	const e = err as { code?: string; cause?: { code?: string } };
+	return e?.cause?.code ?? e?.code;
+};
 
 const columns = {
 	id: projects.id,
@@ -66,16 +74,17 @@ export function projectsOfItem(tx: ScopedTx, itemId: string) {
 /**
  * Zuordnung eines Teils auf genau diese Projekte setzen. Neu wählbar sind nur
  * offene Projekte; beendete bleiben, wenn sie schon zugeordnet sind.
- * false, wenn eines davon nicht (mehr) wählbar ist.
+ * ProjectError, wenn eines davon nicht (mehr) wählbar ist, auch wenn es gerade
+ * zusammengeführt wurde. Ergebnis: was dazukam und wegfiel (fürs Protokoll).
  */
 export async function setItemProjects(
 	tx: ScopedTx,
 	areaId: string,
 	itemId: string,
 	raw: string[]
-): Promise<boolean> {
-	const wanted = [...new Set(raw)];
-	if (wanted.length > MAX_ITEM_PROJECTS || !wanted.every(isUuid)) return false;
+): Promise<{ added: string[]; removed: string[] }> {
+	const wanted = [...new Set(raw.map((v) => v.toLowerCase()))];
+	if (wanted.length > MAX_ITEM_PROJECTS || !wanted.every(isUuid)) throw new ProjectError();
 	const current = (
 		await tx
 			.select({ id: itemProjects.projectId })
@@ -91,17 +100,22 @@ export async function setItemProjects(
 			.where(
 				and(inArray(projects.id, added), isNull(projects.mergedIntoId), eq(projects.ended, false))
 			);
-		if (open.length !== added.length) return false;
+		if (open.length !== added.length) throw new ProjectError();
 		await tx
 			.insert(itemProjects)
 			.values(added.map((projectId) => ({ itemId, projectId, areaId })))
-			.onConflictDoNothing();
+			.onConflictDoNothing()
+			.catch((err: unknown) => {
+				// Trigger bestand_check_project_open: inzwischen zusammengeführt
+				if (dbCode(err) === '23514') throw new ProjectError();
+				throw err;
+			});
 	}
 	if (removed.length)
 		await tx
 			.delete(itemProjects)
 			.where(and(eq(itemProjects.itemId, itemId), inArray(itemProjects.projectId, removed)));
-	return true;
+	return { added, removed };
 }
 
 /** Teile eines Projekts je Bereich zählen (ohne ausgesonderte), nur Bereiche der Person. */

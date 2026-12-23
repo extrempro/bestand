@@ -274,6 +274,13 @@
       "when": 1798026072216,
       "tag": "0038_projekt_am_teil_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798027385745,
+      "tag": "0039_projekt_datum",
+      "breakpoints": true
     }
   ]
 }

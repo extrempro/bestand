@@ -9,7 +9,7 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 ### Neu
 
 - Projekte an Teilen: beim Erfassen und Ändern wählbar, mehrere je Teil. Die Liste filtert danach, die Suche findet Titel und Kürzel; der CSV-Export hat eine Spalte dafür. „Erfassen und nächstes“ behält die Projekte.
-- Kürzel (1 bis 8 Buchstaben oder Ziffern, eindeutig) und ein Datum je Projekt, auch bei gelieferten Projekten. Es pflegt die Bereichsverwaltung auf der Projektseite. Das Kürzel steht in Listen und auf dem Etikett eines Teils, nicht in der Kennung.
+- Kürzel (1 bis 8 Buchstaben oder Ziffern, eindeutig) und ein Datum je Projekt, auch bei gelieferten Projekten. Es pflegt die Bereichsverwaltung auf der Projektseite. Das Kürzel steht in Listen und auf dem Etikett eines Teils, nicht in der Kennung; auf dem Etikett höchstens drei, danach „+n“.
 - Die Projektseite zeigt, wie viele Teile je Bereich zugeordnet sind.
 - Verwaltung › Projekte und Terminplan: Name für das Datum, Vorgabe „Beginn“.
 
@@ -19,7 +19,7 @@ Format: `## [X.Y.Z] – JJJJ-MM-TT` mit `### Neu`, `### Geändert`, `### Behoben
 
 ### Datenbank
 
-- Migrationen 0037 und 0038: Tabellen `item_project` und `project_label` mit Richtlinien. Gäste sehen beides nicht.
+- Migrationen 0037 bis 0039: Tabellen `item_project` und `project_label` mit Richtlinien. Gäste sehen beides nicht.
 
 ## [0.68.0] – 2026-12-23
 

@@ -190,7 +190,7 @@ describe.skipIf(!url)('Row Level Security', () => {
 		const [{ k }] = await db.execute<{ k: number }>(
 			sql`select count(*)::int as k from pg_policies where qual like '%bestand_see_areas()%' and cmd = 'SELECT' and roles = '{bestand_app}'`
 		);
-		expect(k).toBe(19); // 15 je Bereich, project, schedule_event; catalog_entry (Orte), file (nur Fotos von Teilen)
+		expect(k).toBe(21); // 16 je Bereich (0.69.0: item_project), project, project_label, schedule_event; catalog_entry (Orte), file (nur Fotos von Teilen)
 		// Schreiben mit RETURNING unter der neuen Leseregel: eigener Bereich ja, fremder nein
 		const [neu] = await mod.scoped(P.beide, (tx) =>
 			tx.execute<{ label: string }>(

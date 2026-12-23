@@ -606,7 +606,8 @@ export const projectLabels = pgTable(
 		check(
 			'project_label_code',
 			sql`${t.shortCode} is null or ${t.shortCode} ~ '^[A-ZÄÖÜ0-9]{1,8}$'`
-		)
+		),
+		check('project_label_date', sql`${t.startsOn} between '1900-01-01' and '2199-12-31'`)
 	]
 );
 

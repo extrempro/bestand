@@ -45,7 +45,7 @@ import {
 	locations,
 	tagGroups
 } from './db/schema.ts';
-import { projectsOfItem, setItemProjects } from './projektzuordnung.ts';
+import { ProjectError, projectsOfItem, setItemProjects } from './projektzuordnung.ts';
 import { isUuid, withNames, type Errors, type Result, type Who } from './lager.ts';
 
 /** Ablage der Dateien (Volume, Spec Kap. 9). */
@@ -265,7 +265,6 @@ function isUniqueViolation(err: unknown): boolean {
 	return e?.code === '23505' || e?.cause?.code === '23505';
 }
 
-class ProjectError extends Error {}
 const projektFehler = async (areaId: string): Promise<Errors> => ({
 	projects: `${(await begriffeFuerBereich(areaId)).projekt.ein}: Die Auswahl ist nicht mehr möglich (beendet, zusammengeführt oder zu viele). Bitte neu wählen.`
 });
@@ -346,8 +345,7 @@ export async function createItem(
 			personId: who.personId
 		});
 		// zuletzt: scheitert es, wird die ganze Erfassung zurückgenommen
-		if (!(await setItemProjects(tx, areaId, row.id, input.projectIds ?? [])))
-			throw new ProjectError();
+		await setItemProjects(tx, areaId, row.id, input.projectIds ?? []);
 		return { id: row.id, code };
 	}).catch(async (err) => {
 		if (err instanceof ProjectError) return { errors: await projektFehler(areaId) };
@@ -383,6 +381,7 @@ export async function updateItem(
 ): Promise<Result> {
 	if (!isUuid(id)) return { ok: false, errors: { title: await nichtGefunden(areaId) } };
 	const ctx = await formContext(who.personId, areaId);
+	let zuordnung = { added: [] as string[], removed: [] as string[] };
 	const res = await scoped(who.personId, async (tx) => {
 		const [cur] = await tx
 			.select({
@@ -405,8 +404,7 @@ export async function updateItem(
 		if (!c.values) return { errors: c.errors };
 		const place = await resolvePlace(tx, areaId, input.place);
 		if (typeof place === 'string') return { errors: { place } as Errors };
-		if (input.projectIds && !(await setItemProjects(tx, areaId, id, input.projectIds)))
-			return { errors: await projektFehler(areaId) };
+		if (input.projectIds) zuordnung = await setItemProjects(tx, areaId, id, input.projectIds);
 		await tx
 			.update(items)
 			.set({ ...c.values, ...place, updatedAt: sql`now()` })
@@ -437,6 +435,9 @@ export async function updateItem(
 			.insert(itemEvents)
 			.values({ areaId, itemId: id, kind: 'edited', personId: who.personId });
 		return {};
+	}).catch(async (err) => {
+		if (err instanceof ProjectError) return { errors: await projektFehler(areaId) };
+		throw err;
 	});
 	if ('errors' in res && res.errors) return { ok: false, errors: res.errors };
 	await audit({
@@ -446,6 +447,10 @@ export async function updateItem(
 		areaId,
 		entityType: 'item',
 		entityId: id,
+		details:
+			zuordnung.added.length || zuordnung.removed.length
+				? { projectsAdded: zuordnung.added, projectsRemoved: zuordnung.removed }
+				: undefined,
 		ip: who.ip
 	});
 	return { ok: true };

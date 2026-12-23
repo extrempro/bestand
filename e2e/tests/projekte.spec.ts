@@ -34,7 +34,7 @@ test.describe('Projekte: Rechte', () => {
 		expect((await post('ina', `/projekte/${D}?/zusammenfuehren`, `ziel=${A}`)).status()).toBe(403);
 		expect((await post('eva', '/verwaltung/terminplan?/abrufen', '')).status()).toBe(403);
 		// Kürzel und Datum nur mit Bereichsverwaltung (seit 0.69.0)
-		for (const wer of ['ina', 'max', 'tom'] as const)
+		for (const wer of ['ina', 'tom'] as const)
 			expect((await post(wer, `/projekte/${A}?/kennzeichnen`, 'kuerzel=X')).status()).toBe(403);
 		// gelieferte Projekte lassen sich nicht ändern, auch nicht von der Bereichsverwaltung
 		const r = await post('eva', `/projekte/${A}?/aendern`, 'titel=Gekapert');

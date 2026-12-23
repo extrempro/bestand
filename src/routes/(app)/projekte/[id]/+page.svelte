@@ -166,8 +166,9 @@
 									felder={{ ziel: t.id }}
 								>
 									<p>
-										„{p.title}“ wird mit „{t.title}“ aus dem Terminplan zusammengeführt. Das lässt
-										sich nicht rückgängig machen.
+										„{p.title}“ wird mit „{t.title}“ aus dem Terminplan zusammengeführt. Die
+										Zuordnungen aller Bereiche gehen über, auch aus Bereichen, die du nicht siehst.
+										Das lässt sich nicht rückgängig machen.
 									</p>
 								</Rueckfrage>
 							</li>

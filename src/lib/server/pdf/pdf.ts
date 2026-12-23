@@ -52,6 +52,15 @@ function fitFont(doc: PDFDocument, font: string, text: string, width: number, ma
 	return w <= width ? max : Math.max(6, Math.floor((max * width) / w));
 }
 
+/** Text auf eine Zeile kürzen; mehr als eine Zeile liefe auf eine weitere Seite. */
+function oneLine(doc: PDFDocument, text: string, width: number): string {
+	if (doc.widthOfString(text) <= width) return text;
+	let chars = Array.from(text);
+	while (chars.length && doc.widthOfString(`${chars.join('')}...`) > width)
+		chars = chars.slice(0, -1);
+	return `${chars.join('').trimEnd()}...`;
+}
+
 function qr(code: string): string {
 	return toSVG({ bcid: 'qrcode', text: code });
 }
@@ -88,7 +97,7 @@ function drawLabel(doc: PDFDocument, format: LabelFormat, label: Label): void {
 		doc
 			.font('Helvetica')
 			.fontSize(10)
-			.text(label.note, pad, H - pad - 10, {
+			.text(oneLine(doc, label.note, W - 2 * pad - 1), pad, H - pad - 10, {
 				width: W - 2 * pad,
 				lineBreak: false
 			});
@@ -108,7 +117,7 @@ function drawLabel(doc: PDFDocument, format: LabelFormat, label: Label): void {
 	doc
 		.font('Helvetica')
 		.fontSize(6)
-		.text(label.note, pad, H - pad - 6, { width: lw, lineBreak: false });
+		.text(oneLine(doc, label.note, lw - 1), pad, H - pad - 6, { width: lw, lineBreak: false });
 }
 
 export function labelsPdf(labels: Label[], format: LabelFormat): Promise<Buffer> {

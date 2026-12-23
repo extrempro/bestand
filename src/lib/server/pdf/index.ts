@@ -99,7 +99,7 @@ export async function itemLabels(
 				type: itemTypes.name,
 				projects: sql<
 					string | null
-				>`(select string_agg(l.short_code, ', ' order by l.short_code) from item_project ip join project_label l on l.project_id = ip.project_id where ip.item_id = ${items.id})`
+				>`(select string_agg(k.c, ', ' order by k.n) || case when max(k.alle) > 3 then ' +' || (max(k.alle) - 3) else '' end from (select l.short_code as c, row_number() over (order by l.short_code) as n, count(*) over () as alle from item_project ip join project_label l on l.project_id = ip.project_id where ip.item_id = ${items.id} and l.short_code is not null) k where k.n <= 3)`
 			})
 			.from(items)
 			.innerJoin(itemTypes, eq(itemTypes.id, items.itemTypeId))
