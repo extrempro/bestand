@@ -1,6 +1,7 @@
 /**
  * Hintergrund-Worker (pg-boss, eigener Container): wiederkehrende Aufgaben.
- * - Aufräumen nach den Löschfristen: täglich 03:17 Uhr (aufgaben.ts).
+ * - Aufräumen nach den Löschfristen, mit Abgleich der Konten mit Entra:
+ *   täglich 03:17 Uhr (aufgaben.ts).
  * - Notfall-Export: täglich 02:47 Uhr und beim Start, wenn er für heute fehlt.
  * - Terminplan: jede Minute prüfen, ob ein Abruf fällig oder angefordert ist.
  * - Mindestbestand prüfen und Mails senden: jede Minute.

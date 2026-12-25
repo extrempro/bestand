@@ -58,7 +58,8 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  # Hintergrundaufträge (pg-boss): Aufräumen nach Löschfristen, später Mails, PDF, Bilder
+  # Hintergrundaufträge (pg-boss): Aufräumen nach Löschfristen, Bilder, Mails, Push,
+  # Terminplan, Notfall-Export (Überblick: worker/index.ts)
   worker:
     image: ghcr.io/extrempro/bestand:${BESTAND_VERSION:-latest}
     command: ['node', 'worker/index.ts']

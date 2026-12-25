@@ -51,7 +51,7 @@ npm ci
 npm run dev
 ```
 
-Beim Start spielt die App die Migrationen selbst ein. Zum Anmelden ohne Microsoft einen Notfallzugang anlegen; Passwort und TOTP-Schlüssel erscheinen einmal:
+Zuerst <http://localhost:5173> öffnen: Beim ersten Aufruf spielt die App die Migrationen ein. Zum Anmelden ohne Microsoft danach in einem zweiten Terminal einen Notfallzugang anlegen, mit **denselben** Umgebungsvariablen (`ENCRYPTION_KEY` übernehmen, nicht neu erzeugen). Passwort und TOTP-Schlüssel erscheinen einmal:
 
 ```
 node scripts/notfall-admin.ts einrichten <kennung> <e-mail>
