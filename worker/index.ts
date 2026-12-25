@@ -1,11 +1,13 @@
 /**
  * Hintergrund-Worker (pg-boss, eigener Container): wiederkehrende Aufgaben.
- * Etappe 1a: tägliches Aufräumen (Sitzungen, Protokoll nach Frist).
- * Etappe 1c: Terminplan alle 5 Minuten bzw. auf Anforderung (Prüfung jede Minute).
- * Etappe 2a: Fotos verarbeiten (Abfrage alle 2 Sekunden).
- * Etappe 3b: Push für neue Benachrichtigungen senden (Abfrage alle 5 Sekunden).
- * Etappe 2c: Notfall-Export täglich 02:47 Uhr (und beim Start, wenn er für heute fehlt).
- * Seit 0.65.0 meldet jede Aufgabe ihren Lauf (betrieb.ts) für die Verwaltung und `/health/betrieb`.
+ * - Aufräumen nach den Löschfristen, mit Abgleich der Konten mit Entra:
+ *   täglich 03:17 Uhr (aufgaben.ts).
+ * - Notfall-Export: täglich 02:47 Uhr und beim Start, wenn er für heute fehlt.
+ * - Terminplan: jede Minute prüfen, ob ein Abruf fällig oder angefordert ist.
+ * - Mindestbestand prüfen und Mails senden: jede Minute.
+ * - Push für neue Benachrichtigungen senden: alle 5 Sekunden.
+ * - Bilder verarbeiten (Fotos, Markierungen, Logo, Rückmeldungen): alle 2 Sekunden.
+ * Jede Aufgabe meldet ihren Lauf (betrieb.ts) für die Verwaltung und `/health/betrieb`.
  *
  *   node worker/index.ts
  */

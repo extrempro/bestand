@@ -401,6 +401,15 @@ Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Ver
 
 Auf Auftrag aufgenommen: `src/lib/server/aenderungen.ts` (Änderungsscheine mit Fotos und Markierungen) und `src/lib/server/belege.ts` (Belege als PDF). Beide waren schon in den Nachprüfungen der Etappen 4c und 4d enthalten; künftige Änderungen daran brauchen ebenfalls eine Nachprüfung. Keine Änderung am Code.
 
+## Nachprüfung Kommentare und Sprachregel (25.12.2026)
+
+Nur Kommentare und Doku, keine neue Version: `CLAUDE.md`, `docker-compose.yml`, `src/hooks.server.ts`, `src/lib/server/db/schema.ts`, `src/lib/server/lager.ts`, `worker/index.ts`. Unabhängiger Prüfer mit Diff und Code: keine Sicherheitsfunde. Die TypeScript-Dateien ergeben ohne Kommentare dieselbe Ausgabe wie vorher. Keine neuen Angriffstests, weil sich kein Verhalten ändert.
+
+| # | Fund (unabhängiger Prüfer) | Schwere | Stand |
+|---|---|---|---|
+| Z1 | README: Notfallzugang vor dem ersten Seitenaufruf angelegt schlägt fehl (Migrationen fehlen noch); Hinweis auf denselben `ENCRYPTION_KEY` im zweiten Terminal fehlte | niedrig (Doku) | behoben |
+| Z2 | `worker/index.ts`: Abgleich der Konten mit Entra im Überblick nicht genannt | Info | behoben |
+
 ## Nachprüfung Inhalt in der Regalansicht (0.72.0, 23.12.2026)
 
 Neu: Liste der Teile zum gewählten Fach (`src/lib/server/lager.ts`, `src/routes/(app)/bereich/**`), Summe der freien Plätze, feste Spalte bei den Merkmalen. Unabhängiger Prüfer nur mit laufender Instanz, Testpersonen und Code: keine Sicherheitsfunde.

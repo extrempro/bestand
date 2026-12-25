@@ -119,8 +119,8 @@ function sumUsage(rows: SlotUsageRow[]): Usage {
 			continue;
 		}
 		if (r.kind === 'parts' || r.kind === 'stock') {
-			// Lose Teile und Mengenartikel: belegt, solange Teile da sind (ab Etappe 2);
-			// bis dahin als „für Teile vorgesehen“ gezählt, nicht als frei für Träger
+			// Fächer für lose Teile und Mengenartikel zählen immer ganz als „für Teile
+			// vorgesehen“, auch wenn sie leer sind: nie als frei für Träger
 			u.parts += cap;
 			continue;
 		}

@@ -1,6 +1,6 @@
 /**
  * Datenbankschema (Spec Kap. 9). Neutrale Namen; fachliche Bezeichnungen
- * eines Bereichs stehen nur in den Daten (area.name, später Arten und Merkmale).
+ * eines Bereichs stehen nur in den Daten (area.name, Arten, Merkmale).
  *
  * Row Level Security: Die Richtlinien stehen in den Migrationen (drizzle/),
  * weil drizzle-kit sie nicht vollständig abbildet. Neue Tabellen mit
@@ -146,7 +146,7 @@ export const areas = pgTable('area', {
 	/** Kurzname für Adressen, z. B. „bereich-a“ */
 	slug: text('slug').notNull().unique(),
 	name: text('name').notNull(),
-	/** Bereichsprofile (Spec Kap. 6.10), ab Etappe 1b */
+	/** Bereichsprofile (Spec Kap. 6.10): schalten Funktionen des Bereichs */
 	profiles: text('profiles')
 		.array()
 		.notNull()
@@ -507,7 +507,7 @@ export const itemTypes = pgTable(
 		codePrefix: text('code_prefix').notNull(),
 		codeSeparator: text('code_separator').notNull().default('-'),
 		codeDigits: integer('code_digits').notNull().default(4),
-		/** Nächste freie Nummer (ab Etappe 2 beim Erfassen hochgezählt) */
+		/** Nächste freie Nummer, wird beim Erfassen eines Teils hochgezählt */
 		nextNumber: integer('next_number').notNull().default(1),
 		active: boolean('active').notNull().default(true),
 		createdAt: createdAt()

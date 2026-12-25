@@ -42,7 +42,7 @@ Bestand verwaltet Gegenstände in mehreren **Bereichen** (Einzelstücke, Mengena
 | Betrieb | Docker (gehärtet), Arcane, erreichbar über den VPN-Reverse-Proxy |
 | Tests | Vitest, Playwright + axe-core (Profile PC, Tablet, Handy, Handscanner 360 × 640), Lighthouse CI |
 
-Bezeichner und Code-Kommentare englisch; Oberfläche, Doku, Commits deutsch. Zeit intern UTC, Anzeige `Europe/Berlin`.
+Code-Kommentare, Oberfläche, Doku und Commits deutsch; neue Bezeichner englisch. Vorhandene deutsche Bezeichner bleiben, bis die Stelle ohnehin umgebaut wird – keine reinen Umbenennungen. Zeit intern UTC, Anzeige `Europe/Berlin`.
 
 ## Befehle
 
