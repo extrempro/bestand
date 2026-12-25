@@ -30,3 +30,11 @@ regexTarget = "match"
 regexes = [
   '''^https://user:pw@fcm\.googleapis\.com/x'?$''',
 ]
+
+[[allowlists]]
+description = "Beispielwerte der Entwicklungsdatenbank in der README"
+regexTarget = "secret"
+regexes = [
+  '''^nur-lokal$''',
+  '''^nur-lokal-app$''',
+]
