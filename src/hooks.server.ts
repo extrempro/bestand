@@ -25,7 +25,7 @@ export const init: ServerInit = async () => {
 /**
  * Sicherheits-Header für jede Antwort. Die Content Security Policy setzt
  * SvelteKit selbst (vite.config.ts). Kamera nur für die eigene Herkunft
- * (Scannen, Fotos ab Etappe 2); Bildschirmaufnahme nur für die eigene Herkunft
+ * (Scannen, Fotos); Bildschirmaufnahme nur für die eigene Herkunft
  * (Screenshot zur Rückmeldung, seit 0.57.0; der Browser fragt jedes Mal).
  */
 const securityHeaders: Record<string, string> = {
