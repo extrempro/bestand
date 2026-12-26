@@ -34,6 +34,7 @@ trap aufraeumen EXIT
 fehler() { echo "::error::$1"; dc logs --no-color --tail=100 app worker db || true; exit 1; }
 
 dc config --quiet || fehler "docker-compose.yml ungültig"
+bash scripts/images-holen.sh
 dc build --quiet app
 dc up -d --wait --wait-timeout 180 db app worker || fehler "Container nicht healthy"
 

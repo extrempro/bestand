@@ -19,6 +19,11 @@ on:
 permissions:
   contents: read
 
+# Neuer Commit im Pull Request: veralteten Lauf abbrechen (wie in ci.yml)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   semgrep:
     name: Semgrep (statische Analyse, XSS)

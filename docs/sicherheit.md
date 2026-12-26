@@ -401,6 +401,20 @@ Keine Nachprüfung nötig: kein sicherheitskritischer Code; berührt nur die Ver
 
 Auf Auftrag aufgenommen: `src/lib/server/aenderungen.ts` (Änderungsscheine mit Fotos und Markierungen) und `src/lib/server/belege.ts` (Belege als PDF). Beide waren schon in den Nachprüfungen der Etappen 4c und 4d enthalten; künftige Änderungen daran brauchen ebenfalls eine Nachprüfung. Keine Änderung am Code.
 
+## Nachprüfung schnellere CI (26.12.2026)
+
+Berührt (auf Auftrag): `.github/workflows/ci.yml`, `codeql.yml`, `security.yml`, `scripts/ci-container.sh`, neu `scripts/ci-umfang.sh` und `scripts/images-holen.sh`. Browser-Tests laufen je Geräteprofil in einem eigenen Job mit eigener Datenbank; ändert ein Pull Request nur `docs/`, entfallen sie (auf `main` und täglich laufen sie immer). Neue Commits brechen veraltete Läufe desselben Pull Requests ab. Fremde Images werden mit Wiederholung geholt. Kein Test entfällt, keine neuen Rechte, Secrets oder Actions. Unabhängiger Prüfer mit Diff und Repository, Angriffe mit nachgebauten Git-Verläufen.
+
+| # | Fund | Schwere | Stand |
+|---|---|---|---|
+| C1 | Umfang gegen einen veralteten Stand von `main` verglichen: Ein Zurücksetzen von Code hätte als reine Doku gelten können | mittel | behoben: Vergleich mit dem ersten Elternteil des Merge-Commits |
+| C2 | Pull Request gegen einen anderen Branch als `main` konnte als reine Doku gelten | niedrig | behoben: Überspringen nur bei Ziel `main` |
+| C3 | Umfangsskript kam aus dem Pull Request selbst | niedrig | behoben: Skript aus dem Ziel-Branch, fehlt es dort, laufen alle Tests |
+| C4 | Eine geänderte Workflow-Datei könnte Läufe über ihre Gruppe abbrechen | Info | hingenommen: Abbruch ist sichtbar und nie grün; Release ohne Gruppe |
+| C5 | Submodule mit `ignore` blieben beim Vergleich unsichtbar | Info | behoben: `--ignore-submodules=none` |
+
+**Ohne Fund geprüft:** Umbenennen nach und aus `docs/`, ähnliche Pfade, Sonderzeichen und Zeilenumbruch im Dateinamen, Symlinks; Fehler, Abbruch und Überspringen im Sammeljob `e2e` (grün nur bei bestandenen Tests aller Profile oder reiner Doku); keine Ausdrücke in Shell-Befehlen; `main`, Zeitplan und andere Pull Requests werden nicht abgebrochen.
+
 ## Nachprüfung Kommentare und Sprachregel (25.12.2026)
 
 Nur Kommentare und Doku, keine neue Version: `CLAUDE.md`, `docker-compose.yml`, `src/hooks.server.ts`, `src/lib/server/db/schema.ts`, `src/lib/server/lager.ts`, `worker/index.ts`. Unabhängiger Prüfer mit Diff und Code: keine Sicherheitsfunde. Die TypeScript-Dateien ergeben ohne Kommentare dieselbe Ausgabe wie vorher. Keine neuen Angriffstests, weil sich kein Verhalten ändert.
