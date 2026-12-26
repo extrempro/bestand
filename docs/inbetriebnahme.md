@@ -1,12 +1,12 @@
 # Inbetriebnahme
 
-Stand: Version 0.1.0 · 14.12.2026 (Etappe 1a).
+Stand: Version 0.72.0 · 26.12.2026.
 
 ## Server
 
 1. Server mit Docker; die App läuft hinter dem VPN-Reverse-Proxy (TLS dort). Verwaltung über Arcane möglich.
 2. `docker-compose.yml` und `.env.example` auf den Server kopieren, `.env.example` als `.env` ausfüllen:
-   - `POSTGRES_PASSWORD`, `APP_DATABASE_PASSWORD`: je ein eigenes Passwort (`openssl rand -hex 24`).
+   - `POSTGRES_ADMIN_PASSWORD` (Verwaltung der Datenbank), `DB_PASSWORD` (Besitzer der Datenbank), `APP_DATABASE_PASSWORD` (eingeschränkte Rolle der App): je ein eigenes Passwort (`openssl rand -hex 24`).
    - `ENCRYPTION_KEY`: `openssl rand -base64 32`. Sicher aufbewahren; ohne ihn ist der Notfallzugang nicht mehr nutzbar.
    - `ORIGIN`: die Adresse, unter der die App über den Proxy erreichbar ist.
    - `APP_BIND`: interne Adresse des Servers, auf der der Proxy die App erreicht (Standard `127.0.0.1`).
@@ -105,7 +105,7 @@ Seit 0.15.0 sendet der Worker Mails (zuerst: Mindestbestand) aus einem Funktions
 
 **Fotos:** Das Volume `files` (Dateiablage) gehört mit in die Sicherung, zusammen mit `db-data` (die Datenbank verweist auf die Dateien). Das Volume liegt auf einem verschlüsselten Datenträger des Hosts (z. B. LUKS); die App verschlüsselt die Dateien nicht selbst.
 
-[OFFEN, Etappe 2] Funktionspostfach für den Mailversand (Senderecht nur für dieses Postfach) folgt mit Etappe 4. Tägliche Sicherung der Datenbank mit Wiederherstellungstest; Notfall-Export getrennt von der Sicherung. Bis dahin das Volume `db-data` mit den Mitteln des Servers sichern.
+[OFFEN] Tägliche Sicherung der Datenbank mit Wiederherstellungstest; Notfall-Export getrennt von der Sicherung. Bis dahin das Volume `db-data` mit den Mitteln des Servers sichern.
 
 ## GitHub-Einstellungen
 
