@@ -81,6 +81,7 @@ Neueste oben. Jeder Eintrag: Entscheidung, Grund, Version.
 | 14.12.2026 | Zwei Datenbankrollen: Besitzer (Anmeldung, Verwaltung) und `bestand_app` mit RLS für Bereichsdaten; ohne `APP_DATABASE_PASSWORD` startet die App nicht | Bereichstrennung auch bei Fehlern im Code | 0.1.0 |
 | 14.12.2026 | Worker und Notfall-Skript laufen ohne Build direkt aus TypeScript (Node entfernt die Typen); Code nutzt nur löschbare Typ-Syntax (`erasableSyntaxOnly`) | kein zweiter Build, gleicher Code wie die App | 0.1.0 |
 | 14.12.2026 | Browser-Tests mit eigenem `e2e/package.json` gegen das gebaute Image | Testwerkzeuge nicht im App-Image | 0.1.0 |
+| 26.12.2026 | Browser-Tests je Geräteprofil in einem eigenen CI-Job mit eigener Datenbank; bei reinen `docs/`-Änderungen im Pull Request übersprungen, auf `main` und täglich immer. Pflichtprüfung ist der Sammeljob `e2e` | kürzere Wartezeit im Pull Request, ohne Tests zu streichen | – |
 | 14.12.2026 | Fachbegriffe nur in Konfiguration bzw. Datenbank; neutrale Namen im Code (`area`, `item`, `carrier`, `slot`, `delivery`) | öffentliches Repository; weitere Bereiche ohne neuen Code | 0.1.0 |
 | 14.12.2026 | Ein Kern mit Bereichsprofilen (Träger, Textil, Pflege) statt getrennter Apps | gleiche Bausteine (Lagerorte, Scannen, Lieferungen, Änderungsscheine), ein Login | 0.1.0 |
 | 14.12.2026 | Identifikation per QR-Code und Barcode; RFID zurückgestellt | Kosten und Geräte; Kennungen bleiben für RFID offen | 0.1.0 |

@@ -11,7 +11,36 @@ on:
 permissions:
   contents: read
 
+# Neuer Commit im Pull Request: veralteten Lauf abbrechen. Auf main und im Zeitplan
+# hat jeder Lauf eine eigene Gruppe und läuft immer zu Ende.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Ändert ein Pull Request nur Dateien unter docs/, entfallen die Browser-Tests.
+  # Auf main und im täglichen Lauf laufen sie immer.
+  umfang:
+    runs-on: ubuntu-latest
+    outputs:
+      nur_doku: ${{ steps.umfang.outputs.nur_doku }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # Merge-Commit des Pull Requests mit seinen Eltern
+      - name: Nur Dokumentation geändert?
+        id: umfang
+        env:
+          ZIEL: ${{ github.event.pull_request.base.ref }}
+        # Skript aus dem Ziel-Branch: Ein Pull Request kann es nicht selbst abschwächen
+        run: |
+          if [ "$ZIEL" = main ] && git cat-file -e HEAD^1:scripts/ci-umfang.sh 2>/dev/null; then
+            git show HEAD^1:scripts/ci-umfang.sh > "$RUNNER_TEMP/ci-umfang.sh"
+            bash "$RUNNER_TEMP/ci-umfang.sh" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "nur_doku=false" | tee -a "$GITHUB_OUTPUT"
+          fi
+
   check:
     runs-on: ubuntu-latest
     services:
@@ -133,9 +162,16 @@ jobs:
   # Browser-Tests gegen das gebaute Image mit Testdaten: Seiten in vier Geräteprofilen
   # (PC, Tablet, Handy, Handscanner 360 × 640), hell und dunkel, mit axe (WCAG 2.2 AA)
   # und ohne waagerechtes Scrollen; Rechte, Bereichstrennung, Notfallzugang, Verwaltung.
-  e2e:
+  # Je Geräteprofil ein eigener Job mit eigener Datenbank.
+  e2e-geraet:
+    name: e2e (${{ matrix.geraet }})
+    needs: umfang
+    if: needs.umfang.outputs.nur_doku != 'true'
     runs-on: ubuntu-latest
-    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        geraet: [pc, tablet, handy, handscanner]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -147,6 +183,14 @@ jobs:
       - name: Typen der Browser-Tests prüfen
         working-directory: e2e
         run: npx tsc -p .
+      # Ein neues Profil in playwright.config.ts darf hier nicht unbemerkt fehlen
+      - name: Alle Geräteprofile im Workflow eingetragen
+        working-directory: e2e
+        env:
+          JOBS: ${{ strategy.job-total }}
+        run: |
+          PROFILE=$(node -e "import('./playwright.config.ts').then((m) => console.log(m.default.projects.length))")
+          [ "$PROFILE" = "$JOBS" ] || { echo "::error::$PROFILE Geräteprofile in playwright.config.ts, aber $JOBS Jobs"; exit 1; }
       - name: Chromium installieren
         working-directory: e2e
         run: npx playwright install --with-deps chromium
@@ -154,7 +198,9 @@ jobs:
         run: bash e2e/start.sh
       - name: Browser-Tests
         working-directory: e2e
-        run: npx playwright test
+        env:
+          GERAET: ${{ matrix.geraet }}
+        run: npx playwright test --project="$GERAET"
       - name: Logs der Anwendung
         if: ${{ failure() }}
         run: bash e2e/start.sh logs
@@ -162,7 +208,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-berichte
+          name: e2e-berichte-${{ matrix.geraet }}
           path: |
             e2e/playwright-report
             e2e/test-results
@@ -171,3 +217,20 @@ jobs:
       - name: Aufräumen
         if: ${{ always() }}
         run: bash e2e/start.sh stop
+
+  # Gesamtergebnis der Browser-Tests, als Pflichtprüfung im Ruleset gedacht. Läuft immer:
+  # Ein übersprungener Job gälte dort als bestanden.
+  e2e:
+    if: ${{ always() }}
+    needs: [umfang, e2e-geraet]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Alle Geräteprofile bestanden oder nur Doku geändert
+        env:
+          UMFANG: ${{ needs.umfang.result }}
+          NUR_DOKU: ${{ needs.umfang.outputs.nur_doku }}
+          TESTS: ${{ needs.e2e-geraet.result }}
+        run: |
+          echo "Umfang: $UMFANG, nur Doku: $NUR_DOKU, Browser-Tests: $TESTS"
+          [ "$UMFANG" = success ] || exit 1
+          if [ "$NUR_DOKU" = true ]; then [ "$TESTS" = skipped ]; else [ "$TESTS" = success ]; fi

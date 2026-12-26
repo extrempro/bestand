@@ -38,6 +38,7 @@ ENTRA_CERT_FILE=./e2e/.secrets/entra-cert.pem
 ENVDATEI
 
 echo "== Image bauen"
+bash scripts/images-holen.sh
 dc build --quiet app
 echo "== Datenbank, Anwendung und Worker starten"
 dc up -d --wait --wait-timeout 180 db app worker
